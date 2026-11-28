@@ -118,6 +118,15 @@ How to extend benchmarks:
 Testing requires the presence of the file `tests/blk01985.dat`.  
 This is the `.dat` file from the blockchain, not included in the repo because of its size.  
 
+```bash
+cp /media/mihai/Expansion/bitcoin-data/blocks/blk01985.dat tests/
+cp /media/mihai/Expansion/bitcoin-data/blocks/xor.dat      tests/
+```
+
+`tests/*.dat` is gitignored, so the copies do not show up as changes. Without
+the fixture, `make unit-test` fails on four `[FAIL]` lines about a file it could
+not open; the Simple Runner buttons check for it first and say so.
+
 Bitcoin Core v28+ XOR-obfuscates the block files, so copy the node's
 `blocks/xor.dat` to `tests/xor.dat` as well; the crawler loads the key from next
 to the `.dat` file. Without it, parsing stops on the first magic number
@@ -144,9 +153,12 @@ make integration-test
 
 Integration test checks:
 
-- SQL output hash for `tests/blk01985.dat` (the expected hash in
-  `tests/run_integration_test.sh` belongs to one specific fixture; re-baseline it
-  with `./build/crawl tests/blk01985.dat | sha256sum` when the fixture changes)
+- SQL output hash for `tests/blk01985.dat`. The expected hash in
+  `tests/run_integration_test.sh` is tied to one specific fixture *and* to the
+  SQL the exporter emits, so re-baseline it with
+  `./build/crawl tests/blk01985.dat | sha256sum` whenever either changes. An
+  intended change to the `insert into` statements will fail this test until it
+  is re-baselined, which is exactly what it is for.
 - non-zero exit on a truncated fixture
 
 Run full test suite:
@@ -168,6 +180,12 @@ make clean
 - `src/export_dispatch.c`: runtime dispatch to active exporter backend
 - `src/export_block.c`: SQL exporter backend
 - `src/export_debug.c`: debug-text exporter backend
+- `src/export_stats.c`: per-block transaction-size-bucket exporter (`stats` mode)
 - `src/export_block.h`: shared exporter API
 - `src/block_common.c`, `src/block_common.h`: shared output-buffer utilities
+- `src/xor_reader.c`, `src/xor_reader.h`: de-obfuscates block files with `blocks/xor.dat`
 - `tests/`: unit and integration tests plus test fixtures
+
+This subproject is C only: it reads `blk*.dat` and writes text. Everything that
+turns that output into datasets (`dump_mainchain.py`, `build_daily_tx_size.py`,
+`query.py`, `verify_day.py`) lives in `statistics/src/data/`.

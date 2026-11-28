@@ -15,6 +15,12 @@
 - `src/data/query.py`: main retrieval pipeline
 - `src/data/binance.py`: Binance REST fetch helper
 - `src/data/verify_day.py`: independent per-day check against the node (see below)
+- `src/data/dump_mainchain.py`: dumps the main-chain block hashes (height 0..tip)
+  from the node's RPC to a text file, one hash per line
+- `src/data/build_daily_tx_size.py`: rebuilds `daily_tx_size.json` straight from the
+  `blk*.dat` files via the `crawl` binary, keeping only main-chain blocks. Needs the
+  hash list from `dump_mainchain.py`; this is the path that bypasses the SQLite
+  databases entirely (see below)
 
 ## End-to-end workflow
 
@@ -78,6 +84,37 @@ Two things to keep in mind:
 The last day of any export is normally partial: it is still in progress, and
 `build_main_chain()` holds back the newest `MIN_CONFIRMATIONS` blocks. Expect a
 day verified at the edge of an export to come out short.
+
+## Rebuilding daily_tx_size.json from the .dat files
+
+`export_daily_tx_sizes()` in `query.py` reads the per-file SQLite databases and
+appends only days it has not exported yet, tracking progress in the config key
+`last_tx_size_db_parsed`. It does not look at the contents of the output file, so
+if `daily_tx_size.json` is deleted or truncated it is *not* rebuilt: the next run
+appends from wherever the counter stands and the history stays missing.
+
+The recovery path goes around the databases entirely, straight from the raw
+blocks:
+
+```bash
+# 1) the main-chain hash list, from the running node
+python3 src/data/dump_mainchain.py \
+    --datadir /media/mihai/Expansion/bitcoin-data \
+    --out mainchain_hashes.txt
+
+# 2) parse every blk*.dat with `crawl ... stats` and sum per day
+python3 src/data/build_daily_tx_size.py \
+    --blocks /media/mihai/Expansion/bitcoin-data/blocks \
+    --mainchain mainchain_hashes.txt \
+    --out data/daily_tx_size.json
+```
+
+Step 2 caches each parsed file under `<out>.cache/`, so an interrupted run
+resumes and later runs only re-read new or grown files. The hash list filters out
+stale/orphan blocks, which is why the two steps belong together: without it the
+sums double-count competing blocks at the same height.
+
+Verify the result on a few days with `verify_day.py` before trusting it.
 
 ## Runtime dependencies
 

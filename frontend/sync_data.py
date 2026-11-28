@@ -104,8 +104,11 @@ def _build_payload(csv_path: Path, *, extra_meta: dict | None = None) -> dict:
         "start": date_list[0] if date_list else None,
         "end": date_list[-1] if date_list else None,
         "source": str(csv_path.relative_to(REPO_ROOT)),
-        "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
+    # No timestamp in here on purpose. frontend/_data is committed, so a run
+    # that changes nothing must leave the files byte-identical; otherwise every
+    # sync rewrites four megabytes of JSON and shows up as a change to review.
+    # The one timestamp the site displays lives in last_update.json.
     if extra_meta:
         meta.update(extra_meta)
     return {"dates": date_list, "series": _clean_series(series), "meta": meta}

@@ -247696,7 +247696,6 @@
     "start": "2017-08-17",
     "end": "2026-11-28",
     "source": "statistics/out/features.csv",
-    "generated_at_utc": "2026-11-28T11:49:19Z",
     "hmm": {
       "labels_by_state": [
         "SHOCK",

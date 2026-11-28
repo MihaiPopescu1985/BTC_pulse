@@ -91510,7 +91510,6 @@
     "rows": 6534,
     "start": "2009-01-03",
     "end": "2026-11-28",
-    "source": "statistics/out/onchain_features.csv",
-    "generated_at_utc": "2026-11-28T11:49:19Z"
+    "source": "statistics/out/onchain_features.csv"
   }
 }

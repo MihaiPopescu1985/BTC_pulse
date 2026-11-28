@@ -10,14 +10,14 @@ the .cookie at startup and deletes it on shutdown.
 
 Usage:
     # datadir taken from ~/.bitcoin/bitcoin.conf, or ~/.bitcoin
-    python3 dump_mainchain.py --out mainchain_hashes.txt
+    python3 src/data/dump_mainchain.py --out mainchain_hashes.txt
 
-    python3 dump_mainchain.py \
+    python3 src/data/dump_mainchain.py \
         --datadir /media/mihai/Expansion/bitcoin-data \
         --out mainchain_hashes.txt
 
     # or give an explicit rpc endpoint / auth:
-    python3 dump_mainchain.py --rpc http://127.0.0.1:8332 \
+    python3 src/data/dump_mainchain.py --rpc http://127.0.0.1:8332 \
         --cookie /media/mihai/Expansion/bitcoin-data/.cookie --out mainchain_hashes.txt
 
 Options:

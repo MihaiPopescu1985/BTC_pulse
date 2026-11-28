@@ -3,7 +3,10 @@ buttons:
     label: Workspace - initialize the Python virtual environment
     cwd: .
     script: |
-      python -m venv .venv
+      #!/bin/bash
+      # python3 explicitly: Debian has no bare `python`, and where it exists it
+      # is usually this venv's own interpreter - the one we are creating here.
+      python3 -m venv .venv
       source ./.venv/bin/activate
       pip install -r requirements.txt
 
@@ -15,17 +18,59 @@ buttons:
   - id: crawler-unit-test
     label: Crawler - run unit-tests
     cwd: crawler
-    script: make unit-test
+    script: |
+      #!/bin/bash
+      # The tests run against a real block file, which is ~130 MB and therefore
+      # not in the repository. Say so plainly: without it `make` reports four
+      # opaque [FAIL] lines about a file it could not open.
+      if [ ! -f tests/blk01985.dat ]; then
+          echo "Missing test fixture tests/blk01985.dat." >&2
+          echo "Copy it from the node's blocks directory (xor.dat too: the" >&2
+          echo "crawler needs the key to de-obfuscate the block file):" >&2
+          echo "  cp /media/mihai/Expansion/bitcoin-data/blocks/blk01985.dat tests/" >&2
+          echo "  cp /media/mihai/Expansion/bitcoin-data/blocks/xor.dat      tests/" >&2
+          exit 1
+      fi
+
+      make unit-test
 
   - id: crawler-integration-test
     label: Crawler - run integration tests
     cwd: crawler
-    script: make integration-test
+    script: |
+      #!/bin/bash
+      # The tests run against a real block file, which is ~130 MB and therefore
+      # not in the repository. Say so plainly: without it `make` reports four
+      # opaque [FAIL] lines about a file it could not open.
+      if [ ! -f tests/blk01985.dat ]; then
+          echo "Missing test fixture tests/blk01985.dat." >&2
+          echo "Copy it from the node's blocks directory (xor.dat too: the" >&2
+          echo "crawler needs the key to de-obfuscate the block file):" >&2
+          echo "  cp /media/mihai/Expansion/bitcoin-data/blocks/blk01985.dat tests/" >&2
+          echo "  cp /media/mihai/Expansion/bitcoin-data/blocks/xor.dat      tests/" >&2
+          exit 1
+      fi
+
+      make integration-test
 
   - id: crawler-full-test
     label: Crawler - run full tests
     cwd: crawler
-    script: make test
+    script: |
+      #!/bin/bash
+      # The tests run against a real block file, which is ~130 MB and therefore
+      # not in the repository. Say so plainly: without it `make` reports four
+      # opaque [FAIL] lines about a file it could not open.
+      if [ ! -f tests/blk01985.dat ]; then
+          echo "Missing test fixture tests/blk01985.dat." >&2
+          echo "Copy it from the node's blocks directory (xor.dat too: the" >&2
+          echo "crawler needs the key to de-obfuscate the block file):" >&2
+          echo "  cp /media/mihai/Expansion/bitcoin-data/blocks/blk01985.dat tests/" >&2
+          echo "  cp /media/mihai/Expansion/bitcoin-data/blocks/xor.dat      tests/" >&2
+          exit 1
+      fi
+
+      make test
 
   - id: crawler-clean
     label: Crawler - clean
@@ -36,7 +81,7 @@ buttons:
     label: Frontend - run setup
     cwd: frontend
     script: |
-      apt-get install ruby-full build-essential
+      sudo apt-get install -y ruby-full build-essential
       gem install jekyll bundler
       bundle install
     
@@ -49,7 +94,7 @@ buttons:
       # statistics/data, so without this the charts keep serving the old copy.
       .venv/bin/python frontend/sync_data.py
 
-  - id: frontent-serve
+  - id: frontend-serve
     label: Frontend - serve
     cwd: frontend
     script: |

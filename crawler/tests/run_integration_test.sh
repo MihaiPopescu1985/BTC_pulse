@@ -5,10 +5,14 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT_DIR/build/crawl"
 FIXTURE="$ROOT_DIR/tests/blk01985.dat"
 # Core v28+ obfuscates blk*.dat; the 8-byte key lives in blocks/xor.dat, which
-# must be copied next to the fixture. Tied to the current fixture: re-baseline
-# with `./build/crawl tests/blk01985.dat | sha256sum` if the fixture changes.
+# must be copied next to the fixture. The hash below is tied to BOTH the fixture
+# and the SQL the exporter emits: re-baseline it with
+# `./build/crawl tests/blk01985.dat | sha256sum` whenever either changes.
 KEY_FILE="$ROOT_DIR/tests/xor.dat"
-EXPECTED_HASH="9d67c41aa09cd7592f53e0aef8e3f63a13eef5d3b5f01f620aced5f1f86c5ffc"
+# Re-baselined 2026-11-28: commit c6562d6 added the prev_hash column to
+# `insert into block`, which changed every block row, but left this hash at its
+# pre-c6562d6 value, so the test had been failing on an intended change.
+EXPECTED_HASH="549a77719016a821af1f3851a2d6637eda9a2d9cee07cd736a885a21f63df0fe"
 
 if [ ! -x "$BIN" ]; then
     echo "Integration test failed: binary not found at $BIN" >&2

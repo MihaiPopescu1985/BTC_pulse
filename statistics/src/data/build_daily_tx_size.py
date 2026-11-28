@@ -22,7 +22,7 @@ Usage:
         --out data/daily_tx_size.json
 
 `--crawl` defaults to ../crawler/build/crawl, resolved from this file. The
-main-chain hash list comes from crawler/script/dump_mainchain.py.
+main-chain hash list comes from `src/data/dump_mainchain.py`.
 
     --rebuild   ignore the cache and re-parse every file
 """
