@@ -22,26 +22,26 @@ This layer translates the promoted playbook into operational structural states: 
 
 | operational_state | row_count | row_share | avg_run_length_days | buy_zone_5_rate | sell_zone_5_rate | avg_clarity | avg_conflict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| WAIT_CONFIRMATION | 1586.000 | 46.8% | 2.126 | 25.3% | 19.7% | 0.207 | 0.195 |
-| SELL_CONTEXT_ACTIVE | 581.000 | 17.1% | 1.793 | 1.2% | 54.6% | 0.395 | 0.161 |
-| STAND_ASIDE_NO_EDGE | 453.000 | 13.4% | 2.618 | 2.2% | 9.7% | 0.098 | 0.098 |
-| CONTEXT_INVALIDATED | 359.000 | 10.6% | 1.000 | 13.1% | 21.2% | 0.099 | 0.173 |
-| LONG_CONTEXT_ACTIVE | 264.000 | 7.8% | 1.327 | 52.7% | 0.4% | 0.373 | 0.159 |
-| STAND_ASIDE_CONFLICT | 145.000 | 4.3% | 1.381 | 42.1% | 18.6% | 0.079 | 0.312 |
+| WAIT_CONFIRMATION | 1576.000 | 46.5% | 2.101 | 24.9% | 21.1% | 0.206 | 0.194 |
+| SELL_CONTEXT_ACTIVE | 573.000 | 16.9% | 1.752 | 1.0% | 52.4% | 0.390 | 0.156 |
+| STAND_ASIDE_NO_EDGE | 449.000 | 13.2% | 2.481 | 2.9% | 11.4% | 0.097 | 0.102 |
+| CONTEXT_INVALIDATED | 372.000 | 11.0% | 1.000 | 12.9% | 18.3% | 0.098 | 0.172 |
+| LONG_CONTEXT_ACTIVE | 277.000 | 8.2% | 1.307 | 54.9% | 0.4% | 0.365 | 0.158 |
+| STAND_ASIDE_CONFLICT | 144.000 | 4.2% | 1.398 | 38.9% | 16.7% | 0.068 | 0.314 |
 
 ## Playbook Mapping
 
 | operational_state | playbook_label | row_count | share_within_state |
 | --- | --- | --- | --- |
-| CONTEXT_INVALIDATED | HIGH_CONFLICT | 98 | 27.3% |
-| CONTEXT_INVALIDATED | NO_ACTION | 261 | 72.7% |
-| LONG_CONTEXT_ACTIVE | ACCUMULATION_WATCH | 264 | 100.0% |
-| SELL_CONTEXT_ACTIVE | DISTRIBUTION_WATCH | 581 | 100.0% |
-| STAND_ASIDE_CONFLICT | HIGH_CONFLICT | 145 | 100.0% |
-| STAND_ASIDE_NO_EDGE | NO_ACTION | 453 | 100.0% |
-| WAIT_CONFIRMATION | ACCUMULATION_WATCH | 103 | 6.5% |
-| WAIT_CONFIRMATION | DISTRIBUTION_WATCH | 57 | 3.6% |
-| WAIT_CONFIRMATION | TRANSITION_WATCH | 1426 | 89.9% |
+| CONTEXT_INVALIDATED | HIGH_CONFLICT | 96 | 25.8% |
+| CONTEXT_INVALIDATED | NO_ACTION | 276 | 74.2% |
+| LONG_CONTEXT_ACTIVE | ACCUMULATION_WATCH | 277 | 100.0% |
+| SELL_CONTEXT_ACTIVE | DISTRIBUTION_WATCH | 573 | 100.0% |
+| STAND_ASIDE_CONFLICT | HIGH_CONFLICT | 144 | 100.0% |
+| STAND_ASIDE_NO_EDGE | NO_ACTION | 449 | 100.0% |
+| WAIT_CONFIRMATION | ACCUMULATION_WATCH | 100 | 6.3% |
+| WAIT_CONFIRMATION | DISTRIBUTION_WATCH | 50 | 3.2% |
+| WAIT_CONFIRMATION | TRANSITION_WATCH | 1426 | 90.5% |
 
 ## Transition Logic
 
@@ -49,10 +49,10 @@ The layer is intentionally state-machine-like. Favorable playbook states move in
 
 ## Latest State
 
-- Date: `2026-11-25`
-- Operational state: `WAIT_CONFIRMATION`
-- Operational bias: `long_lean`
-- Note: Structure is forming but not confirmed; defer directional interpretation.
+- Date: `2026-11-28`
+- Operational state: `STAND_ASIDE_CONFLICT`
+- Operational bias: `mixed`
+- Note: Buy and sell timing conflict; stand aside from directional interpretation.
 
 ## Interpretation
 

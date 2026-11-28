@@ -14,6 +14,7 @@
 
 - `src/data/query.py`: main retrieval pipeline
 - `src/data/binance.py`: Binance REST fetch helper
+- `src/data/verify_day.py`: independent per-day check against the node (see below)
 
 ## End-to-end workflow
 
@@ -50,6 +51,33 @@ Runs three steps in order:
 - Updates daily price JSON from Binance
 - Writes all three files directly into `statistics/data`
 - Does not copy data into any sibling project under `BTC_PULSE`
+
+## Verifying a day against the node
+
+`verify_day.py` recomputes one UTC day's totals from the Bitcoin node over
+JSON-RPC, using neither `crawl` nor the SQLite databases. It is the only check
+here that is independent of this pipeline, so it is what settles whether the
+exported data is right.
+
+```bash
+python3 src/data/verify_day.py 2025-06-15
+```
+
+It prints the block and transaction counts, the summed outputs (comparable with
+`daily_amounts.json` and the `days` view of `btc_amounts.db`) and the transaction
+size buckets (comparable with a row of `daily_tx_size.json`).
+
+Two things to keep in mind:
+
+- The node must be running with its RPC server enabled, and the script reads
+  `<datadir>/.cookie` for authentication. `bitcoin-qt` needs `server=1`.
+- It fetches one block per request and drops it before the next, because a
+  recent block decoded to JSON is tens of megabytes and requesting a whole day
+  at once can exhaust the RAM. Do not batch the `getblock` calls back together.
+
+The last day of any export is normally partial: it is still in progress, and
+`build_main_chain()` holds back the newest `MIN_CONFIRMATIONS` blocks. Expect a
+day verified at the edge of an export to come out short.
 
 ## Runtime dependencies
 

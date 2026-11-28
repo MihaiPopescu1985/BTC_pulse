@@ -15,8 +15,8 @@
 ## Threshold Calibration
 
 - thresholds are calibrated from train+validation rows only
-- buy high / moderate: `0.576` / `0.427`
-- sell high / moderate: `0.637` / `0.530`
+- buy high / moderate: `0.577` / `0.428`
+- sell high / moderate: `0.628` / `0.530`
 - directional spread minimum: `0.100`
 
 ## State Definitions
@@ -39,24 +39,24 @@
 
 ## State Prevalence And Quality
 
-- `BUY_SETUP`: share `0.205`, avg run `2.05` days, buy-zone 5% `0.506`, sell-zone 5% `0.038`, clarity `0.281`
-- `SELL_SETUP`: share `0.219`, avg run `2.21` days, buy-zone 5% `0.038`, sell-zone 5% `0.519`, clarity `0.369`
-- `CONFLICT_OVERLAP`: share `0.072`, avg run `1.39` days, buy-zone 5% `0.383`, sell-zone 5% `0.218`, clarity `0.083`
-- `TRANSITION_UNCLEAR`: share `0.294`, avg run `1.63` days, buy-zone 5% `0.170`, sell-zone 5% `0.220`, clarity `0.188`
-- `NEUTRAL_NO_EDGE`: share `0.211`, avg run `2.11` days, buy-zone 5% `0.035`, sell-zone 5% `0.132`, clarity `0.100`
+- `BUY_SETUP`: share `0.210`, avg run `2.10` days, buy-zone 5% `0.502`, sell-zone 5% `0.042`, clarity `0.278`
+- `SELL_SETUP`: share `0.216`, avg run `2.07` days, buy-zone 5% `0.034`, sell-zone 5% `0.500`, clarity `0.362`
+- `CONFLICT_OVERLAP`: share `0.071`, avg run `1.42` days, buy-zone 5% `0.371`, sell-zone 5% `0.200`, clarity `0.077`
+- `TRANSITION_UNCLEAR`: share `0.289`, avg run `1.61` days, buy-zone 5% `0.171`, sell-zone 5% `0.242`, clarity `0.190`
+- `NEUTRAL_NO_EDGE`: share `0.214`, avg run `2.03` days, buy-zone 5% `0.039`, sell-zone 5% `0.131`, clarity `0.098`
 
 ## Separation Readout
 
-- `BUY_SETUP` buy-zone 5% rate: `0.506` vs `NEUTRAL_NO_EDGE` `0.035`
-- `SELL_SETUP` sell-zone 5% rate: `0.519` vs `NEUTRAL_NO_EDGE` `0.132`
+- `BUY_SETUP` buy-zone 5% rate: `0.502` vs `NEUTRAL_NO_EDGE` `0.039`
+- `SELL_SETUP` sell-zone 5% rate: `0.500` vs `NEUTRAL_NO_EDGE` `0.131`
 - separation should be read structurally: states are intended to clarify timing context, not prove a tradable rule
 
 ## Conflict Analysis
 
-- conflict rows: `243`
-- conflict live-swing direction mix: `up` `0.626`, `down` `0.374`
-- conflict avg buy score: `0.513`
-- conflict avg sell score: `0.596`
+- conflict rows: `240`
+- conflict live-swing direction mix: `up` `0.621`, `down` `0.379`
+- conflict avg buy score: `0.522`
+- conflict avg sell score: `0.594`
 - conflict/overlap should be treated as a mixed timing state, not as a buy or sell trigger
 
 ## Interpretation

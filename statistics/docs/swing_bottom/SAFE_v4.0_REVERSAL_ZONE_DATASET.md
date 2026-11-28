@@ -8,9 +8,9 @@
 
 ## Dataset Summary
 
-- rows: `3388`
-- date range: `2017-08-17` -> `2026-11-25`
-- rows in confirmed down swings: `1566`
+- rows: `3391`
+- date range: `2017-08-17` -> `2026-11-28`
+- rows in confirmed down swings: `1568`
 - rows in confirmed up swings: `1811`
 
 ## Label Families
@@ -34,24 +34,24 @@
 ### Range-Based
 
 - `buy_zone_bottom_10pct_of_range`: `1.33%`
-- `buy_zone_bottom_5pct_of_range`: `0.30%`
-- `sell_zone_top_10pct_of_range`: `3.22%`
+- `buy_zone_bottom_5pct_of_range`: `0.29%`
+- `sell_zone_top_10pct_of_range`: `3.21%`
 - `sell_zone_top_5pct_of_range`: `0.94%`
 
 ### Price-Distance
 
-- `buy_zone_within_5pct_above_low`: `19.66%`
-- `buy_zone_within_3pct_above_low`: `11.33%`
-- `sell_zone_within_5pct_below_high`: `22.93%`
-- `sell_zone_within_3pct_below_high`: `13.55%`
+- `buy_zone_within_5pct_above_low`: `19.67%`
+- `buy_zone_within_3pct_above_low`: `11.32%`
+- `sell_zone_within_5pct_below_high`: `22.91%`
+- `sell_zone_within_3pct_below_high`: `13.54%`
 
 ## Swing Coverage Sanity
 
-- confirmed down swings: `295`
+- confirmed down swings: `296`
 - confirmed up swings: `296`
 - median down-swing duration: `4.0` days
 - median up-swing duration: `5.0` days
-- median down-swing amplitude: `10.34%`
+- median down-swing amplitude: `10.39%`
 - median up-swing amplitude: `12.84%`
 
 ## Zone Width Read

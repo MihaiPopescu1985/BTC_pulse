@@ -10,10 +10,10 @@ Method:
 
 ## Summary
 
-- swings extracted: `590`
+- swings extracted: `591`
 - up swings: `295`
-- down swings: `295`
-- median absolute amplitude: `11.69%`
+- down swings: `296`
+- median absolute amplitude: `11.68%`
 - median duration: `4` days
 - amplitude-duration Spearman: `0.428`
 
@@ -21,13 +21,13 @@ Method:
 
 - `0-5%`: `38`
 - `5-10%`: `196`
-- `10-20%`: `220`
+- `10-20%`: `221`
 - `20-30%`: `79`
 - `30%+`: `57`
 
 ## Duration Distribution
 
-- `0-6d`: `399`
+- `0-6d`: `400`
 - `7-13d`: `150`
 - `14-29d`: `38`
 - `30-59d`: `3`
@@ -36,7 +36,7 @@ Method:
 ## Joint Stats
 
 - up-swing median amplitude: `12.95%`
-- down-swing median amplitude: `-10.64%`
+- down-swing median amplitude: `-10.68%`
 - up-swing median duration: `5` days
 - down-swing median duration: `4` days
 

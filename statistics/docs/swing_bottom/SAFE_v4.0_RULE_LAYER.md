@@ -22,25 +22,25 @@ This layer translates operational states into explicit structural permissions, w
 
 | rule_state | row_count | row_share | avg_run_length_days | buy_zone_5_rate | sell_zone_5_rate | avg_clarity | avg_conflict | block_action_rate |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| AWAIT_CONFIRMATION | 1586.000 | 46.8% | 2.126 | 25.3% | 19.7% | 0.207 | 0.195 | 0.0% |
-| SELL_ELIGIBLE | 553.000 | 16.3% | 1.756 | 1.3% | 54.6% | 0.395 | 0.162 | 0.0% |
-| BLOCKED_NO_EDGE | 453.000 | 13.4% | 2.618 | 2.2% | 9.7% | 0.098 | 0.098 | 100.0% |
-| INVALIDATED | 409.000 | 12.1% | 1.017 | 14.2% | 22.2% | 0.133 | 0.169 | 100.0% |
-| LONG_ELIGIBLE | 242.000 | 7.1% | 1.337 | 52.9% | 0.4% | 0.374 | 0.161 | 0.0% |
-| BLOCKED_BY_CONFLICT | 145.000 | 4.3% | 1.381 | 42.1% | 18.6% | 0.079 | 0.312 | 100.0% |
+| AWAIT_CONFIRMATION | 1576.000 | 46.5% | 2.101 | 24.9% | 21.1% | 0.206 | 0.194 | 0.0% |
+| SELL_ELIGIBLE | 546.000 | 16.1% | 1.722 | 1.1% | 52.6% | 0.390 | 0.157 | 0.0% |
+| BLOCKED_NO_EDGE | 449.000 | 13.2% | 2.481 | 2.9% | 11.4% | 0.097 | 0.102 | 100.0% |
+| INVALIDATED | 427.000 | 12.6% | 1.014 | 15.0% | 19.0% | 0.133 | 0.168 | 100.0% |
+| LONG_ELIGIBLE | 249.000 | 7.3% | 1.311 | 54.6% | 0.4% | 0.367 | 0.159 | 0.0% |
+| BLOCKED_BY_CONFLICT | 144.000 | 4.2% | 1.398 | 38.9% | 16.7% | 0.068 | 0.314 | 100.0% |
 
 ## Operational Mapping
 
 | rule_state | operational_state | row_count | share_within_rule_state |
 | --- | --- | --- | --- |
-| AWAIT_CONFIRMATION | WAIT_CONFIRMATION | 1586 | 100.0% |
-| BLOCKED_BY_CONFLICT | STAND_ASIDE_CONFLICT | 145 | 100.0% |
-| BLOCKED_NO_EDGE | STAND_ASIDE_NO_EDGE | 453 | 100.0% |
-| INVALIDATED | CONTEXT_INVALIDATED | 359 | 87.8% |
-| INVALIDATED | LONG_CONTEXT_ACTIVE | 22 | 5.4% |
-| INVALIDATED | SELL_CONTEXT_ACTIVE | 28 | 6.8% |
-| LONG_ELIGIBLE | LONG_CONTEXT_ACTIVE | 242 | 100.0% |
-| SELL_ELIGIBLE | SELL_CONTEXT_ACTIVE | 553 | 100.0% |
+| AWAIT_CONFIRMATION | WAIT_CONFIRMATION | 1576 | 100.0% |
+| BLOCKED_BY_CONFLICT | STAND_ASIDE_CONFLICT | 144 | 100.0% |
+| BLOCKED_NO_EDGE | STAND_ASIDE_NO_EDGE | 449 | 100.0% |
+| INVALIDATED | CONTEXT_INVALIDATED | 372 | 87.1% |
+| INVALIDATED | LONG_CONTEXT_ACTIVE | 28 | 6.6% |
+| INVALIDATED | SELL_CONTEXT_ACTIVE | 27 | 6.3% |
+| LONG_ELIGIBLE | LONG_CONTEXT_ACTIVE | 249 | 100.0% |
+| SELL_ELIGIBLE | SELL_CONTEXT_ACTIVE | 546 | 100.0% |
 
 ## Transition Logic
 
@@ -48,12 +48,12 @@ The intended progression is blocked/no-edge -> await confirmation -> eligible. E
 
 ## Latest Rule State
 
-- Date: `2026-11-25`
-- Rule state: `AWAIT_CONFIRMATION`
+- Date: `2026-11-28`
+- Rule state: `BLOCKED_BY_CONFLICT`
 - Long permission: `0`
 - Sell/de-risk permission: `0`
-- Block action: `0`
-- Note: Directional context exists but explicit eligibility rules are not satisfied.
+- Block action: `1`
+- Note: Directional action is blocked by conflicting buy/sell timing.
 
 ## Interpretation
 

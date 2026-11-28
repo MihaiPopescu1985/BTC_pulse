@@ -23,30 +23,30 @@
 
 ## Playbook Prevalence And Quality
 
-- `ACCUMULATION_WATCH`: share `0.108`, avg run `1.45` days, buy-zone 5% `0.545`, sell-zone 5% `0.003`, clarity `0.346`, conflict `0.164`
-- `DISTRIBUTION_WATCH`: share `0.188`, avg run `1.92` days, buy-zone 5% `0.019`, sell-zone 5% `0.534`, clarity `0.384`, conflict `0.166`
-- `HIGH_CONFLICT`: share `0.072`, avg run `1.39` days, buy-zone 5% `0.383`, sell-zone 5% `0.218`, clarity `0.083`, conflict `0.305`
-- `TRANSITION_WATCH`: share `0.421`, avg run `1.92` days, buy-zone 5% `0.236`, sell-zone 5% `0.202`, clarity `0.199`, conflict `0.196`
-- `NO_ACTION`: share `0.211`, avg run `2.11` days, buy-zone 5% `0.035`, sell-zone 5% `0.132`, clarity `0.100`, conflict `0.108`
+- `ACCUMULATION_WATCH`: share `0.111`, avg run `1.42` days, buy-zone 5% `0.544`, sell-zone 5% `0.003`, clarity `0.342`, conflict `0.163`
+- `DISTRIBUTION_WATCH`: share `0.184`, avg run `1.82` days, buy-zone 5% `0.014`, sell-zone 5% `0.518`, clarity `0.381`, conflict `0.160`
+- `HIGH_CONFLICT`: share `0.071`, avg run `1.42` days, buy-zone 5% `0.371`, sell-zone 5% `0.200`, clarity `0.077`, conflict `0.310`
+- `TRANSITION_WATCH`: share `0.421`, avg run `1.87` days, buy-zone 5% `0.236`, sell-zone 5% `0.217`, clarity `0.199`, conflict `0.195`
+- `NO_ACTION`: share `0.214`, avg run `2.03` days, buy-zone 5% `0.039`, sell-zone 5% `0.131`, clarity `0.098`, conflict `0.112`
 
 ## Decision-State Mapping
 
-- `ACCUMULATION_WATCH` <- `BUY_SETUP`: `367` rows
-- `DISTRIBUTION_WATCH` <- `SELL_SETUP`: `638` rows
-- `HIGH_CONFLICT` <- `CONFLICT_OVERLAP`: `243` rows
-- `NO_ACTION` <- `NEUTRAL_NO_EDGE`: `714` rows
-- `TRANSITION_WATCH` <- `TRANSITION_UNCLEAR`: `996` rows
-- `TRANSITION_WATCH` <- `BUY_SETUP`: `326` rows
-- `TRANSITION_WATCH` <- `SELL_SETUP`: `104` rows
+- `ACCUMULATION_WATCH` <- `BUY_SETUP`: `377` rows
+- `DISTRIBUTION_WATCH` <- `SELL_SETUP`: `623` rows
+- `HIGH_CONFLICT` <- `CONFLICT_OVERLAP`: `240` rows
+- `NO_ACTION` <- `NEUTRAL_NO_EDGE`: `725` rows
+- `TRANSITION_WATCH` <- `TRANSITION_UNCLEAR`: `981` rows
+- `TRANSITION_WATCH` <- `BUY_SETUP`: `334` rows
+- `TRANSITION_WATCH` <- `SELL_SETUP`: `111` rows
 
 ## Current Row
 
-- date: `2026-11-25`
-- close: `59232.01`
-- decision state: `BUY_SETUP`
-- playbook label: `TRANSITION_WATCH`
-- attention: `medium`
-- note: Buy setup present but clarity is modest or conflict is elevated; monitor for cleaner structure.
+- date: `2026-11-28`
+- close: `59539.15`
+- decision state: `CONFLICT_OVERLAP`
+- playbook label: `HIGH_CONFLICT`
+- attention: `high`
+- note: Buy and sell timing are both elevated; mixed structure, avoid single-sided interpretation.
 
 ## Interpretive Usefulness
 

@@ -16,10 +16,13 @@ Steps:
      copies of the same block are skipped.
 
 Usage:
-    python3 build_daily_tx_size.py --crawl ./build/crawl \\
+    python3 src/data/build_daily_tx_size.py \\
         --blocks /media/mihai/Expansion/bitcoin-data/blocks \\
         --mainchain mainchain_hashes.txt \\
-        --out daily_tx_size.json
+        --out data/daily_tx_size.json
+
+`--crawl` defaults to ../crawler/build/crawl, resolved from this file. The
+main-chain hash list comes from crawler/script/dump_mainchain.py.
 
     --rebuild   ignore the cache and re-parse every file
 """
@@ -36,6 +39,10 @@ BUCKET_LABELS = [
 ]
 NUM_BUCKETS = len(BUCKET_LABELS)
 CACHE_FORMAT = 1   # bump if the cached row format changes
+
+# The crawler binary lives in its own subproject, so resolve it from this file
+# rather than from the working directory: this script is run from statistics/.
+DEFAULT_CRAWL_BIN = Path(__file__).resolve().parents[3] / "crawler" / "build" / "crawl"
 
 
 def parse_file(crawl_bin, dat_file):
@@ -92,7 +99,7 @@ def load_mainchain(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--crawl", default="./build/crawl")
+    ap.add_argument("--crawl", default=str(DEFAULT_CRAWL_BIN))
     ap.add_argument("--blocks", required=True)
     ap.add_argument("--mainchain", required=True,
                     help="mainchain_hashes.txt produced by dump_mainchain.py")

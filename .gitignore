@@ -60,6 +60,8 @@ frontend/vendor
 
 # statistics
 statistics/out
+## snapshots of out/ (out_backup_<date>, out_baseline_<date>)
+statistics/out_*
 statistics/daily_reading.txt
 statistics/data
 statistics/models

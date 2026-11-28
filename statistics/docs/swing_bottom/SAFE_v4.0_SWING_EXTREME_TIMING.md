@@ -42,44 +42,44 @@
 
 ## Learned Combiner Coefficients
 
-- `buy_full`: `buy_phase_prob` `1.789`, `buy_analog_prob` `0.067`, `buy_exhaustion_score` `0.026`
-- `sell_full`: `sell_phase_prob` `1.207`, `sell_analog_prob` `0.280`, `sell_exhaustion_score` `0.113`
+- `buy_full`: `buy_phase_prob` `1.845`, `buy_analog_prob` `0.009`, `buy_exhaustion_score` `-0.000`
+- `sell_full`: `sell_phase_prob` `1.172`, `sell_analog_prob` `0.240`, `sell_exhaustion_score` `0.165`
 
 ## Evaluation Summary
 
-- buy unconditional 5% zone prevalence on test: `0.289`
-- buy learned-full top 10% zone 5% / 3% hit rate: `0.471` / `0.314`
-- buy fixed-weight top 10% zone 5% / 3% hit rate: `0.490` / `0.353`
-- buy phase-only top 10% zone 5% / 3% hit rate: `0.431` / `0.275`
+- buy unconditional 5% zone prevalence on test: `0.291`
+- buy learned-full top 10% zone 5% / 3% hit rate: `0.451` / `0.314`
+- buy fixed-weight top 10% zone 5% / 3% hit rate: `0.510` / `0.412`
+- buy phase-only top 10% zone 5% / 3% hit rate: `0.451` / `0.314`
 - sell unconditional 5% zone prevalence on test: `0.299`
-- sell learned-full top 10% zone 5% / 3% hit rate: `0.765` / `0.608`
-- sell fixed-weight top 10% zone 5% / 3% hit rate: `0.725` / `0.529`
-- sell phase-only top 10% zone 5% / 3% hit rate: `0.686` / `0.510`
+- sell learned-full top 10% zone 5% / 3% hit rate: `0.608` / `0.451`
+- sell fixed-weight top 10% zone 5% / 3% hit rate: `0.647` / `0.490`
+- sell phase-only top 10% zone 5% / 3% hit rate: `0.569` / `0.451`
 
 ## Swing-Level Summary
 
-- buy test down swings: `47`
-- buy learned-full best-row avg / median distance: `0.045` / `0.023`
-- buy learned-full best-row within 5% / 3%: `0.787` / `0.638`
-- buy fixed-weight best-row within 5% / 3%: `0.830` / `0.681`
+- buy test down swings: `48`
+- buy learned-full best-row avg / median distance: `0.046` / `0.023`
+- buy learned-full best-row within 5% / 3%: `0.771` / `0.646`
+- buy fixed-weight best-row within 5% / 3%: `0.812` / `0.667`
 - sell test up swings: `48`
-- sell learned-full best-row avg / median distance: `0.030` / `0.017`
-- sell learned-full best-row within 5% / 3%: `0.875` / `0.792`
-- sell fixed-weight best-row within 5% / 3%: `0.958` / `0.854`
+- sell learned-full best-row avg / median distance: `0.028` / `0.017`
+- sell learned-full best-row within 5% / 3%: `0.854` / `0.750`
+- sell fixed-weight best-row within 5% / 3%: `0.917` / `0.812`
 
 ## Coverage Thresholds
 
-- buy `learned_full` threshold `0.70`: coverage `0.872`, within 5% / 3% `0.518` / `0.362`, avg distance `0.112`, rows `141`
-- buy `learned_full` threshold `0.80`: coverage `0.787`, within 5% / 3% `0.514` / `0.360`, avg distance `0.109`, rows `111`
-- sell `learned_full` threshold `0.70`: coverage `1.000`, within 5% / 3% `0.642` / `0.463`, avg distance `0.047`, rows `190`
-- sell `learned_full` threshold `0.80`: coverage `0.979`, within 5% / 3% `0.678` / `0.514`, avg distance `0.043`, rows `146`
+- buy `learned_full` threshold `0.70`: coverage `0.917`, within 5% / 3% `0.543` / `0.378`, avg distance `0.104`, rows `164`
+- buy `learned_full` threshold `0.80`: coverage `0.854`, within 5% / 3% `0.537` / `0.381`, avg distance `0.108`, rows `134`
+- sell `learned_full` threshold `0.70`: coverage `0.979`, within 5% / 3% `0.665` / `0.484`, avg distance `0.045`, rows `182`
+- sell `learned_full` threshold `0.80`: coverage `0.958`, within 5% / 3% `0.660` / `0.486`, avg distance `0.044`, rows `144`
 
 ## Ablation Readout
 
-- buy phase+analog best-row within 5% / 3%: `0.787` / `0.638`
-- buy phase+exhaustion best-row within 5% / 3%: `0.787` / `0.660`
-- sell phase+analog best-row within 5% / 3%: `0.833` / `0.729`
-- sell phase+exhaustion best-row within 5% / 3%: `0.854` / `0.750`
+- buy phase+analog best-row within 5% / 3%: `0.771` / `0.646`
+- buy phase+exhaustion best-row within 5% / 3%: `0.771` / `0.646`
+- sell phase+analog best-row within 5% / 3%: `0.833` / `0.708`
+- sell phase+exhaustion best-row within 5% / 3%: `0.917` / `0.792`
 
 ## Interpretation
 

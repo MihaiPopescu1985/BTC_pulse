@@ -24,47 +24,47 @@
 
 ## Chronological Split
 
-- train: `2371` rows, `2017-08-17` -> `2024-02-12`
-- validation: `508` rows, `2024-02-13` -> `2025-07-04`
-- test: `509` rows, `2025-07-05` -> `2026-11-25`
+- train: `2373` rows, `2017-08-17` -> `2024-02-14`
+- validation: `509` rows, `2024-02-15` -> `2025-07-07`
+- test: `509` rows, `2025-07-08` -> `2026-11-28`
 
 ## Buy Model Row Metrics
 
-- validation ROC AUC: `0.805`
-- validation PR AUC: `0.373`
-- validation Brier: `0.203`
-- validation Log loss: `0.601`
-- validation Precision / Recall / F1: `0.351` / `0.813` / `0.490`
-- test ROC AUC: `0.717`
-- test PR AUC: `0.422`
-- test Brier: `0.238`
-- test Log loss: `0.705`
-- test Precision / Recall / F1: `0.427` / `0.680` / `0.525`
+- validation ROC AUC: `0.817`
+- validation PR AUC: `0.395`
+- validation Brier: `0.202`
+- validation Log loss: `0.588`
+- validation Precision / Recall / F1: `0.350` / `0.835` / `0.494`
+- test ROC AUC: `0.731`
+- test PR AUC: `0.451`
+- test Brier: `0.247`
+- test Log loss: `0.721`
+- test Precision / Recall / F1: `0.444` / `0.811` / `0.574`
 
 ## Sell Model Row Metrics
 
-- validation ROC AUC: `0.773`
-- validation PR AUC: `0.512`
-- validation Brier: `0.293`
-- validation Log loss: `0.830`
-- validation Precision / Recall / F1: `0.372` / `0.935` / `0.533`
-- test ROC AUC: `0.788`
-- test PR AUC: `0.570`
-- test Brier: `0.311`
-- test Log loss: `0.900`
-- test Precision / Recall / F1: `0.392` / `0.967` / `0.558`
+- validation ROC AUC: `0.766`
+- validation PR AUC: `0.472`
+- validation Brier: `0.296`
+- validation Log loss: `0.838`
+- validation Precision / Recall / F1: `0.365` / `0.913` / `0.522`
+- test ROC AUC: `0.789`
+- test PR AUC: `0.541`
+- test Brier: `0.294`
+- test Log loss: `0.847`
+- test Precision / Recall / F1: `0.405` / `0.967` / `0.571`
 
 ## Top-Bucket Quality
 
-- buy test top 10% primary / strict hit rate: `0.431` / `0.275`
-- buy test top 10% avg distance to low: `0.121`
-- sell test top 10% primary / strict hit rate: `0.686` / `0.510`
-- sell test top 10% avg distance to high: `0.042`
+- buy test top 10% primary / strict hit rate: `0.451` / `0.314`
+- buy test top 10% avg distance to low: `0.114`
+- sell test top 10% primary / strict hit rate: `0.569` / `0.451`
+- sell test top 10% avg distance to high: `0.050`
 
 ## Swing-Level Capture
 
-- buy threshold swing count / captured / rate: `47.000` / `44.000` / `0.936`
-- buy top-decile captured / rate: `12.000` / `0.255`
+- buy threshold swing count / captured / rate: `48.000` / `46.000` / `0.958`
+- buy top-decile captured / rate: `17.000` / `0.354`
 - buy avg first-signal distance to low: `0.072`
 - sell threshold swing count / captured / rate: `48.000` / `48.000` / `1.000`
 - sell top-decile captured / rate: `17.000` / `0.354`
@@ -74,25 +74,25 @@
 
 ### Buy
 
-- `numeric__run_magnitude_up`: `-2.4195`
-- `numeric__r1`: `-1.3139`
-- `numeric__ONCHAIN_DOMINANCE`: `-1.2929`
-- `numeric__atr`: `1.2157`
-- `numeric__atr_pct`: `-1.1847`
-- `numeric__conviction_safe`: `1.0782`
-- `categorical__HMM_LABEL_CORE`: `1.0039`
-- `numeric__ONCHAIN_TX_MID`: `0.9162`
+- `numeric__run_magnitude_up`: `-2.4805`
+- `numeric__r1`: `-1.2987`
+- `numeric__ONCHAIN_DOMINANCE`: `-1.1775`
+- `numeric__atr`: `1.0960`
+- `numeric__band_hi`: `-0.8556`
+- `numeric__E_target_safe`: `-0.8401`
+- `categorical__live_swing_direction_down`: `0.8122`
+- `numeric__return_accel`: `0.8030`
 
 ### Sell
 
-- `numeric__r1`: `1.0980`
-- `numeric__band_w`: `0.8055`
-- `numeric__P_REBOUND_10D_CAL`: `-0.6945`
-- `categorical__live_swing_direction_up`: `0.6653`
-- `numeric__return_accel`: `-0.6566`
-- `numeric__downside_semi_vol`: `0.6293`
-- `categorical__live_swing_direction_unknown`: `-0.5947`
-- `categorical__HMM_LABEL_CORE`: `-0.5856`
+- `numeric__r1`: `1.0493`
+- `numeric__band_w`: `0.8159`
+- `numeric__P_REBOUND_10D_CAL`: `-0.7247`
+- `categorical__live_swing_direction_up`: `0.6815`
+- `numeric__return_accel`: `-0.5990`
+- `numeric__downside_semi_vol`: `0.5858`
+- `categorical__live_swing_direction_unknown`: `-0.5759`
+- `numeric__ewma_vol`: `-0.5501`
 
 ## Interpretation
 
