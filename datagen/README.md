@@ -1,0 +1,90 @@
+# datagen
+
+The data generation layer of BTC_pulse. It sits between the crawler and the
+analysis layer:
+
+```
+crawler/      C. Reads blk*.dat, writes text.                 Stable.
+datagen/      Syncs the databases, publishes the datasets.    <- this
+statistics/   Features, models, signals, dashboards.          Expected to change often.
+```
+
+## What it owns
+
+- **The databases.** The per-file SQLite databases, the `main_chain` table in
+  `chain.db`, and `btc_amounts.db`. It is the only thing that writes them.
+- **The published datasets.** `data/daily_price.json`, `data/daily_amounts.json`
+  and `data/daily_tx_size.json`, created and kept up to date.
+- **The readers for those datasets.** Validated, in `loaders.py`. Everything
+  above this layer reads the datasets through these, never by parsing the JSON
+  itself. That rule is the point: a hand-rolled parser is how a contaminated
+  dataset once passed through with 5 usable values out of 6534 and exit code 0.
+- **Verification and recovery.** Checking a day against the node, and rebuilding
+  a dataset straight from the raw `.dat` files when the databases cannot be
+  trusted.
+- **The hardware facts.** Paths to the block files and databases, and the drive
+  thermal guard.
+
+## What it does not own
+
+Anything under `statistics/out`: features, targets, models, signals,
+dashboards. Nothing here imports from the analysis layer, and the modelling
+stack stays out: no scikit-learn, scipy, joblib or matplotlib. A change that
+wants one of those belongs on the other side of the boundary.
+
+pandas is the one concession, and only at the surface: the published readers
+return a DataFrame because that is the contract their callers already depend on.
+The validation underneath is pandas-free, so the generator can check what it
+writes without pulling anything in.
+
+## Install
+
+```bash
+# from the repository root, into the shared virtualenv
+.venv/bin/pip install -e ./datagen
+```
+
+Editable, so the working tree is what runs. After that `from datagen.loaders
+import ...` resolves from any working directory.
+
+Dependencies are declared here rather than inherited: the standard library plus
+`requests`, and `pytest` for the tests.
+
+## Tests
+
+```bash
+cd datagen && ../.venv/bin/python -m pytest
+```
+
+Tests run with no node, no databases and no network. Anything needing one of
+those builds its own temporary file, or is not tested here.
+
+`DeprecationWarning` is configured as an error: a function marked obsolete that
+something still calls shows up as a failing test, not as console noise.
+
+## Migration status
+
+Functionality moves one piece at a time. A piece is copied here with its tests
+first; the old implementation is marked obsolete and keeps working until the new
+one has replaced it everywhere, and is then deleted. So the old path stays usable
+right up to the moment it is removed.
+
+| Functionality | Lines | New home | Status |
+|---|---|---|---|
+| Validated daily-price reader | 189 | `loaders.py` | **done** (71 tests) |
+| Validated on-chain readers | — | `loaders.py` | not started |
+| Database sync and dataset export | 719 | `query.py` | not started |
+| Main-chain hash dump | 251 | `dump_mainchain.py` | not started |
+| tx-size rebuild from `.dat` | 190 | `build_daily_tx_size.py` | not started |
+| Per-day verification against the node | 110 | `verify_day.py` | not started |
+| Binance price fetch | 81 | `binance.py` | not started |
+| Dataset paths | — | `paths.py` | **done** (points at `statistics/data` until `query.py` moves) |
+| Block/database paths, thermal guard | — | `paths.py` | not started |
+
+Until a row says done, the live implementation is the one in
+`statistics/src/data/`.
+
+The daily-price reader was the first piece. Its 12 call sites in `statistics`
+now import from here, the old module is gone, and the switch was verified by
+re-running the analysis chain: all 27 artifacts under `statistics/out` came out
+byte-identical.

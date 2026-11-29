@@ -57,6 +57,11 @@ frontend/.jekyll-cache
 frontend/.jekyll-metadata
 frontend/vendor
 
+# datagen
+## the published datasets, rebuilt from the chain
+datagen/data
+datagen/*.egg-info
+
 # statistics
 statistics/out
 ## snapshots of out/ (out_backup_<date>, out_baseline_<date>)
