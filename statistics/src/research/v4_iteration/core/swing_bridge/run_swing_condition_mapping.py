@@ -29,7 +29,7 @@ from src.foundation.swing_common import (
     map_dates_to_next_swings,
 )
 from src.foundation.swing_detection import detect_swings
-from src.data.loaders import load_daily_price_json
+from datagen import daily_price
 from src.path_config import DEFAULT_PRICE_JSON_PATH
 
 
@@ -79,14 +79,14 @@ def ensure_supporting_outputs(price_json: str, live_swing_state_csv: Path, swing
     else:
         from src.foundation.live_swing_state import build_live_swing_state
 
-        live_state = build_live_swing_state(load_daily_price_json(price_json))
+        live_state = build_live_swing_state(daily_price.load(price_json))
 
     if swing_taxonomy_csv.exists():
         taxonomy = pd.read_csv(swing_taxonomy_csv)
         taxonomy["start_date"] = pd.to_datetime(taxonomy["start_date"])
         taxonomy["end_date"] = pd.to_datetime(taxonomy["end_date"])
     else:
-        price = load_daily_price_json(price_json)
+        price = daily_price.load(price_json)
         swings, _ = detect_swings(price, reversal_k=SWING_REVERSAL_K, atr_window=SWING_ATR_WINDOW)
         taxonomy, _ = compute_swing_taxonomy(swings)
 

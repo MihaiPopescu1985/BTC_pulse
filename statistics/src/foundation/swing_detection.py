@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.data.loaders import load_daily_price_json
+from datagen import daily_price
 from src.path_config import DEFAULT_PRICE_JSON_PATH, OUT_DIR, STATISTICS_DIR
 
 
@@ -281,7 +281,7 @@ def render_markdown(swings: pd.DataFrame, atr_window: int, reversal_k: float) ->
 
 def main() -> None:
     args = parse_args()
-    price = load_daily_price_json(args.price_json)
+    price = daily_price.load(args.price_json)
     swings, atr_valid = detect_swings(price, reversal_k=args.reversal_k, atr_window=args.atr_window)
 
     out_csv = Path(args.out_csv)

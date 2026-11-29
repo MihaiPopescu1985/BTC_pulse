@@ -13,7 +13,7 @@ Usage:
 
     from src.util.obsolete import obsolete, obsolete_module
 
-    @obsolete("datagen.loaders.load_daily_price_json")
+    @obsolete("datagen.daily_price.load")
     def load_daily_price_json(path=...):
         ...
 

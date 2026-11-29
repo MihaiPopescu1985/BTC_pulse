@@ -6,7 +6,7 @@ from typing import Any
 import pandas as pd
 
 from src.data.feature_store import load_feature_csv
-from src.data.loaders import load_daily_price_json
+from datagen import daily_price
 from src.path_config import DEFAULT_PRICE_JSON_PATH, OUT_DIR, STATISTICS_DIR
 from src.dashboard.view_registry import VIEW_REGISTRY, ViewDefinition
 
@@ -115,7 +115,7 @@ def load_view_payload(
     if not dataset_path.is_file():
         raise FileNotFoundError(f"Dataset for view '{view_name}' not found: {dataset_path}")
 
-    price = load_daily_price_json(str(price_json_path)).reset_index().rename(columns={"timestamp": "date"})
+    price = daily_price.load(str(price_json_path)).reset_index().rename(columns={"timestamp": "date"})
     price["date"] = pd.to_datetime(price["date"], errors="raise")
     dataset = load_feature_csv(dataset_path)
     dataset["date"] = pd.to_datetime(dataset["date"], errors="raise")

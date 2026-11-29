@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.data.feature_store import export_feature_csv
-from src.data.loaders import load_daily_price_json
+from datagen import daily_price
 from src.path_config import DEFAULT_PRICE_JSON_PATH, DEFAULT_TARGETS_CSV_PATH
 
 
@@ -226,7 +226,7 @@ def main() -> None:
     """Run the BTC ground-truth target pipeline end to end."""
     try:
         args = parse_args()
-        price_frame = load_daily_price_json(args.price_json)
+        price_frame = daily_price.load(args.price_json)
         target_frame = compute_targets(price_frame)
         out_path = Path(args.out_csv)
         export_targets(target_frame, out_path)

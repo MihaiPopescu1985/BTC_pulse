@@ -83,6 +83,18 @@ What the script produces:
 | `onchain_features.json` | `statistics/out/onchain_features.csv` | converted to `{dates, series, meta}` |
 | `last_update.json` | — | current UTC timestamp |
 
+`last_update.json` exists so a visitor can tell how stale the numbers are. The
+datasets are regenerated on a slow cycle, so a page served at any moment may be
+showing data that is up to an hour old, and the timestamp is what makes that
+visible instead of implied.
+
+It has to stay committed, like the rest of `_data`. GitHub Pages builds this
+site from the repository and cannot run `sync_data.py`, so whatever is committed
+here *is* what gets published. Note the trap in the layout: it falls back to
+`{{ site.time }}` when the file is missing, which on Pages is the build time --
+fresh-looking and unrelated to the data. The file being present is what keeps
+that fallback from ever lying.
+
 The two converted files carry a `meta.hmm.labels_by_state` array that
 `charts/daily_safe.js` uses to name the four regime bands. That mapping changes
 whenever the HMM is retrained, so it is exported from `out/models/hmm_pack.joblib`

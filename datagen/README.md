@@ -15,7 +15,8 @@ statistics/   Features, models, signals, dashboards.          Expected to change
   `chain.db`, and `btc_amounts.db`. It is the only thing that writes them.
 - **The published datasets.** `data/daily_price.json`, `data/daily_amounts.json`
   and `data/daily_tx_size.json`, created and kept up to date.
-- **The readers for those datasets.** Validated, in `loaders.py`. Everything
+- **The readers for those datasets.** Validated, one module per dataset,
+  named after the file it owns: `daily_price.py` reads `daily_price.json`. Everything
   above this layer reads the datasets through these, never by parsing the JSON
   itself. That rule is the point: a hand-rolled parser is how a contaminated
   dataset once passed through with 5 usable values out of 6534 and exit code 0.
@@ -44,8 +45,12 @@ writes without pulling anything in.
 .venv/bin/pip install -e ./datagen
 ```
 
-Editable, so the working tree is what runs. After that `from datagen.loaders
+Editable, so the working tree is what runs. After that `from datagen.daily_price
 import ...` resolves from any working directory.
+
+The code lives in `src/`, while the import name stays `datagen`: `pyproject.toml`
+maps the two with `package-dir`. Without that mapping the package would be
+importable as `src`, which collides with the `src` package inside `statistics/`.
 
 Dependencies are declared here rather than inherited: the standard library plus
 `requests`, and `pytest` for the tests.
@@ -71,8 +76,9 @@ right up to the moment it is removed.
 
 | Functionality | Lines | New home | Status |
 |---|---|---|---|
-| Validated daily-price reader | 189 | `loaders.py` | **done** (71 tests) |
-| Validated on-chain readers | — | `loaders.py` | not started |
+| Daily price dataset | 189 | `daily_price.py` | **done** (71 tests) |
+| Daily amounts dataset | — | `daily_amounts.py` | not started |
+| Daily tx-size dataset | — | `daily_tx_size.py` | not started |
 | Database sync and dataset export | 719 | `query.py` | not started |
 | Main-chain hash dump | 251 | `dump_mainchain.py` | not started |
 | tx-size rebuild from `.dat` | 190 | `build_daily_tx_size.py` | not started |

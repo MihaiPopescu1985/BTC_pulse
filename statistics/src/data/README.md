@@ -14,6 +14,11 @@
 
 - `src/data/query.py`: main retrieval pipeline
 - `src/data/binance.py`: Binance REST fetch helper
+
+Reading the published datasets is no longer done here. `loaders.py` has moved
+to the `datagen` layer as `daily_price.py`, one module per dataset named after
+the file it owns: import `datagen.daily_price`, which validates the payload and
+is covered by tests. See `datagen/README.md` for the migration status.
 - `src/data/verify_day.py`: independent per-day check against the node (see below)
 - `src/data/dump_mainchain.py`: dumps the main-chain block hashes (height 0..tip)
   from the node's RPC to a text file, one hash per line

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.data.loaders import load_daily_price_json
+from datagen import daily_price
 from src.data.feature_store import export_feature_csv
 from src.features.price_features import EXPORTED_FEATURES, FeatureConfig, compute_price_features
 from src.models.regime_hmm import (
@@ -173,7 +173,7 @@ def _validate_hazard_outputs(features: pd.DataFrame) -> None:
 
 def load_base_features(args: argparse.Namespace) -> pd.DataFrame:
     """Load BTC OHLCV input and compute the descriptive base feature table."""
-    raw_df = load_daily_price_json(args.price_json)
+    raw_df = daily_price.load(args.price_json)
     features = compute_price_features(raw_df, cfg=build_feature_config(args))
     _validate_base_features(features)
     _validate_hmm_inputs(features)

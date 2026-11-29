@@ -10,6 +10,11 @@ buttons:
       source ./.venv/bin/activate
       pip install -r requirements.txt
 
+      # datagen declares its own dependencies and is installed editable, so the
+      # working tree is what runs and `from datagen...` resolves from any cwd.
+      pip install -r datagen/requirements.txt
+      pip install -e ./datagen
+
   - id: crawler-build
     label: Crawler - build
     cwd: crawler

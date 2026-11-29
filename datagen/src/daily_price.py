@@ -34,9 +34,9 @@ from typing import Any
 
 import pandas as pd
 
-from src.paths import DAILY_PRICE_JSON
+from datagen.paths import DAILY_PRICE_JSON
 
-DEFAULT_DAILY_PRICE_PATH = str(DAILY_PRICE_JSON)
+DEFAULT_PATH = str(DAILY_PRICE_JSON)
 TIMESTAMP_FORMAT = "%Y-%m-%d"
 OHLC_FIELDS: tuple[str, ...] = ("open", "high", "low", "close")
 VOLUME_FIELD = "volume"
@@ -44,7 +44,7 @@ PRICE_FIELDS: tuple[str, ...] = (*OHLC_FIELDS, VOLUME_FIELD)
 REQUIRED_FIELDS: tuple[str, ...] = ("timestamp", *PRICE_FIELDS)
 
 
-def load_daily_price_records(path: str | Path = DEFAULT_DAILY_PRICE_PATH) -> list[dict[str, Any]]:
+def load_records(path: str | Path = DEFAULT_PATH) -> list[dict[str, Any]]:
     """Read and validate the dataset, returning plain records in file order.
 
     The pandas-free entry point. Use it to check a file, or from code that has
@@ -54,55 +54,55 @@ def load_daily_price_records(path: str | Path = DEFAULT_DAILY_PRICE_PATH) -> lis
         FileNotFoundError: the file does not exist.
         ValueError: the payload does not match the expected schema.
     """
-    payload = _read_daily_price_file(path)
-    return _validate_daily_price_payload(payload, path)
+    payload = _read_file(path)
+    return _validate_payload(payload, path)
 
 
-def load_daily_price_json(path: str | Path = DEFAULT_DAILY_PRICE_PATH) -> pd.DataFrame:
+def load(path: str | Path = DEFAULT_PATH) -> pd.DataFrame:
     """Load the validated dataset into a timestamp-indexed DataFrame.
 
     Returns:
         A ``pandas.DataFrame`` indexed by ``timestamp``, sorted ascending, with
         numeric ``open``, ``high``, ``low``, ``close`` and ``volume`` columns.
     """
-    return _build_daily_price_frame(load_daily_price_records(path))
+    return _build_frame(load_records(path))
 
 
-def load_daily_price_timestamps(path: str | Path = DEFAULT_DAILY_PRICE_PATH) -> pd.DatetimeIndex:
+def load_timestamps(path: str | Path = DEFAULT_PATH) -> pd.DatetimeIndex:
     """Return the validated timestamp index."""
-    return load_daily_price_json(path).index
+    return load(path).index
 
 
-def load_daily_price_open(path: str | Path = DEFAULT_DAILY_PRICE_PATH) -> pd.Series:
+def load_open(path: str | Path = DEFAULT_PATH) -> pd.Series:
     """Return the validated ``open`` series."""
-    return _load_daily_price_field(path, "open")
+    return _load_field(path, "open")
 
 
-def load_daily_price_high(path: str | Path = DEFAULT_DAILY_PRICE_PATH) -> pd.Series:
+def load_high(path: str | Path = DEFAULT_PATH) -> pd.Series:
     """Return the validated ``high`` series."""
-    return _load_daily_price_field(path, "high")
+    return _load_field(path, "high")
 
 
-def load_daily_price_low(path: str | Path = DEFAULT_DAILY_PRICE_PATH) -> pd.Series:
+def load_low(path: str | Path = DEFAULT_PATH) -> pd.Series:
     """Return the validated ``low`` series."""
-    return _load_daily_price_field(path, "low")
+    return _load_field(path, "low")
 
 
-def load_daily_price_close(path: str | Path = DEFAULT_DAILY_PRICE_PATH) -> pd.Series:
+def load_close(path: str | Path = DEFAULT_PATH) -> pd.Series:
     """Return the validated ``close`` series."""
-    return _load_daily_price_field(path, "close")
+    return _load_field(path, "close")
 
 
-def load_daily_price_volume(path: str | Path = DEFAULT_DAILY_PRICE_PATH) -> pd.Series:
+def load_volume(path: str | Path = DEFAULT_PATH) -> pd.Series:
     """Return the validated ``volume`` series."""
-    return _load_daily_price_field(path, "volume")
+    return _load_field(path, "volume")
 
 
-def _load_daily_price_field(path: str | Path, field_name: str) -> pd.Series:
-    return load_daily_price_json(path)[field_name]
+def _load_field(path: str | Path, field_name: str) -> pd.Series:
+    return load(path)[field_name]
 
 
-def _read_daily_price_file(path: str | Path) -> Any:
+def _read_file(path: str | Path) -> Any:
     file_path = Path(path)
     if not file_path.is_file():
         raise FileNotFoundError(f"Daily price file not found: {file_path}")
@@ -115,7 +115,7 @@ def _read_daily_price_file(path: str | Path) -> Any:
         ) from exc
 
 
-def _validate_daily_price_payload(payload: Any, path: str | Path) -> list[dict[str, Any]]:
+def _validate_payload(payload: Any, path: str | Path) -> list[dict[str, Any]]:
     if not isinstance(payload, list):
         raise ValueError(
             f"Daily price payload in {path} must be a JSON array of objects, "
@@ -127,7 +127,7 @@ def _validate_daily_price_payload(payload: Any, path: str | Path) -> list[dict[s
     validated_rows: list[dict[str, Any]] = []
     seen_timestamps: set[str] = set()
     for index, row in enumerate(payload):
-        validated_row = _validate_daily_price_row(row, index)
+        validated_row = _validate_row(row, index)
         timestamp = validated_row["timestamp"]
         if timestamp in seen_timestamps:
             raise ValueError(f"Duplicate timestamp '{timestamp}' found at entry {index}.")
@@ -137,7 +137,7 @@ def _validate_daily_price_payload(payload: Any, path: str | Path) -> list[dict[s
     return validated_rows
 
 
-def _validate_daily_price_row(row: Any, index: int) -> dict[str, Any]:
+def _validate_row(row: Any, index: int) -> dict[str, Any]:
     if not isinstance(row, dict):
         raise ValueError(f"Entry {index} must be a JSON object, got {type(row).__name__}.")
 
@@ -216,7 +216,7 @@ def _validate_non_negative_number(value: Any, field_name: str, index: int) -> fl
     return numeric_value
 
 
-def _build_daily_price_frame(records: list[dict[str, Any]]) -> pd.DataFrame:
+def _build_frame(records: list[dict[str, Any]]) -> pd.DataFrame:
     frame = pd.DataFrame.from_records(records)
     frame["timestamp"] = pd.to_datetime(frame["timestamp"], format=TIMESTAMP_FORMAT)
     frame = frame.sort_values("timestamp")

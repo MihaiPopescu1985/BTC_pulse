@@ -15,9 +15,16 @@ which consumes datasets. It owns:
 It does not own anything under ``statistics/out``: features, models, signals and
 dashboards are the analysis layer's, and nothing here imports from them.
 
-Nothing is re-exported at package level on purpose. Import from the module that
-owns the function (``from datagen.loaders import ...``) so that what depends on
-what stays visible.
+Nothing is re-exported at package level on purpose. Import the module that owns
+the dataset and call through it, so that a call site reads as a sentence:
+
+    from datagen import daily_price
+
+    frame = daily_price.load()
+    closes = daily_price.load_close()
+
+That keeps what depends on what visible, and keeps the module name from being
+repeated inside every function name it holds.
 """
 
 __version__ = "0.1.0"

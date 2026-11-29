@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.data.loaders import load_daily_price_json
+from datagen import daily_price
 from src.foundation.swing_common import SWING_ATR_WINDOW, SWING_REVERSAL_K, compute_swing_taxonomy
 from src.foundation.swing_detection import detect_swings
 
@@ -34,7 +34,7 @@ def load_inputs(
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     from src.data.feature_store import load_feature_csv
 
-    price = load_daily_price_json(str(price_json)).reset_index().rename(columns={"timestamp": "date"})
+    price = daily_price.load(str(price_json)).reset_index().rename(columns={"timestamp": "date"})
     price = validate_date_frame("price", price.loc[:, ["date", "open", "high", "low", "close", "volume"]])
 
     features = validate_date_frame("features", load_feature_csv(features_csv))

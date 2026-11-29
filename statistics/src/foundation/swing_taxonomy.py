@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.data.loaders import load_daily_price_json
+from datagen import daily_price
 from src.foundation.swing_common import (
     SWING_ATR_WINDOW,
     SWING_GRANULARITY_LABEL,
@@ -74,7 +74,7 @@ def render_markdown(taxonomy, thresholds: dict[str, float]) -> str:
 
 def main() -> None:
     args = parse_args()
-    price = load_daily_price_json(args.price_json)
+    price = daily_price.load(args.price_json)
     swings, _ = detect_swings(price, reversal_k=SWING_REVERSAL_K, atr_window=SWING_ATR_WINDOW)
     taxonomy, thresholds = compute_swing_taxonomy(swings)
 

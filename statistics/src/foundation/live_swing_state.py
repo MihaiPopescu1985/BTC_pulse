@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.data.feature_store import export_feature_csv
-from src.data.loaders import load_daily_price_json
+from datagen import daily_price
 from src.foundation.swing_common import SWING_ATR_WINDOW, SWING_GRANULARITY_LABEL, SWING_REVERSAL_K
 from src.foundation.swing_detection import atr_percent, detect_swings, validate_price_frame
 from src.path_config import DEFAULT_PRICE_JSON_PATH, OUT_DIR, STATISTICS_DIR
@@ -202,7 +202,7 @@ def render_markdown(frame: pd.DataFrame) -> str:
 
 def main() -> None:
     args = parse_args()
-    price = load_daily_price_json(args.price_json)
+    price = daily_price.load(args.price_json)
     live_state = build_live_swing_state(price)
 
     out_csv = Path(args.out_csv)
