@@ -109,6 +109,25 @@ buttons:
 
       bundle exec jekyll serve
 
+  - id: testkit-run
+    label: Testkit - run the offline pipeline checks
+    cwd: .
+    script: |
+      #!/bin/bash
+      # Synthetic end-to-end checks for crawler + the data pipeline. Runs fully
+      # offline: no node, no real blockchain, no SSD access. Expected results are
+      # computed independently of crawl and of the SQLite code, so this is the
+      # reference both the old and the new implementation must satisfy.
+      if [ ! -x crawler/build/crawl ]; then
+          echo "crawler/build/crawl is missing - run the Crawler build button first." >&2
+          exit 1
+      fi
+
+      bash testkit/run_all.sh \
+        crawler/build/crawl \
+        statistics/src/data/query.py \
+        statistics/src/data/verify_day.py
+
   - id: statistics-sync
     label: Statistics - synchronize data
     cwd: statistics
