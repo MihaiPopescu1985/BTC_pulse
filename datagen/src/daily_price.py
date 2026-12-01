@@ -1,9 +1,8 @@
 """Load and validate the published BTC daily OHLCV dataset.
 
-This is the only sanctioned way to read ``daily_price.json``. Nothing above this
-layer should parse it by hand: a hand-rolled parser is how a contaminated
-dataset once reached the models with 5 usable values out of 6534 and exit
-code 0.
+This is the only sanctioned way to read ``daily_price.json``. A hand-rolled
+parser is how a contaminated dataset once passed as 5 usable values out of 6534,
+with exit code 0.
 
 The expected payload is a non-empty JSON array of objects:
 

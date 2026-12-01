@@ -19,10 +19,9 @@ Counts must be non-negative whole numbers. Days must be spelled exactly
 the exporter appends them.
 
 **A row that cannot be read raises; it does not disappear.** A day dropped in
-silence is invisible downstream, because nothing further along knows how many
-days it should have received: the pipeline carries on with fewer and reports
-success. That is how a damaged export once reached the models as 5 usable days
-out of 6534 with exit code 0.
+silence leaves no trace, because the number of days is not known ahead of time:
+a short dataset cannot be told apart from a short history. That is how a damaged
+export once passed as 5 usable days out of 6534, with exit code 0.
 
 **Gaps are legitimate** -- see ``daily_amounts`` for why the first week of 2009
 is missing. Ascending order is required; contiguity is not.

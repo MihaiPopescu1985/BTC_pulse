@@ -13,8 +13,8 @@ statistics/   Features, models, signals, dashboards.          Expected to change
 
 - **The databases.** The per-file SQLite databases, the `main_chain` table in
   `chain.db`, and `btc_amounts.db`. It is the only thing that writes them.
-- **The published datasets.** `data/daily_price.json`, `data/daily_amounts.json`
-  and `data/daily_tx_size.json`, created and kept up to date.
+- **The published datasets.** `daily_price.json`, `daily_amounts.json` and
+  `daily_tx_size.json`, created and kept up to date.
 - **The readers for those datasets.** Validated, one module per dataset,
   named after the file it owns: `daily_price.py` reads `daily_price.json`. Everything
   above this layer reads the datasets through these, never by parsing the JSON
@@ -54,6 +54,21 @@ importable as `src`, which collides with the `src` package inside `statistics/`.
 
 Dependencies are declared here rather than inherited: the standard library plus
 `requests`, and `pytest` for the tests.
+
+## Using it
+
+Nothing is re-exported at package level on purpose. Import the module that owns
+the dataset and call through it, so a call site reads as a sentence:
+
+```python
+from datagen import daily_price
+
+frame = daily_price.load()
+closes = daily_price.load_close()
+```
+
+That keeps what depends on what visible, and keeps the module name from being
+repeated inside every function name it holds.
 
 ## Tests
 

@@ -14,11 +14,10 @@ value of that day's main-chain outputs, in BTC:
 Totals must be finite and non-negative. Days must be spelled exactly
 ``YYYY-MM-DD`` and must not repeat.
 
-**A total that cannot be read raises; it does not disappear.** This matters more
-than it looks. A day dropped in silence is invisible downstream, because nothing
-further along knows how many days it should have received: the pipeline carries
-on with fewer and reports success. That is how a damaged export once reached the
-models as 5 usable days out of 6534 with exit code 0.
+**A total that cannot be read raises; it does not disappear.** A day dropped in
+silence leaves no trace, because the number of days is not known ahead of time:
+a short dataset cannot be told apart from a short history. That is how a damaged
+export once passed as 5 usable days out of 6534, with exit code 0.
 
 **Gaps are legitimate and are not an error.** The dataset holds a day only if
 the chain has blocks on it, and the real history has a hole: after the genesis

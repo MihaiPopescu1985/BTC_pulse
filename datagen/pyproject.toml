@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "datagen"
 version = "0.1.0"
-description = "BTC_pulse data generation layer: syncs the SQLite databases with the chain and publishes the JSON datasets that the analysis layer consumes."
+description = "BTC_pulse data generation layer: syncs the SQLite databases with the chain and publishes the JSON datasets."
 requires-python = ">=3.11"
 # The standard library, one HTTP client, and pandas -- because the published
 # readers hand back a DataFrame, which is the contract twelve call sites already

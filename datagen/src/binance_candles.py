@@ -40,7 +40,7 @@ of failure stay distinguishable: ``ValueError`` means the call was wrong,
 **An empty list means the requested range held no candles**, and nothing else.
 
 Every request carries a timeout, so a stalled connection fails instead of
-hanging a pipeline run indefinitely.
+hanging indefinitely.
 """
 from __future__ import annotations
 

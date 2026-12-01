@@ -7,9 +7,6 @@ SRC_DIR = Path(__file__).resolve().parent
 STATISTICS_DIR = SRC_DIR.parent
 REPO_ROOT = STATISTICS_DIR.parent
 
-# The published datasets are produced by datagen and consumed here, so they live
-# beside the subprojects rather than inside this one. Everything in statistics
-# resolves them through the three constants below.
 DATASETS_DIR = REPO_ROOT / "datasets"
 
 OUT_DIR = STATISTICS_DIR / "out"

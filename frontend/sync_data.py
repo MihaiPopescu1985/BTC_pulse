@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Refresh ``frontend/_data`` from the canonical statistics artifacts.
+"""Refresh ``frontend/_data`` from the published datasets and feature stores.
 
-Jekyll serves every chart from ``frontend/_data``, which is a *copy*: the
-generator writes the published datasets into ``datasets/`` at the workspace
-root, and nothing else propagates those files here.
-Without this step the dashboard keeps rendering whatever copy was committed
-last, which is how the on-chain charts ended up months behind the data.
+Jekyll serves every chart from ``frontend/_data``, which is a *copy*: nothing
+reaches it on its own. Without this step the dashboard keeps rendering whatever
+copy was committed last, which is how the on-chain charts ended up months behind
+the data.
 
 Run it after a statistics refresh:
 

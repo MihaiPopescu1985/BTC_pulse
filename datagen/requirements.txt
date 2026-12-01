@@ -1,11 +1,9 @@
-# datagen runs on the standard library, one HTTP client and pandas.
-# Note: the repository-level requirements.txt does not declare requests at all;
-# it arrives as a transitive dependency. This layer declares what it actually
-# imports, so it can be installed and run on its own.
+# datagen runs on the standard library, one HTTP client and pandas. It declares
+# what it actually imports, so it can be installed and run on its own.
 requests==2.32.5
 
 # Only the published readers need it, to hand back a DataFrame. The validation
-# code itself does not, so it stays usable without pandas.
+# code does not, so it stays usable without pandas.
 pandas==3.0.1
 
 # Tests only.
