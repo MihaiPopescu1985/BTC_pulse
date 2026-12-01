@@ -181,14 +181,15 @@ buttons:
 
   - id: statistics-features-viewer
     label: Statistics - features viewer
-    cwd: statistics
+    cwd: .
     script: |
       #!/bin/bash
-      # Serve statistics/ as the document root: viewer/dashboard.html fetches
-      # ../out/features.csv and ../data/*.json by relative path.
-      source ../.venv/bin/activate
+      # Serve the repository root as the document root. dashboard.html fetches
+      # ../out/features.csv and ../../datasets/*.json by relative path, and the
+      # second of those leaves statistics/, so a narrower root 404s it.
+      source .venv/bin/activate
 
-      url=http://127.0.0.1:8000/viewer/dashboard.html
+      url=http://127.0.0.1:8000/statistics/viewer/dashboard.html
 
       python -m http.server 8000 --bind 127.0.0.1 &
       server=$!
@@ -212,7 +213,7 @@ buttons:
 
       firefox "$url" &
 
-      echo "Serving statistics/ at $url - press Ctrl+C to stop."
+      echo "Serving the repository root at $url - press Ctrl+C to stop."
       wait $server
 
   - id: statistics-safe-dashboard

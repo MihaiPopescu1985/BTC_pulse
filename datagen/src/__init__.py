@@ -10,5 +10,3 @@ It owns:
   ``.dat`` files when the databases cannot be trusted
 - the paths to the block files and databases, and the drive thermal guard
 """
-
-__version__ = "0.1.0"
