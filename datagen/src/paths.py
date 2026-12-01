@@ -10,6 +10,7 @@ configuration rather than a layout decision.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -21,3 +22,55 @@ DATASETS_DIR = REPO_ROOT / "datasets"
 DAILY_PRICE_JSON = DATASETS_DIR / "daily_price.json"
 DAILY_AMOUNTS_JSON = DATASETS_DIR / "daily_amounts.json"
 DAILY_TX_SIZE_JSON = DATASETS_DIR / "daily_tx_size.json"
+
+# The node writes blk*.dat continuously, on a large spinning disk; the databases
+# are written once and then only read, on an SSD. Both are mount points, so they
+# are configuration rather than layout, and the defaults are this machine's.
+BLOCKS_DIR_VARIABLE = "DATAGEN_BLOCKS_DIR"
+DATABASE_DIR_VARIABLE = "DATAGEN_DATABASE_DIR"
+
+DEFAULT_BLOCKS_DIR = Path("/media/mihai/Expansion/bitcoin-data/blocks")
+DEFAULT_DATABASE_DIR = Path("/media/mihai/BTC/db")
+
+# Read on call, not at import: the environment is then free to change, and a
+# test can point these somewhere else without reloading the module.
+
+
+def blocks_dir() -> Path:
+    """Directory holding the node's ``blk*.dat`` files."""
+    return Path(os.environ.get(BLOCKS_DIR_VARIABLE) or DEFAULT_BLOCKS_DIR)
+
+
+def database_dir() -> Path:
+    """Directory holding the generated databases and the crawl binary."""
+    return Path(os.environ.get(DATABASE_DIR_VARIABLE) or DEFAULT_DATABASE_DIR)
+
+
+def crawl_binary() -> Path:
+    """The compiled crawler that turns a ``blk*.dat`` file into a database."""
+    return database_dir() / "crawl"
+
+
+def amounts_db() -> Path:
+    """Database of per-day output totals."""
+    return database_dir() / "btc_amounts.db"
+
+
+def chain_db() -> Path:
+    """Database of block headers and the resolved main chain."""
+    return database_dir() / "chain.db"
+
+
+def require_dir(path: Path, *, variable: str) -> Path:
+    """Return ``path``, or raise if it is not a directory that exists.
+
+    Both configured directories are external mounts, so "missing" usually means
+    "not mounted" rather than "misconfigured". The message names the variable
+    either way, so it is clear what to point elsewhere.
+    """
+    if not path.is_dir():
+        raise FileNotFoundError(
+            f"{path} is not a directory. Set {variable} to the right location, "
+            f"or mount the drive it is on."
+        )
+    return path

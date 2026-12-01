@@ -12,6 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.data import binance
+from src.util.obsolete import obsolete
 
 STATISTICS_DIR = Path(__file__).resolve().parents[2]
 DATASETS_DIR = STATISTICS_DIR.parent / "datasets"
@@ -20,6 +21,11 @@ GENESIS_DATE = "03-01-2009 18:15:05"
 DATE_FORMAT = "%d-%m-%Y %H:%M:%S"
 # The node and its blk*.dat files live on the HDD; the databases on the SSD.
 # The node writes continuously, the databases are written once and then only read.
+#
+# Obsolete: use datagen.paths -- blocks_dir(), database_dir(), crawl_binary(),
+# amounts_db() and chain_db(), which read DATAGEN_BLOCKS_DIR and
+# DATAGEN_DATABASE_DIR and default to these same locations. Constants cannot
+# carry a warning, so this comment is the only mark they get.
 DAT_FILES = Path("/media/mihai/Expansion/bitcoin-data/blocks")
 DATABASE_FOLDER = Path("/media/mihai/BTC/db")
 CRAWL_BIN = DATABASE_FOLDER / "crawl"
@@ -60,6 +66,7 @@ def parse_utc(text: str) -> datetime:
     """A DATE_FORMAT string, read as UTC (never as the machine's local time)."""
     return datetime.strptime(text, DATE_FORMAT).replace(tzinfo=timezone.utc)
 
+@obsolete("datagen.thermal_guard.find_sensor")
 def _nvme_hwmon_dir(path, sys_root="/sys"):
     """hwmon directory of the NVMe drive holding `path`, or None if not found.
 
@@ -84,6 +91,7 @@ def _nvme_hwmon_dir(path, sys_root="/sys"):
 _SSD_HWMON = None
 _SSD_HWMON_SEARCHED = False
 
+@obsolete("datagen.thermal_guard.read_temperature")
 def read_ssd_temperature():
     """Composite temperature (°C) of the database SSD, or None if unavailable."""
     global _SSD_HWMON, _SSD_HWMON_SEARCHED
@@ -103,6 +111,7 @@ def read_ssd_temperature():
     except (OSError, ValueError):
         return None
 
+@obsolete("datagen.thermal_guard.wait_until_cool")
 def thermal_guard(verbose=True):
     """Wait while the database SSD is too hot. Call between files of a long run."""
     temperature = read_ssd_temperature()

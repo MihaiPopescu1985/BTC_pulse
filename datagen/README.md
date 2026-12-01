@@ -103,7 +103,8 @@ right up to the moment it is removed.
 | Per-day verification against the node | 110 | `verify_day.py` | not started |
 | Binance price fetch | 81 | `binance_candles.py` | **done** (65 tests) |
 | Dataset paths | — | `paths.py` | **done** (points at `datasets/` in the workspace root) |
-| Block/database paths, thermal guard | — | `paths.py` | not started |
+| Block/database paths | — | `paths.py` | **done** (17 tests, configured by environment) |
+| Drive thermal guard | 51 | `thermal_guard.py` | **done** (19 tests) |
 
 Until a row says done, the live implementation is the one in
 `statistics/src/data/`.
