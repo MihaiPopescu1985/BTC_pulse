@@ -105,6 +105,8 @@ right up to the moment it is removed.
 | Dataset paths | — | `paths.py` | **done** (points at `datasets/` in the workspace root) |
 | Block/database paths | — | `paths.py` | **done** (17 tests, configured by environment) |
 | Drive thermal guard | 51 | `thermal_guard.py` | **done** (19 tests) |
+| Resumable sync progress | 11 | `sync_progress.py` | **done** (23 tests) |
+| Read-only database access | 13 | `databases.py` | **done** (10 tests) |
 
 Until a row says done, the live implementation is the one in
 `statistics/src/data/`.

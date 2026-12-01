@@ -41,6 +41,8 @@ MIN_CONFIRMATIONS = 6
 THERMAL_PAUSE_AT = 68
 THERMAL_RESUME_AT = 55
 THERMAL_POLL_SECONDS = 30
+# Obsolete: use datagen.sync_progress.defaults(), and its field-name constants
+# instead of these string literals.
 DEFAULT_DAY_PARSE_CONFIG = {
             "last_day_amount_db_parse": str(DATABASE_FOLDER / "blk00000.db"),
             "last_day_amount_datetime_parse": 1231006505,
@@ -126,18 +128,21 @@ def thermal_guard(verbose=True):
             print(f"{datetime.now():%H:%M:%S}   {temperature:.0f} °C", flush=True)
     print(f"{datetime.now():%H:%M:%S} SSD at {temperature:.0f} °C, continuing.", flush=True)
 
+@obsolete("datagen.sync_progress.load")
 def load_config() -> dict:
     """Read the query config, creating it with the defaults if it does not exist."""
     if not BTC_QUERY_CONFIG.exists():
         save_config(dict(DEFAULT_DAY_PARSE_CONFIG))
     return json.loads(BTC_QUERY_CONFIG.read_text())
 
+@obsolete("datagen.sync_progress.save")
 def save_config(config: dict):
     if BTC_QUERY_CONFIG.exists():
         os.chmod(BTC_QUERY_CONFIG, 0o666)
     BTC_QUERY_CONFIG.write_text(json.dumps(config))
     os.chmod(BTC_QUERY_CONFIG, 0o444)
 
+@obsolete("datagen.databases.open_read_only")
 def connect_readonly(database) -> sqlite3.Connection:
     """Open a per-file database for queries without writing anything to disk.
 
@@ -155,6 +160,8 @@ def connect_readonly(database) -> sqlite3.Connection:
 # block was first stored in. That drops stale (orphan) blocks and counts a block
 # that was written to two blk*.dat files only once. Bind :db_file to the
 # database's file name, e.g. "blk00012.db".
+# Obsolete: use datagen.databases.MAIN_CHAIN_JOIN, which comes with the
+# connection that attaches the chain it refers to.
 MAIN_CHAIN_JOIN = "JOIN chain.main_chain AS m ON m.hash = b.hash AND m.db_file = :db_file"
 
 def _build_tx_size_query() -> str:
