@@ -399,6 +399,7 @@ def get_btc_amount(database: str, start: str, end: str, interval='day'):
     # Keys: start of each period in DATE_FORMAT (UTC); values in BTC.
     return {period: total / 100000000 for period, total in rows}
 
+@obsolete("datagen.block_files.parse_pending")
 def parse_dat_file(dat_file="blk*.dat", verbose=True):
     """
     This function is parsing the dat files and stores the data in the databases.
@@ -493,6 +494,7 @@ def parse_dat_file(dat_file="blk*.dat", verbose=True):
         config['last_dat_file_parsed'] = str(file)
         save_config(config)
 
+@obsolete("datagen.block_files.add_to_chain")
 def add_blocks_to_chain(database: Path):
     """Copy a per-file database's blocks into chain.db.
 
