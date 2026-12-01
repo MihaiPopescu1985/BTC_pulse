@@ -34,6 +34,7 @@ CHAIN_DB = DATABASE_FOLDER / "chain.db"
 BTC_QUERY_CONFIG = DATABASE_FOLDER / ".btc_query_config"
 # Blocks closer than this to the tip are left out of the main chain: two competing
 # blocks at the tip are only settled once more blocks are built on top of them.
+# Obsolete: use datagen.main_chain.MIN_CONFIRMATIONS.
 MIN_CONFIRMATIONS = 6
 # Thermal guard for the database SSD (composite temperature, the value the drive
 # itself uses; this drive warns at 75 °C and is critical at 80 °C). Long runs
@@ -521,6 +522,7 @@ def add_blocks_to_chain(database: Path):
     chain.execute("DETACH DATABASE f;")
     chain.close()
 
+@obsolete("datagen.main_chain.rebuild")
 def build_main_chain(min_confirmations=MIN_CONFIRMATIONS, verbose=True):
     """Rebuild chain.main_chain (height, hash, db_file) from the prev_hash links.
 
