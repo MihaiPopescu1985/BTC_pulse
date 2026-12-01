@@ -158,10 +158,10 @@ def test_non_finite_total_is_rejected(write_json, literal):
 
 
 def test_a_bad_value_raises_instead_of_dropping_the_day(write_json):
-    """The behaviour this reader exists to change.
+    """The guarantee that matters most: a bad value is reported, not skipped.
 
-    `_load_amounts` ran `except Exception: continue`, so this payload came back
-    as a single usable day and nothing reported the loss.
+    Skipping the value instead would hand back this payload as two usable days,
+    with nothing anywhere reporting that the middle one was lost.
     """
     path = write_json(
         "daily_amounts.json",

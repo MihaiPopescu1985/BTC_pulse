@@ -209,10 +209,10 @@ def test_non_finite_count_is_rejected(write_json, literal):
 
 
 def test_a_bad_row_raises_instead_of_dropping_the_day(write_json):
-    """The behaviour this reader exists to change.
+    """The guarantee that matters most: a bad row is reported, not skipped.
 
-    `_load_tx_size` skipped an unparsable row with `continue`, so this payload
-    came back as two usable days and nothing reported the third one's loss.
+    Skipping the row instead would hand back this payload as two usable days,
+    with nothing anywhere reporting that the middle one was lost.
     """
     header = json.dumps(list(HEADER))
     path = write_json(

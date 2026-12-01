@@ -1,10 +1,6 @@
 """Load and validate the published daily transaction-size composition.
 
-This is the only sanctioned way to read ``daily_tx_size.json``. The reader it
-replaces, ``_load_tx_size`` in ``statistics/src/core/run_onchain_features.py``,
-skipped any row it could not parse with ``continue``, so a malformed row did not
-raise -- the day simply vanished from the dataset. That is how a truncated
-export once reached the models as 5 usable days out of 6534 with exit code 0.
+This is the only sanctioned way to read ``daily_tx_size.json``.
 
 The expected payload is a JSON array whose first element is the header and whose
 remaining elements are one row per UTC day: the day, then how many main-chain
@@ -21,6 +17,12 @@ changed bucket scheme has to be noticed rather than silently reinterpreted.
 Counts must be non-negative whole numbers. Days must be spelled exactly
 ``YYYY-MM-DD``, must not repeat, and must be in ascending order, which is how
 the exporter appends them.
+
+**A row that cannot be read raises; it does not disappear.** A day dropped in
+silence is invisible downstream, because nothing further along knows how many
+days it should have received: the pipeline carries on with fewer and reports
+success. That is how a damaged export once reached the models as 5 usable days
+out of 6534 with exit code 0.
 
 **Gaps are legitimate** -- see ``daily_amounts`` for why the first week of 2009
 is missing. Ascending order is required; contiguity is not.

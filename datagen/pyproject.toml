@@ -9,8 +9,8 @@ description = "BTC_pulse data generation layer: syncs the SQLite databases with 
 requires-python = ">=3.11"
 # The standard library, one HTTP client, and pandas -- because the published
 # readers hand back a DataFrame, which is the contract twelve call sites already
-# depend on. Validation itself is kept pandas-free (see loaders.py), so the
-# generator can check what it writes without it.
+# depend on. Validation itself is kept pandas-free, so the generator can check
+# what it writes without it.
 #
 # What stays out is the modelling stack: scikit-learn, scipy, joblib,
 # matplotlib. A change that wants one of those belongs on the analysis side.

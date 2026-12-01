@@ -64,8 +64,10 @@ cd datagen && ../.venv/bin/python -m pytest
 Tests run with no node, no databases and no network. Anything needing one of
 those builds its own temporary file, or is not tested here.
 
-`DeprecationWarning` is configured as an error: a function marked obsolete that
-something still calls shows up as a failing test, not as console noise.
+`ObsoleteWarning` is configured as an error: a function marked obsolete that
+something still calls shows up as a failing test, not as console noise. It is a
+`UserWarning` subclass rather than a `DeprecationWarning` precisely so that it
+cannot be ignored by default.
 
 ## Migration status
 

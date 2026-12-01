@@ -208,11 +208,11 @@ def test_boolean_is_rejected(price_file, field):
 
 # --- non-finite values ------------------------------------------------------
 #
-# These pin behaviour that the implementation in statistics/src/data/daily_price.py (now deleted)
-# got wrong. json.loads accepts the non-standard NaN, Infinity and -Infinity
-# literals, and the old guard used `pd.notna`, which calls infinity "not NA",
-# and compared with `value <= 0`, which is always false against a NaN. So a NaN
-# or infinite price passed validation and reached the models.
+# Easy to get wrong, and silent when it is. json.loads accepts the non-standard
+# NaN, Infinity and -Infinity literals, so a published file can carry them. A
+# guard built from `pd.notna` lets infinity through, because it calls infinity
+# "not NA"; a comparison such as `value <= 0` lets a NaN through, because every
+# comparison against a NaN is false. Either one reaches the models as a price.
 
 
 @pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity"])

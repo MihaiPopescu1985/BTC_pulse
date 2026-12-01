@@ -1,11 +1,6 @@
 """Load and validate the published daily on-chain amount totals.
 
-This is the only sanctioned way to read ``daily_amounts.json``. The reader it
-replaces, ``_load_amounts`` in ``statistics/src/core/run_onchain_features.py``,
-did worse than skip validation: on a value it could not read it ran
-``except Exception: continue``, so a corrupted number did not raise, it
-*disappeared* from the dataset and the pipeline carried on with fewer days and
-exit code 0.
+This is the only sanctioned way to read ``daily_amounts.json``.
 
 The expected payload is a non-empty JSON object mapping a UTC day to the total
 value of that day's main-chain outputs, in BTC:
@@ -18,6 +13,12 @@ value of that day's main-chain outputs, in BTC:
 
 Totals must be finite and non-negative. Days must be spelled exactly
 ``YYYY-MM-DD`` and must not repeat.
+
+**A total that cannot be read raises; it does not disappear.** This matters more
+than it looks. A day dropped in silence is invisible downstream, because nothing
+further along knows how many days it should have received: the pipeline carries
+on with fewer and reports success. That is how a damaged export once reached the
+models as 5 usable days out of 6534 with exit code 0.
 
 **Gaps are legitimate and are not an error.** The dataset holds a day only if
 the chain has blocks on it, and the real history has a hole: after the genesis
