@@ -20,24 +20,28 @@ Every record must carry a ``timestamp`` normalized as ``YYYY-MM-DD``. The OHLC
 fields must be finite and strictly positive. ``volume`` may be zero, but must be
 finite and non-negative. Timestamps must be unique.
 
-Validation is deliberately free of pandas: it works on plain records, so the
-generator can check what it writes without pulling the analysis stack in. Only
-the frame-building step at the bottom of this module needs pandas.
+Validation is deliberately free of pandas: the field checks live in
+``datagen.validation`` and work on plain records, so the generator can check
+what it writes without pulling the analysis stack in. Only the frame-building
+step at the bottom of this module needs pandas.
 """
 from __future__ import annotations
 
-import json
-import math
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
 from datagen.paths import DAILY_PRICE_JSON
+from datagen.validation import (
+    DAY_FORMAT,
+    as_non_negative_number,
+    as_positive_number,
+    read_json_file,
+    validate_day,
+)
 
 DEFAULT_PATH = str(DAILY_PRICE_JSON)
-TIMESTAMP_FORMAT = "%Y-%m-%d"
 OHLC_FIELDS: tuple[str, ...] = ("open", "high", "low", "close")
 VOLUME_FIELD = "volume"
 PRICE_FIELDS: tuple[str, ...] = (*OHLC_FIELDS, VOLUME_FIELD)
@@ -54,7 +58,7 @@ def load_records(path: str | Path = DEFAULT_PATH) -> list[dict[str, Any]]:
         FileNotFoundError: the file does not exist.
         ValueError: the payload does not match the expected schema.
     """
-    payload = _read_file(path)
+    payload = read_json_file(path, what="Daily price file")
     return _validate_payload(payload, path)
 
 
@@ -102,19 +106,6 @@ def _load_field(path: str | Path, field_name: str) -> pd.Series:
     return load(path)[field_name]
 
 
-def _read_file(path: str | Path) -> Any:
-    file_path = Path(path)
-    if not file_path.is_file():
-        raise FileNotFoundError(f"Daily price file not found: {file_path}")
-
-    try:
-        return json.loads(file_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise ValueError(
-            f"Invalid JSON in {file_path}: {exc.msg} at line {exc.lineno}, column {exc.colno}."
-        ) from exc
-
-
 def _validate_payload(payload: Any, path: str | Path) -> list[dict[str, Any]]:
     if not isinstance(payload, list):
         raise ValueError(
@@ -146,79 +137,22 @@ def _validate_row(row: Any, index: int) -> dict[str, Any]:
         raise ValueError(f"Entry {index} is missing required fields: {', '.join(missing_fields)}.")
 
     validated_row: dict[str, Any] = {
-        "timestamp": _validate_timestamp(row["timestamp"], index),
+        "timestamp": validate_day(row["timestamp"], where=f"Entry {index}", field="timestamp"),
     }
     for field_name in OHLC_FIELDS:
-        validated_row[field_name] = _validate_positive_number(row[field_name], field_name, index)
-    validated_row[VOLUME_FIELD] = _validate_non_negative_number(
-        row[VOLUME_FIELD], VOLUME_FIELD, index
+        validated_row[field_name] = as_positive_number(
+            row[field_name], where=f"Entry {index} field '{field_name}'"
+        )
+    validated_row[VOLUME_FIELD] = as_non_negative_number(
+        row[VOLUME_FIELD], where=f"Entry {index} field '{VOLUME_FIELD}'"
     )
 
     return validated_row
 
 
-def _validate_timestamp(value: Any, index: int) -> str:
-    if not isinstance(value, str):
-        raise ValueError(
-            f"Entry {index} field 'timestamp' must be a string in {TIMESTAMP_FORMAT} format."
-        )
-
-    try:
-        parsed = datetime.strptime(value, TIMESTAMP_FORMAT)
-    except ValueError as exc:
-        raise ValueError(
-            f"Entry {index} field 'timestamp' must match {TIMESTAMP_FORMAT}; got {value!r}."
-        ) from exc
-
-    if parsed.strftime(TIMESTAMP_FORMAT) != value:
-        raise ValueError(
-            f"Entry {index} field 'timestamp' must be normalized as {TIMESTAMP_FORMAT}; "
-            f"got {value!r}."
-        )
-
-    return value
-
-
-def _as_finite_number(value: Any, field_name: str, index: int, requirement: str) -> float:
-    """Reject anything that is not a real, finite number.
-
-    ``json.loads`` accepts the non-standard ``NaN``, ``Infinity`` and
-    ``-Infinity`` literals, so a dataset can carry them. They have to be caught
-    here: a comparison against a NaN is always false, so a NaN price slips
-    through any ``value <= 0`` guard untouched and reaches the models.
-    """
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"Entry {index} field '{field_name}' must be {requirement}, got {value!r}.")
-    numeric_value = float(value)
-    if not math.isfinite(numeric_value):
-        raise ValueError(f"Entry {index} field '{field_name}' must be finite, got {value!r}.")
-    return numeric_value
-
-
-def _validate_positive_number(value: Any, field_name: str, index: int) -> float:
-    numeric_value = _as_finite_number(value, field_name, index, "a finite positive number")
-    if numeric_value <= 0:
-        raise ValueError(
-            f"Entry {index} field '{field_name}' must be greater than 0, got {value!r}."
-        )
-    return numeric_value
-
-
-def _validate_non_negative_number(value: Any, field_name: str, index: int) -> float:
-    numeric_value = _as_finite_number(
-        value, field_name, index, "a finite non-negative number"
-    )
-    if numeric_value < 0:
-        raise ValueError(
-            f"Entry {index} field '{field_name}' must be greater than or equal to 0, "
-            f"got {value!r}."
-        )
-    return numeric_value
-
-
 def _build_frame(records: list[dict[str, Any]]) -> pd.DataFrame:
     frame = pd.DataFrame.from_records(records)
-    frame["timestamp"] = pd.to_datetime(frame["timestamp"], format=TIMESTAMP_FORMAT)
+    frame["timestamp"] = pd.to_datetime(frame["timestamp"], format=DAY_FORMAT)
     frame = frame.sort_values("timestamp")
     frame = frame.set_index("timestamp")
     frame.index.name = "timestamp"

@@ -28,9 +28,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.data.feature_store import export_feature_csv
+from src.util.obsolete import obsolete
 from src.path_config import DEFAULT_AMOUNTS_JSON_PATH, DEFAULT_ONCHAIN_FEATURES_CSV_PATH, DEFAULT_TX_SIZE_JSON_PATH
 
 
+@obsolete("datagen.daily_amounts.load_totals")
 def _load_amounts(path: Path) -> Dict[str, float]:
     obj = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(obj, dict):
@@ -46,6 +48,7 @@ def _load_amounts(path: Path) -> Dict[str, float]:
     return out
 
 
+@obsolete("datagen.daily_tx_size.load_buckets")
 def _load_tx_size(path: Path) -> Dict[str, List[float]]:
     obj = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(obj, list):

@@ -77,8 +77,9 @@ right up to the moment it is removed.
 | Functionality | Lines | New home | Status |
 |---|---|---|---|
 | Daily price dataset | 189 | `daily_price.py` | **done** (71 tests) |
-| Daily amounts dataset | — | `daily_amounts.py` | not started |
-| Daily tx-size dataset | — | `daily_tx_size.py` | not started |
+| Daily amounts dataset | 16 | `daily_amounts.py` | **done** (29 tests) |
+| Daily tx-size dataset | 20 | `daily_tx_size.py` | **done** (36 tests) |
+| Shared field checks | — | `validation.py` | **done**, used by all three |
 | Database sync and dataset export | 719 | `query.py` | not started |
 | Main-chain hash dump | 251 | `dump_mainchain.py` | not started |
 | tx-size rebuild from `.dat` | 190 | `build_daily_tx_size.py` | not started |
@@ -94,3 +95,13 @@ The daily-price reader was the first piece. Its 12 call sites in `statistics`
 now import from here, the old module is gone, and the switch was verified by
 re-running the analysis chain: all 27 artifacts under `statistics/out` came out
 byte-identical.
+
+The two on-chain readers replace `_load_amounts` and `_load_tx_size`, private
+parsers inside `statistics/src/core/run_onchain_features.py`. Those are marked
+obsolete and still in use; they will be removed, and their caller switched over,
+in the deletion phase once every functionality lives here.
+
+One invariant neither reader can check on its own is covered by a test: the two
+on-chain datasets are built from the same main chain, so they hold exactly the
+same days. That is what a truncated export breaks, and a per-file check cannot
+see it.
