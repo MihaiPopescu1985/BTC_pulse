@@ -31,10 +31,11 @@ Validation is pandas-free, so a file can be checked without the analysis stack.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import pandas as pd
 
+from datagen.databases import MAIN_CHAIN_JOIN
 from datagen.paths import DAILY_TX_SIZE_JSON
 from datagen.validation import (
     DAY_FORMAT,
@@ -45,16 +46,33 @@ from datagen.validation import (
 
 DEFAULT_PATH = str(DAILY_TX_SIZE_JSON)
 DATE_COLUMN = "date"
-BUCKET_LABELS: tuple[str, ...] = (
-    "0-0.001 BTC",
-    "0.001-0.01 BTC",
-    "0.01-0.1 BTC",
-    "0.1-1 BTC",
-    "1-10 BTC",
-    "10-100 BTC",
-    "100-1000 BTC",
-    "1000+ BTC",
+
+SATOSHI_PER_BTC = 100_000_000
+
+
+class Bucket(NamedTuple):
+    """One value band. Bounds are in satoshi: lower included, upper excluded."""
+
+    label: str
+    lower: int
+    upper: int | None
+
+
+# The label and the band it stands for, in one place, because the two have to
+# agree: the label is what the published file is keyed by and the band is what
+# produced the number under it.
+BUCKETS: tuple[Bucket, ...] = (
+    Bucket("0-0.001 BTC", 0, 100_000),
+    Bucket("0.001-0.01 BTC", 100_000, 1_000_000),
+    Bucket("0.01-0.1 BTC", 1_000_000, 10_000_000),
+    Bucket("0.1-1 BTC", 10_000_000, 100_000_000),
+    Bucket("1-10 BTC", 100_000_000, 1_000_000_000),
+    Bucket("10-100 BTC", 1_000_000_000, 10_000_000_000),
+    Bucket("100-1000 BTC", 10_000_000_000, 100_000_000_000),
+    Bucket("1000+ BTC", 100_000_000_000, None),
 )
+
+BUCKET_LABELS: tuple[str, ...] = tuple(bucket.label for bucket in BUCKETS)
 HEADER: tuple[str, ...] = (DATE_COLUMN, *BUCKET_LABELS)
 ROW_WIDTH = len(HEADER)
 
@@ -140,3 +158,41 @@ def _validate_payload(payload: Any, path: str | Path) -> dict[str, list[int]]:
         ]
 
     return buckets
+
+
+def bucket_counts_query() -> str:
+    """SQL counting a block database's transactions per day and value band.
+
+    Each transaction is counted once, under the band its total output value
+    falls into, on the UTC day of the block holding it. Only transactions in
+    blocks on the main chain are counted, which is what the bound ``db_file``
+    decides, so the query needs a connection with the chain attached.
+
+    Returns one row per day: the day, then one count per band in ``BUCKETS``
+    order.
+    """
+    bands = ",\n               ".join(
+        f"SUM(CASE WHEN total_amount >= {bucket.lower} THEN 1 ELSE 0 END) "
+        f"AS bucket_{index}"
+        if bucket.upper is None
+        else f"SUM(CASE WHEN total_amount >= {bucket.lower} "
+             f"AND total_amount < {bucket.upper} THEN 1 ELSE 0 END) AS bucket_{index}"
+        for index, bucket in enumerate(BUCKETS)
+    )
+    return f"""
+        WITH tx_totals AS (
+            SELECT t.hash AS tx_hash,
+                   SUM(o.amount) AS total_amount,
+                   b.time AS block_time
+            FROM tx AS t
+            JOIN out AS o ON o.tx_hash = t.hash
+            JOIN block AS b ON t.block_hash = b.hash
+            {MAIN_CHAIN_JOIN}
+            GROUP BY t.hash
+        )
+        SELECT date(block_time, 'unixepoch') AS day,
+               {bands}
+        FROM tx_totals
+        GROUP BY day
+        ORDER BY day;
+    """

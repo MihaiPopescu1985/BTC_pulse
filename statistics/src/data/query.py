@@ -49,6 +49,8 @@ DEFAULT_DAY_PARSE_CONFIG = {
             "last_day_amount_datetime_parse": 1231006505,
             "last_dat_file_parsed": str(DAT_FILES / "blk00000.dat")
         }
+# Obsolete: use datagen.daily_tx_size.BUCKETS, which keeps each label with the
+# value band it stands for.
 TX_SIZE_BUCKETS = [
     ("0-0.001 BTC", 0, 100_000),
     ("0.001-0.01 BTC", 100_000, 1_000_000),
@@ -165,6 +167,7 @@ def connect_readonly(database) -> sqlite3.Connection:
 # connection that attaches the chain it refers to.
 MAIN_CHAIN_JOIN = "JOIN chain.main_chain AS m ON m.hash = b.hash AND m.db_file = :db_file"
 
+@obsolete("datagen.daily_tx_size.bucket_counts_query")
 def _build_tx_size_query() -> str:
     """
     Returns the SQL query that aggregates transactions into the predefined size buckets by day.
@@ -198,6 +201,7 @@ def _build_tx_size_query() -> str:
         ORDER BY day;
     """
 
+@obsolete("datagen.amounts_database.update")
 def get_day_btc_amount(database="blk*.db", verbose=True):
     """Update btc_amounts.db with the daily output totals of every per-file database.
 
@@ -257,6 +261,7 @@ def get_day_btc_amount(database="blk*.db", verbose=True):
         out.close()
         os.chmod(BTC_AMOUNT_DB, 0o444)
 
+@obsolete("datagen.amounts_database.ensure_schema")
 def ensure_amount_db():
     """Create btc_amounts.db if it does not exist yet.
 

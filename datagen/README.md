@@ -109,6 +109,8 @@ right up to the moment it is removed.
 | Read-only database access | 13 | `databases.py` | **done** (10 tests) |
 | Block files into databases | 118 | `block_files.py` | **done** (23 tests) |
 | Main chain resolution | 41 | `main_chain.py` | **done** (30 tests) |
+| Per-day output totals | 127 | `amounts_database.py` | **done** (22 tests) |
+| Transaction size bands | — | `daily_tx_size.py` | **done** (label and band together) |
 
 Until a row says done, the live implementation is the one in
 `statistics/src/data/`.
