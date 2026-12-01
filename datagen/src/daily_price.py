@@ -20,17 +20,16 @@ Every record must carry a ``timestamp`` normalized as ``YYYY-MM-DD``. The OHLC
 fields must be finite and strictly positive. ``volume`` may be zero, but must be
 finite and non-negative. Timestamps must be unique.
 
-Validation is deliberately free of pandas: the field checks live in
-``datagen.validation`` and work on plain records, so the generator can check
-what it writes without pulling the analysis stack in. Only the frame-building
-step at the bottom of this module needs pandas.
+Validation is deliberately free of pandas, so that whatever produces this
+dataset can check what it is about to write with the same rules that are
+enforced when it is read back. ``validate_records`` is the entry point for that,
+and importing this module does not import pandas: the frame-building functions
+pull it in when they are called, and nothing else here needs it.
 """
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
-
-import pandas as pd
+from typing import TYPE_CHECKING, Any
 
 from datagen.paths import DAILY_PRICE_JSON
 from datagen.validation import (
@@ -40,6 +39,9 @@ from datagen.validation import (
     read_json_file,
     validate_day,
 )
+
+if TYPE_CHECKING:  # pragma: no cover - import-time typing only
+    import pandas as pd
 
 DEFAULT_PATH = str(DAILY_PRICE_JSON)
 OHLC_FIELDS: tuple[str, ...] = ("open", "high", "low", "close")
@@ -59,10 +61,10 @@ def load_records(path: str | Path = DEFAULT_PATH) -> list[dict[str, Any]]:
         ValueError: the payload does not match the expected schema.
     """
     payload = read_json_file(path, what="Daily price file")
-    return _validate_payload(payload, path)
+    return validate_records(payload, source=path)
 
 
-def load(path: str | Path = DEFAULT_PATH) -> pd.DataFrame:
+def load(path: str | Path = DEFAULT_PATH) -> "pd.DataFrame":
     """Load the validated dataset into a timestamp-indexed DataFrame.
 
     Returns:
@@ -72,52 +74,67 @@ def load(path: str | Path = DEFAULT_PATH) -> pd.DataFrame:
     return _build_frame(load_records(path))
 
 
-def load_timestamps(path: str | Path = DEFAULT_PATH) -> pd.DatetimeIndex:
+def load_timestamps(path: str | Path = DEFAULT_PATH) -> "pd.DatetimeIndex":
     """Return the validated timestamp index."""
     return load(path).index
 
 
-def load_open(path: str | Path = DEFAULT_PATH) -> pd.Series:
+def load_open(path: str | Path = DEFAULT_PATH) -> "pd.Series":
     """Return the validated ``open`` series."""
     return _load_field(path, "open")
 
 
-def load_high(path: str | Path = DEFAULT_PATH) -> pd.Series:
+def load_high(path: str | Path = DEFAULT_PATH) -> "pd.Series":
     """Return the validated ``high`` series."""
     return _load_field(path, "high")
 
 
-def load_low(path: str | Path = DEFAULT_PATH) -> pd.Series:
+def load_low(path: str | Path = DEFAULT_PATH) -> "pd.Series":
     """Return the validated ``low`` series."""
     return _load_field(path, "low")
 
 
-def load_close(path: str | Path = DEFAULT_PATH) -> pd.Series:
+def load_close(path: str | Path = DEFAULT_PATH) -> "pd.Series":
     """Return the validated ``close`` series."""
     return _load_field(path, "close")
 
 
-def load_volume(path: str | Path = DEFAULT_PATH) -> pd.Series:
+def load_volume(path: str | Path = DEFAULT_PATH) -> "pd.Series":
     """Return the validated ``volume`` series."""
     return _load_field(path, "volume")
 
 
-def _load_field(path: str | Path, field_name: str) -> pd.Series:
+def _load_field(path: str | Path, field_name: str) -> "pd.Series":
     return load(path)[field_name]
 
 
-def _validate_payload(payload: Any, path: str | Path) -> list[dict[str, Any]]:
-    if not isinstance(payload, list):
+def validate_records(records: Any, *, source: object) -> list[dict[str, Any]]:
+    """Check records against the dataset contract and return them normalized.
+
+    Public so that a producer can validate a batch it has just assembled, before
+    it is written, with exactly the rules applied when the file is read back.
+    Numbers come back as ``float`` and the record order is preserved.
+
+    Args:
+        records: the candidate payload, which must be a non-empty list of
+            records.
+        source: where the records came from, named in the error messages -- a
+            path for a file, or a phrase such as "the Binance API response".
+
+    Raises:
+        ValueError: the payload does not match the contract.
+    """
+    if not isinstance(records, list):
         raise ValueError(
-            f"Daily price payload in {path} must be a JSON array of objects, "
-            f"got {type(payload).__name__}."
+            f"Daily price payload in {source} must be a JSON array of objects, "
+            f"got {type(records).__name__}."
         )
-    if not payload:
-        raise ValueError(f"Daily price payload in {path} is empty.")
+    if not records:
+        raise ValueError(f"Daily price payload in {source} is empty.")
 
     validated_rows: list[dict[str, Any]] = []
     seen_timestamps: set[str] = set()
-    for index, row in enumerate(payload):
+    for index, row in enumerate(records):
         validated_row = _validate_row(row, index)
         timestamp = validated_row["timestamp"]
         if timestamp in seen_timestamps:
@@ -150,7 +167,9 @@ def _validate_row(row: Any, index: int) -> dict[str, Any]:
     return validated_row
 
 
-def _build_frame(records: list[dict[str, Any]]) -> pd.DataFrame:
+def _build_frame(records: list[dict[str, Any]]) -> "pd.DataFrame":
+    import pandas as pd
+
     frame = pd.DataFrame.from_records(records)
     frame["timestamp"] = pd.to_datetime(frame["timestamp"], format=DAY_FORMAT)
     frame = frame.sort_values("timestamp")

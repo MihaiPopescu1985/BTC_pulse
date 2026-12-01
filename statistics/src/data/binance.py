@@ -3,10 +3,16 @@ from datetime import datetime
 
 import requests
 
+from src.util.obsolete import obsolete
+
+# Obsolete: use datagen.binance_candles.EARLIEST_BTCUSDT_DAY, which is the same
+# day as a "YYYY-MM-DD" string. A constant cannot carry a warning, so this
+# comment is the only mark it gets.
 EARLIEST_BTCUSDT_DATE = datetime(2017, 8, 17)
 BINANCE_DATE_FORMAT = "%Y-%m-%d"
 
 
+@obsolete("datagen.binance_candles.fetch_daily_candles")
 def fetch_daily_candles(symbol="BTCUSDT", start_date=None, end_date=None):
     """
     Retrieves daily OHLCV candles from Binance REST API.
