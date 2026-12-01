@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
 from src.data import binance
 
 STATISTICS_DIR = Path(__file__).resolve().parents[2]
-STATISTICS_DATA_DIR = STATISTICS_DIR / "data"
+DATASETS_DIR = STATISTICS_DIR.parent / "datasets"
 # All dates are UTC, exactly as the block timestamps are on the blockchain.
 GENESIS_DATE = "03-01-2009 18:15:05"
 DATE_FORMAT = "%d-%m-%Y %H:%M:%S"
@@ -703,15 +703,15 @@ def prepare_data():
 
 def export_data():
     """Export crawler outputs into the local statistics data directory only."""
-    STATISTICS_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    DATASETS_DIR.mkdir(parents=True, exist_ok=True)
 
-    daily_amounts_path = STATISTICS_DATA_DIR / "daily_amounts.json"
+    daily_amounts_path = DATASETS_DIR / "daily_amounts.json"
     export_days_amount(BTC_AMOUNT_DB, daily_amounts_path)
 
-    daily_tx_size_output_path = STATISTICS_DATA_DIR / "daily_tx_size.json"
+    daily_tx_size_output_path = DATASETS_DIR / "daily_tx_size.json"
     export_daily_tx_sizes(daily_tx_size_output_path)
 
-    daily_price_path = STATISTICS_DATA_DIR / "daily_price.json"
+    daily_price_path = DATASETS_DIR / "daily_price.json"
     update_daily_price(daily_price_path)
 
 if __name__ == "__main__":

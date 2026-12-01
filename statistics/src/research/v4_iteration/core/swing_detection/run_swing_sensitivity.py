@@ -44,7 +44,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run a small ATR-window / reversal-k grid to test swing-detector stability.",
     )
-    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: ../data/daily_price.json")
+    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: datasets/daily_price.json")
     parser.add_argument(
         "--out-csv",
         default=str(DEFAULT_SUMMARY_CSV_PATH),

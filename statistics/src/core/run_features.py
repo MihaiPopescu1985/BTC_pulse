@@ -31,7 +31,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Compute descriptive BTC OHLCV features and export them to ../out/features.csv by default.",
     )
-    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: ../data/daily_price.json")
+    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: datasets/daily_price.json")
     parser.add_argument("--out-csv", "--out-json", dest="out_csv", default=str(DEFAULT_FEATURES_CSV_PATH), help="Default: ../out/features.csv")
     parser.add_argument("--ret-fast", type=int, default=3)
     parser.add_argument("--ret-mid", type=int, default=7)

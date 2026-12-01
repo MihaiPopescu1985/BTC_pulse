@@ -27,7 +27,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Classify confirmed BTC swings into size and duration taxonomy buckets.",
     )
-    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: ../data/daily_price.json")
+    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: datasets/daily_price.json")
     parser.add_argument("--out-csv", default=str(DEFAULT_SWING_TAXONOMY_CSV_PATH), help="Default: ../out/swing_bridge/swing_taxonomy.csv")
     parser.add_argument(
         "--out-md",

@@ -37,7 +37,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Build a daily causal swing-bottom dataset for later bottom-probability modeling.",
     )
-    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: ../data/daily_price.json")
+    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: datasets/daily_price.json")
     parser.add_argument("--features-csv", default=str(DEFAULT_FEATURES_CSV_PATH), help="Default: ../out/features.csv")
     parser.add_argument(
         "--onchain-features-csv",

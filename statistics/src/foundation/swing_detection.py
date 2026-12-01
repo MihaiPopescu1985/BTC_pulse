@@ -33,7 +33,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Extract BTC price swings using a volatility-normalized ZigZag.",
     )
-    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: ../data/daily_price.json")
+    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: datasets/daily_price.json")
     parser.add_argument("--atr-window", type=int, default=14, help="ATR lookback window. Default: 14")
     parser.add_argument("--reversal-k", type=float, default=1.5, help="Reversal threshold multiplier. Default: 1.5")
     parser.add_argument("--out-csv", default=str(DEFAULT_SWINGS_CSV_PATH), help="Default: ../out/swing_detection/swings.csv")

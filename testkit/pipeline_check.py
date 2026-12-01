@@ -22,7 +22,7 @@ def configure(q, work, chain_dir, crawl):
     q.BTC_AMOUNT_DB = work / "db/btc_amounts.db"
     q.CHAIN_DB = work / "db/chain.db"
     q.BTC_QUERY_CONFIG = work / "db/.btc_query_config"
-    q.STATISTICS_DATA_DIR = work / "out"
+    q.DATASETS_DIR = work / "out"
     q.DEFAULT_DAY_PARSE_CONFIG = {"last_day_amount_db_parse": str(work / "db/blk00000.db"),
                                   "last_day_amount_datetime_parse": 0,
                                   "last_dat_file_parsed": str(Path(chain_dir) / "blocks/blk00000.dat")}

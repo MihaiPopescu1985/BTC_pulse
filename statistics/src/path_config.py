@@ -5,13 +5,19 @@ from pathlib import Path
 
 SRC_DIR = Path(__file__).resolve().parent
 STATISTICS_DIR = SRC_DIR.parent
-DATA_DIR = STATISTICS_DIR / "data"
+REPO_ROOT = STATISTICS_DIR.parent
+
+# The published datasets are produced by datagen and consumed here, so they live
+# beside the subprojects rather than inside this one. Everything in statistics
+# resolves them through the three constants below.
+DATASETS_DIR = REPO_ROOT / "datasets"
+
 OUT_DIR = STATISTICS_DIR / "out"
 MODELS_DIR = OUT_DIR / "models"
 
-DEFAULT_PRICE_JSON_PATH = DATA_DIR / "daily_price.json"
-DEFAULT_AMOUNTS_JSON_PATH = DATA_DIR / "daily_amounts.json"
-DEFAULT_TX_SIZE_JSON_PATH = DATA_DIR / "daily_tx_size.json"
+DEFAULT_PRICE_JSON_PATH = DATASETS_DIR / "daily_price.json"
+DEFAULT_AMOUNTS_JSON_PATH = DATASETS_DIR / "daily_amounts.json"
+DEFAULT_TX_SIZE_JSON_PATH = DATASETS_DIR / "daily_tx_size.json"
 
 DEFAULT_FEATURES_CSV_PATH = OUT_DIR / "features.csv"
 DEFAULT_ONCHAIN_FEATURES_CSV_PATH = OUT_DIR / "onchain_features.csv"

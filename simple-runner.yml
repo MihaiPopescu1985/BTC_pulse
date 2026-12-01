@@ -95,8 +95,6 @@ buttons:
     cwd: .
     script: |
       #!/bin/bash
-      # frontend/_data is a committed copy; query.py writes only into
-      # statistics/data, so without this the charts keep serving the old copy.
       .venv/bin/python frontend/sync_data.py
 
   - id: frontend-serve

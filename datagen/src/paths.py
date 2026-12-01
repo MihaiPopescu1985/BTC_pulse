@@ -1,11 +1,12 @@
 """Where the published datasets live.
 
-This is the generator's side of the contract: the analysis layer asks this
-module, never a relative path of its own.
+The datasets sit in ``datasets/`` at the workspace root, beside the subprojects
+rather than inside one of them, because they are the interface between layers
+and this layer writes them.
 
-Resolved from this file rather than from the working directory, so a caller can
-run from anywhere. That relies on an editable install, which is how datagen is
-meant to be installed -- see the README.
+The databases are a different matter, and the asymmetry is deliberate: they are
+over a terabyte on dedicated external drives, so their location is machine
+configuration rather than a layout decision.
 """
 from __future__ import annotations
 
@@ -15,13 +16,8 @@ PACKAGE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = PACKAGE_DIR.parent
 REPO_ROOT = PROJECT_DIR.parent
 
-# The datasets still live under statistics/ because query.py, which writes them,
-# has not migrated yet. When it does, the files move to PROJECT_DIR / "data"
-# (already created and gitignored) and this one line changes with them. Until
-# then this is simply where they are, and pointing anywhere else would split the
-# truth between a writer and its readers.
-DATA_DIR = REPO_ROOT / "statistics" / "data"
+DATASETS_DIR = REPO_ROOT / "datasets"
 
-DAILY_PRICE_JSON = DATA_DIR / "daily_price.json"
-DAILY_AMOUNTS_JSON = DATA_DIR / "daily_amounts.json"
-DAILY_TX_SIZE_JSON = DATA_DIR / "daily_tx_size.json"
+DAILY_PRICE_JSON = DATASETS_DIR / "daily_price.json"
+DAILY_AMOUNTS_JSON = DATASETS_DIR / "daily_amounts.json"
+DAILY_TX_SIZE_JSON = DATASETS_DIR / "daily_tx_size.json"

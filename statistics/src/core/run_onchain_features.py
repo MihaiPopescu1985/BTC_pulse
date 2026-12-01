@@ -2,8 +2,8 @@
 """Build descriptive BTC on-chain features from the repository data directory.
 
 Inputs default to the BTC-specific repository layout relative to ``statistics/src``:
-- ``../data/daily_amounts.json``
-- ``../data/daily_tx_size.json``
+- ``datasets/daily_amounts.json``
+- ``datasets/daily_tx_size.json``
 
 Output defaults to:
 - ``../out/onchain_features.csv``
@@ -126,8 +126,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Build descriptive BTC on-chain features and export them to ../out/onchain_features.csv by default.",
     )
-    parser.add_argument("--amounts-json", type=Path, default=DEFAULT_AMOUNTS_JSON_PATH, help="Default: ../data/daily_amounts.json")
-    parser.add_argument("--tx-size-json", type=Path, default=DEFAULT_TX_SIZE_JSON_PATH, help="Default: ../data/daily_tx_size.json")
+    parser.add_argument("--amounts-json", type=Path, default=DEFAULT_AMOUNTS_JSON_PATH, help="Default: datasets/daily_amounts.json")
+    parser.add_argument("--tx-size-json", type=Path, default=DEFAULT_TX_SIZE_JSON_PATH, help="Default: datasets/daily_tx_size.json")
     parser.add_argument("--out-csv", "--out-json", dest="out_csv", type=Path, default=DEFAULT_ONCHAIN_FEATURES_CSV_PATH, help="Default: ../out/onchain_features.csv")
     parser.add_argument("--zwin", type=int, default=365, help="Rolling window for z-scores in days.")
     parser.add_argument(

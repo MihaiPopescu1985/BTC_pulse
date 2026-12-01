@@ -2,8 +2,8 @@
 """Refresh ``frontend/_data`` from the canonical statistics artifacts.
 
 Jekyll serves every chart from ``frontend/_data``, which is a *copy*: the
-retrieval pipeline in ``statistics/src/data/query.py`` writes only into
-``statistics/data`` by design, and nothing else propagates those files here.
+generator writes the published datasets into ``datasets/`` at the workspace
+root, and nothing else propagates those files here.
 Without this step the dashboard keeps rendering whatever copy was committed
 last, which is how the on-chain charts ended up months behind the data.
 
@@ -28,6 +28,7 @@ from pathlib import Path
 FRONTEND_DIR = Path(__file__).resolve().parent
 REPO_ROOT = FRONTEND_DIR.parent
 STATISTICS_DIR = REPO_ROOT / "statistics"
+DATASETS_DIR = REPO_ROOT / "datasets"
 DATA_OUT = FRONTEND_DIR / "_data"
 
 if str(STATISTICS_DIR) not in sys.path:
@@ -35,7 +36,7 @@ if str(STATISTICS_DIR) not in sys.path:
 
 from src.data.feature_store import load_feature_series  # noqa: E402
 
-# Copied as-is: the frontend reads these in exactly the shape query.py writes.
+# Copied as-is: the frontend reads these in exactly the shape they are published.
 RAW_COPIES: tuple[str, ...] = (
     "daily_amounts.json",
     "daily_price.json",
@@ -137,10 +138,10 @@ def main() -> None:
     DATA_OUT.mkdir(parents=True, exist_ok=True)
     missing: list[Path] = []
 
-    print(f"Refreshing {DATA_OUT.relative_to(REPO_ROOT)} from {STATISTICS_DIR.name}/")
+    print(f"Refreshing {DATA_OUT.relative_to(REPO_ROOT)} from datasets/ and statistics/out/")
 
     for name in RAW_COPIES:
-        source = STATISTICS_DIR / "data" / name
+        source = DATASETS_DIR / name
         if not source.is_file():
             missing.append(source)
             continue

@@ -87,7 +87,7 @@ right up to the moment it is removed.
 | tx-size rebuild from `.dat` | 190 | `build_daily_tx_size.py` | not started |
 | Per-day verification against the node | 110 | `verify_day.py` | not started |
 | Binance price fetch | 81 | `binance_candles.py` | **done** (65 tests) |
-| Dataset paths | — | `paths.py` | **done** (points at `statistics/data` until `query.py` moves) |
+| Dataset paths | — | `paths.py` | **done** (points at `datasets/` in the workspace root) |
 | Block/database paths, thermal guard | — | `paths.py` | not started |
 
 Until a row says done, the live implementation is the one in

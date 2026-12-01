@@ -26,7 +26,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Build a causal daily live swing-state table from BTC price structure.",
     )
-    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: ../data/daily_price.json")
+    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: datasets/daily_price.json")
     parser.add_argument("--out-csv", default=str(DEFAULT_LIVE_SWING_STATE_CSV_PATH), help="Default: ../out/swing_bridge/live_swing_state.csv")
     parser.add_argument(
         "--out-md",

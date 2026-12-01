@@ -406,7 +406,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Estimate touch probabilities from regime-conditioned daily return calibration.",
     )
-    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: ../data/daily_price.json")
+    parser.add_argument("--price-json", default=str(DEFAULT_PRICE_JSON_PATH), help="Default: datasets/daily_price.json")
     parser.add_argument("--features-csv", "--features-json", dest="features_csv", default=None, help="Default: ../out/features.csv")
     parser.add_argument("--hmm-pack", default=None, help="Default: ../out/models/hmm_pack.joblib")
     parser.add_argument("--date", default=None, help="Evaluation anchor date YYYY-MM-DD. Default: last date in features.")

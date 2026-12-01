@@ -24,9 +24,9 @@ Its natural role is often:
 
 The on-chain layer is built from:
 
-- [daily_amounts.json](/home/mihai/Documents/BTC_pulse/statistics/data/daily_amounts.json)
+- [daily_amounts.json](/home/mihai/Documents/BTC_pulse/datasets/daily_amounts.json)
   - total transferred amount
-- [daily_tx_size.json](/home/mihai/Documents/BTC_pulse/statistics/data/daily_tx_size.json)
+- [daily_tx_size.json](/home/mihai/Documents/BTC_pulse/datasets/daily_tx_size.json)
   - transaction-count buckets by size
 
 Derived internal on-chain fields include:

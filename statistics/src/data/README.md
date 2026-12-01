@@ -6,7 +6,7 @@
 
 - per-file SQLite databases (`blkNNNNN.db`)
 - aggregated on-chain features (`btc_amounts.db`, daily tx-size distribution)
-- BTC data inputs for the local `statistics/data` directory
+- BTC data inputs, published into `datasets/` at the workspace root
 
 `binance.py` is used by `query.py` to fetch daily BTC/USDT candles from Binance.
 
@@ -60,7 +60,7 @@ Runs three steps in order:
 - Exports daily amount JSON
 - Exports daily transaction-size bucket JSON
 - Updates daily price JSON from Binance
-- Writes all three files directly into `statistics/data`
+- Writes all three files directly into `datasets/`
 - Does not copy data into any sibling project under `BTC_PULSE`
 
 ## Verifying a day against the node
@@ -143,7 +143,7 @@ From `src/data/query.py`:
 - main-chain database: `/media/mihai/BTC/db/chain.db`
 - amounts database: `/media/mihai/BTC/db/btc_amounts.db`
 - query config: `/media/mihai/BTC/db/.btc_query_config`
-- statistics data output: `<repo>/statistics/data`
+- published dataset output: `<repo>/datasets`
 
 The split is deliberate: the node and its `blk*.dat` files live on the HDD
 because the node writes continuously, while the databases live on the SSD
@@ -173,5 +173,5 @@ No manual bootstrap is needed: `.btc_query_config`, `btc_amounts.db` and
 ## Further cleanup
 
 1. Replace hardcoded paths with env vars or CLI args.
-2. Keep retrieval logic scoped to local `statistics/data` only.
+2. Keep retrieval logic scoped to `datasets/` only.
 3. Preserve independence from any sibling project in the BTC_PULSE repository.

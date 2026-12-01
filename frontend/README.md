@@ -59,8 +59,8 @@ layout: null
 
 ## Chart Data
 
-`_data/*.json` is a committed copy, not a live view. The retrieval pipeline
-(`statistics/src/data/query.py`) writes only into `statistics/data`, and nothing
+`_data/*.json` is a committed copy, not a live view. The generator writes the
+published datasets only into `datasets/` at the workspace root, and nothing
 propagates from there to here on its own, so the charts render whatever copy was
 synced last. Refresh them from the repository root with:
 
@@ -76,9 +76,9 @@ What the script produces:
 
 | `_data` file | Source | How |
 | --- | --- | --- |
-| `daily_amounts.json` | `statistics/data/daily_amounts.json` | copied verbatim |
-| `daily_price.json` | `statistics/data/daily_price.json` | copied verbatim |
-| `daily_tx_size.json` | `statistics/data/daily_tx_size.json` | copied verbatim |
+| `daily_amounts.json` | `datasets/daily_amounts.json` | copied verbatim |
+| `daily_price.json` | `datasets/daily_price.json` | copied verbatim |
+| `daily_tx_size.json` | `datasets/daily_tx_size.json` | copied verbatim |
 | `features.json` | `statistics/out/features.csv` | converted to `{dates, series, meta}` |
 | `onchain_features.json` | `statistics/out/onchain_features.csv` | converted to `{dates, series, meta}` |
 | `last_update.json` | — | current UTC timestamp |
