@@ -110,6 +110,8 @@ right up to the moment it is removed.
 | Block files into databases | 118 | `block_files.py` | **done** (23 tests) |
 | Main chain resolution | 41 | `main_chain.py` | **done** (30 tests) |
 | Per-day output totals | 127 | `amounts_database.py` | **done** (22 tests) |
+| Publishing the amounts dataset | 35 | `daily_amounts.py` | **done** (19 tests, shared with the price writer) |
+| Updating the price dataset | 33 | `daily_price.py` | **done** |
 | Transaction size bands | — | `daily_tx_size.py` | **done** (label and band together) |
 
 Until a row says done, the live implementation is the one in

@@ -23,11 +23,11 @@ than on the file.
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
 from datagen import paths
+from datagen.validation import replace_atomically
 
 FILENAME = ".btc_query_config"
 
@@ -97,14 +97,7 @@ def save(progress: dict[str, Any]) -> None:
     _validate(progress, where="the progress being saved")
 
     directory = paths.require_dir(paths.database_dir(), variable=paths.DATABASE_DIR_VARIABLE)
-    target = directory / FILENAME
-    replacement = directory / f"{FILENAME}.replacing"
-
-    # A previous crash can have left one behind, read-only and so unwritable.
-    replacement.unlink(missing_ok=True)
-    replacement.write_text(json.dumps(progress), encoding="utf-8")
-    os.chmod(replacement, FILE_MODE)
-    os.replace(replacement, target)
+    replace_atomically(directory / FILENAME, json.dumps(progress), mode=FILE_MODE)
 
 
 def _validate(payload: Any, *, where: str) -> None:

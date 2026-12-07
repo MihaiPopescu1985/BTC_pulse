@@ -37,6 +37,7 @@ from datagen.validation import (
     as_positive_number,
     read_json_file,
     validate_day,
+    write_json_file,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - import-time typing only
@@ -175,3 +176,64 @@ def _build_frame(records: list[dict[str, Any]]) -> "pd.DataFrame":
     frame = frame.set_index("timestamp")
     frame.index.name = "timestamp"
     return frame
+
+
+def update(
+    path: str | Path = DEFAULT_PATH,
+    *,
+    symbol: str | None = None,
+    session: Any = None,
+) -> list[dict[str, Any]]:
+    """Extend the dataset with candles published since it was last written.
+
+    The day the dataset ends on is fetched again rather than skipped: its candle
+    was still in progress when it was stored, so the stored one is replaced.
+    Everything before it is kept as it is.
+
+    A dataset that cannot be read stops the update instead of being treated as
+    absent. Treating it as absent would refetch every day since 2017 without
+    saying so, and leave whatever was wrong with the file unexamined.
+
+    Returns:
+        The records now in the file, or the existing ones unchanged when the
+        range held no candles.
+    """
+    # Imported here rather than at the top because the fetch module checks what
+    # it returns against this module's contract. The two genuinely need each
+    # other: one at import time for the contract, one only when a fetch happens.
+    from datagen import binance_candles
+
+    existing = _existing_records(path)
+    start_day = (
+        max(record["timestamp"] for record in existing)
+        if existing
+        else binance_candles.EARLIEST_BTCUSDT_DAY
+    )
+
+    fetched = binance_candles.fetch_daily_candles(
+        symbol or binance_candles.DEFAULT_SYMBOL, start_day=start_day, session=session
+    )
+    if not fetched:
+        return existing
+
+    first_fetched_day = fetched[0]["timestamp"]
+    kept = [record for record in existing if record["timestamp"] < first_fetched_day]
+    merged = sorted(kept + fetched, key=lambda record: record["timestamp"])
+
+    validated = validate_records(merged, source="the updated dataset")
+    write_json_file(path, validated)
+    return validated
+
+
+def _existing_records(path: str | Path) -> list[dict[str, Any]]:
+    """What the dataset already holds, or nothing at all when there is no file."""
+    file_path = Path(path)
+    if not file_path.is_file():
+        return []
+    try:
+        return load_records(file_path)
+    except ValueError as exc:
+        raise ValueError(
+            f"{file_path} cannot be extended because it cannot be read: {exc} "
+            f"Delete it to fetch the whole dataset again."
+        ) from exc

@@ -570,6 +570,7 @@ def build_main_chain(min_confirmations=MIN_CONFIRMATIONS, verbose=True):
               f"(stale, duplicates' extra copies are not stored, or < {min_confirmations} confirmations)")
     conn.close()
 
+@obsolete("datagen.daily_amounts.publish")
 def export_data_to_json(db_path, output_path, query):
     """
     Exports data from an SQLite database to a JSON file based on a provided query.
@@ -603,6 +604,7 @@ def export_data_to_json(db_path, output_path, query):
     except Exception as e:
         print(f"An unexpected error occurred: {e}")
 
+@obsolete("datagen.daily_amounts.publish")
 def export_days_amount(db_path, output_path):
     query = "select json_group_object(date, amount) as amounts from days;"
     export_data_to_json(db_path, output_path, query)
@@ -611,6 +613,7 @@ def export_price_close(db_path, output_path):
     query = "select json_group_object(timestamp, close) from data order by timestamp;"
     export_data_to_json(db_path, output_path, query)
 
+@obsolete("datagen.daily_price.update")
 def update_daily_price(output_path, symbol="BTCUSDT"):
     """
     Updates daily price data from Binance, rewriting the latest candle and filling gaps.

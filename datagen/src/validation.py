@@ -1,10 +1,11 @@
-"""Field checks shared by the dataset readers.
+"""Field checks and file mechanics shared by the dataset modules.
 
-Every reader in this layer validates the same handful of things -- a UTC day
+Every dataset in this layer validates the same handful of things -- a UTC day
 spelled ``YYYY-MM-DD``, a number that is really a number and really finite, a
 count that is a non-negative integer -- so they are written once here. Three
 readers each with their own copy is how two of them end up disagreeing about
-what a valid day looks like.
+what a valid day looks like. Reading and writing a published file is here for
+the same reason.
 
 The checks are pandas-free: a dataset can be verified without the analysis
 stack, which is what lets the generator check what it writes.
@@ -19,11 +20,16 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 DAY_FORMAT = "%Y-%m-%d"
+
+# What a published dataset is indented by. Readable in a diff, which matters
+# because these files are committed.
+PUBLISH_INDENT = 4
 
 
 def read_json_file(path: str | Path, *, what: str, object_pairs_hook=None) -> Any:
@@ -45,6 +51,35 @@ def read_json_file(path: str | Path, *, what: str, object_pairs_hook=None) -> An
         raise ValueError(
             f"Invalid JSON in {file_path}: {exc.msg} at line {exc.lineno}, column {exc.colno}."
         ) from exc
+
+
+def write_json_file(path: str | Path, payload: Any, *, indent: int = PUBLISH_INDENT) -> None:
+    """Publish a dataset, replacing what was there in one step.
+
+    The file is either the old content or the new one, never half of either.
+    Writing in place truncates first, so an interrupted write leaves a dataset
+    that its own reader refuses -- and these files are committed, so a truncated
+    one reaches everything that reads the repository.
+    """
+    replace_atomically(Path(path), json.dumps(payload, indent=indent))
+
+
+def replace_atomically(target: Path, text: str, *, mode: int | None = None) -> None:
+    """Write ``text`` beside ``target`` and move it into place.
+
+    Replacing a file needs permission on the directory rather than on the file,
+    so this works even where the target is read-only, and the target is never
+    seen partly written.
+    """
+    replacement = target.with_name(f"{target.name}.replacing")
+
+    # A previous crash can have left one behind, possibly read-only and so
+    # unwritable.
+    replacement.unlink(missing_ok=True)
+    replacement.write_text(text, encoding="utf-8")
+    if mode is not None:
+        os.chmod(replacement, mode)
+    os.replace(replacement, target)
 
 
 def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

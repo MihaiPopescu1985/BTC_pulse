@@ -28,11 +28,12 @@ Validation is pandas-free, so a file can be checked without the analysis stack.
 """
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pandas as pd
-
+from datagen import paths
+from datagen.amounts_database import TOTALS_VIEW
 from datagen.paths import DAILY_AMOUNTS_JSON
 from datagen.validation import (
     DAY_FORMAT,
@@ -40,7 +41,11 @@ from datagen.validation import (
     read_json_file,
     reject_duplicate_keys,
     validate_day,
+    write_json_file,
 )
+
+if TYPE_CHECKING:  # pragma: no cover - import-time typing only
+    import pandas as pd
 
 DEFAULT_PATH = str(DAILY_AMOUNTS_JSON)
 AMOUNT_NAME = "amount"
@@ -61,13 +66,15 @@ def load_totals(path: str | Path = DEFAULT_PATH) -> dict[str, float]:
     return _validate_payload(payload, path)
 
 
-def load(path: str | Path = DEFAULT_PATH) -> pd.Series:
+def load(path: str | Path = DEFAULT_PATH) -> "pd.Series":
     """Load the validated totals as a day-indexed Series of BTC amounts.
 
     Returns:
         A ``pandas.Series`` named ``amount``, indexed by ``date`` as a
         ``DatetimeIndex`` sorted ascending.
     """
+    import pandas as pd
+
     totals = load_totals(path)
     index = pd.to_datetime(pd.Index(list(totals)), format=DAY_FORMAT)
     index.name = "date"
@@ -94,3 +101,31 @@ def _validate_payload(payload: Any, path: str | Path) -> dict[str, float]:
         validated[day] = as_non_negative_number(value, where=f"Day '{day}' total")
 
     return {day: validated[day] for day in sorted(validated)}
+
+
+def publish(path: str | Path = DEFAULT_PATH) -> dict[str, float]:
+    """Write the dataset from the aggregated totals, and return what was written.
+
+    The totals are validated before anything is published, with the same rules
+    applied when the file is read back, so a figure this module would refuse to
+    load never reaches the file.
+    """
+    validated = _validate_payload(totals_from_database(), "the aggregated totals")
+    write_json_file(path, validated)
+    return validated
+
+
+def totals_from_database() -> dict[str, float]:
+    """Read the per-day totals the aggregation keeps, in BTC."""
+    database = paths.amounts_db()
+    if not database.is_file():
+        raise FileNotFoundError(
+            f"no totals database at {database}. The block databases have to be "
+            f"aggregated before this dataset can be published from them."
+        )
+
+    connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True)
+    try:
+        return dict(connection.execute(f"SELECT date, amount FROM {TOTALS_VIEW};"))
+    finally:
+        connection.close()
