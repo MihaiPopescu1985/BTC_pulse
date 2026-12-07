@@ -56,6 +56,11 @@ def amounts_db() -> Path:
     return database_dir() / "btc_amounts.db"
 
 
+def tx_size_db() -> Path:
+    """Database of per-day transaction counts by value band."""
+    return database_dir() / "btc_tx_size.db"
+
+
 def chain_db() -> Path:
     """Database of block headers and the resolved main chain."""
     return database_dir() / "chain.db"

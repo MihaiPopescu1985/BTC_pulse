@@ -1,4 +1,4 @@
-"""Load and validate the published daily transaction-size composition.
+"""Write, read and validate the daily transaction-size composition.
 
 This is the only sanctioned way to read ``daily_tx_size.json``.
 
@@ -30,11 +30,11 @@ Validation is pandas-free, so a file can be checked without the analysis stack.
 """
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
-import pandas as pd
-
+from datagen import paths
 from datagen.databases import MAIN_CHAIN_JOIN
 from datagen.paths import DAILY_TX_SIZE_JSON
 from datagen.validation import (
@@ -42,12 +42,14 @@ from datagen.validation import (
     as_non_negative_count,
     read_json_file,
     validate_day,
+    write_json_file,
 )
+
+if TYPE_CHECKING:  # pragma: no cover - import-time typing only
+    import pandas as pd
 
 DEFAULT_PATH = str(DAILY_TX_SIZE_JSON)
 DATE_COLUMN = "date"
-
-SATOSHI_PER_BTC = 100_000_000
 
 
 class Bucket(NamedTuple):
@@ -91,13 +93,15 @@ def load_buckets(path: str | Path = DEFAULT_PATH) -> dict[str, list[int]]:
     return _validate_payload(payload, path)
 
 
-def load(path: str | Path = DEFAULT_PATH) -> pd.DataFrame:
+def load(path: str | Path = DEFAULT_PATH) -> "pd.DataFrame":
     """Load the validated counts into a day-indexed DataFrame.
 
     Returns:
         A ``pandas.DataFrame`` indexed by ``date`` as a ``DatetimeIndex``, with
         one integer column per bucket, in ``BUCKET_LABELS`` order.
     """
+    import pandas as pd
+
     buckets = load_buckets(path)
     index = pd.to_datetime(pd.Index(list(buckets)), format=DAY_FORMAT)
     index.name = DATE_COLUMN
@@ -196,3 +200,59 @@ def bucket_counts_query() -> str:
         GROUP BY day
         ORDER BY day;
     """
+
+
+def publish(path: str | Path = DEFAULT_PATH) -> dict[str, list[int]]:
+    """Write the dataset from the aggregated counts, and return what was written.
+
+    The counts are validated before anything is published, with the same rules
+    applied when the file is read back, so a row this module would refuse to
+    load never reaches the file.
+    """
+    payload = [list(HEADER)] + [
+        [day, *counts] for day, counts in counts_from_database().items()
+    ]
+    validated = _validate_payload(payload, "the aggregated counts")
+    write_json_file(path, payload)
+    return validated
+
+
+def counts_from_database() -> dict[str, list[int]]:
+    """Read the per-day band counts the aggregation keeps, ordered by day.
+
+    Each value holds one count per band, in ``BUCKET_LABELS`` order, with the
+    bands the aggregation stored nothing for counted as zero.
+
+    Raises:
+        FileNotFoundError: the counts database does not exist.
+        ValueError: the aggregation holds a band this dataset does not publish.
+    """
+    from datagen import tx_size_database
+
+    database = paths.tx_size_db()
+    if not database.is_file():
+        raise FileNotFoundError(
+            f"no counts database at {database}. The block databases have to be "
+            f"aggregated before this dataset can be published from them."
+        )
+
+    connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True)
+    try:
+        rows = connection.execute(
+            f"SELECT date, bucket, transactions FROM {tx_size_database.TOTALS_VIEW};"
+        ).fetchall()
+    finally:
+        connection.close()
+
+    position = {label: index for index, label in enumerate(BUCKET_LABELS)}
+    counts: dict[str, list[int]] = {}
+    for day, label, transactions in rows:
+        if label not in position:
+            raise ValueError(
+                f"{database} holds a count for day '{day}' under band '{label}', which "
+                f"is not one of the published bands {list(BUCKET_LABELS)}. The bands "
+                f"changed since it was built, so it has to be rebuilt."
+            )
+        counts.setdefault(day, [0] * len(BUCKET_LABELS))[position[label]] = transactions
+
+    return {day: counts[day] for day in sorted(counts)}

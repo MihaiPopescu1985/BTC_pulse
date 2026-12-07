@@ -1,4 +1,4 @@
-"""Open a generated database for reading, with the main chain attached.
+"""Open the generated databases, and find which of them need work.
 
 A query over one ``blk*.db`` almost always has to know which of its blocks are
 on the main chain, and that answer lives in ``chain.db``. Attaching it here
@@ -14,10 +14,11 @@ once and then only read, which is what makes the promise safe to make.
 """
 from __future__ import annotations
 
+import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, Mapping, NamedTuple
 
 from datagen import paths
 
@@ -28,6 +29,18 @@ from datagen import paths
 MAIN_CHAIN_JOIN = "JOIN chain.main_chain AS m ON m.hash = b.hash AND m.db_file = :db_file"
 
 CHAIN_SCHEMA = "chain"
+
+BLOCK_DATABASE_PATTERN = "blk*.db"
+
+WRITABLE_MODE = 0o666
+READ_ONLY_MODE = 0o444
+
+
+class Pending(NamedTuple):
+    """Which block databases need processing, and which are already done."""
+
+    todo: list[tuple[Path, int]]
+    skipped: list[str]
 
 
 @contextmanager
@@ -56,6 +69,83 @@ def open_read_only(database: str | Path) -> Iterator[sqlite3.Connection]:
         yield connection
     finally:
         connection.close()
+
+
+@contextmanager
+def open_writable(database: Path) -> Iterator[sqlite3.Connection]:
+    """Open an aggregated database for writing, and leave it read-only again.
+
+    The file is kept read-only between runs, so the permission has to be lifted
+    around the connection and put back afterwards -- including when the write
+    raises, otherwise a failed run leaves the file writable for everything that
+    comes later.
+    """
+    if database.is_file():
+        os.chmod(database, WRITABLE_MODE)
+    connection = sqlite3.connect(str(database))
+    try:
+        yield connection
+    finally:
+        connection.close()
+        os.chmod(database, READ_ONLY_MODE)
+
+
+def main_chain_block_counts() -> dict[str, int]:
+    """How many main-chain blocks each block database holds."""
+    chain_path = paths.chain_db()
+    if not chain_path.is_file():
+        raise FileNotFoundError(
+            f"no chain database at {chain_path}. The main chain has to be resolved "
+            f"before an aggregation can tell which blocks count."
+        )
+    connection = sqlite3.connect(_read_only_uri(chain_path), uri=True)
+    try:
+        return dict(
+            connection.execute("SELECT db_file, count(*) FROM main_chain GROUP BY db_file;")
+        )
+    finally:
+        connection.close()
+
+
+def pending(
+    recorded: Mapping[str, int], *, pattern: str = BLOCK_DATABASE_PATTERN
+) -> Pending:
+    """Split the block databases into those needing work and those already done.
+
+    A database needs processing when the number of its blocks on the main chain
+    differs from the number it was last processed at, which covers all three
+    ways that number moves: new blocks arriving, blocks becoming settled enough
+    to count, and blocks dropping off the main chain after a reorganisation.
+
+    Args:
+        recorded: how many main-chain blocks each database was processed at.
+        pattern: which databases in the configured directory to consider.
+
+    Returns:
+        The databases to process with their current block count, and the names
+        of those already up to date.
+    """
+    counted = main_chain_block_counts()
+    todo: list[tuple[Path, int]] = []
+    skipped: list[str] = []
+
+    for database in sorted(paths.database_dir().glob(pattern)):
+        blocks = counted.get(database.name, 0)
+        if recorded.get(database.name) == blocks:
+            skipped.append(database.name)
+        else:
+            todo.append((database, blocks))
+
+    return Pending(todo=todo, skipped=skipped)
+
+
+def has_table(connection: sqlite3.Connection, name: str) -> bool:
+    """Whether the connected database holds a table of this name."""
+    return bool(
+        connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?;", (name,)
+        ).fetchone()
+    )
 
 
 def _read_only_uri(database_path: Path) -> str:

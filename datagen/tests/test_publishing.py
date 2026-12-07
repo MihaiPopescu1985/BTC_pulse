@@ -11,7 +11,15 @@ import sqlite3
 import pytest
 import requests
 
-from datagen import amounts_database, binance_candles, daily_amounts, daily_price, paths
+from datagen import (
+    amounts_database,
+    binance_candles,
+    daily_amounts,
+    daily_price,
+    daily_tx_size,
+    paths,
+    tx_size_database,
+)
 from datagen.validation import replace_atomically
 
 from test_binance_candles import FakeSession, kline
@@ -103,7 +111,7 @@ def test_the_published_amounts_are_ordered_by_day(totals, tmp_path):
     assert list(json.loads(path.read_text())) == ["2020-01-01", "2020-02-01", "2020-03-01"]
 
 
-def test_what_is_published_is_what_the_reader_accepts(totals, tmp_path):
+def test_what_is_published_is_what_the_amounts_reader_accepts(totals, tmp_path):
     totals([("2020-01-01", 100_000_000)])
     path = tmp_path / "daily_amounts.json"
 
@@ -123,7 +131,7 @@ def test_amounts_that_the_reader_would_refuse_are_never_published(totals, tmp_pa
     assert not path.exists()
 
 
-def test_a_failed_publish_leaves_the_previous_dataset_in_place(totals, tmp_path):
+def test_a_failed_amounts_publish_leaves_the_previous_dataset(totals, tmp_path):
     totals([("2020-01-01", 100_000_000)])
     path = tmp_path / "daily_amounts.json"
     daily_amounts.publish(path)
@@ -136,7 +144,7 @@ def test_a_failed_publish_leaves_the_previous_dataset_in_place(totals, tmp_path)
     assert path.read_bytes() == before
 
 
-def test_publishing_without_an_aggregation_says_what_is_needed_first(tmp_path):
+def test_publishing_amounts_without_an_aggregation_says_what_is_needed(tmp_path):
     with pytest.raises(FileNotFoundError, match="have to be aggregated"):
         daily_amounts.publish(tmp_path / "daily_amounts.json")
 
@@ -258,3 +266,124 @@ def test_the_symbol_is_passed_through(tmp_path):
     daily_price.update(tmp_path / "daily_price.json", symbol="ethusdt", session=session)
 
     assert session.calls[0]["params"]["symbol"] == "ETHUSDT"
+
+
+# --- daily_tx_size ----------------------------------------------------------
+
+
+@pytest.fixture
+def band_counts(temporary_database_dir):
+    """Put per-day band counts into the aggregation database."""
+
+    def _write(rows):
+        tx_size_database.ensure_schema()
+        database = paths.tx_size_db()
+        database.chmod(0o666)
+        connection = sqlite3.connect(database)
+        try:
+            connection.execute("DELETE FROM db_days")
+            connection.executemany(
+                "INSERT INTO db_days (db_file, date, bucket, transactions) "
+                "VALUES ('blk00000.db', ?, ?, ?)",
+                rows,
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        database.chmod(0o444)
+
+    return _write
+
+
+def test_the_tx_size_dataset_starts_with_the_header(band_counts, tmp_path):
+    band_counts([("2020-01-01", "1-10 BTC", 3)])
+    path = tmp_path / "daily_tx_size.json"
+
+    daily_tx_size.publish(path)
+
+    assert json.loads(path.read_text())[0] == list(daily_tx_size.HEADER)
+
+
+def test_bands_with_no_stored_count_are_published_as_zero(band_counts, tmp_path):
+    band_counts([("2020-01-01", "1-10 BTC", 3)])
+    path = tmp_path / "daily_tx_size.json"
+
+    written = daily_tx_size.publish(path)
+
+    assert written == {"2020-01-01": [0, 0, 0, 0, 3, 0, 0, 0]}
+
+
+def test_counts_are_published_in_header_order(band_counts, tmp_path):
+    band_counts(
+        [("2020-01-01", "1000+ BTC", 7), ("2020-01-01", "0-0.001 BTC", 2)]
+    )
+    path = tmp_path / "daily_tx_size.json"
+
+    written = daily_tx_size.publish(path)
+
+    assert written == {"2020-01-01": [2, 0, 0, 0, 0, 0, 0, 7]}
+
+
+def test_the_published_rows_are_ordered_by_day(band_counts, tmp_path):
+    band_counts(
+        [
+            ("2020-03-01", "1-10 BTC", 1),
+            ("2020-01-01", "1-10 BTC", 1),
+            ("2020-02-01", "1-10 BTC", 1),
+        ]
+    )
+    path = tmp_path / "daily_tx_size.json"
+
+    daily_tx_size.publish(path)
+
+    rows = json.loads(path.read_text())[1:]
+    assert [row[0] for row in rows] == ["2020-01-01", "2020-02-01", "2020-03-01"]
+
+
+def test_what_is_published_is_what_the_tx_size_reader_accepts(band_counts, tmp_path):
+    band_counts([("2020-01-01", "1-10 BTC", 3), ("2020-01-02", "0-0.001 BTC", 1)])
+    path = tmp_path / "daily_tx_size.json"
+
+    written = daily_tx_size.publish(path)
+
+    assert daily_tx_size.load_buckets(path) == written
+
+
+def test_counts_that_the_reader_would_refuse_are_never_published(band_counts, tmp_path):
+    """A negative count means something is wrong upstream, not in the file."""
+    band_counts([("2020-01-01", "1-10 BTC", -3)])
+    path = tmp_path / "daily_tx_size.json"
+
+    with pytest.raises(ValueError, match="must be greater than or equal to 0"):
+        daily_tx_size.publish(path)
+
+    assert not path.exists()
+
+
+def test_a_band_the_dataset_does_not_publish_stops_the_write(band_counts, tmp_path):
+    """The bands changed since the aggregation was built, so it is out of date."""
+    band_counts([("2020-01-01", "1-10 BTC", 3), ("2020-01-01", "5-6 BTC", 1)])
+    path = tmp_path / "daily_tx_size.json"
+
+    with pytest.raises(ValueError, match="not one of the published bands"):
+        daily_tx_size.publish(path)
+
+    assert not path.exists()
+
+
+def test_a_failed_tx_size_publish_leaves_the_previous_dataset(band_counts, tmp_path):
+    band_counts([("2020-01-01", "1-10 BTC", 3)])
+    path = tmp_path / "daily_tx_size.json"
+    daily_tx_size.publish(path)
+    before = path.read_bytes()
+
+    band_counts([("2020-01-02", "1-10 BTC", -1)])
+    with pytest.raises(ValueError):
+        daily_tx_size.publish(path)
+
+    assert path.read_bytes() == before
+
+
+def test_publishing_tx_sizes_without_an_aggregation_says_what_is_needed(tmp_path):
+    with pytest.raises(FileNotFoundError, match="have to be aggregated"):
+        daily_tx_size.publish(tmp_path / "daily_tx_size.json")

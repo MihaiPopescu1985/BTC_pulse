@@ -648,6 +648,7 @@ def update_daily_price(output_path, symbol="BTCUSDT"):
     output_file.write_text(json.dumps(updated, indent=4))
     print(f"Daily price updated at {output_path}")
 
+@obsolete("datagen.daily_tx_size.publish")
 def export_daily_tx_sizes(output_path, database_pattern="blk*.db"):
     """
     Exports daily transaction count distributions across predefined BTC amount buckets.

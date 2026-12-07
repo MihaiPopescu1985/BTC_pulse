@@ -1,4 +1,4 @@
-"""Load and validate the published daily on-chain amount totals.
+"""Write, read and validate the daily on-chain amount totals.
 
 This is the only sanctioned way to read ``daily_amounts.json``.
 

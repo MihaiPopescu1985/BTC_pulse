@@ -12,7 +12,8 @@ statistics/   Features, models, signals, dashboards.          Expected to change
 ## What it owns
 
 - **The databases.** The per-file SQLite databases, the `main_chain` table in
-  `chain.db`, and `btc_amounts.db`. It is the only thing that writes them.
+  `chain.db`, `btc_amounts.db` and `btc_tx_size.db`. It is the only thing that
+  writes them.
 - **The published datasets.** `daily_price.json`, `daily_amounts.json` and
   `daily_tx_size.json`, created and kept up to date.
 - **The readers for those datasets.** Validated, one module per dataset,
@@ -25,6 +26,19 @@ statistics/   Features, models, signals, dashboards.          Expected to change
   trusted.
 - **The hardware facts.** Paths to the block files and databases, and the drive
   thermal guard.
+
+### One transaction, one day
+
+A transaction is counted on the UTC day of the block holding it, and a
+transaction hash is stored once. Two pairs of main-chain blocks carry the same
+coinbase transaction: heights 91812 and 91842, which fall on the same day, and
+91722 and 91880, which do not. For the second pair the count therefore lands on
+one of the two days rather than on both, and which one follows from the
+database, where the first block parsed keeps the transaction.
+
+The previously published `daily_tx_size.json` puts that one transaction on
+2010-11-15 while the databases put it on 2010-11-14, which is the only
+disagreement between the two across 1194 compared days.
 
 ## What it does not own
 
@@ -106,13 +120,14 @@ right up to the moment it is removed.
 | Block/database paths | — | `paths.py` | **done** (17 tests, configured by environment) |
 | Drive thermal guard | 51 | `thermal_guard.py` | **done** (19 tests) |
 | Resumable sync progress | 11 | `sync_progress.py` | **done** (23 tests) |
-| Read-only database access | 13 | `databases.py` | **done** (10 tests) |
+| Read-only database access | 13 | `databases.py` | **done** (23 tests, with the shared write and progress mechanics) |
 | Block files into databases | 118 | `block_files.py` | **done** (23 tests) |
 | Main chain resolution | 41 | `main_chain.py` | **done** (30 tests) |
-| Per-day output totals | 127 | `amounts_database.py` | **done** (22 tests) |
-| Publishing the amounts dataset | 35 | `daily_amounts.py` | **done** (19 tests, shared with the price writer) |
+| Per-day output totals | 127 | `amounts_database.py` | **done** (21 tests) |
+| Publishing the amounts dataset | 35 | `daily_amounts.py` | **done** (shared writer, 28 tests with the other two) |
 | Updating the price dataset | 33 | `daily_price.py` | **done** |
 | Transaction size bands | — | `daily_tx_size.py` | **done** (label and band together) |
+| Per-day counts by band, and publishing them | 73 | `tx_size_database.py`, `daily_tx_size.py` | **done** (32 tests) |
 
 Until a row says done, the live implementation is the one in
 `statistics/src/data/`.

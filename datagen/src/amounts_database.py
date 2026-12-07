@@ -6,12 +6,8 @@ subtotals are stored separately, in ``db_days``, and a view sums them into one
 figure per day.
 
 Storing subtotals per database rather than one running total per day is what
-makes the work resumable and correctable. A database is processed again when the
-number of its blocks on the main chain has changed since last time, which covers
-all three ways that number moves: new blocks arriving, blocks becoming settled
-enough to count, and blocks dropping off the main chain after a reorganisation.
-Its old rows are then replaced rather than added to, so re-processing cannot
-double anything.
+makes the work resumable and correctable. Its old rows are replaced rather than
+added to, so re-processing cannot double anything.
 
 Each database is handled in a single transaction that removes its old rows, adds
 the new ones and records the block count it was processed at. An interruption
@@ -20,7 +16,6 @@ picks up exactly what is left.
 """
 from __future__ import annotations
 
-import os
 import sqlite3
 from pathlib import Path
 from typing import NamedTuple
@@ -28,12 +23,7 @@ from typing import NamedTuple
 from datagen import databases, paths, thermal_guard
 from datagen.databases import MAIN_CHAIN_JOIN
 
-BLOCK_DATABASE_PATTERN = "blk*.db"
-
 SATOSHI_PER_BTC = 100_000_000
-
-WRITABLE_MODE = 0o666
-READ_ONLY_MODE = 0o444
 
 SUBTOTALS_TABLE = "db_days"
 PROGRESS_TABLE = "db_progress"
@@ -90,13 +80,9 @@ def ensure_schema() -> Path:
     """
     directory = paths.require_dir(paths.database_dir(), variable=paths.DATABASE_DIR_VARIABLE)
     database = paths.amounts_db()
-    existed = database.is_file()
 
-    if existed:
-        os.chmod(database, WRITABLE_MODE)
-    connection = sqlite3.connect(str(database))
-    try:
-        if _has_table(connection, TOTALS_VIEW):
+    with databases.open_writable(database) as connection:
+        if databases.has_table(connection, TOTALS_VIEW):
             raise RuntimeError(
                 f"{database} is in the superseded format, where '{TOTALS_VIEW}' is a "
                 f"table rather than a view over '{SUBTOTALS_TABLE}'. Delete it and "
@@ -104,15 +90,14 @@ def ensure_schema() -> Path:
             )
         connection.executescript(SCHEMA)
         connection.commit()
-    finally:
-        connection.close()
-        os.chmod(database, READ_ONLY_MODE)
 
     assert database.parent == directory
     return database
 
 
-def update(*, pattern: str = BLOCK_DATABASE_PATTERN, verbose: bool = True) -> Update:
+def update(
+    *, pattern: str = databases.BLOCK_DATABASE_PATTERN, verbose: bool = True
+) -> Update:
     """Bring the totals database up to date with the block databases.
 
     Args:
@@ -123,53 +108,23 @@ def update(*, pattern: str = BLOCK_DATABASE_PATTERN, verbose: bool = True) -> Up
         Which databases were processed and which were already up to date.
     """
     database = ensure_schema()
-    counted_blocks = main_chain_block_counts()
-
     processed: list[str] = []
-    skipped: list[str] = []
 
-    os.chmod(database, WRITABLE_MODE)
-    totals = sqlite3.connect(str(database))
-    try:
+    with databases.open_writable(database) as totals:
         recorded = dict(
             totals.execute(f"SELECT db_file, main_blocks FROM {PROGRESS_TABLE};")
         )
+        work = databases.pending(recorded, pattern=pattern)
 
-        for block_database in sorted(paths.database_dir().glob(pattern)):
-            blocks = counted_blocks.get(block_database.name, 0)
-            if recorded.get(block_database.name) == blocks:
-                skipped.append(block_database.name)
-                continue
-
+        for block_database, blocks in work.todo:
             thermal_guard.wait_until_cool(verbose=verbose)
             if verbose:
                 print(f"Handling {block_database} ({blocks} main-chain blocks)", flush=True)
 
-            rows = daily_totals(block_database)
-            _store(totals, block_database.name, rows, blocks)
+            _store(totals, block_database.name, daily_totals(block_database), blocks)
             processed.append(block_database.name)
-    finally:
-        totals.close()
-        os.chmod(database, READ_ONLY_MODE)
 
-    return Update(processed=processed, skipped=skipped)
-
-
-def main_chain_block_counts() -> dict[str, int]:
-    """How many main-chain blocks each block database holds."""
-    chain_path = paths.chain_db()
-    if not chain_path.is_file():
-        raise FileNotFoundError(
-            f"no chain database at {chain_path}. The main chain has to be resolved "
-            f"before the totals can tell which blocks count."
-        )
-    connection = sqlite3.connect(f"file:{chain_path}?mode=ro&immutable=1", uri=True)
-    try:
-        return dict(
-            connection.execute("SELECT db_file, count(*) FROM main_chain GROUP BY db_file;")
-        )
-    finally:
-        connection.close()
+    return Update(processed=processed, skipped=work.skipped)
 
 
 def daily_totals(block_database: Path) -> list[tuple[str, int]]:
@@ -194,11 +149,3 @@ def _store(
             f"INSERT OR REPLACE INTO {PROGRESS_TABLE} (db_file, main_blocks) VALUES (?, ?);",
             (db_file, blocks),
         )
-
-
-def _has_table(connection: sqlite3.Connection, name: str) -> bool:
-    return bool(
-        connection.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?;", (name,)
-        ).fetchone()
-    )

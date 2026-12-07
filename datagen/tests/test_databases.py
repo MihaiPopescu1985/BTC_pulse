@@ -1,21 +1,18 @@
-"""Tests for read-only access to the generated databases.
+"""Tests for access to the generated databases, and for what needs processing.
 
 Every test builds its own small SQLite files, so no real database is opened.
 """
 from __future__ import annotations
 
 import sqlite3
+import stat
 
 import pytest
 
 from datagen import databases, paths
 from datagen.databases import MAIN_CHAIN_JOIN
 
-
-@pytest.fixture(autouse=True)
-def temporary_database_dir(monkeypatch, tmp_path):
-    monkeypatch.setenv(paths.DATABASE_DIR_VARIABLE, str(tmp_path))
-    return tmp_path
+pytestmark = pytest.mark.usefixtures("temporary_database_dir")
 
 
 @pytest.fixture
@@ -173,3 +170,131 @@ def test_the_join_is_bound_by_the_database_file_name(block_db, chain_db):
         ).fetchone()[0]
 
     assert wrong_file == 0
+
+
+# --- opening for writing ----------------------------------------------------
+
+
+def test_a_new_database_is_created_and_left_read_only(temporary_database_dir):
+    target = temporary_database_dir / "aggregated.db"
+
+    with databases.open_writable(target) as connection:
+        connection.executescript("CREATE TABLE t (n INTEGER);")
+        connection.commit()
+
+    assert stat.S_IMODE(target.stat().st_mode) == databases.READ_ONLY_MODE
+
+
+def test_an_existing_read_only_database_can_be_written_again(temporary_database_dir):
+    target = temporary_database_dir / "aggregated.db"
+    with databases.open_writable(target) as connection:
+        connection.executescript("CREATE TABLE t (n INTEGER);")
+        connection.commit()
+
+    with databases.open_writable(target) as connection:
+        connection.execute("INSERT INTO t VALUES (1)")
+        connection.commit()
+
+    with databases.open_writable(target) as connection:
+        assert connection.execute("SELECT n FROM t").fetchall() == [(1,)]
+
+
+def test_a_failed_write_still_leaves_the_database_read_only(temporary_database_dir):
+    """Otherwise one failed run leaves the file writable for everything after it."""
+    target = temporary_database_dir / "aggregated.db"
+
+    with pytest.raises(sqlite3.OperationalError):
+        with databases.open_writable(target) as connection:
+            connection.execute("SELECT * FROM no_such_table")
+
+    assert stat.S_IMODE(target.stat().st_mode) == databases.READ_ONLY_MODE
+
+
+def test_the_connection_is_closed_after_writing(temporary_database_dir):
+    target = temporary_database_dir / "aggregated.db"
+
+    with databases.open_writable(target) as connection:
+        pass
+
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        connection.execute("SELECT 1")
+
+
+def test_a_table_is_told_apart_from_a_view(temporary_database_dir):
+    target = temporary_database_dir / "aggregated.db"
+
+    with databases.open_writable(target) as connection:
+        connection.executescript(
+            "CREATE TABLE t (n INTEGER); CREATE VIEW v AS SELECT n FROM t;"
+        )
+        assert databases.has_table(connection, "t")
+        assert not databases.has_table(connection, "v")
+        assert not databases.has_table(connection, "absent")
+
+
+# --- what needs processing --------------------------------------------------
+
+
+def test_block_counts_come_from_the_main_chain(chain_db):
+    chain_db(rows=((b"\x01", "blk00000.db"), (b"\x02", "blk00000.db"), (b"\x03", "blk00001.db")))
+
+    assert databases.main_chain_block_counts() == {"blk00000.db": 2, "blk00001.db": 1}
+
+
+def test_without_a_chain_nothing_can_be_aggregated():
+    with pytest.raises(FileNotFoundError, match="main chain has to be resolved"):
+        databases.main_chain_block_counts()
+
+
+def test_an_unrecorded_database_needs_processing(block_db, chain_db):
+    chain_db()
+    path = block_db()
+
+    assert databases.pending({}) == databases.Pending(todo=[(path, 1)], skipped=[])
+
+
+def test_a_database_recorded_at_its_current_count_is_skipped(block_db, chain_db):
+    chain_db()
+    block_db()
+
+    assert databases.pending({"blk00000.db": 1}) == databases.Pending(
+        todo=[], skipped=["blk00000.db"]
+    )
+
+
+def test_a_changed_block_count_brings_a_database_back(block_db, chain_db):
+    """Covers blocks arriving, blocks settling, and blocks leaving the chain."""
+    chain_db(rows=((b"\x01", "blk00000.db"), (b"\x02", "blk00000.db")))
+    path = block_db()
+
+    assert databases.pending({"blk00000.db": 1}).todo == [(path, 2)]
+    assert databases.pending({"blk00000.db": 3}).todo == [(path, 2)]
+
+
+def test_a_database_with_nothing_on_the_main_chain_counts_as_zero(block_db, chain_db):
+    chain_db(rows=((b"\x01", "blk00009.db"),))
+    path = block_db()
+
+    assert databases.pending({}).todo == [(path, 0)]
+    assert databases.pending({"blk00000.db": 0}).skipped == ["blk00000.db"]
+
+
+def test_only_block_databases_are_considered(block_db, chain_db):
+    chain_db()
+    block_db()
+
+    work = databases.pending({})
+
+    assert [path.name for path, _ in work.todo] == ["blk00000.db"]
+    assert work.skipped == []
+
+
+def test_the_databases_come_back_in_file_order(block_db, chain_db):
+    chain_db(rows=((b"\x01", "blk00002.db"), (b"\x01", "blk00000.db")))
+    block_db(name="blk00002.db")
+    block_db(name="blk00000.db")
+
+    assert [path.name for path, _ in databases.pending({}).todo] == [
+        "blk00000.db",
+        "blk00002.db",
+    ]

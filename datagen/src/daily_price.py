@@ -1,4 +1,4 @@
-"""Load and validate the published BTC daily OHLCV dataset.
+"""Write, read and validate the BTC daily OHLCV dataset.
 
 This is the only sanctioned way to read ``daily_price.json``. A hand-rolled
 parser is how a contaminated dataset once passed as 5 usable values out of 6534,
