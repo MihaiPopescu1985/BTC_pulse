@@ -10,7 +10,14 @@ Expected results are computed **independently** of crawl and of the SQLite code
 ```bash
 bash testkit/run_all.sh crawler/build/crawl statistics/src/data/query.py statistics/src/data/verify_day.py
 ```
-(The third argument is optional.) Ends with `ALL CHECKS PASSED` or `SOME CHECKS FAILED`.
+
+The `datagen` package is always checked. The second and third arguments are
+optional: give them to check `query.py` and `verify_day.py` against the same
+expectations as well, and leave them out once they are gone. Ends with
+`ALL CHECKS PASSED` or `SOME CHECKS FAILED`.
+
+The checks import `datagen`, so they run on the interpreter it is installed
+into: `.venv/bin/python3` by default, or `$PYTHON` when set.
 
 ## What is covered
 
@@ -18,7 +25,7 @@ bash testkit/run_all.sh crawler/build/crawl statistics/src/data/query.py statist
 |---|---|
 | `make_edge_cases.py` + `check_crawl.py` | crawl on: complete file, raw zero padding (Core's real preallocated tail), obfuscated padding, unobfuscated file, random garbage after the last block (must fail), real mainnet blocks 0 and 1 (block hashes equal the RPC hashes; `prev_hash` of block 1 equals genesis) |
 | `make_chain.py` + `pipeline_check.py` | load → `chain.db`/main chain → daily amounts → JSON exports, against the independent expectation. Options build the hard cases: `--orphan` (stale block with a 5000 BTC tx), `--duplicate` (same block in two files), `--out-of-order` (parent stored after its children), `--shuffle` (download order), `--midnight` (block at exactly 00:00:00 UTC) |
-| `pipeline_check.py --crash-after N` | crash while processing the N-th database in `get_day_btc_amount`, then resume: result must equal a clean run |
+| `pipeline_check.py --crash-after N` | crash while processing the N-th database in the amounts aggregation, then resume: result must equal a clean run |
 | `grow_chain.py` + `pipeline_check.py --keep` | new blocks appended to the newest blk file (after a sync): incremental update must match |
 | `guard_check.py` | SSD thermal guard: NVMe sensor discovery on fake `/sys` trees (both kernel layouts, no NVMe), pause/continue thresholds |
 | `fake_node.py` | fake bitcoind RPC serving a synthetic chain, for `verify_day.py` |
@@ -28,11 +35,13 @@ regardless of the machine's clock.
 
 ## Status
 
-Last run 2026-11-29 against the pre-migration code
-(`crawler/build/crawl`, `statistics/src/data/query.py`,
-`statistics/src/data/verify_day.py`): **ALL CHECKS PASSED**. That run is the
-baseline for the migration into `datagen` -- the new implementation has to pass
-the same checks, which is what the ADAPTER below exists for.
+Last run 2026-12-07 against both implementations and against `verify_day.py`:
+**ALL CHECKS PASSED**, and again with the second and third arguments left out,
+which is the state the kit will be in once they are deleted.
+
+Each script holds one adapter per implementation, naming the same steps in
+each, so the checks themselves do not know which one is running and the same
+independent expectation applies to both.
 
 The crawler tests need `crawler/build/crawl`, so build it first
 (`cd crawler && make`). Everything else is generated into a temporary directory

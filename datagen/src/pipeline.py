@@ -1,0 +1,81 @@
+"""Run the two phases of data generation, in order.
+
+The first phase brings the databases up to date with the block files; the
+second publishes the datasets from the databases. They are separate because
+only the first needs the drives, and only the second needs the network.
+
+This is the one module that reaches across the others; everything else here
+stays independent of its neighbours.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import NamedTuple
+
+from datagen import (
+    amounts_database,
+    block_files,
+    daily_amounts,
+    daily_price,
+    daily_tx_size,
+    main_chain,
+    tx_size_database,
+)
+
+
+class Databases(NamedTuple):
+    """What the first phase did, so a caller can check rather than read output."""
+
+    parsed: list[Path]
+    chain: main_chain.Summary
+    amounts: amounts_database.Update
+    tx_sizes: tx_size_database.Update
+
+
+class Datasets(NamedTuple):
+    """How many records each published dataset holds."""
+
+    amount_days: int
+    tx_size_days: int
+    price_days: int
+
+
+def update_databases(*, verbose: bool = True) -> Databases:
+    """Parse new block files, resolve the main chain, then aggregate both.
+
+    Returns:
+        What each step did.
+    """
+    parsed = block_files.parse_pending(verbose=verbose)
+    chain = main_chain.rebuild(verbose=verbose)
+    amounts = amounts_database.update(verbose=verbose)
+    tx_sizes = tx_size_database.update(verbose=verbose)
+    return Databases(parsed=parsed, chain=chain, amounts=amounts, tx_sizes=tx_sizes)
+
+
+def publish_datasets(*, verbose: bool = True) -> Datasets:
+    """Write the three datasets from the databases and from Binance.
+
+    The price dataset is fetched last, so a failed request leaves the two
+    on-chain datasets published rather than holding them back.
+
+    Returns:
+        How many days each dataset ended up with.
+    """
+    amounts = daily_amounts.publish()
+    _say(verbose, f"{len(amounts)} days in {daily_amounts.DEFAULT_PATH}")
+
+    tx_sizes = daily_tx_size.publish()
+    _say(verbose, f"{len(tx_sizes)} days in {daily_tx_size.DEFAULT_PATH}")
+
+    prices = daily_price.update()
+    _say(verbose, f"{len(prices)} days in {daily_price.DEFAULT_PATH}")
+
+    return Datasets(
+        amount_days=len(amounts), tx_size_days=len(tx_sizes), price_days=len(prices)
+    )
+
+
+def _say(verbose: bool, message: str) -> None:
+    if verbose:
+        print(message, flush=True)

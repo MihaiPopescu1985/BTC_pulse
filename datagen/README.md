@@ -111,7 +111,7 @@ right up to the moment it is removed.
 | Daily amounts dataset | 16 | `daily_amounts.py` | **done** (29 tests) |
 | Daily tx-size dataset | 20 | `daily_tx_size.py` | **done** (36 tests) |
 | Shared field checks | — | `validation.py` | **done**, used by all three |
-| Database sync and dataset export | 719 | `query.py` | not started |
+| Running the two phases | 24 | `pipeline.py`, `__main__.py` | **done** (15 tests, `python -m datagen`) |
 | Main-chain hash dump | 251 | `dump_mainchain.py` | not started |
 | tx-size rebuild from `.dat` | 190 | `build_daily_tx_size.py` | not started |
 | Per-day verification against the node | 110 | `verify_day.py` | not started |

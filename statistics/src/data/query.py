@@ -725,11 +725,13 @@ def export_daily_tx_sizes(output_path, database_pattern="blk*.db"):
 
     print(f"Daily transaction sizes exported to {output_path}")
 
+@obsolete("datagen.pipeline.update_databases")
 def prepare_data():
     parse_dat_file()
     build_main_chain()
     get_day_btc_amount()
 
+@obsolete("datagen.pipeline.publish_datasets")
 def export_data():
     """Export crawler outputs into the local statistics data directory only."""
     DATASETS_DIR.mkdir(parents=True, exist_ok=True)

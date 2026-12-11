@@ -126,16 +126,25 @@ buttons:
         statistics/src/data/query.py \
         statistics/src/data/verify_day.py
 
-  - id: statistics-sync
-    label: Statistics - synchronize data
+  - id: datagen-sync
+    label: Datagen - update the databases and publish the datasets
+    cwd: .
+    script: |
+      #!/bin/bash
+      # TODO: verify as it seems not to work
+      # statistics/sync_chain.sh
+
+      # Both phases, in order: the databases from the block files, then the
+      # datasets from the databases. Hours on a cold start, and the drive
+      # thermal guard pauses it on purpose - a pause is not a hang.
+      source ./.venv/bin/activate
+      python -m datagen
+
+  - id: statistics-onchain-features
+    label: Statistics - on-chain features and exposure
     cwd: statistics
     script: |
-      # TODO: verify as it seems not to work
-      # ./sync_chain.sh
-
       source ../.venv/bin/activate
-      python src/data/query.py
-
       python src/core/run_onchain_features.py
       python src/core/run_exposure.py
 

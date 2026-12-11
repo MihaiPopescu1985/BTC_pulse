@@ -1,28 +1,52 @@
 #!/usr/bin/env bash
-# Run the whole test kit.  Usage: run_all.sh PATH/TO/crawl PATH/TO/query.py [PATH/TO/verify_day.py]
+# Run the whole test kit.  Usage: run_all.sh PATH/TO/crawl [PATH/TO/query.py] [PATH/TO/verify_day.py]
+#
+# The datagen package is always checked.  Give query.py as the second argument
+# to check that implementation against the same expectations as well; leave it
+# out (or pass "") once it is gone.
 set -u
-CRAWL=$(realpath "$1"); MODULE=$(realpath "$2"); VERIFY=${3:+$(realpath "$3")}
+CRAWL=$(realpath "$1"); MODULE=${2:+$(realpath "$2")}; VERIFY=${3:+$(realpath "$3")}
 KIT=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); FAIL=0
+# The datagen checks import the package, so they need the interpreter it is
+# installed into rather than whichever python3 is on PATH.
+PY=${PYTHON:-$(cd "$KIT/.." && pwd)/.venv/bin/python3}; [ -x "$PY" ] || PY=python3
 step() { echo; echo "== $1"; }
 run()  { "$@" || FAIL=1; }
+pipeline() { run "$PY" "$KIT/pipeline_check.py" "$@"; }
 cd "$W"
-step "crawl edge cases";              python3 "$KIT/make_edge_cases.py" cases >/dev/null; run python3 "$KIT/check_crawl.py" "$CRAWL" cases
-step "pipeline: orphan + duplicate + out-of-order"
-python3 "$KIT/make_chain.py" c1 --orphan --duplicate --out-of-order >/dev/null; run python3 "$KIT/pipeline_check.py" --module "$MODULE" --crawl "$CRAWL" c1
-step "pipeline: shuffled blocks + block at midnight, machine clock Europe/Bucharest"
-python3 "$KIT/make_chain.py" c2 --orphan --duplicate --shuffle --midnight >/dev/null; TZ=Europe/Bucharest run python3 "$KIT/pipeline_check.py" --module "$MODULE" --crawl "$CRAWL" c2
-step "pipeline: crash during the 2nd database, then resume"
-run python3 "$KIT/pipeline_check.py" --module "$MODULE" --crawl "$CRAWL" c2 --crash-after 2
+
+step "crawl edge cases";              "$PY" "$KIT/make_edge_cases.py" cases >/dev/null; run "$PY" "$KIT/check_crawl.py" "$CRAWL" cases
+"$PY" "$KIT/make_chain.py" c1 --orphan --duplicate --out-of-order >/dev/null
+"$PY" "$KIT/make_chain.py" c2 --orphan --duplicate --shuffle --midnight >/dev/null
+
+for IMPL in datagen ${MODULE:+module}; do
+  if [ "$IMPL" = datagen ]; then WHO="datagen"; AS=(--datagen); else WHO="query.py"; AS=(--module "$MODULE"); fi
+  step "$WHO pipeline: orphan + duplicate + out-of-order"
+  pipeline "${AS[@]}" --crawl "$CRAWL" c1
+  step "$WHO pipeline: shuffled blocks + block at midnight, machine clock Europe/Bucharest"
+  TZ=Europe/Bucharest pipeline "${AS[@]}" --crawl "$CRAWL" c2
+  step "$WHO pipeline: crash during the 2nd database, then resume"
+  pipeline "${AS[@]}" --crawl "$CRAWL" c2 --crash-after 2
+done
+
 step "pipeline: 10 new blocks appended to the newest file (incremental)"
-python3 "$KIT/grow_chain.py" c2 10 >/dev/null; run python3 "$KIT/pipeline_check.py" --module "$MODULE" --crawl "$CRAWL" c2 --keep
-step "thermal guard";                  run python3 "$KIT/guard_check.py" --module "$MODULE"
+"$PY" "$KIT/grow_chain.py" c2 10 >/dev/null
+for IMPL in datagen ${MODULE:+module}; do
+  if [ "$IMPL" = datagen ]; then WHO="datagen"; AS=(--datagen); else WHO="query.py"; AS=(--module "$MODULE"); fi
+  echo "-- $WHO"; pipeline "${AS[@]}" --crawl "$CRAWL" c2 --keep
+done
+
+step "thermal guard"
+run "$PY" "$KIT/guard_check.py" --datagen
+if [ -n "${MODULE}" ]; then run "$PY" "$KIT/guard_check.py" --module "$MODULE"; fi
+
 if [ -n "${VERIFY}" ]; then
   step "verify_day.py against a fake node"
-  python3 "$KIT/fake_node.py" c1 --port 18443 >/dev/null & NODE=$!; sleep 1
-  OUT=$(python3 "$VERIFY" 2013-03-16 --datadir c1/fake_datadir --port 18443)
-  EXP=$(python3 -c "import sys; sys.path.insert(0,'$KIT'); import blockgen as bg; e=bg.expected_results('c1/blocks', 0); print(e['amounts_satoshi'].get('2013-03-16', 0))")
+  "$PY" "$KIT/fake_node.py" c1 --port 18443 >/dev/null & NODE=$!; sleep 1
+  OUT=$("$PY" "$VERIFY" 2013-03-16 --datadir c1/fake_datadir --port 18443)
+  EXP=$("$PY" -c "import sys; sys.path.insert(0,'$KIT'); import blockgen as bg; e=bg.expected_results('c1/blocks', 0); print(e['amounts_satoshi'].get('2013-03-16', 0))")
   GOT=$(echo "$OUT" | sed -n 's/^total outputs: \([0-9.]*\) BTC/\1/p')
-  if python3 -c "import sys; from decimal import Decimal as D; sys.exit(0 if D('$GOT')*100000000 == D('$EXP') else 1)"; then echo "OK   verify_day total matches ($GOT BTC)"; else echo "FAIL verify_day: got $GOT, expected $EXP sat"; FAIL=1; fi
+  if "$PY" -c "import sys; from decimal import Decimal as D; sys.exit(0 if D('$GOT')*100000000 == D('$EXP') else 1)"; then echo "OK   verify_day total matches ($GOT BTC)"; else echo "FAIL verify_day: got $GOT, expected $EXP sat"; FAIL=1; fi
   kill $NODE 2>/dev/null
 fi
 echo; [ $FAIL = 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED"; rm -rf "$W"; exit $FAIL
