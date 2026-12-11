@@ -31,6 +31,7 @@ into: `.venv/bin/python3` by default, or `$PYTHON` when set.
 | `grow_chain.py` + `pipeline_check.py --keep` | new blocks appended to the newest blk file (after a sync): incremental update must match |
 | `guard_check.py` | SSD thermal guard: NVMe sensor discovery on fake `/sys` trees (both kernel layouts, no NVMe), pause/continue thresholds |
 | `fake_node.py` + `datagen.node_main_chain` | the main-chain hashes fetched over RPC and written out: the dumped file, read back, must equal the independently computed main chain, orphans excluded |
+| `datagen.tx_size_from_files` | the same counts rebuilt from the `.dat` files with no database involved, against the same independent expectation: the orphan must stay out and the doubled block must be counted once |
 | `fake_node.py` | fake bitcoind RPC serving a synthetic chain, for `verify_day.py` and for the hash dump |
 
 Run the pipeline tests also with `TZ=Europe/Bucharest` (run_all does): all dates must be UTC

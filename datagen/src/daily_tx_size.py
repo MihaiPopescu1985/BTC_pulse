@@ -203,16 +203,23 @@ def bucket_counts_query() -> str:
 
 
 def publish(path: str | Path = DEFAULT_PATH) -> dict[str, list[int]]:
-    """Write the dataset from the aggregated counts, and return what was written.
+    """Write the dataset from the aggregated counts, and return what was written."""
+    return write(counts_from_database(), path)
 
-    The counts are validated before anything is published, with the same rules
+
+def write(
+    counts: dict[str, list[int]], path: str | Path = DEFAULT_PATH
+) -> dict[str, list[int]]:
+    """Write per-day band counts as the dataset, and return what was written.
+
+    The counts are validated before anything is written, with the same rules
     applied when the file is read back, so a row this module would refuse to
-    load never reaches the file.
+    load never reaches the file. Whatever worked the counts out goes through
+    here, so there is one definition of a well-formed file rather than one per
+    way of producing it.
     """
-    payload = [list(HEADER)] + [
-        [day, *counts] for day, counts in counts_from_database().items()
-    ]
-    validated = _validate_payload(payload, "the aggregated counts")
+    payload = [list(HEADER)] + [[day, *values] for day, values in counts.items()]
+    validated = _validate_payload(payload, "the counts given")
     write_json_file(path, payload)
     return validated
 

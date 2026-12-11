@@ -1,4 +1,4 @@
-"""Field checks and file mechanics shared by the dataset modules.
+"""Field checks and file mechanics shared by the modules that read and write here.
 
 Every dataset in this layer validates the same handful of things -- a UTC day
 spelled ``YYYY-MM-DD``, a number that is really a number and really finite, a
@@ -26,6 +26,11 @@ from pathlib import Path
 from typing import Any
 
 DAY_FORMAT = "%Y-%m-%d"
+
+# A block hash as the node and the crawler both print it: the 32 bytes in
+# display order, lower-case hexadecimal.
+BLOCK_HASH_CHARACTERS = 64
+_HEX_DIGITS = frozenset("0123456789abcdef")
 
 # What a published dataset is indented by. Readable in a diff, which matters
 # because these files are committed.
@@ -120,6 +125,25 @@ def validate_day(value: Any, *, where: str, field: str | None = None) -> str:
         raise ValueError(f"{at} must be normalized as {DAY_FORMAT}; got {value!r}.")
 
     return value
+
+
+def as_block_hash(value: Any, *, where: str) -> str:
+    """A block hash, brought down to lower case.
+
+    Upper case is accepted because a hash is the same hash either way, and a
+    list of them may have been written by hand. Anything else is refused: a
+    hash is compared as a string everywhere it is used, so a value that only
+    looks like one would simply match nothing.
+    """
+    if not isinstance(value, str):
+        raise ValueError(f"{where} must be a block hash, got {type(value).__name__}.")
+    text = value.strip().lower()
+    if len(text) != BLOCK_HASH_CHARACTERS or not set(text) <= _HEX_DIGITS:
+        raise ValueError(
+            f"{where} must be {BLOCK_HASH_CHARACTERS} hexadecimal characters; "
+            f"got {value!r}."
+        )
+    return text
 
 
 def as_finite_number(value: Any, *, where: str, requirement: str) -> float:

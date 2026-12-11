@@ -40,6 +40,23 @@ The previously published `daily_tx_size.json` puts that one transaction on
 2010-11-15 while the databases put it on 2010-11-14, which is the only
 disagreement between the two across 1194 compared days.
 
+Counting from the block files cannot make that choice at all. The crawler says
+how many of a block's transactions fall in each band, not which, so what is
+counted there is appearances rather than distinct transactions, and a duplicated
+coinbase is counted once per block holding it. Measured on 2026-12-11 over
+1062 fully covered days, that is the whole of the difference: 1061 days
+identical, and 2010-11-14 higher by two in the 10-100 BTC band. The arithmetic,
+read out of the files and the databases:
+
+| | 10-100 BTC entries on 2010-11-14 |
+|---|---|
+| blocks 91722, 91812, 91842 hold `e3bf3d07` once and `d5d27987` twice | 3 |
+| the databases keep `e3bf3d07` under 91722 and `d5d27987` under 91842 | 2 |
+| the published file keeps only `d5d27987`, having filed the other on the 15th | 1 |
+
+So the two routes answer slightly different questions, and only for these two
+transactions in the chain's whole history.
+
 ### Two answers to one question
 
 Which blocks are on the main chain is answered twice here. `main_chain.py`
@@ -120,7 +137,12 @@ when something needs checking -- so each has its own:
 
 ```bash
 python -m datagen.node_main_chain --help
+python -m datagen.tx_size_from_files --help
 ```
+
+The rebuild writes beside the databases rather than into `datasets/`. It is
+something to compare the published dataset against, and overwriting that is a
+thing to ask for rather than to get by default.
 
 ## Tests
 
@@ -154,7 +176,7 @@ right up to the moment it is removed.
 | Running the two phases | 24 | `pipeline.py`, `__main__.py` | **done** (15 tests, `python -m datagen`) |
 | Talking to a node | — | `node_rpc.py` | **done** (47 tests) |
 | Main-chain hash dump | 251 | `node_main_chain.py` | **done** (41 tests) |
-| tx-size rebuild from `.dat` | 190 | `build_daily_tx_size.py` | not started |
+| tx-size rebuild from `.dat` | 190 | `tx_size_from_files.py` | **done** (51 tests) |
 | Per-day verification against the node | 110 | `verify_day.py` | not started |
 | Binance price fetch | 81 | `binance_candles.py` | **done** (65 tests) |
 | Dataset paths | — | `paths.py` | **done** (points at `datasets/` in the workspace root) |

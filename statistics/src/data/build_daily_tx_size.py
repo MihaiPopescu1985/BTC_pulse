@@ -33,6 +33,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.util.obsolete import obsolete_module
+
+obsolete_module("datagen.tx_size_from_files")
+
 BUCKET_LABELS = [
     "0-0.001 BTC", "0.001-0.01 BTC", "0.01-0.1 BTC", "0.1-1 BTC",
     "1-10 BTC", "10-100 BTC", "100-1000 BTC", "1000+ BTC",

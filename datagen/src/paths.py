@@ -71,6 +71,20 @@ def main_chain_hashes() -> Path:
     return database_dir() / "main_chain_hashes.txt"
 
 
+def block_stats_cache() -> Path:
+    """Where the crawler's per-block counts are kept between rebuilds."""
+    return database_dir() / "block_stats_cache"
+
+
+def tx_size_from_files_json() -> Path:
+    """The transaction counts rebuilt from the block files.
+
+    Beside the databases rather than in ``datasets/``: it is something to
+    compare the published dataset against, not a second published copy of it.
+    """
+    return database_dir() / "daily_tx_size_from_files.json"
+
+
 def require_dir(path: Path, *, variable: str) -> Path:
     """Return ``path``, or raise if it is not a directory that exists.
 

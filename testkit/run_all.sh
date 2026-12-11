@@ -56,6 +56,22 @@ else
 fi
 kill $NODE 2>/dev/null
 
+step "tx-size counts rebuilt from the .dat files, bypassing the databases"
+mkdir -p "$W/rebuilt"
+if DATAGEN_BLOCKS_DIR=$(pwd)/c1/blocks DATAGEN_DATABASE_DIR="$W/rebuilt" \
+     "$PY" -m datagen.tx_size_from_files --crawl "$CRAWL" \
+       --hashes c1/node_hashes.txt --out "$W/rebuilt/from_files.json" -q \
+   && "$PY" -c "
+import sys; sys.path.insert(0, '$KIT')
+import blockgen as bg
+from datagen import daily_tx_size
+got = daily_tx_size.load_buckets('$W/rebuilt/from_files.json')
+sys.exit(0 if got == bg.expected_results('c1/blocks', 0)['sizes'] else 1)"; then
+  echo "OK   rebuilt counts match expected (no database involved)"
+else
+  echo "FAIL rebuilt counts do not match expected"; FAIL=1
+fi
+
 if [ -n "${VERIFY}" ]; then
   step "verify_day.py against a fake node"
   "$PY" "$KIT/fake_node.py" c1 --port 18443 >/dev/null & NODE=$!; sleep 1

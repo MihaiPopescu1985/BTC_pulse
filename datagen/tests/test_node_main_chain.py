@@ -79,7 +79,7 @@ def test_a_hash_of_the_wrong_length_names_the_height(chain_node, node):
 def test_an_answer_that_is_not_text_is_refused(chain_node, node):
     chain_node.answers["getblockhash"] = lambda params: params[0]
 
-    with pytest.raises(ValueError, match="not a hash"):
+    with pytest.raises(ValueError, match="must be a block hash"):
         node_main_chain.fetch(node, TOP, verbose=False)
 
 

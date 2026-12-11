@@ -24,9 +24,6 @@ from typing import NamedTuple, Sequence
 
 from datagen import node_rpc, paths, validation
 
-HASH_CHARACTERS = 64
-HASH_DIGITS = set("0123456789abcdef")
-
 # Heights per round trip. Large enough that the round trip is not the cost,
 # small enough that one reply is a few hundred kilobytes.
 FETCH_BATCH = 2000
@@ -135,7 +132,7 @@ def fetch(
         heights = range(len(hashes), min(len(hashes) + size, wanted))
         answers = node.batch("getblockhash", [[height] for height in heights])
         hashes.extend(
-            _validated_hash(answer, f"The hash of block {height}")
+            validation.as_block_hash(answer, where=f"The hash of block {height}")
             for height, answer in zip(heights, answers)
         )
         if verbose and len(hashes) - reported >= PROGRESS_EVERY:
@@ -164,7 +161,7 @@ def load(path: str | Path | None = None) -> list[str]:
             f"running node before anything can be checked against it."
         ) from None
     return [
-        _validated_hash(line.strip(), f"Line {number} of {target}")
+        validation.as_block_hash(line, where=f"Line {number} of {target}")
         for number, line in enumerate(text.splitlines(), start=1)
     ]
 
@@ -210,19 +207,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{type(error).__name__}: {error}", file=sys.stderr)
         return 1
     return 0
-
-
-def _validated_hash(value: object, what: str) -> str:
-    """A block hash as the node prints it: 64 hexadecimal characters."""
-    if not isinstance(value, str):
-        raise ValueError(f"{what} is {value!r}, which is not a hash.")
-    text = value.strip().lower()
-    if len(text) != HASH_CHARACTERS or not set(text) <= HASH_DIGITS:
-        raise ValueError(
-            f"{what} is {value!r}, which is not {HASH_CHARACTERS} hexadecimal "
-            f"characters."
-        )
-    return text
 
 
 def _validated_height(value: object, *, what: str = "top_height") -> int:
