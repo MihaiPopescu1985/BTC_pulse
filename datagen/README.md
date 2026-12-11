@@ -21,9 +21,9 @@ statistics/   Features, models, signals, dashboards.          Expected to change
   above this layer reads the datasets through these, never by parsing the JSON
   itself. That rule is the point: a hand-rolled parser is how a contaminated
   dataset once passed through with 5 usable values out of 6534 and exit code 0.
-- **Verification and recovery.** Checking a day against the node, and rebuilding
-  a dataset straight from the raw `.dat` files when the databases cannot be
-  trusted.
+- **Verification and recovery.** Checking a day against the node, fetching the
+  node's own list of main-chain block hashes, and rebuilding a dataset straight
+  from the raw `.dat` files when the databases cannot be trusted.
 - **The hardware facts.** Paths to the block files and databases, and the drive
   thermal guard.
 
@@ -39,6 +39,29 @@ database, where the first block parsed keeps the transaction.
 The previously published `daily_tx_size.json` puts that one transaction on
 2010-11-15 while the databases put it on 2010-11-14, which is the only
 disagreement between the two across 1194 compared days.
+
+### Two answers to one question
+
+Which blocks are on the main chain is answered twice here. `main_chain.py`
+derives it from the parent links in the parsed block files; `node_main_chain.py`
+asks a running node, which derives it from its own validated state. The two
+share no code, no file and no library, so an agreement between them means the
+answer was reached twice over rather than reached once and copied.
+
+The node's answer is kept as plain text, one hash per line, the line number
+being the height. Not a database: a list readable by eye, by `diff` and by
+anything else means a disagreement cannot be an artefact of a reader the two
+sides share. That one promise -- line number is height -- is also why there is no
+option to begin part way up the chain. A file starting at a height other than
+zero would be indistinguishable from a complete one.
+
+The list is fetched whole every time rather than extended. The recent end of the
+chain can be replaced, and an extended file would keep hashes the node has
+abandoned -- which is one of the disagreements it exists to reveal.
+
+Measured on 2026-12-11: all 978107 heights in `chain.db` matched the node hash
+for hash, with the node 1614 blocks further along. The whole fetch took 8.2
+seconds at some 128000 hashes a second.
 
 ## What it does not own
 
@@ -84,14 +107,31 @@ closes = daily_price.load_close()
 That keeps what depends on what visible, and keeps the module name from being
 repeated inside every function name it holds.
 
+The two phases have a command line of their own:
+
+```bash
+python -m datagen              # both phases, in order
+python -m datagen databases    # the databases, from the block files
+python -m datagen datasets     # the datasets, from the databases
+```
+
+The verification tools are not phases -- they are run by hand, against a node,
+when something needs checking -- so each has its own:
+
+```bash
+python -m datagen.node_main_chain --help
+```
+
 ## Tests
 
 ```bash
 cd datagen && ../.venv/bin/python -m pytest
 ```
 
-Tests run with no node, no databases and no network. Anything needing one of
-those builds its own temporary file, or is not tested here.
+Tests run with no real node, no databases and no network access. Anything
+needing one of those builds its own temporary file, or is not tested here. The
+one exception is the node conversation, which is answered by a stand-in server
+on a loopback port: what it checks is the conversation, not the chain.
 
 `ObsoleteWarning` is configured as an error: a function marked obsolete that
 something still calls shows up as a failing test, not as console noise. It is a
@@ -112,7 +152,8 @@ right up to the moment it is removed.
 | Daily tx-size dataset | 20 | `daily_tx_size.py` | **done** (36 tests) |
 | Shared field checks | — | `validation.py` | **done**, used by all three |
 | Running the two phases | 24 | `pipeline.py`, `__main__.py` | **done** (15 tests, `python -m datagen`) |
-| Main-chain hash dump | 251 | `dump_mainchain.py` | not started |
+| Talking to a node | — | `node_rpc.py` | **done** (47 tests) |
+| Main-chain hash dump | 251 | `node_main_chain.py` | **done** (41 tests) |
 | tx-size rebuild from `.dat` | 190 | `build_daily_tx_size.py` | not started |
 | Per-day verification against the node | 110 | `verify_day.py` | not started |
 | Binance price fetch | 81 | `binance_candles.py` | **done** (65 tests) |

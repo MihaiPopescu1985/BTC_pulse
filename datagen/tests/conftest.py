@@ -123,3 +123,113 @@ def chain(temporary_database_dir):
         return path
 
     return _write
+
+
+class NodeFault(Exception):
+    """A call the stand-in node refuses, carrying what goes in the error field."""
+
+
+@pytest.fixture
+def fake_node(tmp_path):
+    """A stand-in node answering JSON-RPC on a loopback port.
+
+    The real thing is a Bitcoin node with the whole chain, so what is tested
+    here is the conversation rather than the answers: set ``answers[method]`` to
+    a function of the parameter list, and make the server misbehave on purpose
+    with ``status``, ``body``, ``delay``, ``shuffle`` and ``drop``. ``requests``
+    holds everything it was sent and ``connections`` how many it was asked over.
+    """
+    import http.server
+    import json
+    import threading
+    import time
+    from types import SimpleNamespace
+
+    cookie = tmp_path / ".cookie"
+    cookie.write_text("user:secret")
+    node = SimpleNamespace(
+        answers={},
+        status=200,
+        body=None,
+        delay=0.0,
+        shuffle=False,
+        drop=None,
+        requests=[],
+        connections=0,
+        cookie=cookie,
+    )
+
+    def replies(sent):
+        items = sent if isinstance(sent, list) else [sent]
+        out = []
+        for item in items:
+            answer = node.answers.get(item["method"])
+            if answer is None:
+                error = {"code": -32601, "message": f"Method not found: {item['method']}"}
+                out.append({"id": item["id"], "result": None, "error": error})
+                continue
+            try:
+                result = answer(item.get("params", []))
+            except NodeFault as fault:
+                out.append(
+                    {"id": item["id"], "result": None,
+                     "error": {"code": -1, "message": str(fault)}}
+                )
+                continue
+            out.append({"id": item["id"], "result": result, "error": None})
+        if node.shuffle:
+            out.reverse()
+        if node.drop is not None:
+            del out[node.drop]
+        return out
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"   # so a connection can be reused
+
+        def setup(self):
+            node.connections += 1
+            super().setup()
+
+        def log_message(self, *_):
+            pass
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            sent = json.loads(self.rfile.read(length))
+            node.requests.append(sent)
+            if node.delay:
+                time.sleep(node.delay)
+            if node.body is not None:
+                payload = node.body.encode()
+            else:
+                payload = json.dumps(replies(sent)).encode()
+            self.send_response(node.status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    class Server(http.server.ThreadingHTTPServer):
+        daemon_threads = True
+
+        def handle_error(self, *_):
+            """Swallowed: a test that times out on purpose leaves a write to nowhere."""
+
+    server = Server(("127.0.0.1", 0), Handler)
+    node.port = server.server_address[1]
+    node.url = f"http://127.0.0.1:{node.port}"
+    threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
+    ).start()
+
+    def stop():
+        if not getattr(node, "stopped", False):
+            node.stopped = True
+            server.shutdown()
+            server.server_close()
+
+    node.stop = stop
+    try:
+        yield node
+    finally:
+        stop()

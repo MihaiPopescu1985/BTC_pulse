@@ -40,6 +40,22 @@ step "thermal guard"
 run "$PY" "$KIT/guard_check.py" --datagen
 if [ -n "${MODULE}" ]; then run "$PY" "$KIT/guard_check.py" --module "$MODULE"; fi
 
+step "main-chain hash dump against a fake node"
+"$PY" "$KIT/fake_node.py" c1 --port 18444 >/dev/null & NODE=$!; sleep 1
+if "$PY" -m datagen.node_main_chain --url http://127.0.0.1:18444 \
+     --cookie c1/fake_datadir/.cookie --out c1/node_hashes.txt -q \
+   && "$PY" -c "
+import sys; sys.path.insert(0, '$KIT')
+import blockgen as bg
+from datagen import node_main_chain
+got = node_main_chain.load('c1/node_hashes.txt')
+sys.exit(0 if got == bg.expected_results('c1/blocks', 0)['main_chain'] else 1)"; then
+  echo "OK   dumped hashes match the expected main chain ($(wc -l < c1/node_hashes.txt) heights)"
+else
+  echo "FAIL dumped hashes do not match the expected main chain"; FAIL=1
+fi
+kill $NODE 2>/dev/null
+
 if [ -n "${VERIFY}" ]; then
   step "verify_day.py against a fake node"
   "$PY" "$KIT/fake_node.py" c1 --port 18443 >/dev/null & NODE=$!; sleep 1

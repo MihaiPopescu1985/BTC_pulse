@@ -1,7 +1,9 @@
 # BTC_pulse test kit
 
 Synthetic, self-checking tests for the blockchain → SQLite → JSON pipeline.
-Everything runs offline: no node, no real blockchain, no SSD access.
+Everything runs offline: no real node, no real blockchain, no SSD access. The
+two checks that need a node get the fake one in this directory, on a loopback
+port.
 Expected results are computed **independently** of crawl and of the SQLite code
 (`blockgen.expected_results` walks the chain from the raw blk files itself).
 
@@ -28,14 +30,15 @@ into: `.venv/bin/python3` by default, or `$PYTHON` when set.
 | `pipeline_check.py --crash-after N` | crash while processing the N-th database in the amounts aggregation, then resume: result must equal a clean run |
 | `grow_chain.py` + `pipeline_check.py --keep` | new blocks appended to the newest blk file (after a sync): incremental update must match |
 | `guard_check.py` | SSD thermal guard: NVMe sensor discovery on fake `/sys` trees (both kernel layouts, no NVMe), pause/continue thresholds |
-| `fake_node.py` | fake bitcoind RPC serving a synthetic chain, for `verify_day.py` |
+| `fake_node.py` + `datagen.node_main_chain` | the main-chain hashes fetched over RPC and written out: the dumped file, read back, must equal the independently computed main chain, orphans excluded |
+| `fake_node.py` | fake bitcoind RPC serving a synthetic chain, for `verify_day.py` and for the hash dump |
 
 Run the pipeline tests also with `TZ=Europe/Bucharest` (run_all does): all dates must be UTC
 regardless of the machine's clock.
 
 ## Status
 
-Last run 2026-12-07 against both implementations and against `verify_day.py`:
+Last run 2026-12-11 against both implementations and against `verify_day.py`:
 **ALL CHECKS PASSED**, and again with the second and third arguments left out,
 which is the state the kit will be in once they are deleted.
 

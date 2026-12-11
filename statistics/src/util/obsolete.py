@@ -18,7 +18,7 @@ Usage:
         ...
 
     # for a script, at the top of the module body
-    obsolete_module("datagen.dump_mainchain")
+    obsolete_module("datagen.node_main_chain")
 
 To find everything still marked:
 

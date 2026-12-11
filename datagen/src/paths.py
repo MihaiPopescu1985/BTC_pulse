@@ -66,6 +66,11 @@ def chain_db() -> Path:
     return database_dir() / "chain.db"
 
 
+def main_chain_hashes() -> Path:
+    """The node's main-chain block hashes, one per line, the line being the height."""
+    return database_dir() / "main_chain_hashes.txt"
+
+
 def require_dir(path: Path, *, variable: str) -> Path:
     """Return ``path``, or raise if it is not a directory that exists.
 

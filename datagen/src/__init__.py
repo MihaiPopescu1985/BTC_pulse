@@ -6,7 +6,8 @@ It owns:
   ``chain.db``, ``btc_amounts.db`` and ``btc_tx_size.db``
 - the published JSON datasets, and the validated readers for them, one module
   per dataset
-- verifying a day against the node, and rebuilding a dataset from the raw
-  ``.dat`` files when the databases cannot be trusted
+- verifying what was generated: the node's own list of main-chain block hashes,
+  a day checked against the node, and a dataset rebuilt from the raw ``.dat``
+  files when the databases cannot be trusted
 - the paths to the block files and databases, and the drive thermal guard
 """
