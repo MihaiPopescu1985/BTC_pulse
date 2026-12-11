@@ -15,7 +15,8 @@ bash testkit/run_all.sh crawler/build/crawl statistics/src/data/query.py statist
 
 The `datagen` package is always checked. The second and third arguments are
 optional: give them to check `query.py` and `verify_day.py` against the same
-expectations as well, and leave them out once they are gone. Ends with
+expectations as well, and leave them out once they are gone. Both are marked
+obsolete, so the kit is the last place they are still exercised. Ends with
 `ALL CHECKS PASSED` or `SOME CHECKS FAILED`.
 
 The checks import `datagen`, so they run on the interpreter it is installed
@@ -32,7 +33,8 @@ into: `.venv/bin/python3` by default, or `$PYTHON` when set.
 | `guard_check.py` | SSD thermal guard: NVMe sensor discovery on fake `/sys` trees (both kernel layouts, no NVMe), pause/continue thresholds |
 | `fake_node.py` + `datagen.node_main_chain` | the main-chain hashes fetched over RPC and written out: the dumped file, read back, must equal the independently computed main chain, orphans excluded |
 | `datagen.tx_size_from_files` | the same counts rebuilt from the `.dat` files with no database involved, against the same independent expectation: the orphan must stay out and the doubled block must be counted once |
-| `fake_node.py` | fake bitcoind RPC serving a synthetic chain, for `verify_day.py` and for the hash dump |
+| `datagen.node_day` | one UTC day summed straight from the node, with no file and no database: both the output total to the satoshi and the band counts, against the same independent expectation |
+| `fake_node.py` | fake bitcoind RPC serving a synthetic chain, for the hash dump, the day check and `verify_day.py` |
 
 Run the pipeline tests also with `TZ=Europe/Bucharest` (run_all does): all dates must be UTC
 regardless of the machine's clock.

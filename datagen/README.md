@@ -80,6 +80,21 @@ Measured on 2026-12-11: all 978107 heights in `chain.db` matched the node hash
 for hash, with the node 1614 blocks further along. The whole fetch took 8.2
 seconds at some 128000 hashes a second.
 
+A day works the same way. `node_day.py` sums every output of every transaction
+in the day's blocks and files each transaction by its total, taking both
+definitions from the datasets that publish them, and asks only the node. Three
+days from different eras, measured the same day:
+
+| Day | Blocks | Transactions | Bands | Total |
+|---|---|---|---|---|
+| 2010-07-15 | 624 | 1330 | match | 117048.92 BTC, exact |
+| 2013-03-16 | 175 | 34187 | match | 2307843.52784687 BTC, exact |
+| 2016-06-15 | 152 | 259202 | match | 2299856.85704804 BTC, exact |
+
+Exact to the satoshi, both numbers, against both published datasets. Amounts
+arrive as decimal strings and stay decimal the whole way; a float would have
+lost the last digits of those totals.
+
 ## What it does not own
 
 Anything under `statistics/out`: features, targets, models, signals,
@@ -138,6 +153,7 @@ when something needs checking -- so each has its own:
 ```bash
 python -m datagen.node_main_chain --help
 python -m datagen.tx_size_from_files --help
+python -m datagen.node_day 2016-06-15
 ```
 
 The rebuild writes beside the databases rather than into `datasets/`. It is
@@ -177,7 +193,7 @@ right up to the moment it is removed.
 | Talking to a node | — | `node_rpc.py` | **done** (47 tests) |
 | Main-chain hash dump | 251 | `node_main_chain.py` | **done** (41 tests) |
 | tx-size rebuild from `.dat` | 190 | `tx_size_from_files.py` | **done** (51 tests) |
-| Per-day verification against the node | 110 | `verify_day.py` | not started |
+| Per-day verification against the node | 110 | `node_day.py` | **done** (53 tests) |
 | Binance price fetch | 81 | `binance_candles.py` | **done** (65 tests) |
 | Dataset paths | — | `paths.py` | **done** (points at `datasets/` in the workspace root) |
 | Block/database paths | — | `paths.py` | **done** (17 tests, configured by environment) |
@@ -192,8 +208,10 @@ right up to the moment it is removed.
 | Transaction size bands | — | `daily_tx_size.py` | **done** (label and band together) |
 | Per-day counts by band, and publishing them | 73 | `tx_size_database.py`, `daily_tx_size.py` | **done** (32 tests) |
 
-Until a row says done, the live implementation is the one in
-`statistics/src/data/`.
+Every row is done, so nothing in `statistics/src/data/` is still the live
+implementation of anything. What remains there is marked obsolete and kept
+working until it is deleted, along with the dead code that was never going to be
+migrated.
 
 The daily-price reader was the first piece. Its 12 call sites in `statistics`
 now import from here, the old module is gone, and the switch was verified by

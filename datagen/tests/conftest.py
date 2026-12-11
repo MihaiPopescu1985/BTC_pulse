@@ -185,6 +185,9 @@ def fake_node(tmp_path):
 
     class Handler(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"   # so a connection can be reused
+        # Headers and body go out as two writes, which without this costs a
+        # delayed acknowledgement -- 40ms -- on every single call.
+        disable_nagle_algorithm = True
 
         def setup(self):
             node.connections += 1

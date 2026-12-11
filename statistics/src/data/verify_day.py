@@ -19,6 +19,14 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.util.obsolete import obsolete_module
+
+obsolete_module("datagen.node_day")
+
 LOW = [0, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000,
        10_000_000_000, 100_000_000_000]
 LABELS = ["0-0.001", "0.001-0.01", "0.01-0.1", "0.1-1", "1-10", "10-100",

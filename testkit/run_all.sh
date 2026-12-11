@@ -72,13 +72,28 @@ else
   echo "FAIL rebuilt counts do not match expected"; FAIL=1
 fi
 
-if [ -n "${VERIFY}" ]; then
-  step "verify_day.py against a fake node"
-  "$PY" "$KIT/fake_node.py" c1 --port 18443 >/dev/null & NODE=$!; sleep 1
-  OUT=$("$PY" "$VERIFY" 2013-03-16 --datadir c1/fake_datadir --port 18443)
-  EXP=$("$PY" -c "import sys; sys.path.insert(0,'$KIT'); import blockgen as bg; e=bg.expected_results('c1/blocks', 0); print(e['amounts_satoshi'].get('2013-03-16', 0))")
-  GOT=$(echo "$OUT" | sed -n 's/^total outputs: \([0-9.]*\) BTC/\1/p')
-  if "$PY" -c "import sys; from decimal import Decimal as D; sys.exit(0 if D('$GOT')*100000000 == D('$EXP') else 1)"; then echo "OK   verify_day total matches ($GOT BTC)"; else echo "FAIL verify_day: got $GOT, expected $EXP sat"; FAIL=1; fi
-  kill $NODE 2>/dev/null
+step "one UTC day recomputed from a fake node, with no file and no database"
+DAY=2013-03-16
+"$PY" "$KIT/fake_node.py" c1 --port 18443 >/dev/null & NODE=$!; sleep 1
+if "$PY" -c "
+import sys; sys.path.insert(0, '$KIT')
+import blockgen as bg
+from datagen import node_day, node_rpc
+with node_rpc.Node('http://127.0.0.1:18443', cookie='c1/fake_datadir/.cookie') as node:
+    got = node_day.verify('$DAY', node=node, verbose=False)
+exp = bg.expected_results('c1/blocks', 0)
+sys.exit(0 if got.satoshi == exp['amounts_satoshi']['$DAY']
+            and got.counts == exp['sizes']['$DAY'] else 1)"; then
+  echo "OK   datagen: day total and bands match expected"
+else
+  echo "FAIL datagen: day total or bands do not match expected"; FAIL=1
 fi
+if [ -n "${VERIFY}" ]; then
+  EXP=$("$PY" -c "import sys; sys.path.insert(0,'$KIT'); import blockgen as bg; e=bg.expected_results('c1/blocks', 0); print(e['amounts_satoshi'].get('$DAY', 0))")
+  GOT=$("$PY" "$VERIFY" "$DAY" --datadir c1/fake_datadir --port 18443 | sed -n 's/^total outputs: \([0-9.]*\) BTC/\1/p')
+  if [ -z "$GOT" ]; then echo "FAIL verify_day.py printed no total"; FAIL=1
+  elif "$PY" -c "import sys; from decimal import Decimal as D; sys.exit(0 if D('$GOT')*100000000 == D('$EXP') else 1)"; then echo "OK   verify_day.py: total matches ($GOT BTC)"
+  else echo "FAIL verify_day.py: got $GOT, expected $EXP sat"; FAIL=1; fi
+fi
+kill $NODE 2>/dev/null
 echo; [ $FAIL = 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED"; rm -rf "$W"; exit $FAIL
