@@ -1,0 +1,99 @@
+# Guidelines
+
+What this file decides: where new code goes, and where new data goes. It does
+not describe the project -- each subproject's README does that for itself.
+
+## The layers, and the one direction
+
+| | Language | Produces |
+|---|---|---|
+| `crawler/` | C | text, from `blk*.dat` |
+| `datagen/` | Python | the databases, and the published datasets |
+| `viewer/` | JavaScript | charts, computed in the browser |
+| `trials/` | Python | knowledge: a number, a model, an answer |
+
+Each layer reads from the one above it and never back up. `crawler` does not
+know what consumes its output; `datagen` does not know what a chart looks like.
+A layer that needs something from below it is a layer in the wrong order.
+
+`extension/` (Simple Runner) and `testkit/` are tooling, not layers. Nothing in
+the chain depends on them.
+
+## One published boundary
+
+`datasets/` is the only data in the repository. It holds raw data at the finest
+granularity the chain gives, it is committed, and `datagen` is the only thing
+that writes it. Everything else consumes it.
+
+It is committed on purpose: GitHub Pages serves the repository, so a dataset
+that is not committed is a chart that does not load. Do not gitignore it.
+
+**Data derived from it is personal.** A layer may transform the datasets and
+produce new data, but that data is not shared and not committed -- not even when
+two applications compute something similar, or identical. Two layers each doing
+the same arithmetic is cheaper than one derived file that both depend on,
+because a derived file goes stale silently and nothing tells you. The charts in
+this repository were once months behind the data for exactly that reason: they
+read a committed copy, and the copy was refreshed by hand.
+
+So: published raw data, or nothing. There is no third kind.
+
+## Python writes files, JavaScript writes pixels
+
+That is the whole rule, and it falls on the publishing boundary rather than on
+taste. Python when the output is a published dataset or a piece of knowledge.
+JavaScript when the output is something to look at.
+
+Performance is not part of this decision and should not be argued from. The
+datasets are 1.75 MB and at most 6548 rows; the full feature set takes 113 ms in
+pandas and 48 ms in JavaScript. Either language is instant here. What separates
+them is that Pages serves static files, so anything Python computes has to
+become a committed file to be seen, and anything JavaScript computes does not.
+
+## The escape hatch, and its price
+
+If a computation genuinely needs Python *and* has to appear in a chart, it does
+not become a private committed CSV. It goes into `datagen` and becomes a
+published dataset, with the validation and the tests that implies.
+
+The price is deliberate. It keeps the two kinds of data from quietly becoming
+three.
+
+## One viewer, no build step
+
+The same files are served locally and by Pages -- `python -m http.server` and a
+static host take the identical code path. No bundler, no transpiler, no
+generated site directory.
+
+Charts are ECharts, loaded at a pinned version. Vendor the library rather than
+depending on a CDN staying up.
+
+Write plain ES modules, so the same file runs in a browser and under
+`node --test` without a build.
+
+## Tests
+
+`datagen` runs under pytest with `filterwarnings = ["error"]`: this layer is the
+standard library plus `requests` and `pandas`, so an unexpected warning is a
+real signal rather than third-party noise.
+
+`viewer` runs under `node --test`, with no dependencies.
+
+A new transformation lands with a test. A fix for something nobody noticed lands
+with the test that would have noticed.
+
+## Writing code here
+
+A file explains only itself. Its docstring states what it is for; the reasoning
+behind a decision goes in the subproject's README. No subproject holds details
+about another, in code or in prose, except where it actually uses something from
+it.
+
+New code does not cite what it replaced. Keep the reason, drop the pointer: a
+comment that says *why* a thing is done this way is worth having, and the name
+of the file that used to do it is not.
+
+Comment the surprises, not the syntax. "Why" in code belongs to the cases where
+it prevents a specific wrong edit.
+
+One functionality per commit.
