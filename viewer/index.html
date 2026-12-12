@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BTC Pulse</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <h1 class="title">BTC Pulse</h1>
+      <div class="subtle" id="sidebarDescription"></div>
+
+      <div class="section">
+        <div class="section-title">View</div>
+        <div class="tab-group views" id="viewTabs"></div>
+      </div>
+
+      <div class="section">
+        <div class="button-row">
+          <button id="reload" type="button">Reload</button>
+          <button id="openFile" type="button">Open file</button>
+        </div>
+        <input id="fileInput" class="hidden" type="file" accept=".csv,text/csv" />
+      </div>
+
+      <div id="explorerPanel" class="hidden">
+        <div class="section">
+          <label for="searchInput">Filter series</label>
+          <input id="searchInput" type="text" placeholder="Search series..." />
+        </div>
+
+        <div class="section">
+          <label for="seriesSelect">Series</label>
+          <select id="seriesSelect" multiple></select>
+          <div class="button-row-3">
+            <button id="selectAll" type="button">All</button>
+            <button id="selectVisible" type="button">Visible</button>
+            <button id="clearSelection" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Layout</div>
+          <div class="radio-group" id="layoutRow">
+            <label><input type="radio" name="layout" value="overlay" checked /> Overlay</label>
+            <label><input type="radio" name="layout" value="stacked" /> Stacked vertically</label>
+          </div>
+        </div>
+
+        <div class="section hidden" id="swingRow">
+          <div class="section-title">Swing overlay</div>
+          <div class="radio-group">
+            <label><input id="showSwings" type="checkbox" checked /> Show swings</label>
+            <label><input id="showPivots" type="checkbox" /> Show pivot markers</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="pill" id="summary">Nothing loaded</div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <div id="topbar">
+        <div class="title" id="mainTitle" style="margin: 0; font-size: 16px"></div>
+        <div id="status">Loading…</div>
+      </div>
+      <div id="chartArea">
+        <div id="charts"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="lib/echarts.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

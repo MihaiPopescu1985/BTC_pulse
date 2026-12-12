@@ -19,13 +19,6 @@ crawler/.vscode
 ## test fixtures: real blk*.dat files, ~130 MB each, provided locally
 crawler/tests/*.dat
 
-# frontend
-frontend/_site
-frontend/.sass-cache
-frontend/.jekyll-cache
-frontend/.jekyll-metadata
-frontend/vendor
-
 # datagen
 datagen/*.egg-info
 

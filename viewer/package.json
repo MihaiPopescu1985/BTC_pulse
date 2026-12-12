@@ -1,0 +1,5 @@
+{
+  "name": "btc-pulse-viewer",
+  "private": true,
+  "type": "module"
+}
