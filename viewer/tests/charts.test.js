@@ -11,7 +11,6 @@ import {
   swingSeries,
 } from "../charts.js";
 import { movingAverage } from "../views/price.js";
-import { merge } from "../views/raw.js";
 
 const PAYLOAD = {
   dates: ["2024-01-01", "2024-01-02", "2024-01-03"],
@@ -134,18 +133,4 @@ test("the running sum gives the same answer as summing each window", () => {
     const expected = slice.reduce((total, value) => total + value, 0) / window;
     assert.ok(Math.abs(got[index] - expected) < 1e-9, `differs at ${index}`);
   }
-});
-
-test("the raw views join the two files on the union of their days", () => {
-  const merged = merge(
-    [
-      { date: "2024-01-01", amount: 5 },
-      { date: "2024-01-02", amount: 6 },
-    ],
-    { labels: ["band"], rows: [{ date: "2024-01-02", counts: [7] }] },
-  );
-  assert.deepEqual(merged.dates, ["2024-01-01", "2024-01-02"]);
-  // The day the band file lacks is a gap there, and does not shift the amounts.
-  assert.deepEqual(merged.series.band, [null, 7]);
-  assert.deepEqual(merged.series.daily_amount, [5, 6]);
 });

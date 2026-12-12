@@ -44,7 +44,7 @@ Readable multi-line example:
 buttons:
   - id: daily-reading
     label: Generate daily reading
-    cwd: statistics
+    cwd: viewer
     script: |
       #!/bin/bash
       # Remove the old generated file to start clean

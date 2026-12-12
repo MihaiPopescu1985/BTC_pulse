@@ -1,0 +1,372 @@
+// The descriptive OHLCV features, computed from the published price dataset.
+//
+// Descriptive only: these say what the market has done, not what it will do.
+// There is no regime inference, no probability and no score here.
+//
+// Every series is as long as the input and begins with gaps until its window
+// has filled, so all of them share one date axis and a chart can mix any of
+// them without aligning anything.
+
+import {
+  EPS,
+  clip01,
+  clipLower,
+  diff,
+  ewmMean,
+  fillGaps,
+  finiteOnly,
+  forwardFill,
+  map1,
+  map2,
+  rollingAgeOfExtreme,
+  rollingMax,
+  rollingMean,
+  rollingMin,
+  rollingSlope,
+  rollingStd,
+  rollingSum,
+  shift,
+  sign,
+} from "./series.js";
+
+export const CONFIG = {
+  returnFast: 3,
+  returnMid: 7,
+  returnSlow: 14,
+  trendShort: 20,
+  trendMid: 50,
+  trendLong: 200,
+  volatility: 20,
+  atr: 14,
+  band: 100,
+  switching: 50,
+  volume: 20,
+  equilibrium: 50,
+  localExtrema: 50,
+  // Two years: long enough that a volume z-score reflects the current regime
+  // rather than the whole history.
+  adapt: 365 * 2,
+  ewmaSpan: 20,
+};
+
+export const FEATURES = [
+  "open",
+  "high",
+  "low",
+  "close",
+  "volume",
+  "r1",
+  "R_3",
+  "R_7",
+  "R_14",
+  "TS_20",
+  "TS_50",
+  "TS_200",
+  "LR_20",
+  "LR_50",
+  "LR_200",
+  "ER_20",
+  "ER_50",
+  "ER_200",
+  "RVR_20",
+  "RVR_50",
+  "RVR_200",
+  "vol_20",
+  "true_range",
+  "atr",
+  "atr_pct",
+  "parkinson_vol",
+  "garman_klass_vol",
+  "ewma_vol",
+  "upside_semi_vol",
+  "downside_semi_vol",
+  "band_hi",
+  "band_lo",
+  "band_w",
+  "band_pos",
+  "dist_from_mean_vol_units",
+  "candle_body",
+  "candle_range",
+  "body_to_range_ratio",
+  "upper_wick_ratio",
+  "lower_wick_ratio",
+  "close_in_range",
+  "volume_log1p",
+  "relative_volume_20",
+  "volume_z",
+  "switch_rate_50",
+  "run_length_up",
+  "run_length_down",
+  "run_magnitude_up",
+  "run_magnitude_down",
+  "return_accel",
+  "time_since_local_high",
+  "time_since_local_low",
+];
+
+const LN2 = Math.log(2);
+
+const divide = (numerator, denominator) => map2(numerator, denominator, (a, b) => a / b);
+const subtract = (left, right) => map2(left, right, (a, b) => a - b);
+const square = (values) => map1(values, (value) => value * value);
+const sqrtClipped = (values) => map1(values, (value) => Math.sqrt(Math.max(value, 0)));
+
+/** The mean return over a window divided by its own standard deviation. */
+function trendStrength(returns, window) {
+  return divide(
+    rollingMean(returns, window),
+    clipLower(rollingStd(returns, window), EPS),
+  );
+}
+
+/** The regression slope of the log price, scaled by the volatility of returns. */
+function slopeOverVolatility(logClose, returns, window) {
+  return divide(
+    rollingSlope(logClose, window),
+    clipLower(rollingStd(returns, window), EPS),
+  );
+}
+
+/**
+ * How much of the distance travelled ended up as progress.
+ *
+ * One means every step went the same way; near zero means the price returned to
+ * where it started having moved a great deal on the way.
+ */
+function efficiencyRatio(logClose, window) {
+  const net = map1(diff(logClose, window), Math.abs);
+  const gross = clipLower(rollingSum(map1(diff(logClose), Math.abs), window), EPS);
+  return divide(net, gross);
+}
+
+/** The move over a window in units of what its volatility would predict. */
+function returnVolRatio(logClose, returns, window) {
+  const scaled = map1(rollingStd(returns, window), (value) => value * Math.sqrt(window));
+  return divide(diff(logClose, window), clipLower(scaled, EPS));
+}
+
+/** Volatility from the day's range alone, which ignores overnight gaps. */
+function parkinson(high, low, window) {
+  const logRange = square(map2(high, low, (h, l) => Math.log(h / l)));
+  return sqrtClipped(map1(rollingMean(logRange, window), (value) => value / (4 * LN2)));
+}
+
+/** Volatility using the range and the open-to-close move together. */
+function garmanKlass(open, high, low, close, window) {
+  const term = open.map((_, index) => {
+    if ([open[index], high[index], low[index], close[index]].some((value) => value === null)) {
+      return null;
+    }
+    const logRange = Math.log(high[index] / low[index]);
+    const logMove = Math.log(close[index] / open[index]);
+    return 0.5 * logRange ** 2 - (2 * LN2 - 1) * logMove ** 2;
+  });
+  return sqrtClipped(rollingMean(term, window));
+}
+
+/** Volatility of the moves in one direction only. */
+function semiVolatility(returns, window, upside) {
+  const component = map1(returns, (value) =>
+    upside ? Math.max(value, 0) : -Math.min(value, 0),
+  );
+  return map1(rollingMean(square(component), window), Math.sqrt);
+}
+
+function trueRange(high, low, close) {
+  const previous = shift(close, 1);
+  return high.map((_, index) => {
+    if (high[index] === null || low[index] === null) return null;
+    const range = high[index] - low[index];
+    if (previous[index] === null) return range;
+    return Math.max(
+      range,
+      Math.abs(high[index] - previous[index]),
+      Math.abs(low[index] - previous[index]),
+    );
+  });
+}
+
+/**
+ * How long the current unbroken run of same-signed returns is, and how far it
+ * has carried, counted separately for up and for down.
+ *
+ * A day of exactly no change ends both runs rather than extending either.
+ */
+function runs(returns) {
+  const filled = fillGaps(returns, 0);
+  const lengthUp = [];
+  const lengthDown = [];
+  const magnitudeUp = [];
+  const magnitudeDown = [];
+  let up = 0;
+  let down = 0;
+  let upSize = 0;
+  let downSize = 0;
+
+  for (const value of filled) {
+    if (value > 0) {
+      up += 1;
+      upSize += value;
+      down = 0;
+      downSize = 0;
+    } else if (value < 0) {
+      down += 1;
+      downSize += -value;
+      up = 0;
+      upSize = 0;
+    } else {
+      up = 0;
+      down = 0;
+      upSize = 0;
+      downSize = 0;
+    }
+    lengthUp.push(up);
+    lengthDown.push(down);
+    magnitudeUp.push(upSize);
+    magnitudeDown.push(downSize);
+  }
+  return { lengthUp, lengthDown, magnitudeUp, magnitudeDown };
+}
+
+/**
+ * How often direction reverses.
+ *
+ * A flat day does not count as a reversal and does not interrupt one either:
+ * the last non-flat direction is carried across it, so a reversal is counted
+ * when the direction before and after differ.
+ */
+function switchRate(returns, window) {
+  const persistent = fillGaps(
+    forwardFill(map1(sign(returns), (value) => (value === 0 ? null : value))),
+    0,
+  );
+  const previous = shift(persistent, 1);
+  const switched = persistent.map((value, index) => {
+    const before = previous[index];
+    if (before === null) return 0;
+    return value !== 0 && before !== 0 && value !== before ? 1 : 0;
+  });
+  return rollingMean(switched, window);
+}
+
+/**
+ * Compute every feature from OHLCV rows.
+ *
+ * @param {Array<{date: string, open: number, high: number, low: number, close: number, volume: number}>} rows
+ *   in date order, as the price reader returns them.
+ * @returns {{dates: string[], series: Record<string, (number|null)[]>}}
+ */
+export function computeFeatures(rows, config = CONFIG) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new Error("computeFeatures needs at least one price row.");
+  }
+
+  const dates = rows.map((row) => row.date);
+  const open = rows.map((row) => row.open);
+  const high = rows.map((row) => row.high);
+  const low = rows.map((row) => row.low);
+  const close = rows.map((row) => row.close);
+  const volume = rows.map((row) => row.volume);
+
+  const logClose = map1(close, Math.log);
+  const r1 = diff(logClose);
+
+  const range = clipLower(subtract(high, low), EPS);
+  const body = subtract(close, open);
+  const bandHigh = rollingMax(high, config.band);
+  const bandLow = rollingMin(low, config.band);
+  const bandSpan = clipLower(subtract(bandHigh, bandLow), EPS);
+
+  const equilibriumVol = clipLower(
+    map1(rollingStd(r1, config.equilibrium), (value) => value * Math.sqrt(config.equilibrium)),
+    EPS,
+  );
+
+  const volumeLog = map1(volume, Math.log1p);
+  const volumeMean = clipLower(rollingMean(volume, config.volume), EPS);
+  const volumeZ = divide(
+    subtract(volumeLog, rollingMean(volumeLog, config.adapt)),
+    clipLower(rollingStd(volumeLog, config.adapt), EPS),
+  );
+
+  const tr = trueRange(high, low, close);
+  const atr = rollingMean(tr, config.atr);
+  const runDescriptors = runs(r1);
+
+  const series = {
+    open,
+    high,
+    low,
+    close,
+    volume,
+
+    r1,
+    R_3: diff(logClose, config.returnFast),
+    R_7: diff(logClose, config.returnMid),
+    R_14: diff(logClose, config.returnSlow),
+
+    TS_20: trendStrength(r1, config.trendShort),
+    TS_50: trendStrength(r1, config.trendMid),
+    TS_200: trendStrength(r1, config.trendLong),
+    LR_20: slopeOverVolatility(logClose, r1, config.trendShort),
+    LR_50: slopeOverVolatility(logClose, r1, config.trendMid),
+    LR_200: slopeOverVolatility(logClose, r1, config.trendLong),
+    ER_20: efficiencyRatio(logClose, config.trendShort),
+    ER_50: efficiencyRatio(logClose, config.trendMid),
+    ER_200: efficiencyRatio(logClose, config.trendLong),
+    RVR_20: returnVolRatio(logClose, r1, config.trendShort),
+    RVR_50: returnVolRatio(logClose, r1, config.trendMid),
+    RVR_200: returnVolRatio(logClose, r1, config.trendLong),
+
+    vol_20: rollingStd(r1, config.volatility),
+    true_range: tr,
+    atr,
+    atr_pct: divide(atr, clipLower(close, EPS)),
+    parkinson_vol: parkinson(high, low, config.volatility),
+    garman_klass_vol: garmanKlass(open, high, low, close, config.volatility),
+    ewma_vol: map1(ewmMean(square(r1), config.ewmaSpan), Math.sqrt),
+    upside_semi_vol: semiVolatility(r1, config.volatility, true),
+    downside_semi_vol: semiVolatility(r1, config.volatility, false),
+
+    band_hi: bandHigh,
+    band_lo: bandLow,
+    band_w: divide(bandSpan, clipLower(close, EPS)),
+    band_pos: clip01(divide(subtract(close, bandLow), bandSpan)),
+    dist_from_mean_vol_units: divide(
+      subtract(logClose, rollingMean(logClose, config.equilibrium)),
+      equilibriumVol,
+    ),
+
+    candle_body: body,
+    candle_range: range,
+    body_to_range_ratio: divide(body, range),
+    upper_wick_ratio: divide(
+      high.map((value, index) => value - Math.max(open[index], close[index])),
+      range,
+    ),
+    lower_wick_ratio: divide(
+      low.map((value, index) => Math.min(open[index], close[index]) - value),
+      range,
+    ),
+    close_in_range: clip01(divide(subtract(close, low), range)),
+
+    volume_log1p: volumeLog,
+    relative_volume_20: divide(volume, volumeMean),
+    volume_z: volumeZ,
+
+    switch_rate_50: switchRate(r1, config.switching),
+    run_length_up: runDescriptors.lengthUp,
+    run_length_down: runDescriptors.lengthDown,
+    run_magnitude_up: runDescriptors.magnitudeUp,
+    run_magnitude_down: runDescriptors.magnitudeDown,
+    return_accel: diff(r1),
+    time_since_local_high: rollingAgeOfExtreme(high, config.localExtrema, "max"),
+    time_since_local_low: rollingAgeOfExtreme(low, config.localExtrema, "min"),
+  };
+
+  // A division whose denominator vanished leaves an infinity, which is not a
+  // measurement: treat it as missing like any other gap.
+  const ordered = {};
+  for (const name of FEATURES) ordered[name] = finiteOnly(series[name]);
+  return { dates, series: ordered };
+}

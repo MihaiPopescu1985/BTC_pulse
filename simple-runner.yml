@@ -103,26 +103,11 @@ buttons:
     cwd: .
     script: |
       #!/bin/bash
-      # TODO: verify as it seems not to work
-      # statistics/sync_chain.sh
-
       # Both phases, in order: the databases from the block files, then the
       # datasets from the databases. Hours on a cold start, and the drive
       # thermal guard pauses it on purpose - a pause is not a hang.
       source ./.venv/bin/activate
       python -m datagen
-
-  - id: statistics-onchain-features
-    label: Statistics - build the feature files the viewer reads
-    cwd: statistics
-    script: |
-      #!/bin/bash
-      # Everything the features viewer fetches, in the order it depends on:
-      # the price features, the on-chain features, then the swings.
-      source ../.venv/bin/activate
-      python src/core/run_features.py || exit 1
-      python src/core/run_onchain_features.py || exit 1
-      python src/foundation/swing_detection.py
 
   - id: viewer
     label: Viewer - serve the charts
@@ -187,13 +172,13 @@ buttons:
       source ../.venv/bin/activate
 
       python candles_btc_features.py \
-        --input ../statistics/out/features.csv \
-        --input-fmt csv \
+        --input ../datasets/daily_price.json \
+        --input-fmt json \
         --output out.csv
 
       python candlestick_research_tool_v4.py \
         --input out.csv \
-        --key-col date \
+        --key-col timestamp \
         --start $start \
         --end $end \
         --standardize \

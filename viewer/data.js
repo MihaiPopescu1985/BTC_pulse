@@ -8,11 +8,6 @@ export const DATASETS = {
   txSize: "../datasets/daily_tx_size.json",
 };
 
-// Produced by the feature runners rather than published, so this one is absent
-// on a static host until the features are computed here instead.
-export const FEATURES_PATH = "../statistics/out/features.csv";
-export const SWINGS_PATH = "../statistics/out/swing_detection/swings.csv";
-
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export class DataError extends Error {
@@ -96,7 +91,7 @@ function asNumberOrNull(value) {
  *
  * @returns {{dates: string[], series: Record<string, (number|null)[]>}}
  */
-export function parseFeatureCsv(text, where = FEATURES_PATH) {
+export function parseFeatureCsv(text, where = "the feature file") {
   const rows = splitRows(text, where);
   const header = rows[0].map((name) => name.trim());
   if (header[0] !== "date") {
@@ -125,27 +120,6 @@ export function parseFeatureCsv(text, where = FEATURES_PATH) {
     names.forEach((name, column) => series[name].push(asNumberOrNull(row[column + 1])));
   }
   return { dates, series };
-}
-
-/** The swing rows, kept as they are apart from the numbers. */
-export function parseSwingsCsv(text, where = SWINGS_PATH) {
-  const rows = splitRows(text, where);
-  const header = rows[0].map((name) => name.trim());
-  const required = ["start_date", "end_date", "direction"];
-  for (const name of required) {
-    if (!header.includes(name)) {
-      throw new DataError(`${where} has no "${name}" column.`);
-    }
-  }
-  return rows.slice(1).map((row) => {
-    const swing = {};
-    header.forEach((name, column) => {
-      const raw = row[column];
-      const number = asNumberOrNull(raw);
-      swing[name] = number === null ? (raw === undefined ? null : String(raw).trim()) : number;
-    });
-    return swing;
-  });
 }
 
 /** daily_price.json: one record per day, with OHLC and volume. */

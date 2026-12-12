@@ -5,7 +5,6 @@ import {
   DataError,
   parseCsvLine,
   parseFeatureCsv,
-  parseSwingsCsv,
   readAmounts,
   readPrice,
   readTxSize,
@@ -114,21 +113,6 @@ test("a band row of the wrong width is refused, with both widths", () => {
       ]),
     { message: /expected 3 values, got 2/ },
   );
-});
-
-test("swings keep their dates as text and their numbers as numbers", () => {
-  const swings = parseSwingsCsv(
-    "start_date,end_date,direction,amplitude\n2024-01-01,2024-01-05,up,0.12",
-  );
-  assert.equal(swings[0].start_date, "2024-01-01");
-  assert.equal(swings[0].direction, "up");
-  assert.equal(swings[0].amplitude, 0.12);
-});
-
-test("a swings file without a direction column is refused", () => {
-  assert.throws(() => parseSwingsCsv("start_date,end_date\n2024-01-01,2024-01-05"), {
-    message: /no "direction" column/,
-  });
 });
 
 test("DataError is what every refusal above throws", () => {

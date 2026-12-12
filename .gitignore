@@ -22,13 +22,6 @@ crawler/tests/*.dat
 # datagen
 datagen/*.egg-info
 
-# statistics
-statistics/out
-## snapshots of out/ (out_backup_<date>, out_baseline_<date>)
-statistics/out_*
-statistics/daily_reading.txt
-statistics/models
-
 # strategies
 strategies/research_out*
 strategies/out.csv

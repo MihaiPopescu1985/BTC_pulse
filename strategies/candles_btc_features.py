@@ -19,8 +19,8 @@ A date-first CSV table with at least:
 - `low`
 - `close`
 
-The intended SAFE workflow uses:
-- `statistics/out/features.csv`
+Reads the published daily price dataset directly:
+- `datasets/daily_price.json` with `--input-fmt json`
 
 Output:
 A table containing original OHLC plus:
@@ -357,6 +357,10 @@ def read_input_table(path: Path, fmt: str) -> pd.DataFrame:
         return pd.read_parquet(path)
     if fmt == "jsonl":
         return pd.read_json(path, orient="records", lines=True, convert_dates=False)
+    if fmt == "json":
+        # The published daily files are one JSON array of records, not one
+        # record per line.
+        return pd.read_json(path, orient="records", convert_dates=False)
     raise ValueError(f"Unsupported input format: {fmt}")
     
 def build_candle_batch(dataframe: pd.DataFrame, columns: InputColumns) -> CandleBatch:
@@ -476,8 +480,8 @@ def compute_all_features_and_outcomes(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compute BTC candlestick features and forward outcomes.")
-    parser.add_argument("--input", required=True, type=Path, help="Input OHLC file, typically statistics/out/features.csv.")
-    parser.add_argument("--input-fmt", default="csv", choices=["csv", "parquet", "jsonl"])
+    parser.add_argument("--input", required=True, type=Path, help="Input OHLC table, with a date or timestamp column.")
+    parser.add_argument("--input-fmt", default="csv", choices=["csv", "parquet", "jsonl", "json"])
     parser.add_argument("--output", required=True, type=Path, help="Output file path.")
     parser.add_argument("--output-fmt", default="csv", choices=["csv", "parquet", "jsonl"])
 

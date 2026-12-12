@@ -10,9 +10,9 @@ import * as price from "./views/price.js";
 import * as amounts from "./views/amounts.js";
 import * as bands from "./views/bands.js";
 import * as explore from "./views/explore.js";
-import * as raw from "./views/raw.js";
+import * as onchain from "./views/onchain.js";
 
-const VIEWS = [price, amounts, bands, explore, raw];
+const VIEWS = [price, amounts, bands, explore, onchain];
 
 const state = {
   active: VIEWS[0],

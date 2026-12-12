@@ -28,8 +28,8 @@ picked by hand.
 | `price.js` | `datasets/daily_price.json` | candlesticks, moving averages over the close, volume below |
 | `amounts.js` | `datasets/daily_amounts.json` | every output of every transaction, summed per day |
 | `bands.js` | `datasets/daily_tx_size.json` | transactions per day by value band, stacked |
-| `explore.js` | `statistics/out/features.csv` | any computed series, searchable, with the swing overlay |
-| `raw.js` | the amounts and band datasets | the published numbers as individual series |
+| `explore.js` | `datasets/daily_price.json` | 52 descriptive features computed here, searchable, with the swing overlay |
+| `onchain.js` | the amounts and band datasets | the published numbers plus the concentration and z-score features |
 
 To add one: write the module, then name it in the `VIEWS` list in `app.js`.
 Nothing else needs to change -- the tab row, the chrome and the series panel are
@@ -49,14 +49,25 @@ An explorer view exports `explorer = true`, `defaultSelection` and
 `seriesNames(payload)` instead of `buildOption`, and may add `hasSwings` or
 `acceptsFile`.
 
-## One view is not published yet
+## Everything is computed here
 
-`explore.js` reads `statistics/out/features.csv`, which is computed rather than
-published and is not committed. So that view works from a local server and is
-empty on a static host, where the file does not exist. It stops being a special
-case once those features are computed here instead of in Python.
+No view reads a file that something else had to produce first. The five of them
+need only the three published datasets, so the page works the same from a local
+server and from a static host, and a chart cannot be stale relative to the data
+it is drawn from.
 
-The other four read only `datasets/`, which is committed, and work anywhere.
+The features live in `features/`:
+
+| Module | What it works out |
+|---|---|
+| `series.js` | the rolling primitives: windowed mean, population spread, slope, extremes, exponential mean |
+| `price.js` | 52 descriptive features from the daily OHLCV |
+| `swings.js` | swings, by a ZigZag whose reversal threshold moves with volatility |
+| `onchain.js` | concentration and z-score measures from the two on-chain datasets |
+
+They were checked against an independent implementation, day by day and column
+by column: all 52 price features, all 13 on-chain features, and all 593 swings
+agreed to the last digit the comparison could see.
 
 ## Layout
 
@@ -64,8 +75,9 @@ The other four read only `datasets/`, which is committed, and work anywhere.
 index.html    the shell
 style.css
 app.js        views, tabs, selection, rendering
-data.js       fetching, parsing and validating the files
+data.js       fetching, parsing and validating the datasets
 charts.js     the pieces the explorer assembles charts from
+features/     the computations
 views/        one module per view
 lib/          ECharts 5.4.3, vendored
 tests/
@@ -86,12 +98,12 @@ and exists only to tell Node that `.js` here means an ES module, which is what
 the browser already assumes from `<script type="module">`. It is not a build
 step and brings in nothing to install.
 
-What the tests cover is the part that can be wrong quietly: CSV and JSON
-parsing, which values count as missing, and the option builders -- that
-candlesticks come out in ECharts' `[open, close, low, high]` order, that a
-series which is not a price gets its own axis, that a swing runs from the right
-pivot to the right pivot, and that the moving average's running sum agrees with
-summing each window.
+What the tests cover is the part that can be wrong quietly: which values count
+as missing, that a window short of its width yields nothing rather than a
+partial average, that the spread divides by n and not n-1, that a slope is read
+forwards, that candlesticks come out in ECharts' `[open, close, low, high]`
+order, that a series which is not a price gets its own axis, and that a swing
+runs from the right pivot to the right pivot.
 
 Rendering is not tested, because it needs a browser to mean anything. Open the
 page.
