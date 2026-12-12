@@ -13,9 +13,21 @@ The document root has to be the workspace root. The page fetches
 `../datasets/*.json` by relative path, so serving `viewer/` on its own leaves
 the data outside the root and every chart empty.
 
+Published at <https://mihaipopescu1985.github.io/BTC_pulse/viewer/>, from the
+repository itself: Pages serves `main` at its root, so the committed files are
+the served ones and there is no build to go stale.
+
+The empty `.nojekyll` at the workspace root is what guarantees that. Without
+it, serving a branch runs the files through Jekyll, which copies most of them
+but drops anything whose name starts with `_` or `.` -- so a future
+`_shared.js` or `.well-known/` would be missing from the published site while
+being present in the repository, with nothing to say why. The file makes Pages
+copy the tree verbatim instead.
+
 Relative paths are the whole configuration. There is no base URL to set, which
-is why the page works unchanged at a local root, at `/BTC_pulse/` on GitHub
-Pages, or anywhere else it is mounted.
+is why the same files work under `/viewer/` locally and under
+`/BTC_pulse/viewer/` on Pages: `../datasets/` resolves next to the page in
+both.
 
 ## Views
 
