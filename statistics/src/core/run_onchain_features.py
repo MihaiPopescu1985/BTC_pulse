@@ -15,11 +15,10 @@ signals.
 from __future__ import annotations
 
 import argparse
-import json
 import math
 from pathlib import Path
 import sys
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 import pandas as pd
 
@@ -27,48 +26,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from datagen import daily_amounts, daily_tx_size
+
 from src.data.feature_store import export_feature_csv
-from src.util.obsolete import obsolete
 from src.path_config import DEFAULT_AMOUNTS_JSON_PATH, DEFAULT_ONCHAIN_FEATURES_CSV_PATH, DEFAULT_TX_SIZE_JSON_PATH
-
-
-@obsolete("datagen.daily_amounts.load_totals")
-def _load_amounts(path: Path) -> Dict[str, float]:
-    obj = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(obj, dict):
-        raise ValueError(f"{path} must be a JSON object mapping date to amount.")
-    out: Dict[str, float] = {}
-    for key, value in obj.items():
-        if value is None:
-            continue
-        try:
-            out[str(key)] = float(value)
-        except Exception:
-            continue
-    return out
-
-
-@obsolete("datagen.daily_tx_size.load_buckets")
-def _load_tx_size(path: Path) -> Dict[str, List[float]]:
-    obj = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(obj, list):
-        raise ValueError(f"{path} must be a JSON array of rows like [date, ...counts].")
-    out: Dict[str, List[float]] = {}
-    for row in obj:
-        if not isinstance(row, list) or len(row) < 2:
-            continue
-        date = str(row[0])
-        values: List[float] = []
-        ok = True
-        for item in row[1:]:
-            try:
-                values.append(float(item))
-            except Exception:
-                ok = False
-                break
-        if ok:
-            out[date] = values
-    return out
 
 
 def _sorted_dates(*dicts: dict[str, object]) -> List[str]:
@@ -145,8 +106,8 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     """Build and export descriptive BTC on-chain features."""
     args = parse_args()
-    amounts = _load_amounts(args.amounts_json)
-    tx = _load_tx_size(args.tx_size_json)
+    amounts = daily_amounts.load_totals(args.amounts_json)
+    tx = daily_tx_size.load_buckets(args.tx_size_json)
     dates = _sorted_dates(amounts, tx)
 
     total_amount: List[Optional[float]] = [amounts.get(date) for date in dates]
