@@ -1,0 +1,102 @@
+# BTC_pulse
+
+Bitcoin's daily history, assembled from a full node's own block files and drawn
+in a browser. The on-chain numbers are parsed out of `blk*.dat` on a local
+drive rather than taken from an explorer's API; the price candles come from
+Binance, which is the one thing the block files cannot tell you.
+
+The charts are published at
+<https://mihaipopescu1985.github.io/BTC_pulse/viewer/>.
+
+## The chain
+
+| | Language | Produces |
+|---|---|---|
+| `crawler/` | C | text, parsed out of the block files |
+| `datagen/` | Python | SQLite databases, and the three datasets below |
+| `datasets/` | JSON | the published data: the only data in the repository |
+| `viewer/` | JavaScript | the charts, computed in the browser |
+
+Each step reads the one above it and never the other way round. The browser
+computes its own features from the published datasets, so there is no build
+step and no intermediate file that can fall behind the data.
+`GUIDELINES.md` says why, and what that rules out.
+
+Beside the chain rather than in it:
+
+- `trials/` -- Python that produces knowledge instead of data: a model, a
+  number, an answer. Its imports do not currently resolve, on purpose; its
+  README says what it would take.
+- `strategies/` -- the candlestick similarity search. Given a window of days,
+  which earlier windows most resembled it.
+- `extension/` (the Simple Runner buttons) and `testkit/` -- tooling. Nothing
+  in the chain depends on either.
+
+## What is published
+
+| File | Days | Starts | What it holds |
+|---|---|---|---|
+| `datasets/daily_amounts.json` | 6547 | 2009-01-03 | every transaction output, summed per day |
+| `datasets/daily_tx_size.json` | 6548 | 2009-01-03 | transactions per day across eight value bands |
+| `datasets/daily_price.json` | 3405 | 2017-08-17 | daily OHLCV, from where Binance's BTCUSDT history begins |
+
+These are committed deliberately: Pages serves the repository, so a dataset
+that is not committed is a chart that does not load. Nothing else here is data.
+Anything derived from these three is computed where it is used and never
+stored, which is the rule that keeps a chart from quietly disagreeing with the
+numbers under it.
+
+## Running it
+
+Most of these are wired to buttons in `simple-runner.yml`; `datagen`'s own test
+run is the one that is not.
+
+Once, to set up the environment:
+
+```bash
+python3 -m venv .venv && source ./.venv/bin/activate
+pip install -r requirements.txt -r datagen/requirements.txt
+pip install -e ./datagen
+```
+
+The charts need nothing but the repository:
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1   # from this directory
+# then open http://127.0.0.1:8000/viewer/
+```
+
+This directory has to be the document root -- the page fetches
+`../datasets/*.json` relatively, and a narrower root leaves the data outside
+it.
+
+Updating the data needs the hardware: a node's blocks directory to read and a
+second drive to write the databases to. Both paths default to this machine's
+mounts in `datagen/src/paths.py`, and `DATAGEN_BLOCKS_DIR` and
+`DATAGEN_DATABASE_DIR` override them.
+
+```bash
+python -m datagen
+```
+
+Hours on a cold start, and the drive thermal guard pauses it on purpose: a
+pause is not a hang.
+
+Tests:
+
+```bash
+python -m pytest datagen -q                    # 623, warnings are errors
+cd viewer && node --test tests/                # 79, no dependencies
+bash testkit/run_all.sh crawler/build/crawl    # offline end to end, after make in crawler/
+```
+
+The crawler's own tests need a real block file of about 128 MiB, which is not
+in the repository. Copy one out of the node's blocks directory into
+`crawler/tests/`, together with `xor.dat` -- without the key the crawler cannot
+de-obfuscate the block file, and the failure reads as an unopenable file.
+
+## Reading further
+
+`GUIDELINES.md` decides where new code and new data go, and gives the
+reasoning. `AGENTS.md` is the short operational version for a coding agent.
+Each directory's README describes that directory and nothing else.

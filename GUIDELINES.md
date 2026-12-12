@@ -1,7 +1,8 @@
 # Guidelines
 
 What this file decides: where new code goes, and where new data goes. It does
-not describe the project -- each subproject's README does that for itself.
+not describe the project -- `README.md` does that, and each subproject's README
+describes itself.
 
 ## The layers, and the one direction
 
@@ -15,6 +16,10 @@ not describe the project -- each subproject's README does that for itself.
 Each layer reads from the one above it and never back up. `crawler` does not
 know what consumes its output; `datagen` does not know what a chart looks like.
 A layer that needs something from below it is a layer in the wrong order.
+
+`strategies/` belongs with `trials/` by the same measure: Python that answers a
+question. It reads the published datasets and writes a report nobody depends
+on, which is what keeps it out of the chain.
 
 `extension/` (Simple Runner) and `testkit/` are tooling, not layers. Nothing in
 the chain depends on them.
