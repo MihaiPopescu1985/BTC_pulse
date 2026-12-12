@@ -25,6 +25,11 @@ from datagen.databases import MAIN_CHAIN_JOIN
 
 SATOSHI_PER_BTC = 100_000_000
 
+# What this aggregation is called while it is running. Both aggregations walk
+# the same databases and print a line per database, so the line has to say
+# which of them is speaking.
+AGGREGATION = "Output totals"
+
 SUBTOTALS_TABLE = "db_days"
 PROGRESS_TABLE = "db_progress"
 TOTALS_VIEW = "days"
@@ -116,10 +121,14 @@ def update(
         )
         work = databases.pending(recorded, pattern=pattern)
 
-        for block_database, blocks in work.todo:
+        for number, (block_database, blocks) in enumerate(work.todo, start=1):
             thermal_guard.wait_until_cool(verbose=verbose)
             if verbose:
-                print(f"Handling {block_database} ({blocks} main-chain blocks)", flush=True)
+                print(
+                    f"{AGGREGATION} {number}/{len(work.todo)}: {block_database} "
+                    f"({blocks} main-chain blocks)",
+                    flush=True,
+                )
 
             _store(totals, block_database.name, daily_totals(block_database), blocks)
             processed.append(block_database.name)

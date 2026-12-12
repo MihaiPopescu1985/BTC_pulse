@@ -9,7 +9,7 @@ import stat
 
 import pytest
 
-from datagen import amounts_database, databases, paths
+from datagen import amounts_database, databases, paths, tx_size_database
 
 pytestmark = pytest.mark.usefixtures("temporary_database_dir")
 
@@ -268,3 +268,46 @@ def test_nothing_is_written_when_the_drive_is_not_mounted(monkeypatch, tmp_path)
 
     with pytest.raises(FileNotFoundError, match="Set DATAGEN_DATABASE_DIR"):
         amounts_database.update(verbose=False)
+
+
+def test_the_progress_lines_say_which_aggregation_is_speaking(
+    block_database, chain, capsys
+):
+    """Both aggregations walk the same databases, so an unlabelled line reads as
+    if one of them had started over from the beginning."""
+    block_database("blk00000.db", [(1, DAY_ONE, [100_000_000])])
+    block_database("blk00001.db", [(2, DAY_ONE, [100_000_000])])
+    chain([(1, "blk00000.db"), (2, "blk00001.db")])
+
+    amounts_database.update(verbose=True)
+
+    printed = capsys.readouterr().out
+    assert f"{amounts_database.AGGREGATION} 1/2" in printed
+    assert f"{amounts_database.AGGREGATION} 2/2" in printed
+    assert tx_size_database.AGGREGATION not in printed
+
+
+def test_the_counter_counts_only_what_is_left_to_do(block_database, chain, capsys):
+    """A database already up to date is not in the total, or the count would
+    never reach it."""
+    block_database("blk00000.db", [(1, DAY_ONE, [100_000_000])])
+    chain([(1, "blk00000.db")])
+    amounts_database.update(verbose=False)
+
+    block_database("blk00001.db", [(2, DAY_ONE, [100_000_000])])
+    chain([(1, "blk00000.db"), (2, "blk00001.db")])
+    amounts_database.update(verbose=True)
+
+    printed = capsys.readouterr().out
+    assert f"{amounts_database.AGGREGATION} 1/1" in printed
+    assert "blk00001.db" in printed
+    assert "blk00000.db" not in printed
+
+
+def test_no_progress_is_printed_when_quiet(block_database, chain, capsys):
+    block_database("blk00000.db", [(1, DAY_ONE, [100_000_000])])
+    chain([(1, "blk00000.db")])
+
+    amounts_database.update(verbose=False)
+
+    assert capsys.readouterr().out == ""

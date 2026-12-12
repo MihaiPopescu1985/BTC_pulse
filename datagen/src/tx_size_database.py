@@ -27,6 +27,11 @@ from typing import NamedTuple
 
 from datagen import databases, daily_tx_size, paths, thermal_guard
 
+# What this aggregation is called while it is running. Both aggregations walk
+# the same databases and print a line per database, so the line has to say
+# which of them is speaking.
+AGGREGATION = "Value bands"
+
 SUBTOTALS_TABLE = "db_days"
 PROGRESS_TABLE = "db_progress"
 TOTALS_VIEW = "days"
@@ -105,10 +110,14 @@ def update(
         )
         work = databases.pending(recorded, pattern=pattern)
 
-        for block_database, blocks in work.todo:
+        for number, (block_database, blocks) in enumerate(work.todo, start=1):
             thermal_guard.wait_until_cool(verbose=verbose)
             if verbose:
-                print(f"Handling {block_database} ({blocks} main-chain blocks)", flush=True)
+                print(
+                    f"{AGGREGATION} {number}/{len(work.todo)}: {block_database} "
+                    f"({blocks} main-chain blocks)",
+                    flush=True,
+                )
 
             _store(counts, block_database.name, daily_counts(block_database), blocks)
             processed.append(block_database.name)

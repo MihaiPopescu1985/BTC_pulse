@@ -9,7 +9,7 @@ import stat
 
 import pytest
 
-from datagen import databases, paths, tx_size_database
+from datagen import amounts_database, databases, paths, tx_size_database
 
 pytestmark = pytest.mark.usefixtures("temporary_database_dir")
 
@@ -301,3 +301,33 @@ def test_nothing_is_written_when_the_drive_is_not_mounted(monkeypatch, tmp_path)
 
     with pytest.raises(FileNotFoundError, match="Set DATAGEN_DATABASE_DIR"):
         tx_size_database.update(verbose=False)
+
+
+def test_the_progress_lines_say_which_aggregation_is_speaking(
+    block_database, chain, capsys
+):
+    """Both aggregations walk the same databases, so an unlabelled line reads as
+    if one of them had started over from the beginning."""
+    block_database("blk00000.db", [(1, DAY_ONE, [ONE_BTC])])
+    block_database("blk00001.db", [(2, DAY_ONE, [ONE_BTC])])
+    chain([(1, "blk00000.db"), (2, "blk00001.db")])
+
+    tx_size_database.update(verbose=True)
+
+    printed = capsys.readouterr().out
+    assert f"{tx_size_database.AGGREGATION} 1/2" in printed
+    assert f"{tx_size_database.AGGREGATION} 2/2" in printed
+    assert amounts_database.AGGREGATION not in printed
+
+
+def test_the_two_aggregations_are_named_apart():
+    assert tx_size_database.AGGREGATION != amounts_database.AGGREGATION
+
+
+def test_no_progress_is_printed_when_quiet(block_database, chain, capsys):
+    block_database("blk00000.db", [(1, DAY_ONE, [ONE_BTC])])
+    chain([(1, "blk00000.db")])
+
+    tx_size_database.update(verbose=False)
+
+    assert capsys.readouterr().out == ""
