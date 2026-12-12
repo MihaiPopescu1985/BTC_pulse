@@ -11,14 +11,13 @@
 //   ]
 //
 // The block hash is printed exactly like bitcoind's RPC prints it (lowercase hex,
-// display byte order), so it can be matched against the main-chain hash list
-// produced by dump_mainchain.py. Per-day aggregation, de-duplication and
-// filtering out blocks that are not on the main chain happen in
-// build_daily_tx_size.py.
+// display byte order), so a consumer can match it against the node's own list
+// without converting anything. This exporter does not know which blocks are on
+// the main chain and does not try to: per-day aggregation, de-duplication and
+// that filtering all happen downstream.
 //
-// The size of a transaction is the sum of its output amounts in satoshi, the
-// same definition as _build_tx_size_query in the old Python pipeline. The day is
-// date(block_time, 'unixepoch'), the UTC calendar day of the block timestamp.
+// The size of a transaction is the sum of its output amounts in satoshi. The day
+// is date(block_time, 'unixepoch'), the UTC calendar day of the block timestamp.
 
 #include <stdint.h>
 #include <string.h>
@@ -32,7 +31,9 @@
 #define NUM_BUCKETS 8
 
 // Bucket lower bounds in satoshi; a bucket ends where the next one starts and
-// the last bucket is open-ended. Mirrors TX_SIZE_BUCKETS in query.py.
+// the last bucket is open-ended. A consumer that files transactions into the
+// same bands has to agree with these bounds exactly, or the two sets of counts
+// are not comparable.
 static const uint64_t BUCKET_LOWER[NUM_BUCKETS] = {
     0ULL,
     100000ULL,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Minimal fake bitcoind JSON-RPC serving a synthetic chain (from CHAIN_DIR/blocks),
-for testing verify_day.py without a real node.
+so the checks that need a node can run without one.
 
     python3 fake_node.py CHAIN_DIR [--port 18443]     (writes CHAIN_DIR/fake_datadir/.cookie)
 

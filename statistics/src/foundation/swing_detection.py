@@ -13,11 +13,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from datagen import daily_price
-from src.path_config import DEFAULT_PRICE_JSON_PATH, OUT_DIR, STATISTICS_DIR
+from src.path_config import DEFAULT_PRICE_JSON_PATH, OUT_DIR
 
 
 DEFAULT_SWINGS_CSV_PATH = OUT_DIR / "swing_detection" / "swings.csv"
-DEFAULT_SWING_DISTRIBUTION_MD_PATH = STATISTICS_DIR / "docs" / "swing_detection" / "SAFE_v4.0_SWING_DISTRIBUTION.md"
+DEFAULT_SWING_DISTRIBUTION_MD_PATH = OUT_DIR / "swing_detection" / "swing_distribution.md"
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--out-md",
         default=str(DEFAULT_SWING_DISTRIBUTION_MD_PATH),
-        help="Default: ../docs/swing_detection/SAFE_v4.0_SWING_DISTRIBUTION.md",
+        help="Default: ../out/swing_detection/swing_distribution.md",
     )
     return parser.parse_args()
 

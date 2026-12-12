@@ -10,14 +10,10 @@ Expected results are computed **independently** of crawl and of the SQLite code
 ## Quick start
 
 ```bash
-bash testkit/run_all.sh crawler/build/crawl statistics/src/data/query.py statistics/src/data/verify_day.py
+bash testkit/run_all.sh crawler/build/crawl
 ```
 
-The `datagen` package is always checked. The second and third arguments are
-optional: give them to check `query.py` and `verify_day.py` against the same
-expectations as well, and leave them out once they are gone. Both are marked
-obsolete, so the kit is the last place they are still exercised. Ends with
-`ALL CHECKS PASSED` or `SOME CHECKS FAILED`.
+Ends with `ALL CHECKS PASSED` or `SOME CHECKS FAILED`.
 
 The checks import `datagen`, so they run on the interpreter it is installed
 into: `.venv/bin/python3` by default, or `$PYTHON` when set.
@@ -34,20 +30,19 @@ into: `.venv/bin/python3` by default, or `$PYTHON` when set.
 | `fake_node.py` + `datagen.node_main_chain` | the main-chain hashes fetched over RPC and written out: the dumped file, read back, must equal the independently computed main chain, orphans excluded |
 | `datagen.tx_size_from_files` | the same counts rebuilt from the `.dat` files with no database involved, against the same independent expectation: the orphan must stay out and the doubled block must be counted once |
 | `datagen.node_day` | one UTC day summed straight from the node, with no file and no database: both the output total to the satoshi and the band counts, against the same independent expectation |
-| `fake_node.py` | fake bitcoind RPC serving a synthetic chain, for the hash dump, the day check and `verify_day.py` |
+| `fake_node.py` | fake bitcoind RPC serving a synthetic chain, for the hash dump and the day check |
 
 Run the pipeline tests also with `TZ=Europe/Bucharest` (run_all does): all dates must be UTC
 regardless of the machine's clock.
 
 ## Status
 
-Last run 2026-12-11 against both implementations and against `verify_day.py`:
-**ALL CHECKS PASSED**, and again with the second and third arguments left out,
-which is the state the kit will be in once they are deleted.
+Last run 2026-12-12: **ALL CHECKS PASSED**.
 
-Each script holds one adapter per implementation, naming the same steps in
-each, so the checks themselves do not know which one is running and the same
-independent expectation applies to both.
+The expectations are the reference, not the implementation: `expected.json` and
+the scenarios are computed without running the pipeline, so a check that passes
+says the pipeline agrees with an independent answer rather than with itself.
+Keep it that way when a check is added.
 
 The crawler tests need `crawler/build/crawl`, so build it first
 (`cd crawler && make`). Everything else is generated into a temporary directory
@@ -75,17 +70,6 @@ Neither affects the current scenarios; both are traps for later.
 not check `fread` results, so a cut block is parsed as if complete. The case is
 kept in the kit with expected exit 0; change `cases.json` / `make_edge_cases.py`
 to expect 1 once the parser detects it.
-
-## Moving to datagen
-
-`pipeline_check.py` and `guard_check.py` load the module under test from a path.
-The **ADAPTER** block at the top of `pipeline_check.py` maps the pipeline steps to
-today's `query.py` functions and constants. When the code moves to `datagen`,
-change only the adapter and keep `expected.json` / the scenarios as the reference:
-old and new implementations must pass the same checks.
-
-The module is imported with `<module>/../../..` on `sys.path` (for
-`from src.data import binance`); adjust in the adapter if the layout changes.
 
 ## Files
 

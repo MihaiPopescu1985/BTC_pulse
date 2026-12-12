@@ -1,13 +1,9 @@
 # datagen
 
-The data generation layer of BTC_pulse. It sits between the crawler and the
-analysis layer:
-
-```
-crawler/      C. Reads blk*.dat, writes text.                 Stable.
-datagen/      Syncs the databases, publishes the datasets.    <- this
-statistics/   Features, models, signals, dashboards.          Expected to change often.
-```
+The data generation layer of BTC_pulse: it turns the crawler's text into the
+databases, and the databases into the published datasets. Everything downstream
+reads those datasets and nothing else from here. `GUIDELINES.md` in the
+workspace root has the layer rules.
 
 ## What it owns
 
@@ -97,10 +93,10 @@ lost the last digits of those totals.
 
 ## What it does not own
 
-Anything under `statistics/out`: features, targets, models, signals,
-dashboards. Nothing here imports from the analysis layer, and the modelling
-stack stays out: no scikit-learn, scipy, joblib or matplotlib. A change that
-wants one of those belongs on the other side of the boundary.
+Anything derived from the datasets. Nothing here imports from a layer above,
+and the modelling stack stays out: no scikit-learn, scipy, joblib or
+matplotlib. A change that wants one of those belongs on the other side of the
+boundary.
 
 pandas is the one concession, and only at the surface: the published readers
 return a DataFrame because that is the contract their callers already depend on.
@@ -119,7 +115,9 @@ import ...` resolves from any working directory.
 
 The code lives in `src/`, while the import name stays `datagen`: `pyproject.toml`
 maps the two with `package-dir`. Without that mapping the package would be
-importable as `src`, which collides with the `src` package inside `statistics/`.
+importable as `src`, which is generic enough to collide with another
+subproject's, leaving two different things under one name on `sys.path` and
+whichever comes first winning.
 
 Dependencies are declared here rather than inherited: the standard library plus
 `requests`, and `pytest` for the tests.
@@ -171,57 +169,34 @@ needing one of those builds its own temporary file, or is not tested here. The
 one exception is the node conversation, which is answered by a stand-in server
 on a loopback port: what it checks is the conversation, not the chain.
 
-`ObsoleteWarning` is configured as an error: a function marked obsolete that
-something still calls shows up as a failing test, not as console noise. It is a
-`UserWarning` subclass rather than a `DeprecationWarning` precisely so that it
-cannot be ignored by default.
+## The modules
 
-## Migration status
+| Module | What it does | Tests |
+|---|---|---|
+| `paths.py` | every path this layer reads or writes, configured by environment | 17 |
+| `validation.py` | the field checks and file mechanics the writers share | — |
+| `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
+| `thermal_guard.py` | pauses the sync while the drive is too hot | 19 |
+| `sync_progress.py` | what has been done, so a run can resume | 23 |
+| `block_files.py` | the crawler's output into the per-file databases | 23 |
+| `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
+| `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
+| `tx_size_database.py` | per-day counts by value band | 32 |
+| `daily_price.py` | the price dataset: read, and updated from the exchange | 71 |
+| `daily_amounts.py` | the amounts dataset: read and published | 29 |
+| `daily_tx_size.py` | the band dataset: read and published, and the band definitions | 36 |
+| `binance_candles.py` | the exchange conversation | 65 |
+| `node_rpc.py` | the node conversation | 47 |
+| `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 15 |
 
-Functionality moves one piece at a time. A piece is copied here with its tests
-first; the old implementation is marked obsolete and keeps working until the new
-one has replaced it everywhere, and is then deleted. So the old path stays usable
-right up to the moment it is removed.
+Three tools exist to check the generated data against something that did not
+produce it, and are run by hand rather than by the pipeline:
 
-| Functionality | Lines | New home | Status |
-|---|---|---|---|
-| Daily price dataset | 189 | `daily_price.py` | **done** (71 tests) |
-| Daily amounts dataset | 16 | `daily_amounts.py` | **done** (29 tests) |
-| Daily tx-size dataset | 20 | `daily_tx_size.py` | **done** (36 tests) |
-| Shared field checks | — | `validation.py` | **done**, used by all three |
-| Running the two phases | 24 | `pipeline.py`, `__main__.py` | **done** (15 tests, `python -m datagen`) |
-| Talking to a node | — | `node_rpc.py` | **done** (47 tests) |
-| Main-chain hash dump | 251 | `node_main_chain.py` | **done** (41 tests) |
-| tx-size rebuild from `.dat` | 190 | `tx_size_from_files.py` | **done** (51 tests) |
-| Per-day verification against the node | 110 | `node_day.py` | **done** (53 tests) |
-| Binance price fetch | 81 | `binance_candles.py` | **done** (65 tests) |
-| Dataset paths | — | `paths.py` | **done** (points at `datasets/` in the workspace root) |
-| Block/database paths | — | `paths.py` | **done** (17 tests, configured by environment) |
-| Drive thermal guard | 51 | `thermal_guard.py` | **done** (19 tests) |
-| Resumable sync progress | 11 | `sync_progress.py` | **done** (23 tests) |
-| Read-only database access | 13 | `databases.py` | **done** (23 tests, with the shared write and progress mechanics) |
-| Block files into databases | 118 | `block_files.py` | **done** (23 tests) |
-| Main chain resolution | 41 | `main_chain.py` | **done** (30 tests) |
-| Per-day output totals | 127 | `amounts_database.py` | **done** (21 tests) |
-| Publishing the amounts dataset | 35 | `daily_amounts.py` | **done** (shared writer, 28 tests with the other two) |
-| Updating the price dataset | 33 | `daily_price.py` | **done** |
-| Transaction size bands | — | `daily_tx_size.py` | **done** (label and band together) |
-| Per-day counts by band, and publishing them | 73 | `tx_size_database.py`, `daily_tx_size.py` | **done** (32 tests) |
-
-Every row is done, so nothing in `statistics/src/data/` is still the live
-implementation of anything. What remains there is marked obsolete and kept
-working until it is deleted, along with the dead code that was never going to be
-migrated.
-
-The daily-price reader was the first piece. Its 12 call sites in `statistics`
-now import from here, the old module is gone, and the switch was verified by
-re-running the analysis chain: all 27 artifacts under `statistics/out` came out
-byte-identical.
-
-The two on-chain readers replace `_load_amounts` and `_load_tx_size`, private
-parsers inside `statistics/src/core/run_onchain_features.py`. Those are marked
-obsolete and still in use; they will be removed, and their caller switched over,
-in the deletion phase once every functionality lives here.
+| Module | Checks |
+|---|---|
+| `node_main_chain.py` | the node's own main-chain hash list, to compare against the derived one | 41 |
+| `tx_size_from_files.py` | the band counts rebuilt from the `.dat` files, with no database involved | 51 |
+| `node_day.py` | one UTC day recomputed from the node, with no file and no database | 53 |
 
 One invariant neither reader can check on its own is covered by a test: the two
 on-chain datasets are built from the same main chain, so they hold exactly the

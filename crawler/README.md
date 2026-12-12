@@ -186,6 +186,5 @@ make clean
 - `src/xor_reader.c`, `src/xor_reader.h`: de-obfuscates block files with `blocks/xor.dat`
 - `tests/`: unit and integration tests plus test fixtures
 
-This subproject is C only: it reads `blk*.dat` and writes text. Everything that
-turns that output into datasets (`dump_mainchain.py`, `build_daily_tx_size.py`,
-`query.py`, `verify_day.py`) lives in `statistics/src/data/`.
+This subproject is C only: it reads `blk*.dat` and writes text. It has no idea
+what consumes that text, and nothing here should acquire one.

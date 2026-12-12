@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
-# Run the whole test kit.  Usage: run_all.sh PATH/TO/crawl [PATH/TO/query.py] [PATH/TO/verify_day.py]
-#
-# The datagen package is always checked.  Give query.py as the second argument
-# to check that implementation against the same expectations as well; leave it
-# out (or pass "") once it is gone.
+# Run the whole test kit.  Usage: run_all.sh PATH/TO/crawl
 set -u
-CRAWL=$(realpath "$1"); MODULE=${2:+$(realpath "$2")}; VERIFY=${3:+$(realpath "$3")}
+CRAWL=$(realpath "$1")
 KIT=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); FAIL=0
 # The datagen checks import the package, so they need the interpreter it is
 # installed into rather than whichever python3 is on PATH.
@@ -19,26 +15,19 @@ step "crawl edge cases";              "$PY" "$KIT/make_edge_cases.py" cases >/de
 "$PY" "$KIT/make_chain.py" c1 --orphan --duplicate --out-of-order >/dev/null
 "$PY" "$KIT/make_chain.py" c2 --orphan --duplicate --shuffle --midnight >/dev/null
 
-for IMPL in datagen ${MODULE:+module}; do
-  if [ "$IMPL" = datagen ]; then WHO="datagen"; AS=(--datagen); else WHO="query.py"; AS=(--module "$MODULE"); fi
-  step "$WHO pipeline: orphan + duplicate + out-of-order"
-  pipeline "${AS[@]}" --crawl "$CRAWL" c1
-  step "$WHO pipeline: shuffled blocks + block at midnight, machine clock Europe/Bucharest"
-  TZ=Europe/Bucharest pipeline "${AS[@]}" --crawl "$CRAWL" c2
-  step "$WHO pipeline: crash during the 2nd database, then resume"
-  pipeline "${AS[@]}" --crawl "$CRAWL" c2 --crash-after 2
-done
+step "pipeline: orphan + duplicate + out-of-order"
+pipeline --crawl "$CRAWL" c1
+step "pipeline: shuffled blocks + block at midnight, machine clock Europe/Bucharest"
+TZ=Europe/Bucharest pipeline --crawl "$CRAWL" c2
+step "pipeline: crash during the 2nd database, then resume"
+pipeline --crawl "$CRAWL" c2 --crash-after 2
 
 step "pipeline: 10 new blocks appended to the newest file (incremental)"
 "$PY" "$KIT/grow_chain.py" c2 10 >/dev/null
-for IMPL in datagen ${MODULE:+module}; do
-  if [ "$IMPL" = datagen ]; then WHO="datagen"; AS=(--datagen); else WHO="query.py"; AS=(--module "$MODULE"); fi
-  echo "-- $WHO"; pipeline "${AS[@]}" --crawl "$CRAWL" c2 --keep
-done
+pipeline --crawl "$CRAWL" c2 --keep
 
 step "thermal guard"
-run "$PY" "$KIT/guard_check.py" --datagen
-if [ -n "${MODULE}" ]; then run "$PY" "$KIT/guard_check.py" --module "$MODULE"; fi
+run "$PY" "$KIT/guard_check.py"
 
 step "main-chain hash dump against a fake node"
 "$PY" "$KIT/fake_node.py" c1 --port 18444 >/dev/null & NODE=$!; sleep 1
@@ -84,16 +73,9 @@ with node_rpc.Node('http://127.0.0.1:18443', cookie='c1/fake_datadir/.cookie') a
 exp = bg.expected_results('c1/blocks', 0)
 sys.exit(0 if got.satoshi == exp['amounts_satoshi']['$DAY']
             and got.counts == exp['sizes']['$DAY'] else 1)"; then
-  echo "OK   datagen: day total and bands match expected"
+  echo "OK   day total and bands match expected"
 else
-  echo "FAIL datagen: day total or bands do not match expected"; FAIL=1
-fi
-if [ -n "${VERIFY}" ]; then
-  EXP=$("$PY" -c "import sys; sys.path.insert(0,'$KIT'); import blockgen as bg; e=bg.expected_results('c1/blocks', 0); print(e['amounts_satoshi'].get('$DAY', 0))")
-  GOT=$("$PY" "$VERIFY" "$DAY" --datadir c1/fake_datadir --port 18443 | sed -n 's/^total outputs: \([0-9.]*\) BTC/\1/p')
-  if [ -z "$GOT" ]; then echo "FAIL verify_day.py printed no total"; FAIL=1
-  elif "$PY" -c "import sys; from decimal import Decimal as D; sys.exit(0 if D('$GOT')*100000000 == D('$EXP') else 1)"; then echo "OK   verify_day.py: total matches ($GOT BTC)"
-  else echo "FAIL verify_day.py: got $GOT, expected $EXP sat"; FAIL=1; fi
+  echo "FAIL day total or bands do not match expected"; FAIL=1
 fi
 kill $NODE 2>/dev/null
 echo; [ $FAIL = 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED"; rm -rf "$W"; exit $FAIL

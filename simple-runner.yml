@@ -121,10 +121,7 @@ buttons:
           exit 1
       fi
 
-      bash testkit/run_all.sh \
-        crawler/build/crawl \
-        statistics/src/data/query.py \
-        statistics/src/data/verify_day.py
+      bash testkit/run_all.sh crawler/build/crawl
 
   - id: datagen-sync
     label: Datagen - update the databases and publish the datasets
@@ -141,52 +138,16 @@ buttons:
       python -m datagen
 
   - id: statistics-onchain-features
-    label: Statistics - on-chain features and exposure
-    cwd: statistics
-    script: |
-      source ../.venv/bin/activate
-      python src/core/run_onchain_features.py
-      python src/core/run_exposure.py
-
-  - id: statistics-daily-run
-    label: Statistics - daily run
+    label: Statistics - build the feature files the viewer reads
     cwd: statistics
     script: |
       #!/bin/bash
-      # Remove the old generated file to start clean
-      rm -f out/daily_reading.txt
-     
-      # Clean the console
-      echo "Press ENTER to continue."
-      read
-
-      # Get the start date
-      while true; do
-          read -r -p "Enter start date (yyyy-MM-DD): " start
-          [[ $start =~ ^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$ ]] && break
-          echo "Only digits allowed."
-      done
-
-      # Get the stop date
-      while true; do
-          read -r -p "Enter end date (yyyy-MM-DD): " end
-          [[ $end =~ ^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$ ]] && break
-          echo "Only digits allowed."
-      done
-
+      # Everything the features viewer fetches, in the order it depends on:
+      # the price features, the on-chain features, then the swings.
       source ../.venv/bin/activate
-
-      python src/util/print_features_range.py \
-        $start \
-        $end \
-        --path out/features.csv >> out/daily_reading.txt
-
-      python src/util/print_features_range.py \
-        $start \
-        $end \
-        --path out/onchain_features.csv >> out/daily_reading.txt
-
-      python src/util/safe_touch_probabilities.py --date $end >> out/daily_reading.txt
+      python src/core/run_features.py || exit 1
+      python src/core/run_onchain_features.py || exit 1
+      python src/foundation/swing_detection.py
 
   - id: statistics-features-viewer
     label: Statistics - features viewer
@@ -224,16 +185,6 @@ buttons:
 
       echo "Serving the repository root at $url - press Ctrl+C to stop."
       wait $server
-
-  - id: statistics-safe-dashboard
-    label: Statistics - SAFE signal dashboard
-    cwd: statistics
-    script: |
-      #!/bin/bash
-      # The eight registered signal views, date-aligned against daily_price.json.
-      # Binds the port before opening the browser, so no wait loop is needed.
-      source ../.venv/bin/activate
-      python src/dashboard/run_dashboard.py --open-browser
 
   - id: strategies-candles
     label: Strategies - candles similarities

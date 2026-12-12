@@ -21,9 +21,9 @@ dev = ["pytest>=8.0"]
 
 [tool.setuptools]
 # The directory is src/, the import name stays `datagen`. Without this mapping
-# the package would be importable as `src`, which collides with the `src`
-# package inside statistics/ -- two different things under one name on
-# sys.path, resolved by whichever comes first.
+# the package would be importable as `src`, a name generic enough that two
+# different things end up under it on sys.path, resolved by whichever comes
+# first.
 packages = ["datagen"]
 package-dir = { datagen = "src" }
 
