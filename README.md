@@ -37,7 +37,7 @@ Beside the chain rather than in it:
 | File | Days | Starts | What it holds |
 |---|---|---|---|
 | `datasets/daily_amounts.json` | 6547 | 2009-01-03 | every transaction output, summed per day |
-| `datasets/daily_tx_size.json` | 6548 | 2009-01-03 | transactions per day across eight value bands |
+| `datasets/daily_tx_size.json` | 6547 | 2009-01-03 | transactions per day across eight value bands |
 | `datasets/daily_price.json` | 3405 | 2017-08-17 | daily OHLCV, from where Binance's BTCUSDT history begins |
 
 These are committed deliberately: Pages serves the repository, so a dataset
