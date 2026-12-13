@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spike 1.1 — pinned data</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg:     light-dark(#f6f7f9, #101418);
+  --panel:  light-dark(#ffffff, #171c22);
+  --line:   light-dark(#e3e6ea, #262d35);
+  --ink:    light-dark(#101418, #eef1f4);
+  --muted:  light-dark(#58616c, #9aa4ae);
+  --accent: light-dark(#2d4a63, #9cc3e6);
+  --slab:     #ffd84a;
+  --slab-ink: #101418;
+  --font: "Manrope", system-ui, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 16px/1.55 var(--font);
+}
+.page { max-width: 1240px; margin: 0 auto; padding: 24px max(16px, 3vw) 48px; }
+h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 700; line-height: 1.05; margin: 0 0 12px; }
+h2 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+.lede, .sub, footer { color: var(--muted); }
+.lede { max-width: 66ch; margin: 0 0 24px; }
+.sub { font-size: 14px; }
+
+.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin-bottom: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.card.slab { background: var(--slab); border-color: var(--slab); color: var(--slab-ink); }
+.card .label { font-size: 14px; }
+.card .figure { font-size: clamp(26px, 3.4vw, 36px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 4px 0; }
+.card.slab .label, .card.slab .sub { color: var(--slab-ink); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+button {
+  min-height: 44px; padding: 0 16px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  font: 600 16px var(--font); cursor: pointer;
+}
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.scroll { overflow-x: auto; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.ok { color: var(--accent); font-weight: 600; }
+td.bad { color: var(--ink); font-weight: 700; }
+code { font-family: ui-monospace, monospace; font-size: 13px; }
+footer { margin-top: 24px; font-size: 14px; max-width: 66ch; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Can a chart pin its data to a commit?</h1>
+<p class="lede">
+  Roadmap spike 1.1. Every source below is fetched by this page, in your
+  browser, from whatever origin this page was served from. Two of them name a
+  git commit rather than a branch: if they return different data, a published
+  article can point at the numbers it was written from.
+</p>
+
+<div class="cards">
+  <div class="card slab">
+    <div class="label">Slowest cross-origin load</div>
+    <div class="figure" id="slowest">—</div>
+    <div class="sub" id="slowestWho">not run yet</div>
+  </div>
+  <div class="card">
+    <div class="label">Sources reachable</div>
+    <div class="figure" id="reachable">—</div>
+    <div class="sub">cross-origin reads need <code>access-control-allow-origin</code></div>
+  </div>
+  <div class="card">
+    <div class="label">Pinning works</div>
+    <div class="figure" id="pinned">—</div>
+    <div class="sub">the two commits must disagree about the last day</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="run">Run again</button>
+  <button id="theme" aria-pressed="false">Dark</button>
+</div>
+
+<section class="panel">
+  <h2>Sources</h2>
+  <p class="sub">
+    Served from <code id="origin"></code>. First load is cold; the repeat shows
+    what a cache does with the same URL.
+  </p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Source</th><th scope="col">Pinned to</th><th scope="col">Result</th>
+          <th scope="col" class="num">First</th><th scope="col" class="num">Repeat</th>
+          <th scope="col" class="num">Size</th><th scope="col" class="num">Days</th>
+          <th scope="col">Last day</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <p id="verdict"></p>
+  <p>
+    Throwaway. It lives under <code>viewer/spikes/</code> only because the
+    question is whether this works <em>from GitHub Pages</em>, which needs the
+    page to be published. Delete it once the answer is written into
+    <code>ROADMAP.md</code>.
+  </p>
+</footer>
+
+</div>
+<script type="module">
+const REPO = "mihaipopescu1985/BTC_pulse";
+const FILE = "datasets/daily_price.json";
+
+// Two commits that published different data: eleven days apart. If a pinned
+// URL is honoured, these must not agree about the last day.
+const NEW = { sha: "849be5d4b0a0fb7848d166d35c50f06ffd31ebef", label: "2026-12-12" };
+const OLD = { sha: "0033626e677294f768ab5b69a09c2b4f1479b28e", label: "2026-12-01" };
+
+const SOURCES = [
+  { name: "This site (same origin)", pin: "whatever is live", url: new URL(`../../${FILE}`, location.href).href },
+  { name: "raw.githubusercontent", pin: NEW.label, url: `https://raw.githubusercontent.com/${REPO}/${NEW.sha}/${FILE}` },
+  { name: "jsDelivr", pin: NEW.label, url: `https://cdn.jsdelivr.net/gh/${REPO}@${NEW.sha}/${FILE}` },
+  { name: "raw.githubusercontent", pin: OLD.label, url: `https://raw.githubusercontent.com/${REPO}/${OLD.sha}/${FILE}` },
+  { name: "jsDelivr", pin: OLD.label, url: `https://cdn.jsdelivr.net/gh/${REPO}@${OLD.sha}/${FILE}` },
+];
+
+const $ = (id) => document.getElementById(id);
+const ms = (value) => `${Math.round(value)} ms`;
+const kb = (bytes) => `${(bytes / 1024).toFixed(0)} kB`;
+
+// Measured as the browser sees it: time to a parsed array, not to first byte.
+// A dataset that arrives fast and parses slowly is not fast enough.
+async function load(url, { fresh = true } = {}) {
+  const control = new AbortController();
+  const bell = setTimeout(() => control.abort(), 20000);
+  const started = performance.now();
+  try {
+    // The first read bypasses the cache so the number is a real network read.
+    // The repeat is left alone, which is what a reader reloading an article
+    // would get.
+    const response = await fetch(url, { cache: fresh ? "no-store" : "default", signal: control.signal });
+    if (!response.ok) return { error: `HTTP ${response.status}` };
+    const text = await response.text();
+    const rows = JSON.parse(text);
+    return {
+      took: performance.now() - started,
+      bytes: new TextEncoder().encode(text).length,
+      days: rows.length,
+      last: rows.at(-1)?.timestamp ?? "—",
+    };
+  } catch (failure) {
+    // A cross-origin refusal and a dead network both land here, and the browser
+    // withholds which on purpose. Say so rather than guessing.
+    return { error: failure.name === "AbortError" ? "timed out" : "blocked or unreachable" };
+  } finally {
+    clearTimeout(bell);
+  }
+}
+
+function cell(row, text, className) {
+  const td = row.insertCell();
+  td.textContent = text;
+  if (className) td.className = className;
+  return td;
+}
+
+async function run() {
+  $("run").disabled = true;
+  $("origin").textContent = location.origin + location.pathname;
+  const body = $("rows");
+  body.replaceChildren();
+
+  const results = [];
+  for (const source of SOURCES) {
+    const row = body.insertRow();
+    cell(row, source.name);
+    cell(row, source.pin);
+    const status = cell(row, "loading…");
+    const first = cell(row, "", "num");
+    const repeat = cell(row, "", "num");
+    const size = cell(row, "", "num");
+    const days = cell(row, "", "num");
+    const last = cell(row, "");
+
+    const cold = await load(source.url);
+    if (cold.error) {
+      status.textContent = cold.error;
+      status.className = "bad";
+      results.push({ source, error: cold.error });
+      continue;
+    }
+    const warm = await load(source.url, { fresh: false });
+
+    status.textContent = "loaded";
+    status.className = "ok";
+    first.textContent = ms(cold.took);
+    repeat.textContent = warm.error ? "—" : ms(warm.took);
+    size.textContent = kb(cold.bytes);
+    days.textContent = cold.days.toLocaleString();
+    last.textContent = cold.last;
+    results.push({ source, ...cold });
+  }
+
+  report(results);
+  $("run").disabled = false;
+}
+
+function report(results) {
+  const good = results.filter((result) => !result.error);
+  const crossOrigin = good.filter((result) => !result.source.url.startsWith(location.origin));
+  $("reachable").textContent = `${good.length}/${results.length}`;
+
+  if (crossOrigin.length) {
+    const worst = crossOrigin.reduce((a, b) => (a.took > b.took ? a : b));
+    $("slowest").textContent = ms(worst.took);
+    $("slowestWho").textContent = `${worst.source.name}, pinned to ${worst.source.pin}`;
+  } else {
+    $("slowest").textContent = "—";
+    $("slowestWho").textContent = "nothing loaded cross-origin";
+  }
+
+  const byPin = new Map();
+  for (const result of good) {
+    if (result.source.pin.startsWith("whatever")) continue;
+    byPin.set(result.source.pin, result.last);
+  }
+  const distinct = new Set(byPin.values());
+  const proven = byPin.size >= 2 && distinct.size >= 2;
+  $("pinned").textContent = byPin.size < 2 ? "—" : proven ? "yes" : "no";
+
+  const parts = [];
+  for (const [pin, last] of byPin) parts.push(`${pin} → last day ${last}`);
+  $("verdict").textContent = proven
+    ? `A commit in the URL decides the data: ${parts.join(", ")}. ${crossOrigin.length} of ${results.length - 1} cross-origin sources were readable from this origin.`
+    : `Not proven here: ${parts.join(", ") || "no pinned source loaded"}.`;
+}
+
+$("run").addEventListener("click", run);
+$("theme").addEventListener("click", (event) => {
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+  event.currentTarget.setAttribute("aria-pressed", String(!dark));
+  event.currentTarget.textContent = dark ? "Dark" : "Light";
+});
+
+run();
+</script>
+</body>
+</html>
