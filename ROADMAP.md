@@ -49,20 +49,20 @@ Ordered by risk. Each answers one question.
 
 | # | Question | Status | Answer |
 |---|---|---|---|
-| 1.1 | Can the browser load a dataset **from a specific git commit** (raw.githubusercontent.com, jsDelivr), with CORS allowed, fast enough, from GitHub Pages? | TODO | Snapshots that pin the data depend on this. Fallback if not: keep dated copies of datasets? (conflicts with "no derived data" — decide) |
-| 1.2 | Does the **URL survive GitHub Pages** as the full view state (`/viewer/?from=…&to=…&charts=…`), including the redirect from `/viewer` to `/viewer/`? Does a state → URL → state round trip hold? | TODO | |
+| 1.1 | Can the browser load a dataset **from a specific git commit** (raw.githubusercontent.com, jsDelivr), with CORS allowed, fast enough, from GitHub Pages? | DONE | Yes, on both hosts, and the fallback is not needed. 5/5 sources loaded cross-origin; the two commits disagree about the last day exactly as they should (`849be5d` → 3405 days to 2026-12-12, `0033626` → 3394 days to 2026-12-01), which is what proves the commit in the URL decides the data. Cold reads of the 600 kB price file: jsDelivr 47–154 ms, raw.githubusercontent 553–570 ms; repeats 11–37 ms. Slowest path 570 ms, well inside what a chart can wait for. Both send `access-control-allow-origin: *`, so the origin does not matter. Prefer jsDelivr, fall back to raw |
+| 1.2 | Does the **URL survive GitHub Pages** as the full view state (`/viewer/?from=…&to=…&charts=…`), including the redirect from `/viewer` to `/viewer/`? Does a state → URL → state round trip hold? | DONE | Yes, both halves. `/viewer?from=…&to=…` answers **301** to `/viewer/?from=…&to=…` with the query intact, so a link without the trailing slash still carries its view. The round trip holds against the address bar itself (not against our own object) for the default view, each period preset, and every chart subset. Written with `history.replaceState`, so dragging a zoom does not fill the back button. Module and tests promoted to `viewer/url-state.js` (2.1); spike deleted |
 | 1.3 | Can **several ECharts charts with ~6,500 points** each stay smooth, with **zoom synchronised** across them, on the laptop and on a phone? | TODO | |
 | 1.4 | Can **Markdown articles** be rendered in the browser **without a build step** (vendored library), with snapshot links and possibly a live chart inside the text? | TODO | |
 | 1.5 | Can a **presentation mode** (fixed size, no controls, step-by-step annotations) be recorded cleanly for video, **including vertical 9:16** for social media? | TODO | Social video is mostly vertical; decide early |
 | 1.6 | Can **every number in an article be a test** (`node --test` computes it from the datasets and compares with the text)? | TODO | Tells you when a data correction changes an article |
 | 1.7 | Embedded video: YouTube iframe (third-party cookies, privacy) or a plain link? | TODO | |
-| 1.8 | Publishing workflow: `python -m datagen` → commit → push → Pages; how long until the site shows the new data, and is a daily manual step acceptable? | TODO | |
+| 1.8 | Publishing workflow: `python -m datagen` → commit → push → Pages; how long until the site shows the new data, and is a daily manual step acceptable? | WIP | The step itself is quick, but publishing is not dependable. On 2026-12-13 Pages served 29-hour-old files while every push landed: build run #1 hung in `queued` and no later build was ever created, so four commits never reached the site and nothing anywhere reported a failure. Forcing a rebuild then failed in the `deploy` job (`build` succeeded, artifact uploaded). Unresolved, deliberately parked. Two lessons already: the publish step needs a check that the live site carries the expected commit, and the page must show the last day it actually holds — for 29 hours a stale site looked perfectly healthy |
 
 ## Phase 2 — Dashboard, first version
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 2.1 | URL state module: parse, defaults, serialize; tests for the round trip | TODO | From 1.2 |
+| 2.1 | URL state module: parse, defaults, serialize; tests for the round trip | DONE | `viewer/url-state.js`, pure and dependency-free, with 19 tests. Defaults are omitted on write, so the default view has an empty query; unknown parameters and unusable values are reported as issues and dropped rather than corrected (a reversed range drops both ends: as likely a typo as an inversion, and guessing hides it). 2026-12-13, `8c27db8` |
 | 2.2 | Data loading module: the three datasets, the last incomplete day handled | TODO | |
 | 2.3 | Three base charts: price, daily on-chain amounts, transaction value bands | TODO | Built with the design skill (0.4) |
 | 2.4 | Synchronised period across all charts; zoom updates the URL | TODO | From 1.3 |
@@ -118,4 +118,5 @@ Record decisions here with the date, so the reasoning is not lost.
 |---|---|
 | 2026-12-13 | Articles in English. Every article and video links to snapshots of the charts. |
 | 2026-12-13 | Spikes before building; riskiest assumption first. |
+| 2026-12-13 | The URL is the whole view state and the only place it lives. Written with `replaceState`, never `pushState`. Unusable values are dropped and reported, never silently corrected. |
 | 2026-12-13 | Visual direction B "Report": Manrope, light grey page with white panels, one yellow key figure (`#ffd84a`), slate charts. Later pages (analyses, articles) reuse it. Rules live in `.claude/skills/viewer-design/`. |
