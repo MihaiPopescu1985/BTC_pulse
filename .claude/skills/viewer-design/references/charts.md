@@ -1,6 +1,6 @@
 # Charts
 
-Library: the vendored, pinned ECharts under `viewer/vendor/`. These rules came out
+Library: the vendored, pinned ECharts at `viewer/lib/echarts.min.js`. These rules came out
 of the mockup. Each one fixes a bug we actually saw.
 
 ## Picking the form
@@ -50,9 +50,33 @@ for (const c of charts) c.group = 'btc'; echarts.connect('btc');
   the stacks no longer line up and white holes appear. Also avoid `sampling` on
   zoomable lines with `filterMode: 'none'`: it samples the full range and a
   1-year view ends up with about 60 points. About 6500 daily points render fine
-  without sampling.
+  on a line without sampling. A stack of eight does not: see below.
 - The x range on screen is the source of the URL state `?from=…&to=…`.
   Presets (1M, 3M, 1Y, 4Y, All) count back from the last complete day.
+
+## How much a chart may hold
+
+Measured, not guessed (roadmap 1.3, on a 1443px 8-core laptop):
+
+| Series | Points | Cost of one zoom step |
+|---|---|---|
+| Two lines, every day | 9,953 | about 11 ms |
+| Eight bands stacked, every day | 52,384 | 193 ms |
+| Eight bands stacked, weekly | 7,496 | 33 ms |
+
+A line may hold every day. **A stack may not.** The cost follows the points the
+series holds rather than the points on screen: at a one-month window, with 240
+points visible, a daily stack still spent 102 ms a step. `filterMode` cannot fix
+that, because the data is still there.
+
+So the stacked chart is bucketed to the window — monthly past about eight years,
+weekly from one to eight, daily under two — aiming at one to two thousand buckets.
+Sum the counts and divide once, so a band stays the share of its period's outputs;
+averaging the daily shares would weight a quiet day like a busy one.
+
+Keep roughly 7,500 points as the ceiling for a stack. Below that the measurement
+bottoms out at 33 ms, which is two frames on a 60 Hz screen and the limit of what
+a double `requestAnimationFrame` can see, not the limit of the chart.
 
 ## Layout inside a panel
 

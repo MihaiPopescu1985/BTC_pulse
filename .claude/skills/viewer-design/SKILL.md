@@ -30,8 +30,8 @@ thing that moves.
    "important" figure is a normal panel.
 2. **Colours come from the tokens only.** No hex values in components or chart
    code. Charts read the tokens at runtime (see `charts.md`).
-3. **One typeface: Manrope**, self-hosted under `viewer/vendor/fonts/` (OFL), like
-   ECharts is vendored. No font CDN. Numbers use `font-variant-numeric: tabular-nums`.
+3. **One typeface: Manrope**, self-hosted under `viewer/vendor/fonts/` (OFL), as
+   ECharts is vendored at `viewer/lib/`. No font CDN. Numbers use `font-variant-numeric: tabular-nums`.
 4. **One y-axis per chart.** Two measures means two charts on a shared time axis
    with synced zoom, never a dual axis.
 5. **Every time-series chart on a page shares the same x range** and zooms
