@@ -1,0 +1,140 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { DEFAULT_CHARTS, readState, sameState, writeSearch } from "../url-state.js";
+
+const KNOWN = ["price", "amounts", "bands", "explore"];
+
+test("an empty query is the default view", () => {
+  const { state, issues } = readState("");
+  assert.deepEqual(state, { from: null, to: null, charts: DEFAULT_CHARTS });
+  assert.deepEqual(issues, []);
+});
+
+test("a period and a chart order are read back", () => {
+  const { state } = readState("?from=2025-01-01&to=2025-12-31&charts=bands,price", { known: KNOWN });
+  assert.deepEqual(state, { from: "2025-01-01", to: "2025-12-31", charts: ["bands", "price"] });
+});
+
+test("the query may arrive with or without its question mark, or as a whole link", () => {
+  const expected = { from: "2025-01-01", to: null, charts: DEFAULT_CHARTS };
+  for (const input of [
+    "?from=2025-01-01",
+    "from=2025-01-01",
+    "https://example.test/BTC_pulse/viewer/?from=2025-01-01",
+    new URLSearchParams({ from: "2025-01-01" }),
+  ]) {
+    assert.deepEqual(readState(input).state, expected, `failed for ${input}`);
+  }
+});
+
+// ------------------------------------------------------------- the round trip
+
+const STATES = [
+  { from: null, to: null, charts: DEFAULT_CHARTS },
+  { from: "2020-02-29", to: null, charts: DEFAULT_CHARTS },
+  { from: null, to: "2026-12-11", charts: DEFAULT_CHARTS },
+  { from: "2017-08-17", to: "2026-12-11", charts: DEFAULT_CHARTS },
+  { from: null, to: null, charts: ["bands"] },
+  { from: "2025-06-01", to: "2025-06-30", charts: ["amounts", "price"] },
+];
+
+test("state to URL to state returns the same state", () => {
+  for (const state of STATES) {
+    const back = readState(writeSearch(state), { known: KNOWN });
+    assert.deepEqual(back.state, state, `round trip changed ${JSON.stringify(state)}`);
+    assert.deepEqual(back.issues, [], `round trip complained about ${JSON.stringify(state)}`);
+  }
+});
+
+test("the URL a state produces is stable, so two links can be compared", () => {
+  for (const state of STATES) {
+    const once = writeSearch(state);
+    assert.equal(writeSearch(readState(once, { known: KNOWN }).state), once);
+  }
+});
+
+test("parameters are always written in the same order, whatever order they arrived in", () => {
+  const scrambled = readState("?charts=bands,price&to=2025-12-31&from=2025-01-01", { known: KNOWN });
+  assert.equal(writeSearch(scrambled.state), "?from=2025-01-01&to=2025-12-31&charts=bands%2Cprice");
+});
+
+test("the default view has an empty query rather than a spelled-out one", () => {
+  // Otherwise every visit rewrites the address bar into a link that says
+  // nothing, and "Copy link" hands over noise.
+  assert.equal(writeSearch({ from: null, to: null, charts: DEFAULT_CHARTS }), "");
+});
+
+test("a chart list equal to the default is left out, even when written explicitly", () => {
+  const { state } = readState(`?charts=${DEFAULT_CHARTS.join(",")}`, { known: KNOWN });
+  assert.equal(writeSearch(state), "");
+});
+
+test("two states that differ only in what was left at its default are the same state", () => {
+  assert.ok(sameState({ from: "2025-01-01" }, { from: "2025-01-01", to: null, charts: DEFAULT_CHARTS }));
+  assert.ok(!sameState({ from: "2025-01-01" }, { from: "2025-01-02" }));
+});
+
+// --------------------------------------------------------- hand-edited links
+
+test("a day that is not a day is reported and the default kept", () => {
+  const { state, issues } = readState("?from=yesterday");
+  assert.equal(state.from, null);
+  assert.match(issues[0], /from: "yesterday" is not a day/);
+});
+
+test("a date the calendar does not have is refused", () => {
+  // The pattern matches it; only parsing it back catches the rollover.
+  const { state, issues } = readState("?from=2026-02-30");
+  assert.equal(state.from, null);
+  assert.equal(issues.length, 1);
+});
+
+test("a reversed range drops both ends rather than guessing which is wrong", () => {
+  const { state, issues } = readState("?from=2026-01-01&to=2025-01-01");
+  assert.deepEqual([state.from, state.to], [null, null]);
+  assert.match(issues[0], /is after to/);
+});
+
+test("a chart that does not exist is dropped and named", () => {
+  const { state, issues } = readState("?charts=price,nope", { known: KNOWN });
+  assert.deepEqual(state.charts, ["price"]);
+  assert.match(issues[0], /"nope" is not a chart/);
+});
+
+test("a repeated chart is kept once, in the place it first appeared", () => {
+  const { state } = readState("?charts=bands,price,bands", { known: KNOWN });
+  assert.deepEqual(state.charts, ["bands", "price"]);
+});
+
+test("a chart list with nothing usable in it falls back to the default view", () => {
+  const { state, issues } = readState("?charts=nope,alsonope", { known: KNOWN });
+  assert.deepEqual(state.charts, DEFAULT_CHARTS);
+  assert.equal(issues.length, 2);
+});
+
+test("an empty chart list is reported rather than drawing nothing", () => {
+  const { state, issues } = readState("?charts=", { known: KNOWN });
+  assert.deepEqual(state.charts, DEFAULT_CHARTS);
+  assert.match(issues[0], /charts is empty/);
+});
+
+test("a mistyped parameter name is reported, not silently ignored", () => {
+  // "form=2025-01-01" would otherwise show the default range and look correct.
+  const { issues } = readState("?form=2025-01-01");
+  assert.match(issues[0], /unknown parameter "form"/);
+});
+
+test("surrounding spaces in a pasted link are tolerated", () => {
+  const { state, issues } = readState("?from=%202025-01-01%20&charts=%20price%20,bands", { known: KNOWN });
+  assert.equal(state.from, "2025-01-01");
+  assert.deepEqual(state.charts, ["price", "bands"]);
+  assert.deepEqual(issues, []);
+});
+
+test("the chart list the caller knows about is what gets accepted", () => {
+  // The module does not know the dashboard; it is told.
+  const { state } = readState("?charts=explore", { known: KNOWN });
+  assert.deepEqual(state.charts, ["explore"]);
+  assert.deepEqual(readState("?charts=explore").state.charts, DEFAULT_CHARTS);
+});

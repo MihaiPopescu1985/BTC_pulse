@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spike 1.2 — the URL as view state</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg:     light-dark(#f6f7f9, #101418);
+  --panel:  light-dark(#ffffff, #171c22);
+  --line:   light-dark(#e3e6ea, #262d35);
+  --ink:    light-dark(#101418, #eef1f4);
+  --muted:  light-dark(#58616c, #9aa4ae);
+  --accent: light-dark(#2d4a63, #9cc3e6);
+  --slab:     #ffd84a;
+  --slab-ink: #101418;
+  --font: "Manrope", system-ui, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--font); }
+.page { max-width: 1240px; margin: 0 auto; padding: 24px max(16px, 3vw) 48px; }
+h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 700; line-height: 1.05; margin: 0 0 12px; }
+h2 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+.lede { color: var(--muted); max-width: 66ch; margin: 0 0 24px; }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+
+.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin-bottom: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.card.slab { background: var(--slab); border-color: var(--slab); color: var(--slab-ink); }
+.card .label { font-size: 14px; color: var(--muted); }
+.card.slab .label, .card.slab .sub { color: var(--slab-ink); }
+.card .figure { font-size: clamp(26px, 3.4vw, 36px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 4px 0; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row + .row { margin-top: 12px; }
+button {
+  min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); font: 600 16px var(--font); cursor: pointer;
+}
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+dt { color: var(--muted); font-size: 14px; }
+dd { margin: 0; overflow-wrap: anywhere; }
+code { font-family: ui-monospace, monospace; font-size: 14px; }
+ul.issues { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+footer { color: var(--muted); font-size: 14px; max-width: 66ch; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Does a link carry the whole view?</h1>
+<p class="lede">
+  Roadmap spike 1.2. Every control writes the address bar through
+  <code>history.replaceState</code>; the page then reads the address bar back
+  and compares. Pick a period, copy the URL, open it in a new tab: the same
+  view has to come back, on GitHub Pages as well as locally.
+</p>
+
+<div class="cards">
+  <div class="card slab">
+    <div class="label">Round trip</div>
+    <div class="figure" id="verdict">—</div>
+    <div class="sub" id="verdictWhy">state → URL → state, on every change</div>
+  </div>
+  <div class="card">
+    <div class="label">Opened with</div>
+    <div class="figure" id="opened">—</div>
+    <div class="sub">what the address bar held when this page loaded</div>
+  </div>
+  <div class="card">
+    <div class="label">Path served</div>
+    <div class="figure" id="pathKind">—</div>
+    <div class="sub" id="pathWhy">Pages redirects /viewer to /viewer/</div>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Period</h2>
+  <p class="sub" id="periodSub">counted back from the last day in the dataset</p>
+  <div class="row" id="presets"></div>
+  <div class="row" id="charts"></div>
+</section>
+
+<section class="panel">
+  <h2>What the URL says</h2>
+  <dl>
+    <dt>address bar</dt><dd><code id="search">—</code></dd>
+    <dt>parsed</dt><dd><code id="parsed">—</code></dd>
+    <dt>written back</dt><dd><code id="written">—</code></dd>
+    <dt>full link</dt><dd><code id="full">—</code></dd>
+  </dl>
+  <ul class="issues" id="issues"></ul>
+  <div class="row">
+    <button id="copy">Copy link</button>
+    <button id="reload">Reload this URL</button>
+    <button id="bad">Try a broken link</button>
+    <button id="theme" aria-pressed="false">Dark</button>
+  </div>
+</section>
+
+<footer>
+  <p>
+    Throwaway, and it uses the real <code>viewer/url-state.js</code> rather than
+    a copy, so what passes here is what the dashboard will do. Delete it once
+    the answer is in <code>ROADMAP.md</code>.
+  </p>
+</footer>
+
+</div>
+<script type="module">
+import { DEFAULT_CHARTS, readState, writeSearch } from "../url-state.js";
+
+const KNOWN = DEFAULT_CHARTS;
+const PRESETS = [
+  ["1M", 30], ["3M", 91], ["1Y", 365], ["4Y", 1461], ["All", null],
+];
+
+const $ = (id) => document.getElementById(id);
+let lastDay = null;
+let state = { from: null, to: null, charts: [...DEFAULT_CHARTS] };
+
+function dayBefore(day, days) {
+  const at = new Date(`${day}T00:00:00Z`);
+  at.setUTCDate(at.getUTCDate() - days);
+  return at.toISOString().slice(0, 10);
+}
+
+function show() {
+  const search = location.search;
+  const read = readState(search, { known: KNOWN });
+  const written = writeSearch(read.state);
+
+  $("search").textContent = search || "(empty)";
+  $("parsed").textContent = JSON.stringify(read.state);
+  $("written").textContent = written || "(empty)";
+  $("full").textContent = location.origin + location.pathname + written;
+
+  // The round trip is honest only against what is actually in the address bar:
+  // re-reading our own object would compare the page with itself.
+  const holds = writeSearch(readState(written, { known: KNOWN }).state) === written;
+  $("verdict").textContent = holds ? "holds" : "broken";
+  $("verdictWhy").textContent = holds
+    ? `${written || "(default view)"} reads back as itself`
+    : "the URL does not survive being read back";
+
+  const issues = $("issues");
+  issues.replaceChildren();
+  for (const issue of read.issues) {
+    const item = document.createElement("li");
+    item.textContent = issue;
+    issues.append(item);
+  }
+
+  for (const button of $("presets").children) {
+    button.setAttribute("aria-pressed", String(button.dataset.from === (state.from ?? "")));
+  }
+  for (const button of $("charts").children) {
+    button.setAttribute("aria-pressed", String(state.charts.includes(button.dataset.chart)));
+  }
+}
+
+function apply(next) {
+  state = next;
+  const search = writeSearch(state);
+  // replaceState, not pushState: dragging a zoom would otherwise fill the back
+  // button with every intermediate range.
+  history.replaceState(null, "", location.pathname + search);
+  show();
+}
+
+function buildControls() {
+  for (const [label, days] of PRESETS) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.dataset.from = days && lastDay ? dayBefore(lastDay, days) : "";
+    button.disabled = Boolean(days) && !lastDay;
+    button.addEventListener("click", () => {
+      const from = button.dataset.from || null;
+      apply({ ...state, from, to: from ? lastDay : null });
+    });
+    $("presets").append(button);
+  }
+  for (const chart of KNOWN) {
+    const button = document.createElement("button");
+    button.textContent = chart;
+    button.dataset.chart = chart;
+    button.addEventListener("click", () => {
+      const charts = state.charts.includes(chart)
+        ? state.charts.filter((name) => name !== chart)
+        : [...state.charts, chart];
+      // An empty list is not a view; the URL would fall back to all of them
+      // anyway, so refuse the last removal rather than lie about the state.
+      if (charts.length) apply({ ...state, charts });
+    });
+    $("charts").append(button);
+  }
+}
+
+$("copy").addEventListener("click", async (event) => {
+  const link = $("full").textContent;
+  try {
+    await navigator.clipboard.writeText(link);
+    event.currentTarget.textContent = "Copied";
+    setTimeout(() => { event.currentTarget.textContent = "Copy link"; }, 1500);
+  } catch {
+    // Clipboard access can be refused; selecting the text still lets a reader
+    // copy it by hand.
+    getSelection().selectAllChildren($("full"));
+  }
+});
+$("reload").addEventListener("click", () => location.reload());
+$("bad").addEventListener("click", () => {
+  location.search = "?from=yesterday&to=2026-02-30&charts=nope&form=typo";
+});
+$("theme").addEventListener("click", (event) => {
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+  event.currentTarget.setAttribute("aria-pressed", String(!dark));
+  event.currentTarget.textContent = dark ? "Dark" : "Light";
+});
+
+$("opened").textContent = location.search ? "a view" : "the default";
+$("pathKind").textContent = location.pathname.endsWith("/") ? "directory" : "file";
+$("pathWhy").textContent = location.pathname;
+
+state = readState(location.search, { known: KNOWN }).state;
+buildControls();
+show();
+
+// The presets need a last day, and the dataset is the only honest source for
+// one: "today" on the reader's clock is not a day the data has.
+fetch(new URL("../../datasets/daily_price.json", location.href))
+  .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+  .then((rows) => {
+    lastDay = rows.at(-1)?.timestamp ?? null;
+    $("periodSub").textContent = `counted back from ${lastDay}, the last day in daily_price.json`;
+    $("presets").replaceChildren();
+    $("charts").replaceChildren();
+    buildControls();
+    show();
+  })
+  .catch((failure) => {
+    $("periodSub").textContent = `the dataset did not load (${failure.message}); only "All" works`;
+  });
+</script>
+</body>
+</html>
