@@ -1,80 +1,82 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BTC Pulse</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
-  <div id="app">
-    <aside id="sidebar">
-      <h1 class="title">BTC Pulse</h1>
-      <div class="subtle" id="sidebarDescription"></div>
+  <div class="page">
+    <h1>BTC Pulse</h1>
+    <p class="lede">
+      Bitcoin's chain and its price, drawn from the published datasets every
+      time this page is opened. Nothing here is stored or precomputed: the
+      figures below are computed in your browser from the same files you can
+      download. The day still in progress is left out.
+    </p>
 
-      <div class="section">
-        <div class="section-title">View</div>
-        <div class="tab-group views" id="viewTabs"></div>
+    <p class="problem note" id="problem" hidden></p>
+
+    <div class="figures">
+      <div class="card slab">
+        <div class="label">Price</div>
+        <div class="value" id="fig-price">—</div>
+        <div class="under" id="fig-price-under"></div>
       </div>
-
-      <div class="section">
-        <div class="button-row">
-          <button id="reload" type="button">Reload</button>
-          <button id="openFile" type="button">Open file</button>
-        </div>
-        <input id="fileInput" class="hidden" type="file" accept=".csv,text/csv" />
+      <div class="card">
+        <div class="label">Transactions</div>
+        <div class="value" id="fig-transactions">—</div>
+        <div class="under" id="fig-transactions-under"></div>
       </div>
-
-      <div id="explorerPanel" class="hidden">
-        <div class="section">
-          <label for="searchInput">Filter series</label>
-          <input id="searchInput" type="text" placeholder="Search series..." />
-        </div>
-
-        <div class="section">
-          <label for="seriesSelect">Series</label>
-          <select id="seriesSelect" multiple></select>
-          <div class="button-row-3">
-            <button id="selectAll" type="button">All</button>
-            <button id="selectVisible" type="button">Visible</button>
-            <button id="clearSelection" type="button">Clear</button>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="section-title">Layout</div>
-          <div class="radio-group" id="layoutRow">
-            <label><input type="radio" name="layout" value="overlay" checked /> Overlay</label>
-            <label><input type="radio" name="layout" value="stacked" /> Stacked vertically</label>
-          </div>
-        </div>
-
-        <div class="section hidden" id="swingRow">
-          <div class="section-title">Swing overlay</div>
-          <div class="radio-group">
-            <label><input id="showSwings" type="checkbox" checked /> Show swings</label>
-            <label><input id="showPivots" type="checkbox" /> Show pivot markers</label>
-          </div>
-        </div>
+      <div class="card">
+        <div class="label">On-chain amount</div>
+        <div class="value" id="fig-amount">—</div>
+        <div class="under" id="fig-amount-under"></div>
       </div>
+    </div>
 
-      <div class="section">
-        <div class="pill" id="summary">Nothing loaded</div>
-      </div>
-    </aside>
+    <div class="controls">
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </div>
 
-    <main id="main">
-      <div id="topbar">
-        <div class="title" id="mainTitle" style="margin: 0; font-size: 16px"></div>
-        <div id="status">Loading…</div>
-      </div>
-      <div id="chartArea">
-        <div id="charts"></div>
-      </div>
-    </main>
+    <section class="panel">
+      <h2>Price</h2>
+      <div class="sub">Daily close in US dollars, UTC days, log scale.</div>
+      <div class="plot" id="plot-price" role="img"
+           aria-label="Bitcoin's daily closing price in US dollars, on a logarithmic scale"></div>
+    </section>
+
+    <section class="panel">
+      <h2>On-chain amounts</h2>
+      <div class="sub">Total bitcoin in transaction outputs per UTC day, log scale.</div>
+      <div class="plot" id="plot-amounts" role="img"
+           aria-label="Total bitcoin in transaction outputs per day, on a logarithmic scale"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Transaction value bands</h2>
+      <div class="sub" id="bands-sub">Share of main-chain transactions by value band.</div>
+      <div class="plot stacked" id="plot-bands" role="img"
+           aria-label="Share of main-chain transactions falling in each of eight value bands"></div>
+    </section>
+
+    <footer>
+      <p>
+        Data through <strong id="through">—</strong>.
+        <span id="coverage"></span>.
+        Every transaction is counted once, in the band its total output value
+        falls into, on the UTC day of the block holding it.
+      </p>
+      <p>
+        The <a href="explore.html">series explorer</a> is the older view, with
+        every computed feature in it.
+      </p>
+    </footer>
   </div>
 
   <script src="lib/echarts.min.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="dashboard.js"></script>
 </body>
 </html>

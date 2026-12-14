@@ -1,0 +1,78 @@
+@import url("tokens.css");
+
+/* Spacing scale: 4 8 12 16 24 48. Panels 16px, gaps 16px, radii 12px for
+ * panels and 8px for controls. Borders 1px in --line, and no shadows. */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--font);
+}
+
+.page { max-width: 1240px; margin: 0 auto; padding: max(16px, 3vw); }
+
+h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 700; line-height: 1.05; margin: 0 0 8px; }
+h2 { font-size: 18px; font-weight: 600; margin: 0; }
+p  { margin: 0 0 16px; max-width: 66ch; }
+
+.lede { color: var(--muted); margin-bottom: 24px; }
+.note { color: var(--muted); font-size: 14px; }
+a { color: var(--accent); }
+
+/* Key figures ---------------------------------------------------------- */
+
+.figures {
+  display: grid; gap: 16px; margin-bottom: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 16px;
+}
+.card .label { font-size: 14px; color: var(--muted); }
+.card .value {
+  font-size: clamp(26px, 3.4vw, 36px); font-weight: 700;
+  font-variant-numeric: tabular-nums; line-height: 1.1; margin: 4px 0;
+}
+.card .under { font-size: 14px; color: var(--muted); }
+
+/* Exactly one of these per screen, on the figure that matters most. A second
+ * important figure is a plain card. */
+.card.slab { background: var(--slab); border-color: var(--slab); color: var(--slab-ink); }
+.card.slab .label, .card.slab .under { color: var(--slab-ink); }
+
+/* Controls -------------------------------------------------------------- */
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+.controls .group { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls .spacer { flex: 1; }
+
+button {
+  min-height: 44px; padding: 0 16px;
+  font: 600 16px var(--font);
+  background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+}
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Charts ---------------------------------------------------------------- */
+
+.panel {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 16px; margin-bottom: 16px;
+}
+.panel .sub { font-size: 14px; color: var(--muted); margin: 4px 0 12px; }
+.plot { width: 100%; height: clamp(220px, 32vw, 300px); }
+.plot.stacked { height: clamp(300px, 34vw, 320px); }
+
+.problem {
+  border-left: 3px solid var(--slab);
+  padding-left: 12px; margin-bottom: 16px;
+}
+
+footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
+footer strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }

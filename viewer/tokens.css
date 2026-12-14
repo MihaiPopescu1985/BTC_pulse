@@ -1,0 +1,32 @@
+/* The one place a colour is written down.
+ *
+ * light-dark() lets a single declaration serve both modes, so a component never
+ * carries two values or a media query. data-theme on <html> forces a mode; with
+ * no attribute the system setting decides.
+ *
+ * Contrast, WCAG ratio, light / dark:
+ *   ink on bg 17.3 / 16.3   muted on panel 6.3 / 6.8
+ *   accent on panel 9.3 / 9.3   slab-ink on slab 13.4 / 13.4
+ * All pass AA. Changing a token means recomputing these.
+ */
+:root {
+  color-scheme: light dark;
+
+  --bg:     light-dark(#f6f7f9, #101418);
+  --panel:  light-dark(#ffffff, #171c22);
+  --line:   light-dark(#e3e6ea, #262d35);
+
+  --ink:    light-dark(#101418, #eef1f4);
+  --muted:  light-dark(#58616c, #9aa4ae);
+
+  --accent: light-dark(#2d4a63, #9cc3e6);
+  --slab:     #ffd84a;
+  --slab-ink: #101418;
+
+  --ramp-lo: light-dark(#c4d3df, #24384a);
+  --ramp-hi: light-dark(#22394d, #bcd8f0);
+
+  --font: "Manrope", system-ui, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
