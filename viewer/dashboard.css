@@ -71,7 +71,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .problem {
   border-left: 3px solid var(--slab);
-  padding-left: 12px; margin-bottom: 16px;
+  padding: 8px 12px; margin-bottom: 16px;
+  font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 
 footer { margin-top: 48px; color: var(--muted); font-size: 14px; }

@@ -16,7 +16,7 @@
       download. The day still in progress is left out.
     </p>
 
-    <p class="problem note" id="problem" hidden></p>
+    <p class="problem" id="problem" hidden></p>
 
     <div class="figures">
       <div class="card slab">
@@ -76,6 +76,25 @@
     </footer>
   </div>
 
+  <!-- Before anything else, so a module that fails to load or throws on its
+       way up is reported on the page rather than only in a console nobody has
+       open. A chart that is missing should say why it is missing. -->
+  <script>
+    (function () {
+      function show(what) {
+        var problem = document.getElementById("problem");
+        if (!problem) return;
+        problem.hidden = false;
+        problem.textContent = "This page could not draw its charts: " + what;
+      }
+      addEventListener("error", function (event) {
+        show(event.message || ("could not load " + (event.target && event.target.src)));
+      }, true);
+      addEventListener("unhandledrejection", function (event) {
+        show((event.reason && (event.reason.stack || event.reason.message)) || String(event.reason));
+      });
+    })();
+  </script>
   <script src="lib/echarts.min.js"></script>
   <script type="module" src="dashboard.js"></script>
 </body>
