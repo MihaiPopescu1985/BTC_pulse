@@ -143,7 +143,15 @@ function bandsChart({ labels, buckets, view, per }) {
 
 // ---- the page --------------------------------------------------------------
 
-const published = await loadPublished();
+// Read before loading: the link decides which copy of the datasets is read.
+const asked = readState(location.search, { known: DEFAULT_CHARTS });
+if (asked.issues.length > 0) {
+  const note = document.getElementById("problem");
+  note.hidden = false;
+  note.textContent = `This link was not fully understood: ${asked.issues.join("; ")}.`;
+}
+
+const published = await loadPublished({ commit: asked.state.data });
 const { coverage } = published;
 
 const view = {
@@ -178,11 +186,24 @@ if (coverage.issues.length > 0) {
 }
 
 const bounds = { first: published.bands.rows[0].date, last: coverage.through };
-const asked = readState(location.search, { known: DEFAULT_CHARTS });
-if (asked.issues.length > 0) {
-  const problem = document.getElementById("problem");
-  problem.hidden = false;
-  problem.textContent = `This link was not fully understood: ${asked.issues.join("; ")}.`;
+
+// Say it plainly: a reader who follows a link into frozen data and is not told
+// will read it as today's. The way back out is a link, not an instruction.
+if (published.source.commit) {
+  const banner = document.getElementById("pinned");
+  banner.hidden = false;
+  const live = new URL(location.href);
+  live.searchParams.delete("data");
+  banner.innerHTML = "";
+  banner.append(
+    `This page is pinned to the data as it stood at commit ${published.source.commit}, `
+    + `which ends on ${coverage.through}. Served by ${published.source.host}. `,
+  );
+  const link = document.createElement("a");
+  link.href = `${live.pathname}${live.search}`;
+  link.textContent = "See it with the current data";
+  banner.append(link);
+  banner.append(".");
 }
 
 let detail = pickDetail(spanDays);
@@ -354,7 +375,11 @@ let shown = [...asked.state.charts];
 // replaceState, not pushState: dragging a zoom would otherwise fill the back
 // button with every intermediate range the drag passed through.
 function writeUrl(range = currentRange()) {
-  const search = writeSearch({ from: range.from, to: range.to, charts: shown, scale });
+  // The pin travels with the link: a snapshot that silently unpinned itself
+  // when the reader moved the zoom would be worse than no snapshot.
+  const search = writeSearch({
+    from: range.from, to: range.to, charts: shown, scale, data: asked.state.data,
+  });
   history.replaceState(null, "", search === "" ? location.pathname : search);
 }
 

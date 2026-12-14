@@ -12,6 +12,7 @@ import {
   readAmounts,
   readPrice,
   readTxSize,
+  sourcesFor,
   utcDay,
 } from "../data.js";
 
@@ -218,4 +219,69 @@ test("coverage counts the days that survived, not the rows in the file", async (
   assert.equal(loaded.coverage.price.first, "2026-12-11");
   assert.equal(loaded.coverage.today, "2026-12-13");
   assert.deepEqual(loaded.coverage.issues, []);
+});
+
+// ---- pinned snapshots -------------------------------------------------------
+
+test("without a commit there is one source, and it is this site", () => {
+  const [only, ...rest] = sourcesFor(null);
+  assert.deepEqual(rest, []);
+  assert.equal(only.host, "this site");
+  assert.equal(only.commit, null);
+  assert.equal(only.paths.price, "../datasets/daily_price.json");
+});
+
+test("a commit gives both hosts, the faster one first", () => {
+  const sources = sourcesFor("849be5d");
+  assert.deepEqual(sources.map((one) => one.host), ["jsDelivr", "raw.githubusercontent"]);
+  assert.equal(sources[0].paths.price,
+    "https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@849be5d/datasets/daily_price.json");
+  assert.equal(sources[1].paths.txSize,
+    "https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/849be5d/datasets/daily_tx_size.json");
+});
+
+test("every source names all three files", () => {
+  for (const source of sourcesFor("849be5d")) {
+    assert.deepEqual(Object.keys(source.paths).sort(), ["amounts", "price", "txSize"]);
+  }
+});
+
+const pinnedRead = (ok) => async (path) => {
+  if (!ok(path)) throw new DataError(`${path}: 404 Not Found`);
+  if (path.includes("daily_price")) return PAYLOADS["../datasets/daily_price.json"];
+  if (path.includes("daily_amounts")) return PAYLOADS["../datasets/daily_amounts.json"];
+  return PAYLOADS["../datasets/daily_tx_size.json"];
+};
+
+test("a pinned load reports the commit it read", async () => {
+  const loaded = await loadPublished({
+    clock: CLOCK, commit: "849be5d", read: pinnedRead(() => true),
+  });
+  assert.deepEqual(loaded.source, { host: "jsDelivr", commit: "849be5d" });
+  assert.equal(loaded.coverage.through, "2026-12-12");
+});
+
+test("the second host is tried when the first will not answer", async () => {
+  const loaded = await loadPublished({
+    clock: CLOCK, commit: "849be5d",
+    read: pinnedRead((path) => !path.includes("jsdelivr")),
+  });
+  assert.equal(loaded.source.host, "raw.githubusercontent");
+});
+
+test("every host failing is said out loud, not drawn as an empty chart", async () => {
+  await assert.rejects(
+    () => loadPublished({ clock: CLOCK, commit: "849be5d", read: pinnedRead(() => false) }),
+    (error) => {
+      assert.equal(error.name, "DataError");
+      assert.match(error.message, /could not read the datasets/);
+      assert.match(error.message, /jsDelivr:/);
+      assert.match(error.message, /raw\.githubusercontent:/);
+      return true;
+    });
+});
+
+test("an unpinned load says it came from this site", async () => {
+  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => PAYLOADS[path] });
+  assert.deepEqual(loaded.source, { host: "this site", commit: null });
 });

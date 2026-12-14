@@ -74,9 +74,9 @@ Ordered by risk. Each answers one question.
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 3.1 | `data=<commit>` parameter: load datasets from that commit | TODO | Depends on 1.1. `url-state.js` does not know the key yet: a snapshot link parses as `unknown parameter "data"` and is dropped, which is correct today and is the thing this step changes |
-| 3.2 | Banner "You are viewing data as of …; view with current data" | TODO | |
-| 3.3 | Snapshot link from the page includes the current data commit | TODO | |
+| 3.1 | `data=<commit>` parameter: load datasets from that commit | DONE | `data=<commit>` reads the datasets from that commit instead of from this site. jsDelivr first, `raw.githubusercontent` second — same bytes, and 1.1 measured jsDelivr four times faster cold — with the second tried only when the first refuses. Every host failing raises and is said on the page rather than drawn as an empty chart. A value that is not a commit (7–40 hex) is refused with a reason, because pinning to a typo would quietly show today's data under a link promising otherwise. Verified live: `849be5d` gives 3,405 price days to 2026-12-11, `0033626` gives 3,394 to 2026-11-29 |
+| 3.2 | Banner "You are viewing data as of …; view with current data" | DONE | A rule in the accent colour, not the slab — the slab is the page's one key figure and a notice is not a figure. It names the commit, the day the data ends, the host that served it, and links out to the same view with current data by deleting one parameter |
+| 3.3 | Snapshot link from the page includes the current data commit | TODO | Needs the commit the live datasets came from, which the page cannot know: the sha does not exist until after the commit is made, so it cannot be written into the files it would describe. Options: ask the GitHub API for the newest commit touching `datasets/` when the reader asks for a snapshot link — one third-party request, on a click, which fits the 1.7 decision — or have the publish step write a small file naming the previous commit. The first is honest about being a lookup; the second is always one commit behind |
 
 ## Phase 4 — Articles and the pilot
 

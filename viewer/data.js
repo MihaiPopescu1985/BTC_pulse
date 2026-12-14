@@ -8,6 +8,45 @@ export const DATASETS = {
   txSize: "../datasets/daily_tx_size.json",
 };
 
+const FILES = {
+  price: "daily_price.json",
+  amounts: "daily_amounts.json",
+  txSize: "daily_tx_size.json",
+};
+
+/** Where a pinned copy of the datasets can be read from, best first.
+ *
+ * Both send `access-control-allow-origin: *`, so the origin asking does not
+ * matter. Spike 1.1 measured the 600 kB price file cold: jsDelivr 47-154 ms,
+ * raw.githubusercontent 553-570 ms. Same bytes, so the fast one goes first and
+ * the other is there for the day jsDelivr is not.
+ */
+export const SNAPSHOT_HOSTS = [
+  {
+    name: "jsDelivr",
+    url: (commit, file) => `https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@${commit}/datasets/${file}`,
+  },
+  {
+    name: "raw.githubusercontent",
+    url: (commit, file) => `https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/${commit}/datasets/${file}`,
+  },
+];
+
+/**
+ * The places to try, in order. Without a commit there is one: this site, which
+ * is the only one that has today's data.
+ */
+export function sourcesFor(commit) {
+  if (!commit) return [{ host: "this site", commit: null, paths: { ...DATASETS } }];
+  return SNAPSHOT_HOSTS.map((host) => ({
+    host: host.name,
+    commit,
+    paths: Object.fromEntries(
+      Object.entries(FILES).map(([key, file]) => [key, host.url(commit, file)]),
+    ),
+  }));
+}
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export class DataError extends Error {
@@ -241,18 +280,34 @@ export function coverage(rows) {
  *
  * @param {{clock?: Date, read?: (path: string) => Promise<unknown>}} options
  */
-export async function loadPublished({ clock = new Date(), read = fetchJson } = {}) {
+export async function loadPublished({ clock = new Date(), read = fetchJson, commit = null } = {}) {
   const today = utcDay(clock);
-  const [price, amounts, txSize] = await Promise.all([
-    read(DATASETS.price),
-    read(DATASETS.amounts),
-    read(DATASETS.txSize),
-  ]);
+
+  let payloads = null;
+  let source = null;
+  const refused = [];
+  for (const candidate of sourcesFor(commit)) {
+    try {
+      payloads = await Promise.all([
+        read(candidate.paths.price),
+        read(candidate.paths.amounts),
+        read(candidate.paths.txSize),
+      ]);
+      source = candidate;
+      break;
+    } catch (failure) {
+      // One host being down is not a reason to show nothing, but every host
+      // being down must be said out loud rather than drawn as an empty chart.
+      refused.push(`${candidate.host}: ${failure.message}`);
+    }
+  }
+  if (!payloads) throw new DataError(`could not read the datasets. ${refused.join("; ")}`);
+  const [price, amounts, txSize] = payloads;
 
   const rows = {
-    price: completeDays(readPrice(price), today, DATASETS.price),
-    amounts: completeDays(readAmounts(amounts), today, DATASETS.amounts),
-    bands: completeDays(readTxSize(txSize).rows, today, DATASETS.txSize),
+    price: completeDays(readPrice(price), today, source.paths.price),
+    amounts: completeDays(readAmounts(amounts), today, source.paths.amounts),
+    bands: completeDays(readTxSize(txSize).rows, today, source.paths.txSize),
   };
   const labels = readTxSize(txSize).labels;
 
@@ -269,6 +324,7 @@ export async function loadPublished({ clock = new Date(), read = fetchJson } = {
     price: rows.price,
     amounts: rows.amounts,
     bands: { labels, rows: rows.bands },
+    source: { host: source.host, commit: source.commit },
     coverage: {
       ...each,
       // The day every chart can honestly be drawn through: the earliest of the

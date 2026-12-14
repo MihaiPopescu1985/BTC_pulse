@@ -2,19 +2,26 @@
 // a link reproduces. Everything here is pure, so the round trip can be tested
 // without a browser; the page owns history.replaceState.
 //
-// Shape: { from, to, charts, scale }. `from` and `to` are UTC days or null,
-// meaning "the whole range". `charts` is an ordered list of chart ids, and the
-// order is the order they are drawn in. `scale` is how the value axes are
-// drawn, and applies only to the charts that have one.
+// Shape: { from, to, charts, scale, data }. `from` and `to` are UTC days or
+// null, meaning "the whole range". `charts` is an ordered list of chart ids,
+// and the order is the order they are drawn in. `scale` is how the value axes
+// are drawn, and applies only to the charts that have one. `data` is a git
+// commit the datasets are read from, or null for whatever is published now.
 
 export const DEFAULT_CHARTS = ["price", "amounts", "bands"];
 
 export const SCALES = ["log", "linear"];
 
+// Short or full, lower case. Git abbreviates to seven and a full sha is forty;
+// anything else is not a commit, and pinning to it would quietly fall back to
+// today's data under a link that promises otherwise.
+const COMMIT = /^[0-9a-f]{7,40}$/;
+
 export const DEFAULTS = Object.freeze({
   from: null,
   to: null,
   charts: DEFAULT_CHARTS,
+  data: null,
   // Log by default: bitcoin's price and its daily amounts both span several
   // orders of magnitude, and a linear axis of them is a flat line with a spike.
   scale: "log",
@@ -24,7 +31,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 // The order parameters are written in. A state always serialises the same way,
 // which is what makes two links comparable and "Copy link" idempotent.
-const KEYS = ["from", "to", "charts", "scale"];
+const KEYS = ["from", "to", "charts", "scale", "data"];
 
 function isDay(value) {
   if (!DAY.test(value)) return false;
@@ -74,7 +81,7 @@ export function readState(search, options = {}) {
   const issues = [];
   const state = {
     from: defaults.from, to: defaults.to,
-    charts: [...defaults.charts], scale: defaults.scale,
+    charts: [...defaults.charts], scale: defaults.scale, data: defaults.data,
   };
 
   for (const key of params.keys()) {
@@ -99,6 +106,12 @@ export function readState(search, options = {}) {
   if (params.has("charts")) {
     const charts = readCharts(params.get("charts"), known, issues);
     if (charts) state.charts = charts;
+  }
+
+  if (params.has("data")) {
+    const value = params.get("data").trim().toLowerCase();
+    if (COMMIT.test(value)) state.data = value;
+    else issues.push(`data: "${value}" is not a commit`);
   }
 
   if (params.has("scale")) {

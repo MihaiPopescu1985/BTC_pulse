@@ -75,5 +75,14 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 
+/* Not the slab: the slab is the one key figure on the page, and a notice is
+   not a figure. A rule in the accent colour is enough to stop the eye. */
+.pinned {
+  border-left: 3px solid var(--accent);
+  padding: 8px 12px; margin-bottom: 16px;
+  font-size: 14px; color: var(--muted);
+}
+.pinned a { color: var(--accent); }
+
 footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
 footer strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
