@@ -4,6 +4,7 @@
 // Nothing here is stored or precomputed. The page fetches the three files,
 // drops the day still being filled, and draws what is left.
 
+import { bandPoints, bandsTooltip } from "./bands.js";
 import { bandShares, bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { loadPublished } from "./data.js";
 import { PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
@@ -94,27 +95,17 @@ function lineChart({ data, colour, format, view, scale, unit }) {
   };
 }
 
-function bandsChart({ labels, buckets, view, per }) {
+function bandsChart({ labels, buckets, view }) {
   const colours = ramp(labels.length);
   const shares = bandShares(buckets);
   const narrow = view.width < 640;
-  const counts = new Map(buckets.map((bucket, row) => [at(bucket.date), { bucket, shares: shares[row] }]));
   return {
     ...common(view),
     tooltip: {
       ...common(view).tooltip,
-      // A bare 0.0559 in a tooltip reads as a count of transactions, which is
-      // what it is a share of. Both numbers, and the period they cover, are
-      // the only way the figure cannot be misread.
-      formatter: (params) => {
-        const found = counts.get(params[0].axisValue);
-        if (!found) return "";
-        const head = `${found.bucket.date}${found.bucket.days > 1 ? ` + ${found.bucket.days - 1} days` : ""}`;
-        const rows = labels.map((label, index) =>
-          `${label}: <strong>${found.shares[index].toFixed(1)}%</strong>` +
-          ` (${grouped.format(found.bucket.counts[index])})`).reverse();
-        return [head, ...rows].join("<br>");
-      },
+      // The points answer for themselves, so this survives a redraw at another
+      // level of detail -- which only the series are rebuilt for.
+      formatter: (params) => bandsTooltip(params, grouped.format),
     },
     grid: { left: 64, right: 16, top: narrow ? 108 : 44, bottom: 28 },
     legend: {
@@ -136,7 +127,7 @@ function bandsChart({ labels, buckets, view, per }) {
       name: label, type: "line", stack: "bands", symbol: "none",
       lineStyle: { width: 0 }, emphasis: { disabled: true },
       areaStyle: { color: colours[index] }, itemStyle: { color: colours[index] },
-      data: buckets.map((bucket, row) => [at(bucket.date), shares[row][index]]),
+      data: bandPoints(buckets, shares, index),
     })),
   };
 }
@@ -239,7 +230,6 @@ const BUILDERS = {
     labels: published.bands.labels,
     buckets: windowBuckets(),
     view,
-    per: detail,
   }),
 };
 
