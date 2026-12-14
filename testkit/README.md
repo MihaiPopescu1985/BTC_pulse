@@ -18,6 +18,17 @@ Ends with `ALL CHECKS PASSED` or `SOME CHECKS FAILED`.
 The checks import `datagen`, so they run on the interpreter it is installed
 into: `.venv/bin/python3` by default, or `$PYTHON` when set.
 
+## One thing here is not a check
+
+`serve.py` serves the workspace for the viewer. It is the stock
+`http.server` with `Cache-Control: no-store` added, because that header is the
+difference between reloading a page and reloading the files it is built from.
+It takes a port, defaults to 8000, and listens on loopback only.
+
+```bash
+python3 testkit/serve.py   # then open http://127.0.0.1:8000/viewer/
+```
+
 ## What is covered
 
 | Script | What it checks |

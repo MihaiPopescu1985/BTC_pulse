@@ -29,7 +29,7 @@ its output may be committed. `README.md` describes the project itself.
 python -m pytest datagen -q                    # 623 tests, warnings are errors
 cd viewer && node --test tests/                # 79 tests, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline, synthetic, end to end
-python3 -m http.server 8000 --bind 127.0.0.1   # then /viewer/, from this directory
+python3 testkit/serve.py                       # then /viewer/, from this directory
 ```
 
 ## How changes land

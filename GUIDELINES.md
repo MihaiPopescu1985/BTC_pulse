@@ -66,7 +66,7 @@ three.
 
 ## One viewer, no build step
 
-The same files are served locally and by Pages -- `python -m http.server` and a
+The same files are served locally and by Pages -- a plain static server and a
 static host take the identical code path. No bundler, no transpiler, no
 generated site directory.
 

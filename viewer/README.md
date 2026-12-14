@@ -5,8 +5,11 @@ same files that run from a local server are the ones a static host serves.
 
 ```bash
 # from the workspace root, because the page reaches ../datasets/
-python3 -m http.server 8000 --bind 127.0.0.1
+python3 testkit/serve.py
 # then open http://127.0.0.1:8000/viewer/
+
+# any static server works; this one only adds Cache-Control: no-store, so
+# an edited module is never served from the browser's cache
 ```
 
 The document root has to be the workspace root. The page fetches

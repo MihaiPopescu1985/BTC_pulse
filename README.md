@@ -62,7 +62,7 @@ pip install -e ./datagen
 The charts need nothing but the repository:
 
 ```bash
-python3 -m http.server 8000 --bind 127.0.0.1   # from this directory
+python3 testkit/serve.py   # from this directory
 # then open http://127.0.0.1:8000/viewer/
 ```
 
