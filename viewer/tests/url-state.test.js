@@ -1,23 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { DEFAULT_CHARTS, readState, sameState, writeSearch } from "../url-state.js";
+import { DEFAULT_CHARTS, DEFAULTS, readState, sameState, writeSearch } from "../url-state.js";
 
 const KNOWN = ["price", "amounts", "bands", "explore"];
 
 test("an empty query is the default view", () => {
   const { state, issues } = readState("");
-  assert.deepEqual(state, { from: null, to: null, charts: DEFAULT_CHARTS });
+  assert.deepEqual(state, { from: null, to: null, charts: DEFAULT_CHARTS, scale: "log" });
   assert.deepEqual(issues, []);
 });
 
 test("a period and a chart order are read back", () => {
   const { state } = readState("?from=2025-01-01&to=2025-12-31&charts=bands,price", { known: KNOWN });
-  assert.deepEqual(state, { from: "2025-01-01", to: "2025-12-31", charts: ["bands", "price"] });
+  assert.deepEqual(state,
+    { from: "2025-01-01", to: "2025-12-31", charts: ["bands", "price"], scale: "log" });
 });
 
 test("the query may arrive with or without its question mark, or as a whole link", () => {
-  const expected = { from: "2025-01-01", to: null, charts: DEFAULT_CHARTS };
+  const expected = { from: "2025-01-01", to: null, charts: DEFAULT_CHARTS, scale: "log" };
   for (const input of [
     "?from=2025-01-01",
     "from=2025-01-01",
@@ -31,12 +32,14 @@ test("the query may arrive with or without its question mark, or as a whole link
 // ------------------------------------------------------------- the round trip
 
 const STATES = [
-  { from: null, to: null, charts: DEFAULT_CHARTS },
-  { from: "2020-02-29", to: null, charts: DEFAULT_CHARTS },
-  { from: null, to: "2026-12-11", charts: DEFAULT_CHARTS },
-  { from: "2017-08-17", to: "2026-12-11", charts: DEFAULT_CHARTS },
-  { from: null, to: null, charts: ["bands"] },
-  { from: "2025-06-01", to: "2025-06-30", charts: ["amounts", "price"] },
+  { from: null, to: null, charts: DEFAULT_CHARTS, scale: "log" },
+  { from: "2020-02-29", to: null, charts: DEFAULT_CHARTS, scale: "log" },
+  { from: null, to: "2026-12-11", charts: DEFAULT_CHARTS, scale: "log" },
+  { from: "2017-08-17", to: "2026-12-11", charts: DEFAULT_CHARTS, scale: "log" },
+  { from: null, to: null, charts: ["bands"], scale: "log" },
+  { from: "2025-06-01", to: "2025-06-30", charts: ["amounts", "price"], scale: "log" },
+  { from: null, to: null, charts: DEFAULT_CHARTS, scale: "linear" },
+  { from: "2025-06-01", to: null, charts: ["price"], scale: "linear" },
 ];
 
 test("state to URL to state returns the same state", () => {
@@ -137,4 +140,44 @@ test("the chart list the caller knows about is what gets accepted", () => {
   const { state } = readState("?charts=explore", { known: KNOWN });
   assert.deepEqual(state.charts, ["explore"]);
   assert.deepEqual(readState("?charts=explore").state.charts, DEFAULT_CHARTS);
+});
+
+// ---- scale ------------------------------------------------------------------
+
+test("the scale defaults to log, because both series span orders of magnitude", () => {
+  assert.equal(readState("").state.scale, "log");
+  assert.equal(DEFAULTS.scale, "log");
+});
+
+test("a scale in the link is read", () => {
+  assert.equal(readState("?scale=linear").state.scale, "linear");
+  assert.equal(readState("?scale=log").state.scale, "log");
+});
+
+test("a scale that is neither falls back and says so", () => {
+  const { state, issues } = readState("?scale=logarithmic");
+  assert.equal(state.scale, "log");
+  assert.match(issues[0], /scale: "logarithmic" is not log or linear/);
+});
+
+test("the default scale is left out of the link", () => {
+  assert.equal(writeSearch({ from: null, to: null, charts: DEFAULT_CHARTS, scale: "log" }), "");
+  assert.equal(
+    writeSearch({ from: null, to: null, charts: DEFAULT_CHARTS, scale: "linear" }),
+    "?scale=linear");
+});
+
+test("scale is written after charts, so two equal states spell the same", () => {
+  assert.equal(
+    writeSearch({ from: "2025-01-01", to: null, charts: ["bands"], scale: "linear" }),
+    "?from=2025-01-01&charts=bands&scale=linear");
+});
+
+test("a state with a scale round-trips", () => {
+  for (const scale of ["log", "linear"]) {
+    for (const charts of [["price"], ["bands", "price"], DEFAULT_CHARTS]) {
+      const state = { from: "2024-02-29", to: "2026-12-13", charts, scale };
+      assert.deepEqual(readState(writeSearch(state)).state, state);
+    }
+  }
 });

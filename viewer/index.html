@@ -38,31 +38,35 @@
 
     <div class="controls">
       <div class="group" id="presets" role="group" aria-label="Period"></div>
+      <div class="group" id="charts" role="group" aria-label="Charts shown"></div>
+      <button id="scale" type="button" aria-pressed="true">Log scale</button>
       <span class="spacer"></span>
       <button id="copy" type="button">Copy link</button>
       <button id="theme" type="button" aria-pressed="false">Dark</button>
     </div>
 
-    <section class="panel">
+    <div id="panels">
+    <section class="panel" id="panel-price">
       <h2>Price</h2>
       <div class="sub">Daily close in US dollars, UTC days, log scale.</div>
       <div class="plot" id="plot-price" role="img"
            aria-label="Bitcoin's daily closing price in US dollars, on a logarithmic scale"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="panel-amounts">
       <h2>On-chain amounts</h2>
       <div class="sub">Total bitcoin in transaction outputs per UTC day, log scale.</div>
       <div class="plot" id="plot-amounts" role="img"
            aria-label="Total bitcoin in transaction outputs per day, on a logarithmic scale"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="panel-bands">
       <h2>Transaction value bands</h2>
       <div class="sub" id="bands-sub">Share of main-chain transactions by value band.</div>
       <div class="plot stacked" id="plot-bands" role="img"
            aria-label="Share of main-chain transactions falling in each of eight value bands"></div>
     </section>
+    </div>
 
     <footer>
       <p>

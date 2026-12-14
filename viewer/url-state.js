@@ -2,22 +2,29 @@
 // a link reproduces. Everything here is pure, so the round trip can be tested
 // without a browser; the page owns history.replaceState.
 //
-// Shape: { from, to, charts }. `from` and `to` are UTC days or null, meaning
-// "the whole range". `charts` is an ordered list of chart ids.
+// Shape: { from, to, charts, scale }. `from` and `to` are UTC days or null,
+// meaning "the whole range". `charts` is an ordered list of chart ids, and the
+// order is the order they are drawn in. `scale` is how the value axes are
+// drawn, and applies only to the charts that have one.
 
 export const DEFAULT_CHARTS = ["price", "amounts", "bands"];
+
+export const SCALES = ["log", "linear"];
 
 export const DEFAULTS = Object.freeze({
   from: null,
   to: null,
   charts: DEFAULT_CHARTS,
+  // Log by default: bitcoin's price and its daily amounts both span several
+  // orders of magnitude, and a linear axis of them is a flat line with a spike.
+  scale: "log",
 });
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 // The order parameters are written in. A state always serialises the same way,
 // which is what makes two links comparable and "Copy link" idempotent.
-const KEYS = ["from", "to", "charts"];
+const KEYS = ["from", "to", "charts", "scale"];
 
 function isDay(value) {
   if (!DAY.test(value)) return false;
@@ -65,7 +72,10 @@ export function readState(search, options = {}) {
   const defaults = options.defaults ?? DEFAULTS;
   const params = asParams(search);
   const issues = [];
-  const state = { from: defaults.from, to: defaults.to, charts: [...defaults.charts] };
+  const state = {
+    from: defaults.from, to: defaults.to,
+    charts: [...defaults.charts], scale: defaults.scale,
+  };
 
   for (const key of params.keys()) {
     if (!KEYS.includes(key)) issues.push(`unknown parameter "${key}"`);
@@ -89,6 +99,12 @@ export function readState(search, options = {}) {
   if (params.has("charts")) {
     const charts = readCharts(params.get("charts"), known, issues);
     if (charts) state.charts = charts;
+  }
+
+  if (params.has("scale")) {
+    const value = params.get("scale").trim();
+    if (SCALES.includes(value)) state.scale = value;
+    else issues.push(`scale: "${value}" is not ${SCALES.join(" or ")}`);
   }
 
   return { state, issues };
