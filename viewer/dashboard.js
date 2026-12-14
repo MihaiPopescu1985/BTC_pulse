@@ -6,6 +6,8 @@
 
 import { bandShares, bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { loadPublished } from "./data.js";
+import { PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
+import { readState, writeSearch } from "./url-state.js";
 
 const MS_PER_DAY = 86400000;
 const GROUP = "btc";
@@ -177,6 +179,14 @@ mount("plot-amounts", () => lineChart({
   view,
 }));
 
+const bounds = { first: published.bands.rows[0].date, last: coverage.through };
+const asked = readState(location.search);
+if (asked.issues.length > 0) {
+  const problem = document.getElementById("problem");
+  problem.hidden = false;
+  problem.textContent = `This link was not fully understood: ${asked.issues.join("; ")}.`;
+}
+
 let detail = pickDetail(spanDays);
 const bands = mount("plot-bands", () => bandsChart({
   labels: published.bands.labels,
@@ -202,9 +212,8 @@ describeBands();
 let adjusting = false;
 bands.on("dataZoom", () => {
   if (adjusting) return;
-  const [zoom] = bands.getOption().dataZoom;
-  const span = ((zoom.endValue ?? view.to) - (zoom.startValue ?? view.from)) / MS_PER_DAY;
-  const wanted = pickDetail(span);
+  const visible = windowMs();
+  const wanted = pickDetail((visible.to - visible.from) / MS_PER_DAY);
   if (wanted === detail) return;
   detail = wanted;
   adjusting = true;
@@ -217,6 +226,105 @@ bands.on("dataZoom", () => {
   });
   adjusting = false;
   describeBands();
+});
+
+// ---- the period, which lives in the URL ------------------------------------
+
+const asDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+// The axis is pinned to the whole range on every chart, so the window is read
+// back as a fraction of it. Percentages are always present; startValue and
+// endValue are not set by every kind of zoom, and reading them would leave the
+// bands at the wrong level of detail after a drag.
+function windowMs() {
+  const [zoom] = bands.getOption().dataZoom;
+  const whole = view.to - view.from;
+  return {
+    from: view.from + (whole * (zoom.start ?? 0)) / 100,
+    to: view.from + (whole * (zoom.end ?? 100)) / 100,
+  };
+}
+
+function currentRange() {
+  const visible = windowMs();
+  const range = { from: asDay(visible.from), to: asDay(visible.to) };
+  // The whole range is written as nothing, so the default view has a clean URL
+  // and two links to the same view are the same string.
+  return range.from <= bounds.first && range.to >= bounds.last
+    ? { from: null, to: null }
+    : range;
+}
+
+let applying = false;
+
+function applyRange(range) {
+  applying = true;
+  bands.dispatchAction({
+    type: "dataZoom",
+    startValue: range.from ? at(range.from) : view.from,
+    endValue: range.to ? at(range.to) : view.to,
+  });
+  applying = false;
+  reflect(range);
+}
+
+const presetButtons = new Map();
+function reflect(range) {
+  const active = presetFor(range, bounds);
+  for (const [name, button] of presetButtons) {
+    button.setAttribute("aria-pressed", String(name === active));
+  }
+}
+
+const presets = document.getElementById("presets");
+for (const name of PRESET_NAMES) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = name;
+  button.setAttribute("aria-pressed", "false");
+  button.addEventListener("click", () => {
+    const range = rangeFor(name, bounds);
+    applyRange(range);
+    writeUrl(range);
+  });
+  presets.append(button);
+  presetButtons.set(name, button);
+}
+
+// replaceState, not pushState: dragging a zoom would otherwise fill the back
+// button with every intermediate range the drag passed through.
+function writeUrl(range) {
+  const search = writeSearch({ ...asked.state, from: range.from, to: range.to });
+  history.replaceState(null, "", search === "" ? location.pathname : search);
+}
+
+let pending = 0;
+function urlFollowsZoom() {
+  if (applying) return;
+  clearTimeout(pending);
+  // A drag fires continuously. The address bar only needs the range it lands
+  // on, and rewriting it on every frame is work nobody sees.
+  pending = setTimeout(() => {
+    const range = currentRange();
+    reflect(range);
+    writeUrl(range);
+  }, 200);
+}
+for (const entry of charts) entry.chart.on("dataZoom", urlFollowsZoom);
+
+applyRange({ from: asked.state.from, to: asked.state.to });
+
+const copyButton = document.getElementById("copy");
+copyButton.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    copyButton.textContent = "Copied";
+  } catch {
+    // Clipboard access can be refused, and silently doing nothing would look
+    // like a broken button.
+    copyButton.textContent = "Copy failed";
+  }
+  setTimeout(() => { copyButton.textContent = "Copy link"; }, 1500);
 });
 
 const themeButton = document.getElementById("theme");
