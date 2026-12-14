@@ -3,11 +3,16 @@ import assert from "node:assert/strict";
 
 import {
   DataError,
+  completeDays,
+  coverage,
+  isComplete,
+  loadPublished,
   parseCsvLine,
   parseFeatureCsv,
   readAmounts,
   readPrice,
   readTxSize,
+  utcDay,
 } from "../data.js";
 
 test("a quoted field keeps its comma", () => {
@@ -117,4 +122,100 @@ test("a band row of the wrong width is refused, with both widths", () => {
 
 test("DataError is what every refusal above throws", () => {
   assert.throws(() => parseFeatureCsv("nope", "f.csv"), DataError);
+});
+
+// ---- complete days and coverage ---------------------------------------------
+
+const CLOCK = new Date("2026-12-13T09:15:00Z");
+
+test("the UTC day is read from the clock, not from the local timezone", () => {
+  assert.equal(utcDay(new Date("2026-12-13T23:30:00Z")), "2026-12-13");
+  assert.equal(utcDay(new Date("2026-12-14T00:30:00Z")), "2026-12-14");
+});
+
+test("a day is complete only once it is over", () => {
+  assert.equal(isComplete("2026-12-12", "2026-12-13"), true);
+  assert.equal(isComplete("2026-12-13", "2026-12-13"), false);
+  assert.equal(isComplete("2026-12-14", "2026-12-13"), false);
+});
+
+test("the part-day at the end is set aside", () => {
+  const rows = [{ date: "2026-12-11" }, { date: "2026-12-12" }, { date: "2026-12-13" }];
+  const kept = completeDays(rows, "2026-12-13");
+  assert.deepEqual(kept.map((row) => row.date), ["2026-12-11", "2026-12-12"]);
+  assert.equal(kept.ahead, undefined);
+});
+
+test("a dataset that reaches past today is dropped and counted", () => {
+  const rows = [{ date: "2026-12-12" }, { date: "2026-12-13" }, { date: "2026-12-14" }];
+  const kept = completeDays(rows, "2026-12-13", "daily_price.json");
+  assert.deepEqual(kept.map((row) => row.date), ["2026-12-12"]);
+  assert.equal(kept.ahead, 1);
+  assert.equal(kept.where, "daily_price.json");
+});
+
+test("a dataset already behind today loses nothing", () => {
+  const rows = [{ date: "2026-12-10" }, { date: "2026-12-11" }];
+  assert.equal(completeDays(rows, "2026-12-13").length, 2);
+});
+
+test("coverage is scanned, not assumed from the order", () => {
+  const rows = [{ date: "2026-12-05" }, { date: "2026-12-01" }, { date: "2026-12-09" }];
+  assert.deepEqual(coverage(rows), { first: "2026-12-01", last: "2026-12-09", days: 3 });
+});
+
+test("coverage of nothing is nothing, not a crash", () => {
+  assert.deepEqual(coverage([]), { first: null, last: null, days: 0 });
+});
+
+const PAYLOADS = {
+  "../datasets/daily_price.json": [
+    { timestamp: "2026-12-11", open: 1, high: 2, low: 1, close: 2, volume: 1 },
+    { timestamp: "2026-12-12", open: 2, high: 3, low: 2, close: 3, volume: 1 },
+    { timestamp: "2026-12-13", open: 3, high: 4, low: 3, close: 4, volume: 1 },
+  ],
+  "../datasets/daily_amounts.json": {
+    "2026-12-11": 10, "2026-12-12": 20, "2026-12-13": 30,
+  },
+  "../datasets/daily_tx_size.json": [
+    ["date", "0-0.001 BTC", "1000+ BTC"],
+    ["2026-12-10", 1, 2],
+    ["2026-12-11", 3, 4],
+    ["2026-12-12", 5, 6],
+  ],
+};
+
+test("loading drops the part-day from every dataset at once", async () => {
+  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => PAYLOADS[path] });
+  assert.deepEqual(loaded.price.map((row) => row.date), ["2026-12-11", "2026-12-12"]);
+  assert.deepEqual(loaded.amounts.map((row) => row.date), ["2026-12-11", "2026-12-12"]);
+  assert.deepEqual(loaded.bands.rows.map((row) => row.date), ["2026-12-10", "2026-12-11", "2026-12-12"]);
+  assert.deepEqual(loaded.bands.labels, ["0-0.001 BTC", "1000+ BTC"]);
+});
+
+test("the day the page may claim is the earliest of the three last days", async () => {
+  const short = { ...PAYLOADS, "../datasets/daily_tx_size.json": [
+    ["date", "0-0.001 BTC", "1000+ BTC"], ["2026-12-09", 1, 2], ["2026-12-10", 3, 4],
+  ] };
+  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => short[path] });
+  assert.equal(loaded.coverage.bands.last, "2026-12-10");
+  assert.equal(loaded.coverage.price.last, "2026-12-12");
+  assert.equal(loaded.coverage.through, "2026-12-10");
+});
+
+test("a dataset reaching past today is reported, not silently trimmed", async () => {
+  const ahead = { ...PAYLOADS, "../datasets/daily_amounts.json": {
+    "2026-12-12": 20, "2026-12-13": 30, "2026-12-14": 40,
+  } };
+  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => ahead[path] });
+  assert.equal(loaded.coverage.issues.length, 1);
+  assert.match(loaded.coverage.issues[0], /daily_amounts\.json reaches 1 day\(s\) past 2026-12-13/);
+});
+
+test("coverage counts the days that survived, not the rows in the file", async () => {
+  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => PAYLOADS[path] });
+  assert.equal(loaded.coverage.price.days, 2);
+  assert.equal(loaded.coverage.price.first, "2026-12-11");
+  assert.equal(loaded.coverage.today, "2026-12-13");
+  assert.deepEqual(loaded.coverage.issues, []);
 });

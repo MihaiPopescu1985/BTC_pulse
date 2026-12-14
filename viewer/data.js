@@ -187,16 +187,95 @@ export function readTxSize(payload, where = DATASETS.txSize) {
   return { labels, rows };
 }
 
-/** Everything the published views need, fetched together. */
-export async function loadPublished() {
+/**
+ * The UTC day a clock is in. Everything here is reckoned in UTC because the
+ * datasets are: a reader in Bucharest and a reader in Los Angeles must be told
+ * the same last day.
+ */
+export function utcDay(clock = new Date()) {
+  return clock.toISOString().slice(0, 10);
+}
+
+/**
+ * A day is complete only once it is over. The datasets gain rows while the day
+ * runs -- blocks arrive, the exchange's candle is still open -- so the newest
+ * row is a part-day that would plot as a collapse at the right edge of every
+ * chart.
+ */
+export function isComplete(day, today) {
+  return day < today;
+}
+
+/** The rows of complete days, and a count of what was set aside. */
+export function completeDays(rows, today, where = "a dataset") {
+  const kept = rows.filter((row) => isComplete(row.date, today));
+  const dropped = rows.length - kept.length;
+  // More than one means the file reaches past today, which is a fault in the
+  // file rather than the ordinary part-day. It is dropped and counted, so the
+  // page can say so instead of drawing it.
+  if (dropped > 1) {
+    kept.ahead = dropped - 1;
+    kept.where = where;
+  }
+  return kept;
+}
+
+/**
+ * What a dataset actually holds, which is what a page has to be able to say.
+ * Computed by scanning rather than by trusting the order.
+ */
+export function coverage(rows) {
+  if (rows.length === 0) return { first: null, last: null, days: 0 };
+  let first = rows[0].date;
+  let last = rows[0].date;
+  for (const row of rows) {
+    if (row.date < first) first = row.date;
+    if (row.date > last) last = row.date;
+  }
+  return { first, last, days: rows.length };
+}
+
+/**
+ * Everything the dashboard draws, fetched together, with the part-day removed
+ * and the coverage reported.
+ *
+ * @param {{clock?: Date, read?: (path: string) => Promise<unknown>}} options
+ */
+export async function loadPublished({ clock = new Date(), read = fetchJson } = {}) {
+  const today = utcDay(clock);
   const [price, amounts, txSize] = await Promise.all([
-    fetchJson(DATASETS.price),
-    fetchJson(DATASETS.amounts),
-    fetchJson(DATASETS.txSize),
+    read(DATASETS.price),
+    read(DATASETS.amounts),
+    read(DATASETS.txSize),
   ]);
+
+  const rows = {
+    price: completeDays(readPrice(price), today, DATASETS.price),
+    amounts: completeDays(readAmounts(amounts), today, DATASETS.amounts),
+    bands: completeDays(readTxSize(txSize).rows, today, DATASETS.txSize),
+  };
+  const labels = readTxSize(txSize).labels;
+
+  const each = {
+    price: coverage(rows.price),
+    amounts: coverage(rows.amounts),
+    bands: coverage(rows.bands),
+  };
+  const lasts = Object.values(each).map((one) => one.last).filter(Boolean);
+  const ahead = Object.values(rows).filter((kept) => kept.ahead)
+    .map((kept) => `${kept.where} reaches ${kept.ahead} day(s) past ${today}`);
+
   return {
-    price: readPrice(price),
-    amounts: readAmounts(amounts),
-    txSize: readTxSize(txSize),
+    price: rows.price,
+    amounts: rows.amounts,
+    bands: { labels, rows: rows.bands },
+    coverage: {
+      ...each,
+      // The day every chart can honestly be drawn through: the earliest of the
+      // three last days, not the latest.
+      through: lasts.length === 3 ? lasts.reduce((a, b) => (a < b ? a : b)) : null,
+      today,
+      issues: ahead,
+    },
   };
 }
