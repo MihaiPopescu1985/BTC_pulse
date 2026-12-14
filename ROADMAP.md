@@ -65,7 +65,7 @@ Ordered by risk. Each answers one question.
 | 2.1 | URL state module: parse, defaults, serialize; tests for the round trip | DONE | `viewer/url-state.js`, pure and dependency-free, with 19 tests. Defaults are omitted on write, so the default view has an empty query; unknown parameters and unusable values are reported as issues and dropped rather than corrected (a reversed range drops both ends: as likely a typo as an inversion, and guessing hides it). 2026-12-13, `8c27db8` |
 | 2.2 | Data loading module: the three datasets, the last incomplete day handled | TODO | |
 | 2.3 | Three base charts: price, daily on-chain amounts, transaction value bands | TODO | Built with the design skill (0.4) |
-| 2.3b | Level of detail for the stacked chart: bucket the bands to the window, aiming at one to two thousand buckets — monthly past about eight years, weekly from one to eight, daily under two. Counts are summed and divided once, so a band stays the share of its period's outputs | TODO | From 1.3; without it the bands chart is unusable |
+| 2.3b | Level of detail for the stacked chart: bucket the bands to the window, aiming at one to two thousand buckets — monthly past about eight years, weekly from one to eight, daily under two. Counts are summed and divided once, so a band stays the share of its period's transactions | TODO | From 1.3; without it the bands chart is unusable |
 | 2.4 | Synchronised period across all charts; zoom updates the URL | TODO | From 1.3 |
 | 2.5 | "Copy link" button producing the snapshot URL | TODO | |
 | 2.6 | Layout configurable from the URL (which charts, order, log scale) | TODO | |

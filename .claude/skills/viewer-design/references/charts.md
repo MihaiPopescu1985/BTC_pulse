@@ -71,7 +71,7 @@ that, because the data is still there.
 
 So the stacked chart is bucketed to the window — monthly past about eight years,
 weekly from one to eight, daily under two — aiming at one to two thousand buckets.
-Sum the counts and divide once, so a band stays the share of its period's outputs;
+Sum the counts and divide once, so a band stays the share of its period's transactions;
 averaging the daily shares would weight a quiet day like a busy one.
 
 Keep roughly 7,500 points as the ceiling for a stack. Below that the measurement
