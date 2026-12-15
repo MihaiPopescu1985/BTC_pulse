@@ -127,3 +127,125 @@ test("the article in the repository renders through the same page", async () => 
   assert.doesNotMatch(page.html(), /\[no [a-z]/);
   assert.match(page.html(), /\$4,285/);
 });
+
+// ---- charts in the text ----------------------------------------------------
+
+const WITH_CHART = `---
+title: A chart in a sentence
+date: 2026-12-15
+summary: One sentence about it.
+data: ${SHA}
+---
+
+The price over that winter:
+
+\`\`\`chart
+{"chart": "price", "from": "2024-01-10", "to": "2024-02-10", "scale": "linear"}
+\`\`\`
+
+And the bands beside it:
+
+\`\`\`chart
+{"chart": "bands"}
+\`\`\`
+`;
+
+const withChart = (text = WITH_CHART) => ({ "articles/charted.md": text });
+
+test("a chart block becomes a figure, drawn where the block was", async () => {
+  const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
+  assert.equal(page.failure, null);
+  // The JSON is gone from the prose, and a box to draw in is there instead.
+  assert.doesNotMatch(page.html(), /language-chart/);
+  assert.match(page.html(), /<div class="plot" id="figure-1"><\/div>/);
+  assert.match(page.html(), /<figure class="figure stacked"><div class="plot" id="figure-2">/);
+  assert.deepEqual(page.figures().map((chart) => chart.where), ["figure-1", "figure-2"]);
+});
+
+test("a figure says what it measures, over which days, on which scale", async () => {
+  const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
+  assert.match(page.html(), /Daily close in US dollars, 2024-01-10 to 2024-02-10 \(UTC\), linear scale\./);
+  assert.match(page.html(), /Share of main-chain transactions per UTC \w+, by output value/);
+});
+
+test("a figure links to the same window on the dashboard, pinned to the article", async () => {
+  const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
+  const href = page.html().match(/href="(index.html[^"]*)"/)[1].replace(/&amp;/g, "&");
+  const url = new URL(href, "https://example.org/viewer/");
+  assert.equal(url.searchParams.get("from"), "2024-01-10");
+  assert.equal(url.searchParams.get("charts"), "price");
+  assert.equal(url.searchParams.get("scale"), "linear");
+  assert.equal(url.searchParams.get("data"), SHA);
+});
+
+test("the chart is drawn over the window it was given, and no further", async () => {
+  const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
+  const [price] = page.figures();
+  const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+  assert.equal(day(price.option.xAxis.min), "2024-01-10");
+  assert.equal(day(price.option.xAxis.max), "2024-02-10");
+  // Sliced, not merely bounded: a log axis fed the whole history rescales to
+  // it and draws the window as a flat line across the middle.
+  const points = price.option.series[0].data;
+  assert.equal(day(points[0][0]), "2024-01-10");
+  assert.equal(day(points.at(-1)[0]), "2024-02-10");
+  assert.equal(points.length, 32);
+});
+
+test("a figure in a text does not take hold of the wheel", async () => {
+  // An inside zoom over a figure is a page that stops scrolling where the
+  // reader did not ask it to. The period is the author's; the link moves it.
+  const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
+  for (const chart of page.figures()) assert.deepEqual(chart.option.dataZoom, []);
+});
+
+test("the stack holds the window bucketed, not every day of it", async () => {
+  // Nearly four years, which is past the point where a day apiece is more
+  // than the chart can carry: spike 1.3 measured the all-days stack at 193 ms
+  // a frame, and the article has no zoom with which to escape it.
+  const long = sampleData({ first: "2021-01-01", days: 1400 });
+  const page = await mountArticle({ search: "?a=charted", files: withChart(), data: long });
+  const bands = page.figures()[1];
+  const points = bands.option.series.reduce((sum, series) => sum + series.data.length, 0);
+  assert.ok(points < 1400, `${points} points for ${long.price.length} days of three bands`);
+  // And it says which period a bucket is, so a reader is not told a week is a
+  // day. The count is the one the dashboard's subtitle gives.
+  assert.match(page.html(), /per UTC week, by output value, 2021-01-01 to [\d-]+\. [\d,]+ points\./);
+});
+
+test("a chart block that is wrong says so where the chart would have been", async () => {
+  const page = await mountArticle({
+    search: "?a=charted",
+    files: withChart(WITH_CHART.replace('"chart": "bands"', '"chart": "volume"')),
+    data: DATA,
+  });
+  assert.equal(page.failure, null);
+  assert.match(page.html(), /This chart could not be drawn: chart block 2: &quot;volume&quot; is not a chart/);
+  // The other figure is unaffected: one bad block is not a broken article.
+  assert.equal(page.figures().length, 1);
+});
+
+test("a window the datasets cannot cover says that, rather than drawing nothing", async () => {
+  const page = await mountArticle({
+    search: "?a=charted",
+    files: withChart(WITH_CHART.replace('"from": "2024-01-10", "to": "2024-02-10"',
+      '"from": "1999-01-01", "to": "1999-12-31"')),
+    data: DATA,
+  });
+  assert.match(page.html(), /This chart could not be drawn: the datasets hold no price between 1999-01-01 and 1999-12-31/);
+});
+
+test("an article with no chart in it does not reach for the chart library", async () => {
+  // Most articles have none, and a megabyte is a poor way to begin one.
+  const page = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
+  assert.equal(page.figures().length, 0);
+});
+
+test("a figure follows the theme, because it holds the colours it was drawn with", async () => {
+  const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
+  const drawn = page.figures().map((chart) => chart.sets);
+  page.elements.theme.click();
+  await new Promise((resolve) => { setTimeout(resolve, 150); });
+  const after = page.figures().map((chart) => chart.sets);
+  assert.ok(after.every((count, index) => count > drawn[index]), `${drawn} -> ${after}`);
+});

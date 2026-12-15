@@ -7,13 +7,20 @@
 // pins is its *links*: they carry the commit it was written against, so a
 // reader can see the charts the author saw.
 
+import { chartBlocks, figureFor } from "./article-charts.js";
 import { facts, render } from "./article-numbers.js";
 import { isSlug, parseArticle, pinLinks } from "./articles.js";
 import { fetchText, loadPublished } from "./data.js";
+import { echartsReady } from "./plots.js";
 import { installTheme } from "./theme.js";
 import { marked } from "./lib/marked.esm.js";
 
-installTheme(document.getElementById("theme"));
+// The charts hold colours that were resolved when they were drawn, so a page
+// with figures on it has something to do when the theme changes. It is set
+// once there are figures; the switch itself works from the first moment,
+// including on an article that failed to load.
+let themeChanged = () => {};
+installTheme(document.getElementById("theme"), () => themeChanged());
 
 const say = (id, text) => { document.getElementById(id).textContent = text; };
 const longDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB",
@@ -78,13 +85,50 @@ if (!isSlug(slug)) {
     holder.append(frame);
   }
 
-  // innerHTML, which is safe only while every article comes from this
-  // repository. The day an article arrives from anywhere else, this line is
-  // the one to change.
-  document.getElementById("prose").innerHTML = pinLinks(
+  const prose = document.getElementById("prose");
+  const written = pinLinks(
     marked.parse(render(body, facts({ price: published.price, txSize: published.bands }))),
     meta.data,
   );
+  // The charts are built before anything is written, so the page is assigned
+  // once and a reader never sees a block of JSON turn into a figure.
+  const drawn = chartBlocks(written, {
+    published, commit: meta.data, width: prose.clientWidth || 640,
+  });
+  // innerHTML, which is safe only while every article comes from this
+  // repository. The day an article arrives from anywhere else, this line is
+  // the one to change.
+  prose.innerHTML = drawn.html;
+
+  if (drawn.figures.length > 0) {
+    // Fetched here rather than in the page's head: most articles have no chart
+    // in them, and a megabyte is a poor way to begin one that does not.
+    const echarts = await echartsReady();
+    const live = drawn.figures.map((figure) => ({
+      spec: figure.spec,
+      chart: echarts.init(document.getElementById(figure.id)),
+    }));
+    for (const { chart, spec } of live) {
+      chart.setOption(figureFor(spec, published, { width: prose.clientWidth || 640 }).option);
+    }
+
+    // There is no zoom to lose here, so a figure that has to change is simply
+    // built again at the width it now has. That is what makes the legend fit
+    // after the column narrows, which resize() alone would not.
+    let pending = 0;
+    const rebuild = () => {
+      clearTimeout(pending);
+      pending = setTimeout(() => {
+        const width = prose.clientWidth || 640;
+        for (const { chart, spec } of live) {
+          chart.setOption(figureFor(spec, published, { width }).option, true);
+          chart.resize();
+        }
+      }, 100);
+    };
+    themeChanged = rebuild;
+    new ResizeObserver(rebuild).observe(prose);
+  }
 
   say("footnote",
     `Figures computed from the published datasets, which end on `

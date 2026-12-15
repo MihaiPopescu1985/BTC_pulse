@@ -38,8 +38,14 @@ Same building blocks as the dashboard, with a narrower purpose:
 
 ## Article
 
-- A reading column of max 66ch. Charts may break out to the full page width
-  (max 1240px) and are framed as panels.
+- A reading column of max 66ch. A figure stays in that column, framed as a
+  panel: it is there to be read against the sentence beside it, and a chart
+  wider than the text it belongs to is a chart the reader has to leave the
+  paragraph for.
+- A figure is written as a fenced `chart` block naming one of the dashboard's
+  charts and a window; it is built by `plots.js`, like every other chart here.
+  Under it, one `.sub` line gives the units and the period and links to the
+  same window on the dashboard.
 - The video embed (privacy-enhanced YouTube, 16:9, lazy) goes after the lede.
 - Every number in the text that comes from data links to a snapshot that shows it.
   A `node --test` test checks the number (roadmap 1.6).

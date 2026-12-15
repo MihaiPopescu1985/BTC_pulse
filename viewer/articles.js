@@ -136,6 +136,18 @@ export function pinnedHref(href, commit) {
 
 const ENTITY = { "&amp;": "&", "&#39;": "'", "&quot;": '"', "&lt;": "<", "&gt;": ">" };
 
+/** Rendered HTML read back as the text it was written from. */
+export function decoded(html) {
+  return String(html).replace(/&(?:amp|#39|quot|lt|gt);/g, (entity) => ENTITY[entity]);
+}
+
+/** Text put into HTML, so that what it says is not read as what it is. */
+export function escaped(text) {
+  return String(text)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 /**
  * The same, over rendered HTML: every href in it at once.
  *
@@ -146,7 +158,7 @@ const ENTITY = { "&amp;": "&", "&#39;": "'", "&quot;": '"', "&lt;": "<", "&gt;":
  */
 export function pinLinks(html, commit) {
   return String(html).replace(/href="([^"]*)"/g, (whole, href) => {
-    const plain = href.replace(/&(?:amp|#39|quot|lt|gt);/g, (entity) => ENTITY[entity]);
+    const plain = decoded(href);
     const pinned = pinnedHref(plain, commit);
     return pinned === plain ? whole : `href="${pinned.replace(/&/g, "&amp;")}"`;
   });

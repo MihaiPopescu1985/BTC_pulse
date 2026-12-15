@@ -34,8 +34,11 @@ thing that moves.
    ECharts is vendored at `viewer/lib/`. No font CDN. Numbers use `font-variant-numeric: tabular-nums`.
 4. **One y-axis per chart.** Two measures means two charts on a shared time axis
    with synced zoom, never a dual axis.
-5. **Every time-series chart on a page shares the same x range** and zooms
-   together (`echarts.connect`). The URL holds that range.
+5. **Every time-series chart on a dashboard or analysis page shares the same x
+   range** and zooms together (`echarts.connect`). The URL holds that range.
+   A figure inside an article is the exception and does not zoom at all: its
+   period belongs to the sentence beside it, and it links to the dashboard,
+   where moving the period is the point.
 6. **No smoothing, no 3D, no gradients, no shadows, no emoji, no animation**
    beyond ECharts' own hover. Raw daily data is what we publish.
 7. **Units in every chart subtitle**: what is summed, per what period, which

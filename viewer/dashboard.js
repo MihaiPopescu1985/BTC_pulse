@@ -4,10 +4,10 @@
 // Nothing here is stored or precomputed. The page fetches the three files,
 // drops the day still being filled, and draws what is left.
 
-import { bandPoints, bandsTooltip } from "./bands.js";
-import { bandShares, bucketCounts, pickDetail, pointsFor } from "./buckets.js";
+import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { loadPublished } from "./data.js";
 import { PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
+import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import { newestDataCommit } from "./snapshot.js";
 import { installTheme } from "./theme.js";
 import { DEFAULT_CHARTS, readState, writeSearch } from "./url-state.js";
@@ -15,124 +15,11 @@ import { DEFAULT_CHARTS, readState, writeSearch } from "./url-state.js";
 const MS_PER_DAY = 86400000;
 const GROUP = "btc";
 
-const probe = document.createElement("span");
-probe.style.display = "none";
-document.body.appendChild(probe);
-
-// ECharts cannot read a CSS variable, and light-dark() resolves only against a
-// real element, so the tokens are read off a hidden probe at render time.
-function token(name) {
-  probe.style.color = `var(${name})`;
-  return getComputedStyle(probe).color;
-}
-
-const channels = (colour) => (colour.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
-
-function ramp(count) {
-  const lo = channels(token("--ramp-lo"));
-  const hi = channels(token("--ramp-hi"));
-  return Array.from({ length: count }, (unused, index) => {
-    const t = count === 1 ? 0 : index / (count - 1);
-    return `rgb(${lo.map((c, i) => Math.round(c + (hi[i] - c) * t)).join(",")})`;
-  });
-}
-
-const at = (date) => new Date(`${date}T00:00:00Z`).getTime();
-const grouped = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 const money = (value) => `$${grouped.format(value)}`;
 const longDay = (date) => new Date(at(date)).toLocaleDateString("en-GB",
   { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-function compact(value) {
-  if (value >= 1e9) return `${+(value / 1e9).toFixed(1)}B`;
-  if (value >= 1e6) return `${+(value / 1e6).toFixed(1)}M`;
-  if (value >= 1e3) return `${+(value / 1e3).toFixed(1)}k`;
-  return String(+value.toFixed(2));
-}
-
 const say = (id, text) => { document.getElementById(id).textContent = text; };
-
-// ---- chart options ---------------------------------------------------------
-
-function common(view) {
-  return {
-    animation: false,
-    textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
-    tooltip: {
-      trigger: "axis", axisPointer: { type: "line" },
-      backgroundColor: token("--panel"), borderColor: token("--line"),
-      textStyle: { color: token("--ink") },
-    },
-    axisPointer: { link: [{ xAxisIndex: "all" }] },
-    xAxis: {
-      type: "time", min: view.from, max: view.to, splitLine: { show: false },
-      axisLine: { lineStyle: { color: token("--line") } },
-      axisLabel: { color: token("--muted"), fontSize: 12, hideOverlap: true },
-    },
-  };
-}
-
-function lineChart({ data, colour, format, view, scale, unit }) {
-  return {
-    ...common(view),
-    tooltip: {
-      ...common(view).tooltip,
-      valueFormatter: (value) => unit(value),
-    },
-    grid: { left: 64, right: 16, top: 12, bottom: 28 },
-    yAxis: {
-      // A log axis cannot show a zero, so a linear one is offered for the days
-      // a reader wants differences rather than ratios.
-      type: scale === "linear" ? "value" : "log",
-      axisLabel: { color: token("--muted"), fontSize: 12, formatter: format },
-      splitLine: { lineStyle: { color: token("--line") } },
-    },
-    // 'filter' drops the points outside the window, which is what lets the log
-    // axis rescale to the period on screen instead of staying squashed.
-    dataZoom: [{ type: "inside", xAxisIndex: 0, filterMode: "filter" }],
-    series: [{
-      type: "line", data, symbol: "none",
-      lineStyle: { width: 1.5, color: colour }, itemStyle: { color: colour },
-    }],
-  };
-}
-
-function bandsChart({ labels, buckets, view }) {
-  const colours = ramp(labels.length);
-  const shares = bandShares(buckets);
-  const narrow = view.width < 640;
-  return {
-    ...common(view),
-    tooltip: {
-      ...common(view).tooltip,
-      // The points answer for themselves, so this survives a redraw at another
-      // level of detail -- which only the series are rebuilt for.
-      formatter: (params) => bandsTooltip(params, grouped.format),
-    },
-    grid: { left: 64, right: 16, top: narrow ? 108 : 44, bottom: 28 },
-    legend: {
-      top: 0, type: "scroll", data: labels,
-      textStyle: { color: token("--muted"), fontSize: 12 },
-      inactiveColor: token("--line"),
-    },
-    yAxis: {
-      type: "value", min: 0, max: 100,
-      axisLabel: { color: token("--muted"), fontSize: 12, formatter: "{value}%" },
-      splitLine: { lineStyle: { color: token("--line") } },
-    },
-    // 'none' on a stack: filtering would cut the areas at the window edge.
-    // Holding fewer points is what keeps this chart quick, not filtering.
-    dataZoom: [{ type: "inside", xAxisIndex: 0, filterMode: "none" }],
-    // No sampling: LTTB picks different days per series and the stacks stop
-    // lining up, opening white holes in the area.
-    series: labels.map((label, index) => ({
-      name: label, type: "line", stack: "bands", symbol: "none",
-      lineStyle: { width: 0 }, emphasis: { disabled: true },
-      areaStyle: { color: colours[index] }, itemStyle: { color: colours[index] },
-      data: bandPoints(buckets, shares, index),
-    })),
-  };
-}
 
 // ---- the page --------------------------------------------------------------
 

@@ -37,7 +37,12 @@ was `=share(0-0.001 BTC, 2017-08-17)` of all main-chain transactions. On
 `=day(2026-12-12)` it was `=share(0-0.001 BTC, 2026-12-12)` of
 `=transactions(2026-12-12)` of them. "A rounding error" was a fair description
 of the first and is nonsense about the second, and no amount of recomputing the
-figure would have fixed the words beside it.
+figure would have fixed the words beside it. Here is the whole of it, drawn
+from the data as it stands while you read this:
+
+```chart
+{"chart": "bands", "from": "2017-08-17"}
+```
 
 So each article also writes down what its prose is leaning on, and a test
 checks those statements against the published data. When one stops holding, the
@@ -58,9 +63,11 @@ written against, so it opens the data as the author had it rather than as it
 stands today. The page says so when you arrive, and offers the way back to
 current data in one click.
 
-[The eight bands, from the first day of price data onward](index.html?from=2017-08-17&to=2026-12-12&charts=bands)
-is the chart behind the paragraph above. [The price over the same
-period](index.html?from=2017-08-17&to=2026-12-12&charts=price) is beside it.
+The figure above is drawn from the data as it stands now. The link under it
+opens the same window on the dashboard, where the period can be moved, against
+the data this article was written against. [The price over the same
+period](index.html?from=2017-08-17&to=2026-12-12&charts=price) is beside it,
+and carries the same commit.
 
 From the dashboard, **Copy link** gives you the same kind of link for whatever
 you are looking at: the period, the charts, the scale, and the data pinned to

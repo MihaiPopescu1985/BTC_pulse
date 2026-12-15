@@ -84,8 +84,10 @@ function fakeChart() {
     zoom: { start: 0, end: 100 },
     handlers: {},
     resizes: 0,
+    sets: 0,
     dispatched: [],
     setOption(given, notMerge) {
+      this.sets += 1;
       this.option = notMerge ? { ...given } : { ...this.option, ...given };
       // What the bug was about: a replaced option is a new chart in the same
       // box, and its zoom starts at the whole range again.
@@ -246,11 +248,28 @@ export async function mountArticle({ search = "", files = {}, data = sampleData(
     body: element("body"),
     documentElement: element("html"),
     createElement: () => element(""),
-    getElementById: (id) => elements[id] ?? null,
+    // A figure's box is made by the page itself, so its id is not one of the
+    // page's own and is answered for the same way the browser would.
+    getElementById: (id) => (elements[id] ??= element(id)),
     querySelector: () => element("page"),
     title: "",
   };
+  globalThis.getComputedStyle = () => ({
+    color: "rgb(10,20,30)", fontFamily: "Manrope", getPropertyValue: () => "0",
+  });
   globalThis.location = { search, pathname: "/viewer/article.html", origin: "http://127.0.0.1:8000" };
+  globalThis.ResizeObserver = class { observe() {} };
+
+  const figures = [];
+  globalThis.echarts = {
+    init: (where) => {
+      const chart = fakeChart();
+      chart.where = where?.id ?? "";
+      figures.push(chart);
+      return chart;
+    },
+    connect() {},
+  };
 
   const bodies = {
     "daily_price.json": data.price,
@@ -282,6 +301,8 @@ export async function mountArticle({ search = "", files = {}, data = sampleData(
     elements,
     asked: () => [...asked],
     failure,
+    /** The charts the article drew, in the order it drew them. */
+    figures: () => figures,
     title: () => globalThis.document.title,
     text: (id) => elements[id].allText(),
     links: (id) => elements[id].links(),

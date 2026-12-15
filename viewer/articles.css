@@ -50,6 +50,19 @@
   padding: 16px; overflow-x: auto; font-size: 14px;
 }
 
+/* A figure the article drew ------------------------------------------------
+ *
+ * A panel, like the dashboard's, so a chart in a text and the chart it links
+ * to are recognisably the same object. The subtitle under it says what is
+ * measured, per what period and on which scale, and carries the link out. */
+.figure {
+  margin: 24px 0; padding: 16px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+}
+.figure .plot { width: 100%; height: clamp(220px, 32vw, 300px); }
+.figure.stacked .plot { height: clamp(300px, 34vw, 320px); }
+.figure .sub { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+
 /* The video, by the 1.7 decision: a still frame and a button, and nothing is
  * fetched from Google until the reader asks for it. */
 .video {

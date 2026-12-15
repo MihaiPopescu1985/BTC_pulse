@@ -84,6 +84,45 @@ They were checked against an independent implementation, day by day and column
 by column: all 52 price features, all 13 on-chain features, and all 593 swings
 agreed to the last digit the comparison could see.
 
+## Articles
+
+An article is one Markdown file in `articles/`, named by its slug, with a
+header between `---` rules and an entry in `articles/index.json`. There is no
+build step: the header is read in the browser, and a key it does not know is a
+failure rather than something skipped.
+
+```markdown
+---
+title: How to check a number on this site
+date: 2026-12-15
+summary: One sentence, shown in the list.
+data: 1d757a8206342e15116049ee8c24834ed0a04729
+video: dQw4w9WgXcQ            # optional; an id, never a URL
+---
+```
+
+Three things an article may write that ordinary Markdown does not:
+
+- **A figure**, as `` `=close(2017-08-17)` ``, computed when the page is read.
+  `article-numbers.js` says which calls exist.
+- **A ```claims block**, one comparison a line, checked by the tests. The
+  figure cannot go stale; the sentence around it can, and this is what catches
+  that.
+- **A ```chart block**, holding JSON, replaced by a chart where it stands:
+
+  ```json
+  {"chart": "bands", "from": "2017-08-17", "to": "2026-12-12"}
+  ```
+
+  `chart` is one of `price`, `amounts`, `bands`; `from` and `to` are optional
+  UTC days; `scale` is `log` or `linear` and does not apply to the bands. The
+  chart does not zoom -- the period is the author's -- and carries a link to
+  the same window on the dashboard, where it can be moved.
+
+Links into the dashboard are written plainly, as
+`index.html?from=…&charts=bands`, and the article's own `data:` commit is added
+to them when the page is built. No sha is ever typed into prose.
+
 ## Layout
 
 Three pages, sharing the tokens, the data layer and one header.
@@ -97,7 +136,7 @@ explore.html      the 52-feature explorer, from before the dashboard
 base.css          what every page is made of; imports tokens.css
 tokens.css        the only place a colour is written
 dashboard.css     key figures, controls, chart panels
-articles.css      the reading column, the list, the video facade
+articles.css      the reading column, the list, a figure, the video facade
 style.css         the explorer's own, untouched
 
 data.js           fetching, parsing and validating the three datasets
@@ -108,6 +147,8 @@ bands.js          the stacked chart's points, and the tooltip that reads them
 snapshot.js       which commit the live datasets came from
 articles.js       an article's header, the list of them, links out of one
 article-numbers.js  the figures an article cites and the claims it makes
+article-charts.js the charts an article asks for in the middle of its text
+plots.js          what a chart looks like, for every page that draws one
 theme.js          light and dark
 
 dashboard.js      the dashboard page
@@ -125,7 +166,9 @@ tests/
 
 Everything above the three page modules takes values and returns values, with
 no reference to the document or to ECharts, which is what lets it be tested
-without a browser. The page modules are the wiring, and they are tested by
+without a browser. `plots.js` is the one exception, and only because it has to
+be: ECharts cannot read a CSS variable, so the colours are read off a hidden
+element at the moment a chart is built. The page modules are the wiring, and they are tested by
 being mounted against stubs -- see `tests/helpers/page.js`.
 
 ## Tests
