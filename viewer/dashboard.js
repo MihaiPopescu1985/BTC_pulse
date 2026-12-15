@@ -318,6 +318,10 @@ function currentRange() {
 }
 
 let programmatic = false;
+// A dispatched zoom comes straight back as a dataZoom event. While this is up
+// the event is known to be the page's own echo, so a link is not rewritten
+// into a canonical form the reader did not ask for.
+let echoing = false;
 
 // Dispatched to each visible chart rather than left to echarts.connect. A
 // chart whose panel is hidden has no size, and propagation through the group
@@ -326,6 +330,7 @@ let programmatic = false;
 function applyRange(range) {
   programmatic = true;
   current = { from: range.from ?? null, to: range.to ?? null };
+  echoing = true;
   for (const entry of shownEntries()) {
     entry.chart.dispatchAction({
       type: "dataZoom",
@@ -333,8 +338,18 @@ function applyRange(range) {
       endValue: range.to ? at(range.to) : view.to,
     });
   }
+  echoing = false;
   reflect(current);
-  settle();
+  settle(true);
+}
+
+// Replacing an option leaves the chart with no zoom on it: it is a new chart
+// that happens to sit in the same box, and it shows all of history. Every path
+// that rebuilds an option goes through here, so the window is given back in
+// the same breath and a redrawn chart is never the odd one out.
+function redraw(entries) {
+  for (const entry of entries) entry.chart.setOption(entry.build(), true);
+  applyRange(current);
 }
 
 const presetButtons = new Map();
@@ -437,17 +452,25 @@ scaleButton.addEventListener("click", () => {
   reflectScale();
   // Only the charts with a value axis care; the bands are percentages of a
   // whole and have nowhere to go but nought to a hundred.
-  for (const entry of charts) {
-    if (entry.id !== "bands") entry.chart.setOption(entry.build(), true);
-  }
-  writeUrl();
+  redraw(charts.filter((entry) => entry.id !== "bands"));
+  // The period is written from what it is, not read back off charts that have
+  // just been replaced: reading them gave the whole range and the link lost
+  // its period on every change of scale.
+  writeUrl(current);
 });
 reflectScale();
 applyLayout();
 
 // A drag fires continuously. The stack is rebuilt and the address bar written
 // for the range it lands on; doing either on every frame is work nobody sees.
-function settle() {
+//
+// `ours` says who moved the window. A period the page set itself is already in
+// the address bar and must not be written again, but a reader who takes hold
+// of the zoom during that wait outranks it -- the flag belongs to the wait,
+// not to the page, or a drag that lands within 150 ms of a preset goes
+// unwritten.
+function settle(ours = false) {
+  if (!ours) programmatic = false;
   clearTimeout(pending);
   pending = setTimeout(() => {
     current = currentRange();
@@ -457,7 +480,9 @@ function settle() {
     programmatic = false;
   }, 150);
 }
-for (const entry of charts) entry.chart.on("dataZoom", settle);
+// Wrapped, not passed: ECharts hands the handler an event, and settle() reads
+// its first argument as "the page did this".
+for (const entry of charts) entry.chart.on("dataZoom", () => { if (!echoing) settle(); });
 
 applyRange({ from: asked.state.from, to: asked.state.to });
 
@@ -482,18 +507,16 @@ themeButton.addEventListener("click", () => {
   themeButton.setAttribute("aria-pressed", String(dark));
   // The tokens changed and ECharts holds resolved colours, so the options are
   // rebuilt rather than the charts merely redrawn.
-  for (const entry of charts) entry.chart.setOption(entry.build(), true);
+  redraw(charts);
 });
 
 let wasNarrow = view.width < 640;
 new ResizeObserver(() => {
   view.width = innerWidth;
   const narrow = view.width < 640;
-  for (const entry of charts) {
-    // Crossing 640px wraps the legend onto several rows, which changes the grid
-    // rather than the canvas: resize() alone would leave it over the plot.
-    if (narrow !== wasNarrow) entry.chart.setOption(entry.build(), true);
-    entry.chart.resize();
-  }
+  // Crossing 640px wraps the legend onto several rows, which changes the grid
+  // rather than the canvas: resize() alone would leave it over the plot.
+  if (narrow !== wasNarrow) redraw(charts);
+  for (const entry of charts) entry.chart.resize();
   wasNarrow = narrow;
 }).observe(document.querySelector(".page"));
