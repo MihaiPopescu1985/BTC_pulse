@@ -48,6 +48,20 @@ const element = (id) => ({
   clientHeight: 300,
   appendChild() {},
   append(...kids) { this.children.push(...kids); },
+  // Everything written into this element, strings and children alike: a
+  // byline built out of append() calls has no textContent of its own.
+  allText() {
+    return this.children.reduce(
+      (all, kid) => all + (typeof kid === "string" ? kid : kid.allText()),
+      this.textContent,
+    );
+  },
+  /** Every href under this element, in order. */
+  links() {
+    return this.children.flatMap((kid) => (typeof kid === "string"
+      ? []
+      : [...(kid.attrs.href !== undefined || kid.href !== undefined ? [kid.href ?? kid.attrs.href] : []), ...kid.links()]));
+  },
   addEventListener(name, fn) { this.listeners[name] = fn; },
   setAttribute(name, value) { this.attrs[name] = value; },
   getAttribute(name) { return this.attrs[name] ?? null; },
@@ -214,6 +228,112 @@ export async function mount({
     /** Let the 150 ms debounce in settle() run out. */
     settled: () => new Promise((resolve) => { setTimeout(resolve, 200); }),
   };
+}
+
+const ARTICLE_IDS = ["theme", "title", "byline", "problem", "video", "prose", "footnote"];
+
+let articles = 0;
+
+/**
+ * The article page, mounted the same way. It needs no ECharts and no zoom:
+ * what it does is read a file, compute the figures in it and write HTML.
+ *
+ * @param {{search?: string, files?: Record<string, string>, data?: object}} options
+ */
+export async function mountArticle({ search = "", files = {}, data = sampleData() } = {}) {
+  const elements = Object.fromEntries(ARTICLE_IDS.map((id) => [id, element(id)]));
+  globalThis.document = {
+    body: element("body"),
+    documentElement: element("html"),
+    createElement: () => element(""),
+    getElementById: (id) => elements[id] ?? null,
+    querySelector: () => element("page"),
+    title: "",
+  };
+  globalThis.location = { search, pathname: "/viewer/article.html", origin: "http://127.0.0.1:8000" };
+
+  const bodies = {
+    "daily_price.json": data.price,
+    "daily_amounts.json": data.amounts,
+    "daily_tx_size.json": data.txSize,
+  };
+  const asked = [];
+  globalThis.fetch = async (path) => {
+    const where = String(path);
+    asked.push(where);
+    if (where in files) {
+      return { ok: true, status: 200, text: async () => files[where] };
+    }
+    const body = bodies[where.split("/").pop()];
+    return body === undefined
+      ? { ok: false, status: 404, statusText: "Not Found" }
+      : { ok: true, status: 200, json: async () => body };
+  };
+
+  articles += 1;
+  let failure = null;
+  try {
+    await import(`../../article-page.js?mount=${articles}`);
+  } catch (thrown) {
+    // The page reports what it cannot build; a test wants to see it either way.
+    failure = thrown;
+  }
+  return {
+    elements,
+    asked: () => [...asked],
+    failure,
+    title: () => globalThis.document.title,
+    text: (id) => elements[id].allText(),
+    links: (id) => elements[id].links(),
+    html: () => elements.prose.innerHTML,
+  };
+}
+
+let lists = 0;
+
+/** The list page. It reads one file and writes a list; that is all it does. */
+export async function mountList({ index = [] } = {}) {
+  const elements = Object.fromEntries(["theme", "problem", "list"].map((id) => [id, element(id)]));
+  globalThis.document = {
+    body: element("body"),
+    documentElement: element("html"),
+    createElement: () => element(""),
+    getElementById: (id) => elements[id] ?? null,
+    querySelector: () => element("page"),
+  };
+  globalThis.fetch = async () => (index === null
+    ? { ok: false, status: 404, statusText: "Not Found" }
+    : { ok: true, status: 200, json: async () => index });
+
+  lists += 1;
+  let failure = null;
+  try {
+    await import(`../../articles-page.js?mount=${lists}`);
+  } catch (thrown) {
+    failure = thrown;
+  }
+  return {
+    elements,
+    failure,
+    /** One entry per item, as the reader sees it. */
+    items: () => elements.list.children.map((item) => ({
+      text: item.allText(),
+      href: item.links()[0],
+    })),
+  };
+}
+
+/** The names of the pages that carry the site header. */
+export const PAGES = ["index.html", "articles.html", "article.html"];
+
+/** One page's site header, with the one thing that is allowed to differ --
+ * which entry names the page you are on -- taken out, and the whitespace
+ * flattened so indentation is not a difference. */
+export function headerOf(page) {
+  const html = readFileSync(new URL(`../../${page}`, import.meta.url), "utf8");
+  const found = html.match(/<header class="site">[\s\S]*?<\/header>/);
+  if (!found) throw new Error(`${page} has no site header`);
+  return found[0].replace(/ aria-current="page"/g, "").replace(/\s+/g, " ");
 }
 
 /** The dashboard's own index.html, so the stub's id list cannot drift from it. */

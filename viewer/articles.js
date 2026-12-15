@@ -1,0 +1,153 @@
+// Articles: the header an article carries, the list of them, and the links out
+// of one into the charts.
+//
+// An article is a Markdown file in `articles/`, with a header of `key: value`
+// lines between two `---` rules. The header is what the article page needs
+// before it has read a word of the prose: what to put in the title, when it
+// was written, and which commit the data stood at when it was. There is no
+// build step, so nothing extracts this at publish time -- it is read in the
+// browser, from the file itself.
+//
+// `articles/index.json` lists them, because a static host cannot be asked what
+// is in a directory. It repeats the title and date, and a test holds it to the
+// files: a list that disagrees with the articles is worse than no list.
+
+import { ArticleError } from "./article-numbers.js";
+
+const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
+const LINE = /^([a-z][a-z0-9_]*)\s*:\s*(.*)$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const SHA = /^[0-9a-f]{40}$/;
+// A slug is a file name, and this is the only thing standing between a URL and
+// the rest of the server: `a=../../etc/passwd` is a question somebody will ask.
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+// YouTube's own id shape. An article names a video, never a URL: a URL is a
+// place to send the reader, and that decision was made in 1.7, not per article.
+const VIDEO = /^[A-Za-z0-9_-]{11}$/;
+
+const REQUIRED = ["title", "date", "summary", "data"];
+const OPTIONAL = ["video"];
+
+export function isSlug(value) {
+  return typeof value === "string" && SLUG.test(value);
+}
+
+/**
+ * The header and the prose of one article.
+ *
+ * Throws on anything it cannot read. An article with a header the page had to
+ * guess at is an article that will be published with the wrong date on it.
+ *
+ * @returns {{meta: Record<string, string>, body: string}}
+ */
+export function parseArticle(text, where = "the article") {
+  const found = FRONT.exec(String(text));
+  if (!found) throw new ArticleError(`${where} has no header between --- rules.`);
+
+  const meta = {};
+  for (const raw of found[1].split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === "" || line.startsWith("#")) continue;
+    const parsed = LINE.exec(line);
+    if (!parsed) throw new ArticleError(`${where}: "${line}" is not a "key: value" line.`);
+    const [, key, value] = parsed;
+    if (key in meta) throw new ArticleError(`${where}: "${key}" is given twice.`);
+    if (!REQUIRED.includes(key) && !OPTIONAL.includes(key)) {
+      // Not ignored: a misspelt `tilte` would silently publish an untitled
+      // article, and the whole point of the header is that it is not guessed.
+      throw new ArticleError(`${where}: "${key}" is not a header this page knows.`);
+    }
+    meta[key] = value.trim();
+  }
+
+  for (const key of REQUIRED) {
+    if (!meta[key]) throw new ArticleError(`${where} has no "${key}".`);
+  }
+  if (!DAY.test(meta.date)) throw new ArticleError(`${where}: "${meta.date}" is not a day.`);
+  if (!SHA.test(meta.data)) {
+    throw new ArticleError(`${where}: "${meta.data}" is not a commit.`);
+  }
+  if (meta.video !== undefined && !VIDEO.test(meta.video)) {
+    throw new ArticleError(`${where}: "${meta.video}" is not a video id.`);
+  }
+
+  return { meta, body: String(text).slice(found[0].length) };
+}
+
+/**
+ * `articles/index.json`, checked and ordered newest first.
+ *
+ * @returns {Array<{slug: string, title: string, date: string, summary: string}>}
+ */
+export function readIndex(payload, where = "articles/index.json") {
+  if (!Array.isArray(payload)) throw new ArticleError(`${where} must be a list.`);
+  const seen = new Set();
+  const entries = payload.map((entry, index) => {
+    const at = `${where} entry ${index}`;
+    if (entry === null || typeof entry !== "object") throw new ArticleError(`${at} is not an entry.`);
+    if (!isSlug(entry.slug)) throw new ArticleError(`${at}: "${entry.slug}" is not a slug.`);
+    if (seen.has(entry.slug)) throw new ArticleError(`${at}: "${entry.slug}" is listed twice.`);
+    seen.add(entry.slug);
+    for (const key of ["title", "date", "summary"]) {
+      if (typeof entry[key] !== "string" || entry[key] === "") {
+        throw new ArticleError(`${at} has no "${key}".`);
+      }
+    }
+    if (!DAY.test(entry.date)) throw new ArticleError(`${at}: "${entry.date}" is not a day.`);
+    return {
+      slug: entry.slug, title: entry.title, date: entry.date, summary: entry.summary,
+    };
+  });
+  // Newest first, and by slug within a day so the order never depends on the
+  // order the file happens to be written in.
+  return entries.sort((a, b) => (a.date === b.date
+    ? a.slug.localeCompare(b.slug)
+    : b.date.localeCompare(a.date)));
+}
+
+/** Where one article is read. */
+export function articleUrl(slug) {
+  if (!isSlug(slug)) throw new ArticleError(`"${slug}" is not a slug.`);
+  return `article.html?a=${slug}`;
+}
+
+/**
+ * A link out of an article into the dashboard, pinned to the data the article
+ * was written against.
+ *
+ * The author writes an ordinary link -- `index.html?from=…&to=…&charts=bands`
+ * -- and the commit is added here. Nobody has to copy a sha into prose, and a
+ * link cannot quietly come to point at data the sentence beside it was never
+ * checked against.
+ *
+ * Only links into this viewer's own dashboard are touched. A link anywhere
+ * else is a link, not a view of our data, and an article that pins its own
+ * `data=` has said what it means and is left alone.
+ */
+export function pinnedHref(href, commit) {
+  if (!SHA.test(String(commit))) return href;
+  const [path, query = ""] = String(href).split("?");
+  if (path !== "index.html" && path !== "./index.html") return href;
+  const params = new URLSearchParams(query);
+  if (params.has("data")) return href;
+  params.set("data", commit);
+  return `${path}?${params}`;
+}
+
+const ENTITY = { "&amp;": "&", "&#39;": "'", "&quot;": '"', "&lt;": "<", "&gt;": ">" };
+
+/**
+ * The same, over rendered HTML: every href in it at once.
+ *
+ * An href in HTML is escaped -- Markdown's `index.html?a=1&b=2` is written out
+ * as `a=1&amp;b=2` -- and a query string read without undoing that gains a
+ * parameter called `amp;b`. So it is decoded, pinned, and escaped again, and
+ * a link that did not change keeps the exact bytes it arrived with.
+ */
+export function pinLinks(html, commit) {
+  return String(html).replace(/href="([^"]*)"/g, (whole, href) => {
+    const plain = href.replace(/&(?:amp|#39|quot|lt|gt);/g, (entity) => ENTITY[entity]);
+    const pinned = pinnedHref(plain, commit);
+    return pinned === plain ? whole : `href="${pinned.replace(/&/g, "&amp;")}"`;
+  });
+}

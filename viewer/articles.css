@@ -1,0 +1,66 @@
+@import url("base.css");
+
+/* The list of articles, and one article. The reading column is the whole
+ * design here: 66ch, left aligned, nothing beside it competing for the eye. */
+
+/* The list ---------------------------------------------------------------- */
+
+.articles { list-style: none; padding: 0; margin: 0; max-width: 66ch; }
+.articles li { border-top: 1px solid var(--line); padding: 16px 0; }
+.articles li:last-child { border-bottom: 1px solid var(--line); }
+.articles .when {
+  font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.articles h2 { margin: 4px 0; font-size: 20px; }
+.articles h2 a { text-decoration: none; }
+.articles h2 a:hover { text-decoration: underline; }
+.articles p { margin: 0; color: var(--muted); }
+
+/* One article ------------------------------------------------------------- */
+
+.byline {
+  font-size: 14px; color: var(--muted); margin: 0 0 24px; max-width: 66ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.prose { max-width: 66ch; }
+.prose h2 { font-size: 24px; margin: 32px 0 8px; }
+.prose h3 { font-size: 18px; margin: 24px 0 8px; }
+.prose ul, .prose ol { margin: 0 0 16px; padding-left: 24px; }
+.prose li { margin-bottom: 4px; }
+.prose blockquote {
+  margin: 0 0 16px; padding-left: 16px; border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+.prose code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.9em; font-variant-numeric: tabular-nums;
+}
+.prose table { border-collapse: collapse; margin-bottom: 16px; }
+.prose th, .prose td {
+  border-bottom: 1px solid var(--line); padding: 8px 16px 8px 0; text-align: left;
+}
+.prose td { font-variant-numeric: tabular-nums; }
+
+/* A claims block is the article's own working, not prose. It is shown rather
+ * than hidden: an article that says what it is leaning on should let the
+ * reader see the list. */
+.prose pre {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px; overflow-x: auto; font-size: 14px;
+}
+
+/* The video, by the 1.7 decision: a still frame and a button, and nothing is
+ * fetched from Google until the reader asks for it. */
+.video {
+  max-width: 1240px; margin: 0 0 24px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden;
+}
+.video .frame {
+  position: relative; aspect-ratio: 16 / 9; width: 100%;
+  display: flex; flex-direction: column; gap: 8px;
+  align-items: center; justify-content: center;
+}
+.video iframe { width: 100%; height: 100%; border: 0; display: block; }
+.video .what { color: var(--muted); font-size: 14px; max-width: 44ch; text-align: center; }

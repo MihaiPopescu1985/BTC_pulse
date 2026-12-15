@@ -86,21 +86,47 @@ agreed to the last digit the comparison could see.
 
 ## Layout
 
+Three pages, sharing the tokens, the data layer and one header.
+
 ```
-index.html    the shell
-style.css
-app.js        views, tabs, selection, rendering
-data.js       fetching, parsing and validating the datasets
-charts.js     the pieces the explorer assembles charts from
-features/     the computations
-views/        one module per view
-lib/          ECharts 5.4.3, vendored
+index.html        the dashboard
+articles.html     the list of articles
+article.html      one article, named by ?a=<slug>
+explore.html      the 52-feature explorer, from before the dashboard
+
+base.css          what every page is made of; imports tokens.css
+tokens.css        the only place a colour is written
+dashboard.css     key figures, controls, chart panels
+articles.css      the reading column, the list, the video facade
+style.css         the explorer's own, untouched
+
+data.js           fetching, parsing and validating the three datasets
+url-state.js      the URL, which is the whole view state
+periods.js        the period presets and their arithmetic
+buckets.js        grouping days into weeks and months for the stack
+bands.js          the stacked chart's points, and the tooltip that reads them
+snapshot.js       which commit the live datasets came from
+articles.js       an article's header, the list of them, links out of one
+article-numbers.js  the figures an article cites and the claims it makes
+theme.js          light and dark
+
+dashboard.js      the dashboard page
+articles-page.js  the list page
+article-page.js   one article page
+
+articles/         the articles themselves, and index.json listing them
+features/         the explorer's computations
+views/            the explorer's views
+charts.js         the pieces the explorer assembles charts from
+app.js            the explorer
+lib/              ECharts 5.4.3 and marked 18.4.1, vendored
 tests/
 ```
 
-`data.js` and `charts.js` hold no reference to the document or to ECharts: they
-take values and return values, which is what lets them be tested without a
-browser.
+Everything above the three page modules takes values and returns values, with
+no reference to the document or to ECharts, which is what lets it be tested
+without a browser. The page modules are the wiring, and they are tested by
+being mounted against stubs -- see `tests/helpers/page.js`.
 
 ## Tests
 

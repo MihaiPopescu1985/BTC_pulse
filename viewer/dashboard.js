@@ -9,6 +9,7 @@ import { bandShares, bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { loadPublished } from "./data.js";
 import { PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
 import { newestDataCommit } from "./snapshot.js";
+import { installTheme } from "./theme.js";
 import { DEFAULT_CHARTS, readState, writeSearch } from "./url-state.js";
 
 const MS_PER_DAY = 86400000;
@@ -535,16 +536,9 @@ copyButton.addEventListener("click", async () => {
   saying = setTimeout(() => { copyButton.textContent = "Copy link"; }, 1800);
 });
 
-const themeButton = document.getElementById("theme");
-themeButton.addEventListener("click", () => {
-  const dark = document.documentElement.dataset.theme !== "dark";
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  themeButton.textContent = dark ? "Light" : "Dark";
-  themeButton.setAttribute("aria-pressed", String(dark));
-  // The tokens changed and ECharts holds resolved colours, so the options are
-  // rebuilt rather than the charts merely redrawn.
-  redraw(charts);
-});
+// The tokens changed and ECharts holds resolved colours, so the options are
+// rebuilt rather than the charts merely redrawn.
+installTheme(document.getElementById("theme"), () => redraw(charts));
 
 let wasNarrow = view.width < 640;
 new ResizeObserver(() => {
