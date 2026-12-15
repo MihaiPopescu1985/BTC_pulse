@@ -108,7 +108,12 @@ let mounted = 0;
  *
  * @param {{search?: string, data?: ReturnType<typeof sampleData>}} options
  */
-export async function mount({ search = "", data = sampleData() } = {}) {
+export async function mount({
+  search = "",
+  data = sampleData(),
+  commits = [{ sha: "f".repeat(40) }],
+  clipboard = true,
+} = {}) {
   const elements = Object.fromEntries(IDS.map((id) => [id, element(id)]));
   const made = [];
   const charts = {};
@@ -124,9 +129,22 @@ export async function mount({ search = "", data = sampleData() } = {}) {
     color: "rgb(10,20,30)", fontFamily: "Manrope", getPropertyValue: () => "0",
   });
   globalThis.innerWidth = 1280;
-  globalThis.location = { search, pathname: "/viewer/", href: `http://127.0.0.1:8000/viewer/${search}` };
+  globalThis.location = {
+    search, pathname: "/viewer/", origin: "http://127.0.0.1:8000",
+    href: `http://127.0.0.1:8000/viewer/${search}`,
+  };
+  const copied = [];
   globalThis.history = { replaceState(unused, title, url) { globalThis.__url = url; } };
-  globalThis.navigator = { clipboard: { writeText: async () => {} } };
+  globalThis.navigator = {
+    clipboard: {
+      // A browser refuses this outside a gesture it trusts, or when the
+      // reader has said no.
+      writeText: async (text) => {
+        if (!clipboard) throw new Error("not allowed");
+        copied.push(text);
+      },
+    },
+  };
   globalThis.ResizeObserver = class { observe() {} };
   globalThis.__url = null;
 
@@ -146,9 +164,18 @@ export async function mount({ search = "", data = sampleData() } = {}) {
     "daily_amounts.json": data.amounts,
     "daily_tx_size.json": data.txSize,
   };
+  const asked = [];
   globalThis.fetch = async (path) => {
-    const name = String(path).split("/").pop();
-    const body = bodies[name];
+    const where = String(path);
+    asked.push(where);
+    // `commits: null` is GitHub refusing: offline, or sixty questions already
+    // asked from this address this hour.
+    if (where.includes("api.github.com")) {
+      return commits === null
+        ? { ok: false, status: 403, statusText: "rate limit exceeded" }
+        : { ok: true, status: 200, json: async () => commits };
+    }
+    const body = bodies[where.split("/").pop()];
     return body === undefined
       ? { ok: false, status: 404, statusText: "Not Found" }
       : { ok: true, status: 200, json: async () => body };
@@ -170,6 +197,8 @@ export async function mount({ search = "", data = sampleData() } = {}) {
     elements,
     charts,
     data,
+    copied,
+    asked: () => [...asked],
     url: () => globalThis.__url,
     text: (id) => elements[id].textContent,
     preset: (name) => control("presets", name),

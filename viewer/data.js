@@ -21,14 +21,17 @@ const FILES = {
  * raw.githubusercontent 553-570 ms. Same bytes, so the fast one goes first and
  * the other is there for the day jsDelivr is not.
  */
+/** Written once: every address that names the repository is built from it. */
+export const REPO = "MihaiPopescu1985/BTC_pulse";
+
 export const SNAPSHOT_HOSTS = [
   {
     name: "jsDelivr",
-    url: (commit, file) => `https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@${commit}/datasets/${file}`,
+    url: (commit, file) => `https://cdn.jsdelivr.net/gh/${REPO}@${commit}/datasets/${file}`,
   },
   {
     name: "raw.githubusercontent",
-    url: (commit, file) => `https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/${commit}/datasets/${file}`,
+    url: (commit, file) => `https://raw.githubusercontent.com/${REPO}/${commit}/datasets/${file}`,
   },
 ];
 

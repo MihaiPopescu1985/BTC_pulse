@@ -8,6 +8,7 @@ import { bandPoints, bandsTooltip } from "./bands.js";
 import { bandShares, bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { loadPublished } from "./data.js";
 import { PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
+import { newestDataCommit } from "./snapshot.js";
 import { DEFAULT_CHARTS, readState, writeSearch } from "./url-state.js";
 
 const MS_PER_DAY = 86400000;
@@ -486,17 +487,52 @@ for (const entry of charts) entry.chart.on("dataZoom", () => { if (!echoing) set
 
 applyRange({ from: asked.state.from, to: asked.state.to });
 
+// A copied link is pinned to the data it was copied from, so it shows the
+// same numbers next year as it does today. That is the point of the link: a
+// figure in an article is checkable only against the data it was written from.
+//
+// Asked once and remembered. The datasets cannot change under a page that has
+// already loaded them, so a second click is not a second question, and the
+// sixty an hour GitHub allows are spent on readers rather than on clicks.
 const copyButton = document.getElementById("copy");
+let dataCommit = asked.state.data;
+let saying = 0;
+
+// Deliberately not location.href: the address bar is the live view and stays
+// that way. Pinning it would raise the banner on a page the reader never asked
+// to pin.
+function linkToCopy() {
+  const search = writeSearch({
+    from: current.from, to: current.to, charts: shown, scale, data: dataCommit,
+  });
+  return `${location.origin}${location.pathname}${search}`;
+}
+
 copyButton.addEventListener("click", async () => {
+  clearTimeout(saying);
+  copyButton.disabled = true;
+  copyButton.textContent = "Copying";
+  let done = "Copied";
+  if (!dataCommit) {
+    try {
+      dataCommit = await newestDataCommit();
+    } catch {
+      // The link still works and still carries the period, so it is worth
+      // having; what it cannot do is promise the data. Saying which of the two
+      // happened is the whole difference between a link and a trap.
+      done = "Copied, not pinned";
+    }
+  }
   try {
-    await navigator.clipboard.writeText(location.href);
-    copyButton.textContent = "Copied";
+    await navigator.clipboard.writeText(linkToCopy());
+    copyButton.textContent = done;
   } catch {
     // Clipboard access can be refused, and silently doing nothing would look
     // like a broken button.
     copyButton.textContent = "Copy failed";
   }
-  setTimeout(() => { copyButton.textContent = "Copy link"; }, 1500);
+  copyButton.disabled = false;
+  saying = setTimeout(() => { copyButton.textContent = "Copy link"; }, 1800);
 });
 
 const themeButton = document.getElementById("theme");

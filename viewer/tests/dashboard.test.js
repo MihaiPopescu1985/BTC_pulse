@@ -131,3 +131,66 @@ test("a zoom that lands inside the page's own wait is still written down", async
   await page.settled();
   assert.match(page.url(), /from=2024-03-01&to=2024-04-01/);
 });
+
+const SHA = "f".repeat(40);
+
+test("a copied link is pinned to the data it was copied from", async () => {
+  const page = await mount({ search: "?from=2024-06-01&to=2024-07-01", data: DATA });
+  await page.elements.copy.listeners.click();
+  assert.equal(page.copied.length, 1);
+  assert.equal(
+    page.copied[0],
+    `http://127.0.0.1:8000/viewer/?from=2024-06-01&to=2024-07-01&data=${SHA}`,
+  );
+  assert.equal(page.text("copy"), "Copied");
+});
+
+test("copying does not pin the page the reader is on", async () => {
+  const page = await mount({ search: "?from=2024-06-01&to=2024-07-01", data: DATA });
+  await page.elements.copy.listeners.click();
+  assert.equal(page.url(), null);
+  assert.equal(page.elements.pinned.hidden, true);
+});
+
+test("a page that is already pinned copies that commit without asking again", async () => {
+  // commits: null would refuse; the link is pinned all the same, from the URL.
+  const page = await mount({ search: `?data=${"a".repeat(40)}`, data: DATA, commits: null });
+  await page.elements.copy.listeners.click();
+  assert.match(page.copied[0], new RegExp(`data=${"a".repeat(40)}$`));
+  assert.equal(page.text("copy"), "Copied");
+});
+
+test("the commit is asked for once, however often the link is copied", async () => {
+  const page = await mount({ data: DATA });
+  await page.elements.copy.listeners.click();
+  await page.elements.copy.listeners.click();
+  assert.equal(page.asked().filter((url) => url.includes("api.github.com")).length, 1);
+  assert.equal(page.copied.length, 2);
+  assert.equal(page.copied[0], page.copied[1]);
+});
+
+// Being refused is the common case at the edges: offline, or sixty questions
+// already asked from this address this hour. The link still carries the
+// period, so it is still worth having -- but it must not look pinned.
+test("a link that could not be pinned is handed over saying so", async () => {
+  const page = await mount({ search: "?from=2024-06-01&to=2024-07-01", data: DATA, commits: null });
+  await page.elements.copy.listeners.click();
+  assert.equal(page.copied[0], "http://127.0.0.1:8000/viewer/?from=2024-06-01&to=2024-07-01");
+  assert.equal(page.text("copy"), "Copied, not pinned");
+});
+
+test("a refused clipboard says that instead, and does not claim a copy", async () => {
+  const page = await mount({ data: DATA, clipboard: false });
+  await page.elements.copy.listeners.click();
+  assert.equal(page.copied.length, 0);
+  assert.equal(page.text("copy"), "Copy failed");
+});
+
+test("the copied link carries the period as it stands, not as the page opened", async () => {
+  const page = await mount({ data: DATA });
+  page.preset("1M").click();
+  await page.settled();
+  await page.elements.copy.listeners.click();
+  assert.match(page.copied[0], /from=2025-01-04/);
+  assert.match(page.copied[0], new RegExp(`data=${SHA}`));
+});
