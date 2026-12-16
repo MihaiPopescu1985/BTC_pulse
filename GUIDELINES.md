@@ -6,20 +6,25 @@ describes itself.
 
 ## The layers, and the one direction
 
-| | Language | Produces |
-|---|---|---|
-| `crawler/` | C | text, from `blk*.dat` |
-| `datagen/` | Python | the databases, and the published datasets |
-| `viewer/` | JavaScript | charts, computed in the browser |
-| `trials/` | Python | knowledge: a number, a model, an answer |
+| | Language | Reads | Writes |
+|---|---|---|---|
+| `crawler/` | C | `blk*.dat` | text |
+| `datagen/` | Python | that text | the databases, and the published datasets |
+| `articles/` | Python, Markdown | `datasets/`, at a pinned commit | one question's answer: text and `results.json` |
+| `viewer/` | JavaScript | `datasets/`, `articles/` | charts, in the browser |
 
 Each layer reads from the one above it and never back up. `crawler` does not
 know what consumes its output; `datagen` does not know what a chart looks like.
 A layer that needs something from below it is a layer in the wrong order.
 
-`strategies/` belongs with `trials/` by the same measure: Python that answers a
-question. It reads the published datasets and writes a report nobody depends
-on, which is what keeps it out of the chain.
+What separates the layers is when the code runs and what it is answerable for,
+rather than which language it is written in. Offline code produces the
+evidence; the viewer reads files and draws them, and never computes a claim.
+
+`articles/` is where every story lives, whatever it is about: a trial, a
+strategy, a statistical question. Each of those reads the datasets, transforms
+them and produces data that answers something, which is one shape and wants one
+home. `AGENTS.md` carries the rules an article follows.
 
 `extension/` (Simple Runner) and `testkit/` are tooling, not layers. Nothing in
 the chain depends on them.
@@ -56,8 +61,8 @@ rule exists to prevent. `AGENTS.md` carries the conditions in full.
 
 ## Python writes files, JavaScript writes pixels
 
-That is the whole rule, and it falls on the publishing boundary rather than on
-taste. Python when the output is a published dataset or a piece of knowledge.
+That is what it comes to in practice, and it falls on the publishing boundary
+rather than on taste. Python when the output is a published dataset or a piece of knowledge.
 JavaScript when the output is something to look at.
 
 Performance is not part of this decision and should not be argued from. The

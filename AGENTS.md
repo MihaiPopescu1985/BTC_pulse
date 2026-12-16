@@ -13,34 +13,78 @@ its output may be committed. `README.md` describes the project itself.
   that article, in its own `analysis.py`.
 - **Derived data is never committed, with one exception: an article's
   results.** Not a CSV, not a cache, not a copy for convenience. The viewer
-  computes what it draws, every time it draws it. The exception is bounded:
-  - Each article lives in its own folder. Its `analysis.py` is the only writer
-    of that article's results.
-  - Results are committed with the article. They record the dataset commit, the
-    last day used, and the Python and library versions.
-  - Only that article's page reads them. No other page, chart or script may
-    depend on them.
-  - Every number in an article's text comes from its results, and a test checks
-    it.
-  - After publication, results change only with a dated correction note in the
-    article. Old articles are never edited by search and replace.
-  - Each article's `analysis.py` is standalone. It imports only the standard
-    library and its pinned packages, never project code. Shared parts are
-    copied from `articles/_template/` and marked with the template version they
-    came from.
-  - Statistics come from numpy, scipy or statsmodels, never from hand-written
-    code.
+  computes what it draws, every time it draws it. What the exception allows,
+  and what it costs, is `## Articles` below.
 - **The viewer has no build step.** Plain ES modules, so the same file runs in
   the browser and under `node --test`. Nothing to install, nothing to compile,
   no bundler to add.
 - **The sync pauses on purpose.** `python -m datagen` stops when the drive gets
   warm and continues when it cools. A pause is not a hang; wait.
-- **`trials/` does not import successfully.** It refers to modules that were
-  deleted when the feature computation moved to the browser, and to `sklearn`,
-  which is no longer a dependency. That is a known state, not a bug to fix in
-  passing.
+- **`trials/` and `strategies/` are being migrated into `articles/`.** They
+  hold the old explorations, kept because they are worth returning to. The
+  three model modules in `trials/` import; the three `run_*.py` drivers do not,
+  because they name modules that were deleted when the feature computation
+  moved to the browser. Migration does not fix that: the code moves as it is,
+  into a draft, and whoever picks it up makes it run.
 - **The crawler's tests need a block file** of about 130 MB that is not in the
   repository. Without it `make test` fails on a missing file.
+
+## Articles
+
+An article asks one question, answers it offline, and publishes the evidence
+beside its text. This is the main line of the project, so most of what follows
+is a rule rather than a convention.
+
+**The folder.** Each article lives in `articles/<slug>/`: its text in
+`article.md`, its question in `QUESTION.md`, its `analysis.py`, its pinned
+`requirements.txt`, and the `results.json` the analysis wrote. Text and
+analysis stay together because they are one claim. The results are committed
+with the article and record the dataset commit, the last day used, and the
+Python and library versions they were produced with. A folder whose name starts
+with `_` is not an article -- `articles/_template/` is the template -- and every
+listing and every test skips those.
+
+**Everything that tells a story is an article.** A trial, a strategy, a
+statistical question: each reads the datasets, transforms them, and produces
+data that answers something. There is no separate home for any of them.
+
+**Draft or published.** The status sits in the header of `article.md`. The site
+lists only published articles; drafts stay visible in the public repository,
+which is the reason for keeping them there. A draft may be incomplete, or not
+runnable at all. Publishing requires the full shape: a standalone `analysis.py`
+that runs at a pinned commit, a `results.json`, and passing tests.
+
+An inconclusive exploration can still be published. "We looked and found
+nothing" is a story, and so is an article about articles.
+
+**Published articles are frozen.** One answers its question at a moment, at a
+pinned dataset commit. Asking the same question later with more data is a new
+article that links to the old one, never an edit of it. Old articles are never
+edited by search and replace, and after publication a result changes only with
+a dated correction note in the article.
+
+A result that has to be current every day is not an article. It is promoted
+into `datagen` and becomes a published dataset: the route a strategy takes is
+draft article, published article, dataset.
+
+**Reuse is by copying.** When one article uses another's method, the method is
+copied in with a version marker, the way the template's loader block is.
+Improving a method never changes an article that was already published.
+
+**The analysis is standalone.** `analysis.py` is the only writer of its
+article's results. It imports the standard library and its pinned packages and
+never project code, so an article published today still runs when the viewer
+has moved on.
+
+**Statistics come from established, pinned libraries** -- numpy, scipy,
+statsmodels, scikit-learn and similar -- never from hand-written code. A
+library a new article needs goes into that article's `requirements.txt` and is
+named in the hand-over. Hand-written statistics in a migrated draft are listed,
+not quietly rewritten.
+
+**Only that article's page reads its results.** No other page, chart or script
+may depend on them. Every number in an article's text comes from them, and a
+test checks it.
 
 ## Commands
 

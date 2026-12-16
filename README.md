@@ -15,20 +15,22 @@ The charts are published at
 | `crawler/` | C | text, parsed out of the block files |
 | `datagen/` | Python | SQLite databases, and the three datasets below |
 | `datasets/` | JSON | the published data: the only data in the repository |
+| `articles/` | Python, Markdown | one question's answer, text and figures together |
 | `viewer/` | JavaScript | the charts, computed in the browser |
 
-Each step reads the one above it and never the other way round. The browser
+Each step reads the one above it and never the other way round. The dashboard
 computes its own features from the published datasets, so there is no build
-step and no intermediate file that can fall behind the data.
+step and no intermediate file that can fall behind the data. An article is the
+one thing that computes offline and commits what it computed, because it is a
+claim about a particular day rather than a view of the latest one.
 `GUIDELINES.md` says why, and what that rules out.
 
 Beside the chain rather than in it:
 
-- `trials/` -- Python that produces knowledge instead of data: a model, a
-  number, an answer. Its imports do not currently resolve, on purpose; its
-  README says what it would take.
-- `strategies/` -- the candlestick similarity search. Given a window of days,
-  which earlier windows most resembled it.
+- `trials/` -- the old explorations: a regime model, calibrated hazards and the
+  exposure series built from both. `strategies/` -- the candlestick similarity
+  search. Both are being migrated into `articles/` as drafts, one at a time,
+  and both folders go when the last one has moved.
 - `extension/` (the Simple Runner buttons) and `testkit/` -- tooling. Nothing
   in the chain depends on either.
 
