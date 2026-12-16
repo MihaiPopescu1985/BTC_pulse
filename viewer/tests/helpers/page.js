@@ -281,7 +281,14 @@ export async function mountArticle({ search = "", files = {}, data = sampleData(
     const where = String(path);
     asked.push(where);
     if (where in files) {
-      return { ok: true, status: 200, text: async () => files[where] };
+      // Served both ways: an article is text and its results are JSON, and a
+      // test writes each of them as the file it really is.
+      return {
+        ok: true,
+        status: 200,
+        text: async () => files[where],
+        json: async () => JSON.parse(files[where]),
+      };
     }
     const body = bodies[where.split("/").pop()];
     return body === undefined

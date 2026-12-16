@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 import { ArticleError, checkArticle, facts } from "../article-numbers.js";
+import { checkCitations, findCitations, readResults } from "../article-results.js";
 import { readPrice, readTxSize } from "../data.js";
 import { articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, readIndex } from "../articles.js";
 
@@ -220,5 +221,27 @@ test("the published datasets still support what every article claims", () => {
     if (body.includes("```claims")) {
       assert.ok(claims.length > 0, `${slug} states nothing its prose leans on`);
     }
+  }
+});
+
+// Every figure an article cites is a key, not a number, so this cannot catch a
+// mistyped digit -- there is none to mistype. What it catches is a key that
+// names nothing, which would otherwise be found by the first reader.
+test("every figure an article cites is in that article's own results", () => {
+  for (const [slug, { meta, body }] of ARTICLES) {
+    const cited = findCitations(body);
+    if (cited.length === 0) continue;
+    const where = `${slug}/results.json`;
+    const results = readResults(
+      JSON.parse(readFileSync(new URL(where, ROOT), "utf8")),
+      where,
+    );
+    const { failures } = checkCitations(body, results);
+    assert.deepEqual(failures, [], `${slug}:\n  ${failures.join("\n  ")}`);
+    // The header names the dataset commit the article was written against and
+    // the results name the one the analysis ran at. If they disagree, the
+    // prose is describing figures that came from other data than it says.
+    assert.equal(results.meta.dataset_commit, meta.data,
+      `${slug}: the header and the results disagree about the dataset commit`);
   }
 });

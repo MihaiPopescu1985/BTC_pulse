@@ -83,6 +83,73 @@ test("the footer says which day the figures reach", async () => {
   assert.match(page.text("footnote"), new RegExp(DATA.last));
 });
 
+// --- figures the article computed offline ------------------------------------
+
+const RESULTS = JSON.stringify({
+  meta: { dataset_commit: SHA, first_day: "2017-08-17", last_day: "2026-12-13", n: 3406 },
+  numbers: { excess_kurtosis: 15.751135493199005, worst_day: "2020-03-12" },
+  charts: {},
+});
+
+const WITH_RESULTS = ARTICLE.replace(
+  "Bitcoin closed at \`=close(2024-01-02)\` that day.",
+  "An excess kurtosis of \`#numbers.excess_kurtosis 2\`, worst on \`#numbers.worst_day date\`.",
+);
+
+const withResults = (slug, text = WITH_RESULTS, results = RESULTS) => ({
+  [`../articles/${slug}/article.md`]: text,
+  [`../articles/${slug}/results.json`]: results,
+});
+
+test("a cited figure is read out of the article's own results", async () => {
+  const page = await mountArticle({
+    search: "?a=worked", files: withResults("worked"), data: DATA,
+  });
+  assert.equal(page.failure, null);
+  assert.match(page.html(), /excess kurtosis of 15.75, worst on 12 March 2020/);
+  assert.doesNotMatch(page.html(), /#numbers/);
+  assert.ok(page.asked().includes("../articles/worked/results.json"));
+});
+
+// Most articles have no results to cite, and an older one has no results file
+// at all. Asking for it anyway would 404 on every one of them.
+test("results are fetched only by an article that cites them", async () => {
+  const page = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
+  assert.equal(page.failure, null);
+  assert.deepEqual(page.asked().filter((path) => path.endsWith("results.json")), []);
+});
+
+// The two provenances are different claims: one figure was measured once, the
+// other is being computed while the page is open.
+test("the footer separates what was measured offline from what is computed now", async () => {
+  const page = await mountArticle({
+    search: "?a=worked", files: withResults("worked"), data: DATA,
+  });
+  assert.match(page.text("footnote"), /computed offline from the datasets as they stood at commit 1d757a8/);
+  assert.match(page.text("footnote"), /over 3,406 days ending 2026-12-13/);
+  assert.match(page.text("footnote"), new RegExp(`read the published datasets, which end on ${DATA.last}`));
+});
+
+test("a figure the results do not hold is reported in the sentence it was going into", async () => {
+  const missing = WITH_RESULTS.replace("#numbers.excess_kurtosis 2", "#numbers.nope 2");
+  const page = await mountArticle({
+    search: "?a=worked", files: withResults("worked", missing), data: DATA,
+  });
+  assert.equal(page.failure, null);
+  assert.match(page.html(), /the results hold no &quot;numbers.nope&quot;/);
+});
+
+// An article's results are part of its shape, so a broken one stops the page
+// rather than being read past.
+test("results that are not an article's results stop the page", async () => {
+  const page = await mountArticle({
+    search: "?a=worked",
+    files: withResults("worked", WITH_RESULTS, JSON.stringify({ numbers: {} })),
+    data: DATA,
+  });
+  assert.match(String(page.failure), /no "meta" section/);
+});
+
 test("a link with no article says so instead of showing an empty page", async () => {
   const page = await mountArticle({ search: "", files: at("worked"), data: DATA });
   assert.equal(page.elements.problem.hidden, false);

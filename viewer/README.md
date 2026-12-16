@@ -114,10 +114,18 @@ articles and a draft is simply not in it. The status in the header is where the
 answer lives, and a test holds the two together in both directions. A draft is
 still reachable by its URL, and says `Draft.` in its byline when it is.
 
-Three things an article may write that ordinary Markdown does not:
+Four things an article may write that ordinary Markdown does not:
 
-- **A figure**, as `` `=close(2017-08-17)` ``, computed when the page is read.
-  `article-numbers.js` says which calls exist.
+- **A figure it cites**, as `` `#numbers.excess_kurtosis 2` ``, read out of the
+  `results.json` its own analysis wrote. The key is the name the analysis gave
+  the figure; after it may come a format -- `percent`, `count`, `date`, `sci` --
+  and a number of decimals, in either order. How much of a measured value to
+  show is the sentence's business, so a citation with neither asks for the
+  value as it was written. A key that names nothing is visible in the text and
+  fails a test. `article-results.js` is where this lives, and the results are
+  fetched only by an article that cites them.
+- **A figure it computes**, as `` `=close(2017-08-17)` ``, read out of the
+  datasets while the page is open. `article-numbers.js` says which calls exist.
 - **A ```claims block**, one comparison a line, checked by the tests. The
   figure cannot go stale; the sentence around it can, and this is what catches
   that.

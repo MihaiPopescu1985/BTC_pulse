@@ -1,16 +1,22 @@
-// One article, built in the browser from a Markdown file and the datasets.
+// One article, built in the browser from a Markdown file.
 //
-// The figures are computed from the data as it stands now, not from the data
-// the article was written against. That is the trade 1.6 named: a computed
-// number cannot go stale, and the sentence around it can, so the article says
-// what it is leaning on and a test watches those statements. What the article
-// pins is its *links*: they carry the commit it was written against, so a
-// reader can see the charts the author saw.
+// A figure in an article comes from one of two places, and the page keeps them
+// apart because they are different claims. A figure the article *cites* --
+// `#numbers.excess_kurtosis` -- was measured once, offline, and is read out of
+// the `results.json` committed beside the text; it cannot go stale, because
+// nothing about it moves again. A figure the article *computes* --
+// `=close(2017-08-17)` -- is read out of the datasets as they stand while the
+// page is open; it cannot go stale either, but the sentence around it can, so
+// the article states what it is leaning on and a test watches those statements.
+//
+// What the article pins either way is its *links*: they carry the commit it
+// was written against, so a reader can see the charts the author saw.
 
 import { chartBlocks, figureFor } from "./article-charts.js";
 import { facts, render } from "./article-numbers.js";
+import { findCitations, readResults, render as renderResults } from "./article-results.js";
 import { isSlug, parseArticle, pinLinks } from "./articles.js";
-import { fetchText, loadPublished } from "./data.js";
+import { fetchJson, fetchText, loadPublished } from "./data.js";
 import { echartsReady } from "./plots.js";
 import { installTheme } from "./theme.js";
 import { marked } from "./lib/marked.esm.js";
@@ -23,6 +29,7 @@ let themeChanged = () => {};
 installTheme(document.getElementById("theme"), () => themeChanged());
 
 const say = (id, text) => { document.getElementById(id).textContent = text; };
+const whole = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 const longDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB",
   { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -46,6 +53,17 @@ if (!isSlug(slug)) {
   const source = await fetchText(`../articles/${slug}/article.md`);
   const { meta, body } = parseArticle(source, `${slug}/article.md`);
   const published = await loadPublished();
+
+  // An article that answered its question offline cites its own results, and
+  // they are fetched only by an article that does -- the way ECharts is
+  // fetched only by one with a chart in it. A draft that has not run its
+  // analysis yet has nothing to fetch and asks for nothing.
+  const results = findCitations(body).length === 0
+    ? null
+    : readResults(
+      await fetchJson(`../articles/${slug}/results.json`),
+      `${slug}/results.json`,
+    );
 
   document.title = `${meta.title} — BTC Pulse`;
   say("title", meta.title);
@@ -102,8 +120,12 @@ if (!isSlug(slug)) {
   }
 
   const prose = document.getElementById("prose");
+  // The frozen figures are put in first, then the computed ones. The two
+  // cannot be confused for each other -- `#key` reads a result, `=call()`
+  // reads the datasets -- and an article is free to do both.
+  const cited = results === null ? body : renderResults(body, results);
   const written = pinLinks(
-    marked.parse(render(body, facts({ price: published.price, txSize: published.bands }))),
+    marked.parse(render(cited, facts({ price: published.price, txSize: published.bands }))),
     meta.data,
   );
   // The charts are built before anything is written, so the page is assigned
@@ -146,7 +168,16 @@ if (!isSlug(slug)) {
     new ResizeObserver(rebuild).observe(prose);
   }
 
-  say("footnote",
-    `Figures computed from the published datasets, which end on `
-    + `${published.coverage.through}. Served by ${published.source.host}.`);
+  // Two provenances, and an article may lean on either. A figure it cites was
+  // measured once, offline, against the data named here; a figure it computes
+  // is read out of the datasets as they stand while the page is open.
+  say("footnote", [
+    results === null ? null
+      : `The figures this article cites were computed offline from the datasets as `
+        + `they stood at commit ${results.meta.dataset_commit.slice(0, 7)}, over `
+        + `${whole.format(results.meta.n)} days ending ${results.meta.last_day}.`,
+    `Charts and any figure computed here read the published datasets, which end on `
+      + `${published.coverage.through}.`,
+    `Served by ${published.source.host}.`,
+  ].filter((part) => part !== null).join(" "));
 }

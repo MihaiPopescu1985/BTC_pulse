@@ -10,4 +10,14 @@ data: 0000000000000000000000000000000000000000
 ---
 
 The article. Every number in it comes from `results.json`, and nothing in it is
-typed from memory or from a run that is not the committed one.
+typed from memory or from a run that is not the committed one. A figure is
+cited by the name the analysis gave it, never written out: the excess kurtosis
+was `#numbers.excess_kurtosis 2`, measured over `#meta.n count` days to
+`#meta.last_day date`. After the key may come a format -- `percent`, `count`,
+`date`, `sci` -- and a number of decimals; with neither, the value arrives with
+every digit the analysis measured it to.
+
+A key the results do not hold shows up in the sentence it was going into, and
+fails the tests. That is the point of citing rather than typing: a figure the
+analysis never produced cannot reach a reader.
+
