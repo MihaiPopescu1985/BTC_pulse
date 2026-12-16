@@ -4,8 +4,9 @@
 // An article is `articles/<slug>/article.md`, beside the analysis that
 // produced its figures, with a header of `key: value` lines between two `---`
 // rules. The header is what the article page needs before it has read a word
-// of the prose: what to put in the title, when it was written, which commit
-// the data stood at when it was, and whether it is a draft. There is no build
+// of the prose: what to put in the title, when it was written, whether it is a
+// draft, and -- once there is one -- which commit the data stood at. There is
+// no build
 // step, so nothing extracts this at publish time -- it is read in the browser,
 // from the file itself.
 //
@@ -28,8 +29,11 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // place to send the reader, and that decision was made in 1.7, not per article.
 const VIDEO = /^[A-Za-z0-9_-]{11}$/;
 
-const REQUIRED = ["title", "date", "status", "summary", "data"];
-const OPTIONAL = ["video"];
+const REQUIRED = ["title", "date", "status", "summary"];
+// `data` is required of a published article and optional for a draft: a draft
+// whose analysis has not run has no commit to name, and naming one anyway
+// would be the page claiming the figures were checked against it.
+const OPTIONAL = ["data", "video"];
 // A draft may be incomplete, or not runnable at all. Publishing is what asks
 // for the full shape, so the two are not the same word with a different tone.
 const STATUS = ["draft", "published"];
@@ -73,7 +77,10 @@ export function parseArticle(text, where = "the article") {
   if (!STATUS.includes(meta.status)) {
     throw new ArticleError(`${where}: "${meta.status}" is not ${STATUS.join(" or ")}.`);
   }
-  if (!SHA.test(meta.data)) {
+  if (meta.status === "published" && !meta.data) {
+    throw new ArticleError(`${where} is published and names no "data" commit.`);
+  }
+  if (meta.data !== undefined && !SHA.test(meta.data)) {
     throw new ArticleError(`${where}: "${meta.data}" is not a commit.`);
   }
   if (meta.video !== undefined && !VIDEO.test(meta.video)) {

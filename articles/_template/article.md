@@ -1,6 +1,7 @@
 ---
-# Replace all of these. `data` is the 40-character commit the analysis pinned,
-# and a comment goes on a line of its own: anything after a value is part of it.
+# Replace all of these. A comment goes on a line of its own: anything after a
+# value is part of it. `data` is the 40-character commit the analysis pinned --
+# a draft that has not run one leaves the line out.
 title: The question, as a reader would ask it
 date: 0000-00-00
 status: draft

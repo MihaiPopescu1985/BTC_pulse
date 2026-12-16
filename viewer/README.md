@@ -98,6 +98,8 @@ is a failure rather than something skipped.
 ---
 # A comment is a line of its own: anything after a value is part of the value.
 # `status` is draft or published. `video` is optional, and an id, never a URL.
+# `data` is required of a published article; a draft whose analysis has not run
+# leaves it out rather than naming a commit it was never checked against.
 title: How to check a number on this site
 date: 2026-12-15
 status: draft

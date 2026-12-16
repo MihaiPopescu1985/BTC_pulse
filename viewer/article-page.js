@@ -58,14 +58,21 @@ if (!isSlug(slug)) {
     draft.textContent = "Draft.";
     byline.append(draft, " ");
   }
-  byline.append(`${longDay(meta.date)}. Written against the data as it stood at commit `);
-  const code = document.createElement("code");
-  code.textContent = meta.data.slice(0, 7);
-  byline.append(code, ". ");
-  const asThen = document.createElement("a");
-  asThen.href = `index.html?data=${meta.data}`;
-  asThen.textContent = "See the charts as they were";
-  byline.append(asThen, ".");
+  if (meta.data) {
+    byline.append(`${longDay(meta.date)}. Written against the data as it stood at commit `);
+    const code = document.createElement("code");
+    code.textContent = meta.data.slice(0, 7);
+    byline.append(code, ". ");
+    const asThen = document.createElement("a");
+    asThen.href = `index.html?data=${meta.data}`;
+    asThen.textContent = "See the charts as they were";
+    byline.append(asThen, ".");
+  } else {
+    // No commit to name, so no link to the charts as they were. Offering one
+    // anyway would point at today's data and say it was what the author saw.
+    byline.append(`${longDay(meta.date)}. Pinned to no dataset commit: `
+      + "nothing here has been computed from data this article named.");
+  }
 
   // 1.7: nothing is fetched from Google until the reader asks for the video.
   // A still frame would be better than this placeholder and needs a file in

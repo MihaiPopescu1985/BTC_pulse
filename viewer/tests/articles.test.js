@@ -43,7 +43,7 @@ test("an article with no header is refused rather than published untitled", () =
 });
 
 test("every required field is required", () => {
-  for (const missing of ["title", "date", "status", "summary", "data"]) {
+  for (const missing of ["title", "date", "status", "summary"]) {
     const header = HEADER.split("\n").filter((line) => !line.startsWith(`${missing}:`)).join("\n");
     refuses(article(header), new RegExp(`no "${missing}"`));
   }
@@ -61,6 +61,20 @@ test("a field given twice is a failure, because only one of them is meant", () =
 test("the date is a day and the data is a full commit", () => {
   refuses(article(HEADER.replace("2026-12-15", "15 December")), /not a day/);
   refuses(article(HEADER.replace(SHA, SHA.slice(0, 7))), /not a commit/);
+});
+
+// A draft whose analysis has not run has no commit to name. Requiring one
+// would be answered with a plausible sha, which is worse than an absence.
+test("a draft need not name a dataset commit, and a published article must", () => {
+  const without = HEADER.split("\n").filter((line) => !line.startsWith("data:")).join("\n");
+  const { meta } = parseArticle(article(without.replace("published", "draft")));
+  assert.equal(meta.data, undefined);
+  refuses(article(without), /is published and names no "data" commit/);
+  // Present but wrong is still refused, draft or not.
+  refuses(
+    article(`${without.replace("published", "draft")}\ndata: nope`),
+    /"nope" is not a commit/,
+  );
 });
 
 test("an article is a draft or it is published, and nothing else", () => {

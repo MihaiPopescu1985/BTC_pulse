@@ -138,6 +138,7 @@ is the job of whoever picks it up. One commit per item, in this order.
 | crawl detects a block file cut mid-block (check `fread`) | PARKED | Known limitation, documented in `testkit/` |
 | crawl writes SQLite directly (binary, no SQL text) | PARKED | Most of the load time |
 | Romanian translation of articles | PARKED | |
+| Reaching a draft from the site: the index carries every article with its status, and `articles.html?drafts=1` shows the unpublished ones | IDEA | Considered on 2026-12-16 and deliberately not done. A static host cannot list a directory, so the index is the only place the site learns an article exists, and it holds the published ones by design -- which leaves a draft reachable only at `article.html?a=<slug>`. That is accepted for now: the cost is two bookmarks. Reconsider if the Phase 7 drafts make it tedious |
 | The width of a figure in an article | IDEA | It sits in the 66ch reading column, so the eight-band legend scrolls rather than fitting. Good enough for now (2026-12-15); the alternative the design rules allow is breaking out to the page width, which needs a width that does not use `vw` if it is not to add a scrollbar |
 | Article: the transactions got small — the 0-0.001 BTC band went from 2.5% of transactions on 2017-08-17 to 59.7% on 2026-12-12, while the price went from $4,285 to $47,625 | IDEA | Found while writing the 1.4 spike. A share moves because its numerator or its denominator moved, and saying which needs the amounts series beside the bands |
 

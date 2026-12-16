@@ -44,6 +44,20 @@ test("the byline says when, and against which data, with a way to see it", async
   assert.deepEqual(page.links("byline"), [`index.html?data=${SHA}`]);
 });
 
+// An article with no analysis behind it yet has no commit to name, and the
+// byline says that rather than pointing at the charts as they are now.
+test("an article pinned to no commit says so, and offers no link to then", async () => {
+  const loose = ARTICLE
+    .replace("status: published", "status: draft")
+    .replace(`data: ${SHA}\n`, "");
+  const page = await mountArticle({ search: "?a=worked", files: at("worked", loose), data: DATA });
+  assert.equal(page.failure, null);
+  assert.match(page.text("byline"), /Pinned to no dataset commit/);
+  assert.deepEqual(page.links("byline"), []);
+  // The article's own links are left alone when there is no commit to add.
+  assert.match(page.html(), /href="index.html\?charts=bands&amp;from=2024-01-01"/);
+});
+
 // A draft is kept out of the list, not out of the repository, so its URL works
 // and can be shared by anyone who has it.
 test("a draft says so where the reader cannot miss it", async () => {
