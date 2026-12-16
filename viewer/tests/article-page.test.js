@@ -150,6 +150,159 @@ test("results that are not an article's results stop the page", async () => {
   assert.match(String(page.failure), /no "meta" section/);
 });
 
+// --- charts drawn from those figures -----------------------------------------
+
+// Six bins, so a reader of this test can count them, and one empty bin so the
+// log axis has something to leave out.
+const DRAWN = JSON.stringify({
+  meta: { dataset_commit: SHA, first_day: "2017-08-17", last_day: "2026-12-13", n: 3406 },
+  numbers: { volatility_window_days: 30 },
+  charts: {
+    distribution: {
+      edges: [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3],
+      density: [0.1, 0, 4.2, 5.1, 0.8, 0.2],
+      normal: [0.01, 0.4, 3.9, 4.0, 0.5, 0.02],
+      student_t: [0.09, 0.5, 4.1, 5.0, 0.7, 0.18],
+    },
+    acf_returns: [[1, -0.0444, 0.0336], [2, 0.0436, 0.0337], [3, 0.0019, 0.0337]],
+    acf_absolute_returns: [[1, 0.1823, 0.0336]],
+    volatility_30d: [["2017-09-16", 1.1839], ["2017-09-17", 0.5]],
+  },
+});
+
+const drawing = (block, results = DRAWN) => ({
+  "../articles/drawn/article.md": `---
+title: A measured example
+date: 2026-12-15
+status: draft
+summary: One sentence about it.
+data: ${SHA}
+---
+
+Before the figure.
+
+\`\`\`chart
+${block}
+\`\`\`
+`,
+  "../articles/drawn/results.json": results,
+});
+
+const drawn = async (block, results = DRAWN) => mountArticle({
+  search: "?a=drawn", files: drawing(block, results), data: DATA,
+});
+
+// A block naming a result chart is enough on its own: an article may draw its
+// results without citing a figure from them in a sentence.
+test("a chart drawn from the results fetches them, citation or no citation", async () => {
+  const page = await drawn('{"chart": "volatility"}');
+  assert.equal(page.failure, null);
+  assert.ok(page.asked().includes("../articles/drawn/results.json"));
+});
+
+// There is no window to move and no chart on the dashboard showing the same
+// thing, so offering a link would point at something else and call it this.
+test("a figure measured offline carries no link to the dashboard", async () => {
+  const page = await drawn('{"chart": "distribution"}');
+  assert.equal(page.failure, null);
+  assert.match(page.html(), /<figure class="figure tall"><div class="plot" id="figure-1" role="img"/);
+  assert.doesNotMatch(page.html(), /See it on the dashboard/);
+  assert.match(page.html(), /Density of daily log returns in 6 bins, over 3406 days to 2026-12-13/);
+  assert.match(page.html(), /with a fitted Student-t and a normal over it\. Linear scale\./);
+});
+
+test("the histogram holds the measured density with the fitted curves over it", async () => {
+  const page = await drawn('{"chart": "distribution"}');
+  const [chart] = page.figures();
+  assert.deepEqual(chart.option.series.map((one) => one.name),
+    ["measured", "Student-t", "normal"]);
+  // Bin centres, not edges: a bar belongs in the middle of the bin it counts.
+  assert.deepEqual(chart.option.series[0].data[0], [-0.25, 0.1]);
+  assert.equal(chart.option.series[0].step, "middle");
+  // The curve that fits is solid and the one that does not is dashed, so the
+  // picture says which is the claim and which is the reference.
+  assert.equal(chart.option.series[1].lineStyle.type, "solid");
+  assert.equal(chart.option.series[2].lineStyle.type, "dashed");
+  assert.deepEqual(chart.option.legend.data, ["measured", "Student-t", "normal"]);
+});
+
+// A log axis cannot show a zero, and a histogram of returns is mostly zeroes
+// out in the tails. The gap is where the data has one.
+test("a log axis leaves out the bins that hold nothing", async () => {
+  const linear = (await drawn('{"chart": "distribution"}')).figures()[0];
+  const log = (await drawn('{"chart": "distribution", "scale": "log"}')).figures()[0];
+  assert.equal(linear.option.series[0].data.length, 6);
+  assert.equal(log.option.series[0].data.length, 5);
+  assert.equal(log.option.yAxis.type, "log");
+  assert.equal(linear.option.yAxis.type, "value");
+});
+
+test("the autocorrelation carries the band a stem is judged against", async () => {
+  const page = await drawn('{"chart": "acf", "of": "returns"}');
+  const [chart] = page.figures();
+  const [stems, upper, lower] = chart.option.series;
+  assert.equal(stems.type, "bar");
+  assert.deepEqual(stems.data, [[1, -0.0444], [2, 0.0436], [3, 0.0019]]);
+  assert.deepEqual(upper.data, [[1, 0.0336], [2, 0.0337], [3, 0.0337]]);
+  assert.deepEqual(lower.data, [[1, -0.0336], [2, -0.0337], [3, -0.0337]]);
+  // One band, drawn twice: the legend says it once.
+  assert.deepEqual(chart.option.legend.data, ["autocorrelation", "95% band"]);
+  assert.match(page.html(), /Autocorrelation of daily returns at lags 1 to 3, over 3406 days/);
+  assert.match(page.html(), /a stem reaching past them is not explained by chance alone/);
+});
+
+test("which series the autocorrelation is of reaches both the chart and the sentence", async () => {
+  const page = await drawn('{"chart": "acf", "of": "absolute_returns"}');
+  assert.deepEqual(page.figures()[0].option.series[0].data, [[1, 0.1823]]);
+  assert.match(page.html(), /Autocorrelation of daily absolute returns at lags 1 to 1/);
+});
+
+// The window is the analysis's choice, so the sentence reads it out of the
+// results rather than repeating a number this file would have to keep in step.
+test("the volatility names the window the analysis chose, as a percentage", async () => {
+  const page = await drawn('{"chart": "volatility"}');
+  const [chart] = page.figures();
+  assert.deepEqual(chart.option.series[0].data.map(([, value]) => value), [118.39, 50]);
+  assert.match(page.html(), /Annualised volatility of daily log returns over a 30-day window/);
+  assert.match(page.html(), /2017-09-16 to 2017-09-17 \(UTC\), linear scale/);
+  // A time series again, so this one is a plain line like the dashboard's.
+  assert.equal(chart.option.xAxis.type, "time");
+  assert.deepEqual(chart.option.dataZoom, []);
+});
+
+test("a series the results do not hold is reported where the chart would be", async () => {
+  const empty = JSON.stringify({
+    meta: { dataset_commit: SHA, first_day: "a", last_day: "b", n: 1 }, numbers: {}, charts: {},
+  });
+  for (const [block, reason] of [
+    ['{"chart": "distribution"}', /its results hold no distribution/],
+    ['{"chart": "acf", "of": "absolute_returns"}', /no autocorrelation of absolute returns/],
+    ['{"chart": "volatility"}', /its results hold no volatility series/],
+  ]) {
+    const page = await drawn(block, empty);
+    assert.equal(page.failure, null, `${block} stopped the page`);
+    assert.match(page.html(), /This chart could not be drawn/);
+    assert.match(page.html(), reason);
+    assert.deepEqual(page.figures(), []);
+  }
+});
+
+// The subtitle has to name the window, and a results file that does not say it
+// cannot be described honestly, so the figure says that instead of guessing 30.
+test("a volatility series with no window length is not drawn", async () => {
+  const noWindow = JSON.parse(DRAWN);
+  delete noWindow.numbers.volatility_window_days;
+  const page = await drawn('{"chart": "volatility"}', JSON.stringify(noWindow));
+  assert.match(page.html(), /do not say how long the volatility window is/);
+});
+
+test("a distribution with one edge missing is refused rather than drawn shifted", async () => {
+  const bent = JSON.parse(DRAWN);
+  bent.charts.distribution.edges = bent.charts.distribution.edges.slice(1);
+  const page = await drawn('{"chart": "distribution"}', JSON.stringify(bent));
+  assert.match(page.html(), /holds 6 bins and 6 edges, where there is one more edge/);
+});
+
 test("a link with no article says so instead of showing an empty page", async () => {
   const page = await mountArticle({ search: "", files: at("worked"), data: DATA });
   assert.equal(page.elements.problem.hidden, false);
@@ -252,8 +405,8 @@ test("a chart block becomes a figure, drawn where the block was", async () => {
   assert.equal(page.failure, null);
   // The JSON is gone from the prose, and a box to draw in is there instead.
   assert.doesNotMatch(page.html(), /language-chart/);
-  assert.match(page.html(), /<div class="plot" id="figure-1"><\/div>/);
-  assert.match(page.html(), /<figure class="figure stacked"><div class="plot" id="figure-2">/);
+  assert.match(page.html(), /<div class="plot" id="figure-1" role="img" aria-label="Daily close/);
+  assert.match(page.html(), /<figure class="figure tall"><div class="plot" id="figure-2"/);
   assert.deepEqual(page.figures().map((chart) => chart.where), ["figure-1", "figure-2"]);
 });
 

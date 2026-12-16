@@ -60,7 +60,9 @@
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
 }
 .figure .plot { width: 100%; height: clamp(220px, 32vw, 300px); }
-.figure.stacked .plot { height: clamp(300px, 34vw, 320px); }
+/* A legend sits on top of the plot and takes its height off it, so a figure
+   that has one is given the height back. */
+.figure.tall .plot { height: clamp(300px, 34vw, 320px); }
 .figure .sub { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
 
 /* The video, by the 1.7 decision: a still frame and a button, and nothing is

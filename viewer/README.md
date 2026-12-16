@@ -135,10 +135,20 @@ Four things an article may write that ordinary Markdown does not:
   {"chart": "bands", "from": "2017-08-17", "to": "2026-12-12"}
   ```
 
-  `chart` is one of `price`, `amounts`, `bands`; `from` and `to` are optional
-  UTC days; `scale` is `log` or `linear` and does not apply to the bands. The
-  chart does not zoom -- the period is the author's -- and carries a link to
-  the same window on the dashboard, where it can be moved.
+  A chart is drawn from one of two places, and what a block may say depends on
+  which. From the **datasets**: `price`, `amounts`, `bands`, with optional UTC
+  days in `from` and `to`, and `scale` of `log` or `linear`, which does not
+  apply to the bands. From the article's **own results**: `distribution`,
+  `acf` -- which takes `of`, either `returns` or `absolute_returns` -- and
+  `volatility`. A result chart takes no window, because the window is the one
+  the analysis ran over, and defaults to a linear axis, because a density and
+  a percentage both sit inside one order of magnitude.
+
+  No chart in an article zooms: the period is the author's, and it is part of
+  the sentence around it. One drawn from the datasets carries a link to the
+  same window on the dashboard, where it can be moved. One drawn from the
+  results does not: there is nothing to move, and no chart on the dashboard
+  that shows the same thing.
 
 Links into the dashboard are written plainly, as
 `index.html?from=…&charts=bands`, and the article's own `data:` commit is added

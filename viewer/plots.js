@@ -51,7 +51,14 @@ export function ramp(count) {
   });
 }
 
-export function common(view) {
+/**
+ * What every chart here has in common bar its axes: no animation, the page's
+ * typeface, and a tooltip in the panel colours.
+ *
+ * Apart from `common` because not every chart in this viewer plots a value
+ * against a day, and the ones that do not still look like the ones that do.
+ */
+export function frame() {
   return {
     animation: false,
     textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
@@ -60,6 +67,12 @@ export function common(view) {
       backgroundColor: token("--panel"), borderColor: token("--line"),
       textStyle: { color: token("--ink") },
     },
+  };
+}
+
+export function common(view) {
+  return {
+    ...frame(),
     axisPointer: { link: [{ xAxisIndex: "all" }] },
     xAxis: {
       type: "time", min: view.from, max: view.to, splitLine: { show: false },

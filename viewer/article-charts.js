@@ -6,22 +6,77 @@
 // the same ones the dashboard uses, so a figure in an article and the chart it
 // links to cannot come to disagree about what they are drawing.
 //
-// A chart here does not zoom. The period is the author's: it is part of the
-// sentence around it, and a reader who wants to move it follows the link under
-// the figure to the dashboard, where moving it is the point.
+// A chart is drawn from one of two places. One from the *datasets* shows the
+// data as it stands while the page is open, so the author's period is part of
+// the sentence around it and the figure carries a link to the same window on
+// the dashboard, where moving it is the point. One from the article's own
+// *results* shows a figure measured once, offline: there is no window to move,
+// because the window is the one the analysis ran over, and no dashboard chart
+// that shows the same thing, so it carries no link.
+//
+// Neither of them zooms. A wheel over an inside zoom is a wheel the page does
+// not scroll with, and a reader scrolling past a figure has not asked to
+// change its period.
 
 import { ArticleError } from "./article-numbers.js";
 import { escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
+import { acfChart, histogramChart } from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
 
 const BLOCK = /<pre><code class="language-chart">([\s\S]*?)<\/code><\/pre>/g;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MS_PER_DAY = 86400000;
 
+/** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
-const KEYS = ["chart", "from", "to", "scale"];
+/** Drawn from the article's own results, as they were measured. */
+export const RESULT_CHARTS = ["distribution", "acf", "volatility"];
+/** Which series an `acf` block may ask for, by the name the analysis gave it. */
+export const ACF_SERIES = ["returns", "absolute_returns"];
+
+const ALL = [...CHART_NAMES, ...RESULT_CHARTS];
+
+const an = (word) => (/^[aeiou]/.test(word) ? "an" : "a");
+
+// Per chart, because they do not take the same things: a window means nothing
+// to a histogram, and a histogram's curve means nothing to the price. `bands`
+// is listed with a `scale` it does not have so that asking for one gets the
+// reason rather than a list of keys.
+const KEYS = {
+  price: ["chart", "from", "to", "scale"],
+  amounts: ["chart", "from", "to", "scale"],
+  bands: ["chart", "from", "to", "scale"],
+  distribution: ["chart", "scale"],
+  acf: ["chart", "of"],
+  volatility: ["chart", "scale"],
+};
+
+const FENCE = /```chart\n([\s\S]*?)```/g;
+
+/**
+ * Whether the Markdown asks for a chart drawn from the article's results.
+ *
+ * Read off the text rather than the rendered HTML because the results have to
+ * be in hand before anything is rendered. A block that is not JSON does not
+ * count towards this: it cannot be drawn either way, and it is reported where
+ * it stands.
+ */
+export function needsResults(markdown) {
+  for (const [, source] of String(markdown).matchAll(FENCE)) {
+    let spec = null;
+    try {
+      spec = JSON.parse(source);
+    } catch {
+      continue;
+    }
+    if (spec !== null && typeof spec === "object" && RESULT_CHARTS.includes(spec.chart)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /** Every fenced `chart` block in rendered HTML, with what it holds. */
 export function findBlocks(html) {
@@ -49,16 +104,18 @@ export function readChartSpec(source, where = "a chart block") {
   if (spec === null || typeof spec !== "object" || Array.isArray(spec)) {
     throw new ArticleError(`${where} is not a set of keys and values.`);
   }
+  if (!ALL.includes(spec.chart)) {
+    throw new ArticleError(`${where}: "${spec.chart}" is not a chart. `
+      + `There are ${ALL.join(", ")}.`);
+  }
+  const allowed = KEYS[spec.chart];
   for (const key of Object.keys(spec)) {
-    if (!KEYS.includes(key)) {
-      throw new ArticleError(`${where}: "${key}" is not something a chart block says. `
-        + `It may say ${KEYS.join(", ")}.`);
+    if (!allowed.includes(key)) {
+      throw new ArticleError(`${where}: "${key}" is not something ${an(spec.chart)} `
+        + `${spec.chart} block says. It may say ${allowed.join(", ")}.`);
     }
   }
-  if (!CHART_NAMES.includes(spec.chart)) {
-    throw new ArticleError(`${where}: "${spec.chart}" is not a chart. `
-      + `There are ${CHART_NAMES.join(", ")}.`);
-  }
+  if (RESULT_CHARTS.includes(spec.chart)) return readResultSpec(spec, where);
   for (const end of ["from", "to"]) {
     if (spec[end] !== undefined && !DAY.test(spec[end])) {
       throw new ArticleError(`${where}: "${spec[end]}" is not a day.`);
@@ -80,16 +137,46 @@ export function readChartSpec(source, where = "a chart block") {
   return { chart: spec.chart, from: spec.from ?? null, to: spec.to ?? null, scale: spec.scale ?? "log" };
 }
 
+/**
+ * A block asking for a figure the analysis measured, checked.
+ *
+ * These take no window: it is the one the analysis ran over, and an article
+ * that wants another one runs the analysis again rather than asking the page
+ * to crop what was measured.
+ */
+function readResultSpec(spec, where) {
+  if (spec.chart === "acf") {
+    if (spec.of === undefined) {
+      throw new ArticleError(`${where}: an acf block says which series, as "of". `
+        + `There are ${ACF_SERIES.join(", ")}.`);
+    }
+    if (!ACF_SERIES.includes(spec.of)) {
+      throw new ArticleError(`${where}: "${spec.of}" is not a series an acf is measured on. `
+        + `There are ${ACF_SERIES.join(", ")}.`);
+    }
+    return { chart: "acf", of: spec.of };
+  }
+  if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
+    throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
+  }
+  // Linear, where a time series defaults to log: a density and a percentage
+  // both sit inside one order of magnitude, and a log axis of either hides the
+  // shape that is the reason for drawing it.
+  return { chart: spec.chart, scale: spec.scale ?? "linear" };
+}
+
 const PERIOD = { day: "day", week: "week", month: "month" };
 
 /**
  * One chart, as an option to draw and a line saying what it is.
  *
- * @param {object} spec        from readChartSpec
- * @param {object} published   what loadPublished returned
+ * @param {object} spec  from readChartSpec
+ * @param {{published: object, results: ?object}} sources  the datasets as they
+ *   stand, and the figures this article measured; a chart reads one or the other
  * @param {{width: number}} where it is being drawn
  */
-export function figureFor(spec, published, { width = 900 } = {}) {
+export function figureFor(spec, { published, results = null } = {}, { width = 900 } = {}) {
+  if (RESULT_CHARTS.includes(spec.chart)) return resultFigure(spec, results, { width });
   const first = spec.chart === "price" ? published.price[0].date : published.bands.rows[0].date;
   const from = spec.from ?? first;
   const to = spec.to ?? published.coverage.through;
@@ -140,6 +227,89 @@ export function figureFor(spec, published, { width = 900 } = {}) {
   };
 }
 
+// Said instead of a chart, so a reader is told what is missing rather than
+// shown a gap. An article whose results do not hold what its text asks for is
+// an authoring mistake, and the tests catch it before a reader does.
+const missing = (what) => ({ option: null, about: "", empty: true, why: what });
+
+/** One chart drawn from the figures the article's own analysis measured. */
+function resultFigure(spec, results, { width }) {
+  if (results === null) {
+    return missing(`this article cites no results, and ${spec.chart} is drawn from them.`);
+  }
+  const { charts, meta } = results;
+  const over = `${meta.n} days to ${meta.last_day} (UTC)`;
+
+  if (spec.chart === "distribution") {
+    const found = charts.distribution;
+    if (!found) return missing("its results hold no distribution.");
+    const { density, edges, normal, student_t: studentT } = found;
+    if (!Array.isArray(density) || !Array.isArray(edges) || edges.length !== density.length + 1) {
+      return missing(`its distribution holds ${density?.length} bins and ${edges?.length} edges, `
+        + "where there is one more edge than there are bins.");
+    }
+    // The fitted curve that holds is drawn solid and the one that does not is
+    // dashed, so the picture says which is the reference and which is the claim.
+    const curves = [
+      ...(studentT ? [{ name: "Student-t", values: studentT, said: "a fitted Student-t" }] : []),
+      ...(normal ? [{ name: "normal", values: normal, dashed: true, said: "a normal" }] : []),
+    ];
+    // Short in the legend, where there is room for a word, and spelt out in
+    // the sentence under it, where there is room for a clause.
+    const said = curves.map((one) => one.said).join(" and ");
+    return {
+      option: histogramChart({ edges, density, curves, scale: spec.scale, width }),
+      about: `Density of daily log returns in ${density.length} bins, over ${over}`
+        + `${curves.length > 0 ? `, with ${said} over it` : ""}`
+        + `. ${spec.scale === "log" ? "Log" : "Linear"} scale.`,
+      empty: density.length === 0,
+      why: "its distribution holds no bins.",
+      legend: true,
+    };
+  }
+
+  if (spec.chart === "acf") {
+    const points = charts[`acf_${spec.of}`];
+    if (!Array.isArray(points) || points.length === 0) {
+      return missing(`its results hold no autocorrelation of ${spec.of.replace("_", " ")}.`);
+    }
+    const lags = points.map(([lag]) => lag);
+    return {
+      option: acfChart({ points, width }),
+      about: `Autocorrelation of daily ${spec.of.replace("_", " ")} at lags `
+        + `${Math.min(...lags)} to ${Math.max(...lags)}, over ${over}. The dashed lines are `
+        + "the 95% band: a stem reaching past them is not explained by chance alone.",
+      empty: false,
+      legend: true,
+    };
+  }
+
+  const rows = charts.volatility_30d;
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return missing("its results hold no volatility series.");
+  }
+  // The window is the analysis's choice and the subtitle has to name it, so it
+  // is read from the results rather than assumed from the key.
+  const window = results.numbers?.volatility_window_days;
+  if (window === undefined) {
+    return missing("its results do not say how long the volatility window is "
+      + "(numbers.volatility_window_days).");
+  }
+  const view = { from: at(rows[0][0]), to: at(rows[rows.length - 1][0]), width };
+  return {
+    option: lineChart({
+      data: rows.map(([day, value]) => [at(day), value * 100]),
+      colour: token("--accent"),
+      format: (value) => `${grouped.format(value)}%`,
+      unit: (value) => `${value.toFixed(1)}%`,
+      view, scale: spec.scale, zoom: false,
+    }),
+    about: `Annualised volatility of daily log returns over a ${window}-day window, `
+      + `${rows[0][0]} to ${rows[rows.length - 1][0]} (UTC), ${spec.scale} scale.`,
+    empty: false,
+  };
+}
+
 /** Where on the dashboard the same window can be moved about. */
 export function dashboardLink(spec, commit) {
   return `index.html${writeSearch({
@@ -156,7 +326,8 @@ export function dashboardLink(spec, commit) {
  * the page writes it in a single assignment, and nothing here touches the
  * document.
  */
-export function chartBlocks(html, { published, commit = null, width = 900 } = {}) {
+export function chartBlocks(html, { published, results = null, commit = null, width = 900 } = {}) {
+  const sources = { published, results };
   const figures = [];
   let seen = 0;
   const written = String(html).replace(BLOCK, (whole) => {
@@ -172,19 +343,22 @@ export function chartBlocks(html, { published, commit = null, width = 900 } = {}
     } catch (thrown) {
       return instead(thrown.message);
     }
-    const built = figureFor(spec, published, { width });
+    const built = figureFor(spec, sources, { width });
     if (built.empty) {
-      return instead(`the datasets hold no ${spec.chart} between `
+      return instead(built.why ?? `the datasets hold no ${spec.chart} between `
         + `${spec.from ?? "the first day"} and ${spec.to ?? "the last"}.`);
     }
     figures.push({ id, spec, option: built.option });
-    const link = escaped(dashboardLink(spec, commit));
-    // The stack needs the extra height its legend takes.
-    const kind = spec.chart === "bands" ? "figure stacked" : "figure";
+    // A chart with a legend needs the height the legend takes off the plot.
+    const kind = spec.chart === "bands" || built.legend ? "figure tall" : "figure";
+    // A figure measured offline has no window to move and no chart on the
+    // dashboard that shows the same thing, so it is not offered one.
+    const link = RESULT_CHARTS.includes(spec.chart)
+      ? ""
+      : ` <a href="${escaped(dashboardLink(spec, commit))}">See it on the dashboard</a>.`;
     return `<figure class="${kind}">`
-      + `<div class="plot" id="${id}"></div>`
-      + `<p class="sub">${escaped(built.about)} `
-      + `<a href="${link}">See it on the dashboard</a>.</p>`
+      + `<div class="plot" id="${id}" role="img" aria-label="${escaped(built.about)}"></div>`
+      + `<p class="sub">${escaped(built.about)}${link}</p>`
       + `</figure>`;
   });
   return { html: written, figures };

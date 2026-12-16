@@ -1,0 +1,167 @@
+// The two chart kinds a distribution wants, which a time series does not.
+//
+// Everything in plots.js plots a value against a day. These plot a value
+// against a number: a density against the return it was measured at, and an
+// autocorrelation against the lag it was measured at. Nothing else about them
+// is different -- same tokens, same frame, no animation, no zoom -- and like
+// the builders next door they take points and return a plain ECharts option,
+// so nothing here knows what an article or a dataset is.
+//
+// Both are drawn from figures an analysis measured once and wrote down. There
+// is no window to move and no dashboard chart that shows the same thing, which
+// is why neither of them carries a link out.
+
+import { frame, token } from "./plots.js";
+
+const decimals = (digits) => new Intl.NumberFormat("en-GB", {
+  minimumFractionDigits: digits, maximumFractionDigits: digits,
+});
+
+/** A y-axis in the house style. */
+function valueAxis({ format, scale = "linear", name = null }) {
+  return {
+    type: scale === "log" ? "log" : "value",
+    name, nameLocation: "end", nameTextStyle: { color: token("--muted"), fontSize: 12 },
+    axisLabel: { color: token("--muted"), fontSize: 12, formatter: format },
+    splitLine: { lineStyle: { color: token("--line") } },
+  };
+}
+
+function numberAxis({ format, min = null, max = null }) {
+  return {
+    type: "value", min, max,
+    splitLine: { show: false },
+    axisLine: { lineStyle: { color: token("--line") } },
+    axisLabel: {
+      color: token("--muted"), fontSize: 12, formatter: format, hideOverlap: true,
+    },
+  };
+}
+
+// A log axis cannot show a zero, and a histogram of returns is mostly zeroes
+// out in the tails. Dropping them leaves a gap exactly where the data has one,
+// which is the honest picture; keeping them would draw a floor that is not
+// there.
+const plottable = (points, scale) => (scale === "log"
+  ? points.filter(([, y]) => y > 0)
+  : points);
+
+/**
+ * A histogram of measured values with fitted curves over it.
+ *
+ * The bars are drawn as a step rather than as bar marks: with sixty bins on a
+ * value axis, a step lands its risers on the bin edges, which is where a
+ * histogram's edges are, and leaves the curves on top of it readable.
+ *
+ * @param {number[]} edges     bin edges, one more than there are bins
+ * @param {number[]} density   measured density per bin
+ * @param {Array<{name: string, values: number[], dashed?: boolean}>} curves
+ */
+export function histogramChart({ edges, density, curves = [], scale = "linear", width = 900 }) {
+  const centres = density.map((unused, bin) => (edges[bin] + edges[bin + 1]) / 2);
+  const measured = centres.map((x, bin) => [x, density[bin]]);
+  const colours = [token("--ink"), token("--muted")];
+  const names = ["measured", ...curves.map((curve) => curve.name)];
+
+  return {
+    ...frame(),
+    tooltip: {
+      ...frame().tooltip,
+      valueFormatter: (value) => decimals(3).format(value),
+    },
+    grid: { left: width < 480 ? 48 : 64, right: 16, top: 44, bottom: 40 },
+    legend: {
+      top: 0, data: names,
+      textStyle: { color: token("--muted"), fontSize: 12 },
+      inactiveColor: token("--line"),
+    },
+    xAxis: numberAxis({ format: (value) => decimals(2).format(value) }),
+    yAxis: valueAxis({ format: (value) => decimals(scale === "log" ? 3 : 1).format(value), scale }),
+    dataZoom: [],
+    series: [
+      {
+        name: "measured", type: "line", step: "middle", symbol: "none",
+        data: plottable(measured, scale),
+        lineStyle: { width: 1, color: token("--accent") },
+        areaStyle: { color: token("--accent"), opacity: 0.25 },
+        itemStyle: { color: token("--accent") },
+      },
+      // The fitted curves are references, not a second measurement, so they are
+      // drawn as lines over the bars and the one that does not fit is dashed.
+      ...curves.map((curve, index) => ({
+        name: curve.name, type: "line", symbol: "none", smooth: false,
+        data: plottable(centres.map((x, bin) => [x, curve.values[bin]]), scale),
+        lineStyle: {
+          width: 1.5,
+          color: colours[index % colours.length],
+          type: curve.dashed ? "dashed" : "solid",
+        },
+        itemStyle: { color: colours[index % colours.length] },
+      })),
+    ],
+  };
+}
+
+/**
+ * Autocorrelation against lag, with the band outside which a value is not
+ * explained by chance alone.
+ *
+ * The band is two dashed lines rather than a shaded area: it widens with the
+ * lag, so a reader is being asked to compare a stem against the line above it
+ * at that lag, and a fill invites comparing areas instead.
+ *
+ * @param {Array<[number, number, number]>} points  lag, value, band half-width
+ */
+export function acfChart({ points, band = "95% band", width = 900 }) {
+  const stems = points.map(([lag, value]) => [lag, value]);
+  const upper = points.map(([lag, , half]) => [lag, half]);
+  const lower = points.map(([lag, , half]) => [lag, -half]);
+  const lags = points.map(([lag]) => lag);
+  const at = new Map(points.map(([lag, value, half]) => [lag, { value, half }]));
+
+  return {
+    ...frame(),
+    tooltip: {
+      ...frame().tooltip,
+      // One line about the lag the pointer is on, rather than three series
+      // repeating a band the reader can already see.
+      formatter: (params) => {
+        const lag = Array.isArray(params) ? params[0].value[0] : params.value[0];
+        const found = at.get(lag);
+        if (!found) return "";
+        return `lag ${lag}<br>${decimals(4).format(found.value)} `
+          + `(${band} ±${decimals(4).format(found.half)})`;
+      },
+    },
+    grid: { left: width < 480 ? 48 : 64, right: 16, top: 44, bottom: 40 },
+    legend: {
+      top: 0, data: ["autocorrelation", band],
+      textStyle: { color: token("--muted"), fontSize: 12 },
+      inactiveColor: token("--line"),
+    },
+    xAxis: numberAxis({
+      format: (value) => String(value),
+      min: Math.min(...lags) - 1,
+      max: Math.max(...lags) + 1,
+    }),
+    yAxis: valueAxis({ format: (value) => decimals(2).format(value) }),
+    dataZoom: [],
+    series: [
+      {
+        name: "autocorrelation", type: "bar", data: stems, barWidth: 2,
+        itemStyle: { color: token("--accent") },
+      },
+      {
+        name: band, type: "line", data: upper, symbol: "none",
+        lineStyle: { width: 1, type: "dashed", color: token("--muted") },
+        itemStyle: { color: token("--muted") },
+      },
+      {
+        // Not in the legend: it is the same band, below the line.
+        name: `${band} (below)`, type: "line", data: lower, symbol: "none",
+        lineStyle: { width: 1, type: "dashed", color: token("--muted") },
+        itemStyle: { color: token("--muted") },
+      },
+    ],
+  };
+}

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 import { ArticleError, checkArticle, facts } from "../article-numbers.js";
+import { needsResults } from "../article-charts.js";
 import { checkCitations, findCitations, readResults } from "../article-results.js";
 import { readPrice, readTxSize } from "../data.js";
 import { articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, readIndex } from "../articles.js";
@@ -229,8 +230,7 @@ test("the published datasets still support what every article claims", () => {
 // names nothing, which would otherwise be found by the first reader.
 test("every figure an article cites is in that article's own results", () => {
   for (const [slug, { meta, body }] of ARTICLES) {
-    const cited = findCitations(body);
-    if (cited.length === 0) continue;
+    if (findCitations(body).length === 0 && !needsResults(body)) continue;
     const where = `${slug}/results.json`;
     const results = readResults(
       JSON.parse(readFileSync(new URL(where, ROOT), "utf8")),

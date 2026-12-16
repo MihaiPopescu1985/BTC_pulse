@@ -12,7 +12,7 @@
 // What the article pins either way is its *links*: they carry the commit it
 // was written against, so a reader can see the charts the author saw.
 
-import { chartBlocks, figureFor } from "./article-charts.js";
+import { chartBlocks, figureFor, needsResults } from "./article-charts.js";
 import { facts, render } from "./article-numbers.js";
 import { findCitations, readResults, render as renderResults } from "./article-results.js";
 import { isSlug, parseArticle, pinLinks } from "./articles.js";
@@ -54,11 +54,11 @@ if (!isSlug(slug)) {
   const { meta, body } = parseArticle(source, `${slug}/article.md`);
   const published = await loadPublished();
 
-  // An article that answered its question offline cites its own results, and
-  // they are fetched only by an article that does -- the way ECharts is
-  // fetched only by one with a chart in it. A draft that has not run its
-  // analysis yet has nothing to fetch and asks for nothing.
-  const results = findCitations(body).length === 0
+  // An article that answered its question offline cites its own results or
+  // draws them, and they are fetched only by an article that does one of the
+  // two -- the way ECharts is fetched only by one with a chart in it. A draft
+  // that has not run its analysis yet asks for nothing.
+  const results = findCitations(body).length === 0 && !needsResults(body)
     ? null
     : readResults(
       await fetchJson(`../articles/${slug}/results.json`),
@@ -131,7 +131,7 @@ if (!isSlug(slug)) {
   // The charts are built before anything is written, so the page is assigned
   // once and a reader never sees a block of JSON turn into a figure.
   const drawn = chartBlocks(written, {
-    published, commit: meta.data, width: prose.clientWidth || 640,
+    published, results, commit: meta.data, width: prose.clientWidth || 640,
   });
   // innerHTML, which is safe only while every article comes from this
   // repository. The day an article arrives from anywhere else, this line is
@@ -147,7 +147,9 @@ if (!isSlug(slug)) {
       chart: echarts.init(document.getElementById(figure.id)),
     }));
     for (const { chart, spec } of live) {
-      chart.setOption(figureFor(spec, published, { width: prose.clientWidth || 640 }).option);
+      chart.setOption(
+        figureFor(spec, { published, results }, { width: prose.clientWidth || 640 }).option,
+      );
     }
 
     // There is no zoom to lose here, so a figure that has to change is simply
@@ -159,7 +161,7 @@ if (!isSlug(slug)) {
       pending = setTimeout(() => {
         const width = prose.clientWidth || 640;
         for (const { chart, spec } of live) {
-          chart.setOption(figureFor(spec, published, { width }).option, true);
+          chart.setOption(figureFor(spec, { published, results }, { width }).option, true);
           chart.resize();
         }
       }, 100);
