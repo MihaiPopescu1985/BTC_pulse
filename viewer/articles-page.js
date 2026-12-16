@@ -3,6 +3,10 @@
 // A static host cannot be asked what is in a directory, so the list is a file.
 // It is read and checked here rather than trusted: an entry that is wrong
 // would otherwise become a link to nothing.
+//
+// The file holds the published articles and nothing else, so there is no
+// filtering to do here: a draft is not in it. The status itself lives in the
+// article's own header, and a test holds the two together.
 
 import { articleUrl, readIndex } from "./articles.js";
 import { fetchJson } from "./data.js";
@@ -14,7 +18,7 @@ const longDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-G
   { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 const list = document.getElementById("list");
-const entries = readIndex(await fetchJson("articles/index.json"));
+const entries = readIndex(await fetchJson("../articles/index.json"));
 
 if (entries.length === 0) {
   const note = document.getElementById("problem");

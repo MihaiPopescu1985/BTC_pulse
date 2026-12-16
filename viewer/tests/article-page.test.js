@@ -10,6 +10,7 @@ const DATA = sampleData({ first: "2024-01-01", days: 400 });
 const ARTICLE = `---
 title: A worked example
 date: 2026-12-15
+status: published
 summary: One sentence about it.
 data: ${SHA}
 ---
@@ -24,7 +25,7 @@ close(2024-01-02) > 1000
 \`\`\`
 `;
 
-const at = (slug, text = ARTICLE) => ({ [`articles/${slug}.md`]: text });
+const at = (slug, text = ARTICLE) => ({ [`../articles/${slug}/article.md`]: text });
 
 test("the article is rendered, with its figures computed from the data", async () => {
   const page = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
@@ -41,6 +42,18 @@ test("the byline says when, and against which data, with a way to see it", async
   assert.match(page.text("byline"), /15 December 2026/);
   assert.match(page.text("byline"), /1d757a8/);
   assert.deepEqual(page.links("byline"), [`index.html?data=${SHA}`]);
+});
+
+// A draft is kept out of the list, not out of the repository, so its URL works
+// and can be shared by anyone who has it.
+test("a draft says so where the reader cannot miss it", async () => {
+  const draft = ARTICLE.replace("status: published", "status: draft");
+  const page = await mountArticle({ search: "?a=worked", files: at("worked", draft), data: DATA });
+  assert.equal(page.failure, null);
+  assert.match(page.text("byline"), /^Draft\. 15 December 2026/);
+
+  const published = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
+  assert.doesNotMatch(published.text("byline"), /Draft/);
 });
 
 // The article's own links carry the commit, so a reader sees the charts the
@@ -111,14 +124,14 @@ test("an article with a video shows a button, and nothing is fetched until it is
 
 test("the article in the repository renders through the same page", async () => {
   const slug = "how-to-check-a-number";
-  const source = readFileSync(new URL(`../articles/${slug}.md`, import.meta.url), "utf8");
+  const source = readFileSync(new URL(`../../articles/${slug}/article.md`, import.meta.url), "utf8");
   const price = JSON.parse(readFileSync(new URL("../../datasets/daily_price.json", import.meta.url)));
   const amounts = JSON.parse(readFileSync(new URL("../../datasets/daily_amounts.json", import.meta.url)));
   const txSize = JSON.parse(readFileSync(new URL("../../datasets/daily_tx_size.json", import.meta.url)));
 
   const page = await mountArticle({
     search: `?a=${slug}`,
-    files: { [`articles/${slug}.md`]: source },
+    files: { [`../articles/${slug}/article.md`]: source },
     data: { price, amounts, txSize, first: "2009-01-03", last: "" },
   });
   assert.equal(page.failure, null);
@@ -133,6 +146,7 @@ test("the article in the repository renders through the same page", async () => 
 const WITH_CHART = `---
 title: A chart in a sentence
 date: 2026-12-15
+status: published
 summary: One sentence about it.
 data: ${SHA}
 ---
@@ -150,7 +164,7 @@ And the bands beside it:
 \`\`\`
 `;
 
-const withChart = (text = WITH_CHART) => ({ "articles/charted.md": text });
+const withChart = (text = WITH_CHART) => ({ "../articles/charted/article.md": text });
 
 test("a chart block becomes a figure, drawn where the block was", async () => {
   const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });

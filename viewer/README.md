@@ -86,20 +86,29 @@ agreed to the last digit the comparison could see.
 
 ## Articles
 
-An article is one Markdown file in `articles/`, named by its slug, with a
-header between `---` rules and an entry in `articles/index.json`. There is no
-build step: the header is read in the browser, and a key it does not know is a
-failure rather than something skipped.
+Articles are not in here. They live in `articles/` at the root of the
+repository, one folder per article, holding the text and the analysis that
+produced its figures together -- the viewer reads `../articles/<slug>/article.md`
+the same way it reads `../datasets/`. `AGENTS.md` carries the rules an article
+follows; what this page needs from one is its header, between `---` rules, read
+in the browser because there is no build step. A key the header does not know
+is a failure rather than something skipped.
 
 ```markdown
 ---
 title: How to check a number on this site
 date: 2026-12-15
+status: draft                 # or published
 summary: One sentence, shown in the list.
 data: 1d757a8206342e15116049ee8c24834ed0a04729
 video: dQw4w9WgXcQ            # optional; an id, never a URL
 ---
 ```
+
+`articles/index.json` is the list page's whole input: it holds the published
+articles and a draft is simply not in it. The status in the header is where the
+answer lives, and a test holds the two together in both directions. A draft is
+still reachable by its URL, and says `Draft.` in its byline when it is.
 
 Three things an article may write that ordinary Markdown does not:
 
@@ -155,7 +164,6 @@ dashboard.js      the dashboard page
 articles-page.js  the list page
 article-page.js   one article page
 
-articles/         the articles themselves, and index.json listing them
 features/         the explorer's computations
 views/            the explorer's views
 charts.js         the pieces the explorer assembles charts from

@@ -33,9 +33,11 @@ test("a list that is wrong is refused rather than half drawn", async () => {
 });
 
 test("the list in the repository is the one the page draws", async () => {
-  const index = JSON.parse(readFileSync(new URL("../articles/index.json", import.meta.url), "utf8"));
+  const index = JSON.parse(readFileSync(new URL("../../articles/index.json", import.meta.url), "utf8"));
   const page = await mountList({ index });
   assert.equal(page.failure, null);
   assert.equal(page.items().length, index.length);
-  assert.equal(page.elements.problem.hidden, true);
+  // The list holds the published articles, and there may be none of them while
+  // the drafts are being written.
+  assert.equal(page.elements.problem.hidden, index.length > 0);
 });

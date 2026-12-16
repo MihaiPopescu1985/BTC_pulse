@@ -1,6 +1,7 @@
 ---
 title: How to check a number on this site
 date: 2026-12-15
+status: draft
 summary: Where the figures come from, why they are computed in your browser rather than typed, and how to see the data exactly as an article saw it.
 data: 1d757a8206342e15116049ee8c24834ed0a04729
 ---

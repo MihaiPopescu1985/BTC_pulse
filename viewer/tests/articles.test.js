@@ -12,6 +12,7 @@ const article = (header, body = "Some prose.\n") => `---\n${header}\n---\n${body
 const HEADER = [
   "title: A title",
   "date: 2026-12-15",
+  "status: published",
   "summary: One sentence.",
   `data: ${SHA}`,
 ].join("\n");
@@ -25,7 +26,7 @@ const refuses = (text, pattern) => assert.throws(
 test("the header is read and the prose is what follows it", () => {
   const { meta, body } = parseArticle(article(HEADER, "# Heading\n\nText.\n"));
   assert.deepEqual(meta, {
-    title: "A title", date: "2026-12-15", summary: "One sentence.", data: SHA,
+    title: "A title", date: "2026-12-15", status: "published", summary: "One sentence.", data: SHA,
   });
   assert.equal(body, "# Heading\n\nText.\n");
 });
@@ -42,7 +43,7 @@ test("an article with no header is refused rather than published untitled", () =
 });
 
 test("every required field is required", () => {
-  for (const missing of ["title", "date", "summary", "data"]) {
+  for (const missing of ["title", "date", "status", "summary", "data"]) {
     const header = HEADER.split("\n").filter((line) => !line.startsWith(`${missing}:`)).join("\n");
     refuses(article(header), new RegExp(`no "${missing}"`));
   }
@@ -60,6 +61,11 @@ test("a field given twice is a failure, because only one of them is meant", () =
 test("the date is a day and the data is a full commit", () => {
   refuses(article(HEADER.replace("2026-12-15", "15 December")), /not a day/);
   refuses(article(HEADER.replace(SHA, SHA.slice(0, 7))), /not a commit/);
+});
+
+test("an article is a draft or it is published, and nothing else", () => {
+  assert.equal(parseArticle(article(HEADER.replace("published", "draft"))).meta.status, "draft");
+  refuses(article(HEADER.replace("published", "nearly")), /"nearly" is not draft or published/);
 });
 
 test("blank lines and comments in the header are allowed", () => {
@@ -143,26 +149,40 @@ test("a link that is not pinned keeps the bytes it arrived with", () => {
 
 // ---- the articles in the repository ----------------------------------------
 
-const here = (path) => new URL(path, import.meta.url);
-const INDEX = JSON.parse(readFileSync(here("../articles/index.json"), "utf8"));
-const FILES = readdirSync(here("../articles/")).filter((name) => name.endsWith(".md"));
+// `articles/` is a layer of its own at the root of the repository: one folder
+// per article, holding its text and the analysis that produced its figures.
+const ROOT = new URL("../../articles/", import.meta.url);
+const INDEX = JSON.parse(readFileSync(new URL("index.json", ROOT), "utf8"));
+// A folder whose name starts with `_` is not an article -- `_template` is the
+// template every article is copied from.
+const FOLDERS = readdirSync(ROOT, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && !entry.name.startsWith("_"))
+  .map((entry) => entry.name)
+  .sort();
+const ARTICLES = new Map(FOLDERS.map((slug) => [
+  slug,
+  parseArticle(readFileSync(new URL(`${slug}/article.md`, ROOT), "utf8"), `${slug}/article.md`),
+]));
+const PUBLISHED = FOLDERS.filter((slug) => ARTICLES.get(slug).meta.status === "published");
 
-test("the index lists exactly the articles that exist", () => {
-  assert.deepEqual(
-    readIndex(INDEX).map((one) => `${one.slug}.md`).sort(),
-    [...FILES].sort(),
-  );
+test("the index lists exactly the articles whose header says published", () => {
+  // Both directions at once: a published article missing from the list is a
+  // page nobody can reach, and a draft in the list is an unfinished article
+  // presented as a finished one.
+  assert.deepEqual(readIndex(INDEX).map((one) => one.slug).sort(), PUBLISHED);
 });
 
 test("every article in the repository has a header this page can read", () => {
-  for (const name of FILES) {
-    const { meta, body } = parseArticle(readFileSync(here(`../articles/${name}`), "utf8"), name);
-    assert.ok(body.trim().length > 0, `${name} has no prose`);
-    const listed = readIndex(INDEX).find((one) => `${one.slug}.md` === name);
+  // parseArticle already ran on each of them, above: a header it cannot read
+  // fails before any test does, which is the point.
+  for (const slug of PUBLISHED) {
+    const { meta, body } = ARTICLES.get(slug);
+    assert.ok(body.trim().length > 0, `${slug} is published with no prose`);
+    const listed = readIndex(INDEX).find((one) => one.slug === slug);
     // The list repeats the title and the date, so it can go out of step with
     // the article. This is what stops it.
-    assert.equal(listed.title, meta.title, `${name}: the index disagrees about the title`);
-    assert.equal(listed.date, meta.date, `${name}: the index disagrees about the date`);
+    assert.equal(listed.title, meta.title, `${slug}: the index disagrees about the title`);
+    assert.equal(listed.date, meta.date, `${slug}: the index disagrees about the date`);
   }
 });
 
@@ -171,14 +191,17 @@ test("every article in the repository has a header this page can read", () => {
 // paragraph to read again.
 test("the published datasets still support what every article claims", () => {
   const table = facts({
-    price: readPrice(JSON.parse(readFileSync(here("../../datasets/daily_price.json")))),
-    txSize: readTxSize(JSON.parse(readFileSync(here("../../datasets/daily_tx_size.json")))),
+    price: readPrice(JSON.parse(readFileSync(new URL("../../datasets/daily_price.json", import.meta.url)))),
+    txSize: readTxSize(JSON.parse(readFileSync(new URL("../../datasets/daily_tx_size.json", import.meta.url)))),
   });
-  for (const name of FILES) {
-    const { body } = parseArticle(readFileSync(here(`../articles/${name}`), "utf8"), name);
-    const { citations, claims, failures } = checkArticle(body, table);
-    assert.deepEqual(failures, [], `${name}:\n  ${failures.join("\n  ")}`);
-    assert.ok(citations.length > 0, `${name} cites no figure from the data`);
-    assert.ok(claims.length > 0, `${name} states nothing its prose leans on`);
+  for (const [slug, { body }] of ARTICLES) {
+    const { claims, failures } = checkArticle(body, table);
+    assert.deepEqual(failures, [], `${slug}:\n  ${failures.join("\n  ")}`);
+    // A fence that did not parse leaves no claims behind and would pass the
+    // line above without checking anything. An article that states nothing is
+    // a different matter: its figures come from its own results instead.
+    if (body.includes("```claims")) {
+      assert.ok(claims.length > 0, `${slug} states nothing its prose leans on`);
+    }
   }
 });

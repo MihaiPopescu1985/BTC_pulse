@@ -41,14 +41,23 @@ if (!isSlug(slug)) {
     ? "This link does not say which article to show."
     : `"${slug}" is not an article.`);
 } else {
-  const source = await fetchText(`articles/${slug}.md`);
-  const { meta, body } = parseArticle(source, `${slug}.md`);
+  // `articles/` is a layer of its own, beside `datasets/`, so the path out of
+  // the viewer is the same shape as the one `data.js` uses for a dataset.
+  const source = await fetchText(`../articles/${slug}/article.md`);
+  const { meta, body } = parseArticle(source, `${slug}/article.md`);
   const published = await loadPublished();
 
   document.title = `${meta.title} — BTC Pulse`;
   say("title", meta.title);
 
   const byline = document.getElementById("byline");
+  // A draft is not listed, but its URL still works and gets shared. Saying so
+  // here is the difference between an unfinished article and a wrong one.
+  if (meta.status === "draft") {
+    const draft = document.createElement("strong");
+    draft.textContent = "Draft.";
+    byline.append(draft, " ");
+  }
   byline.append(`${longDay(meta.date)}. Written against the data as it stood at commit `);
   const code = document.createElement("code");
   code.textContent = meta.data.slice(0, 7);

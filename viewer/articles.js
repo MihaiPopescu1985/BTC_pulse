@@ -1,16 +1,19 @@
 // Articles: the header an article carries, the list of them, and the links out
 // of one into the charts.
 //
-// An article is a Markdown file in `articles/`, with a header of `key: value`
-// lines between two `---` rules. The header is what the article page needs
-// before it has read a word of the prose: what to put in the title, when it
-// was written, and which commit the data stood at when it was. There is no
-// build step, so nothing extracts this at publish time -- it is read in the
-// browser, from the file itself.
+// An article is `articles/<slug>/article.md`, beside the analysis that
+// produced its figures, with a header of `key: value` lines between two `---`
+// rules. The header is what the article page needs before it has read a word
+// of the prose: what to put in the title, when it was written, which commit
+// the data stood at when it was, and whether it is a draft. There is no build
+// step, so nothing extracts this at publish time -- it is read in the browser,
+// from the file itself.
 //
-// `articles/index.json` lists them, because a static host cannot be asked what
-// is in a directory. It repeats the title and date, and a test holds it to the
-// files: a list that disagrees with the articles is worse than no list.
+// `articles/index.json` is the published list, because a static host cannot be
+// asked what is in a directory. A draft is simply not in it, so the status in
+// the header is the only place the answer lives. The list repeats the title and
+// date, and a test holds it to the folders in both directions: a list that
+// disagrees with the articles is worse than no list.
 
 import { ArticleError } from "./article-numbers.js";
 
@@ -25,8 +28,11 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // place to send the reader, and that decision was made in 1.7, not per article.
 const VIDEO = /^[A-Za-z0-9_-]{11}$/;
 
-const REQUIRED = ["title", "date", "summary", "data"];
+const REQUIRED = ["title", "date", "status", "summary", "data"];
 const OPTIONAL = ["video"];
+// A draft may be incomplete, or not runnable at all. Publishing is what asks
+// for the full shape, so the two are not the same word with a different tone.
+const STATUS = ["draft", "published"];
 
 export function isSlug(value) {
   return typeof value === "string" && SLUG.test(value);
@@ -64,6 +70,9 @@ export function parseArticle(text, where = "the article") {
     if (!meta[key]) throw new ArticleError(`${where} has no "${key}".`);
   }
   if (!DAY.test(meta.date)) throw new ArticleError(`${where}: "${meta.date}" is not a day.`);
+  if (!STATUS.includes(meta.status)) {
+    throw new ArticleError(`${where}: "${meta.status}" is not ${STATUS.join(" or ")}.`);
+  }
   if (!SHA.test(meta.data)) {
     throw new ArticleError(`${where}: "${meta.data}" is not a commit.`);
   }
@@ -75,7 +84,8 @@ export function parseArticle(text, where = "the article") {
 }
 
 /**
- * `articles/index.json`, checked and ordered newest first.
+ * `articles/index.json` -- the published articles -- checked and ordered newest
+ * first.
  *
  * @returns {Array<{slug: string, title: string, date: string, summary: string}>}
  */
