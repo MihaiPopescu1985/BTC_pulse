@@ -16,7 +16,10 @@
 // sentence says how many of them it wants to show.
 
 const CITATION = /`(#[^`]*)`/g;
-const KEY = /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/;
+// A name, then any number of steps: another name, or a position in a list.
+// The first step is never a position -- the sections of a results file are
+// named -- so `2bad` is still refused.
+const KEY = /^[A-Za-z_]\w*(\.(?:[A-Za-z_]\w*|\d+))*$/;
 const DIGITS = /^[0-6]$/;
 
 /** How a value may be written. A bare digit count is a format of its own. */
@@ -113,12 +116,23 @@ export function readResults(payload, where = "results.json") {
   return payload;
 }
 
-/** The value one key names, or a failure saying which step of the path is missing. */
+/**
+ * The value one key names, or a failure saying which step of the path is
+ * missing.
+ *
+ * Only what the analysis actually wrote is reachable: an own key of an object,
+ * or a position inside a list. Anything a plain object happens to carry --
+ * `length` on a list, `toString` on either -- is not a figure anybody measured,
+ * and resolving it would put JavaScript's own furniture in an article.
+ */
 export function valueAt(key, results) {
   let here = results;
   const walked = [];
   for (const step of key.split(".")) {
-    if (here === null || typeof here !== "object" || !(step in here)) {
+    const reachable = Array.isArray(here)
+      ? /^\d+$/.test(step) && Number(step) < here.length
+      : here !== null && typeof here === "object" && Object.hasOwn(here, step);
+    if (!reachable) {
       const so_far = walked.length > 0 ? ` (${walked.join(".")} has no "${step}")` : "";
       throw new ResultError(`the results hold no "${key}"${so_far}.`);
     }

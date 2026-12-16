@@ -22,7 +22,13 @@ const RESULTS = {
     ljung_box_p: 3.4e-134,
     nothing: null,
   },
-  charts: { volatility_30d: [["2017-09-16", 1.1839]] },
+  charts: {
+    volatility_30d: [["2017-09-16", 1.1839]],
+    largest_moves: [
+      { day: "2020-03-12", percent: -39.5, sd: -14.26 },
+      { day: "2018-01-16", percent: -19.5, sd: -6.17 },
+    ],
+  },
 };
 
 const refuses = (run, pattern) => assert.throws(
@@ -66,6 +72,28 @@ test("the value is looked up by its path, and a missing step says which", () => 
 test("a section is not a figure", () => {
   refuses(() => valueAt("numbers", RESULTS), /is a section of the results, not a figure/);
   refuses(() => valueAt("charts.volatility_30d", RESULTS), /is a section of the results/);
+});
+
+// An analysis that measured ten of something wrote a list, and a sentence
+// about the first of them has to be able to say so.
+test("a citation may step into a list by position", () => {
+  assert.equal(readCitation("#charts.largest_moves.0.day").key, "charts.largest_moves.0.day");
+  assert.equal(valueAt("charts.largest_moves.0.day", RESULTS), "2020-03-12");
+  assert.equal(valueAt("charts.largest_moves.1.sd", RESULTS), -6.17);
+  assert.equal(render("`#charts.largest_moves.0.percent 1`", RESULTS), "-39.5");
+  // A section of the results is still never a number, list or not.
+  refuses(() => valueAt("charts.largest_moves.0", RESULTS), /is a section of the results/);
+  refuses(() => valueAt("charts.largest_moves.2.day", RESULTS), /largest_moves has no "2"/);
+  // The first step names a section, so it is never a position.
+  refuses(() => readCitation("#0.day"), /is not the name of a result/);
+});
+
+// Only what the analysis wrote is reachable. Everything else a JavaScript
+// object carries would resolve to something, and none of it was measured.
+test("JavaScript's own furniture is not a figure", () => {
+  refuses(() => valueAt("charts.largest_moves.length", RESULTS), /has no "length"/);
+  refuses(() => valueAt("numbers.toString", RESULTS), /has no "toString"/);
+  refuses(() => valueAt("numbers.constructor", RESULTS), /has no "constructor"/);
 });
 
 test("each format writes the value the way the sentence asked for it", () => {

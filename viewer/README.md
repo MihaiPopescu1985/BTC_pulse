@@ -118,8 +118,9 @@ Four things an article may write that ordinary Markdown does not:
 
 - **A figure it cites**, as `` `#numbers.excess_kurtosis 2` ``, read out of the
   `results.json` its own analysis wrote. The key is the name the analysis gave
-  the figure; after it may come a format -- `percent`, `count`, `date`, `sci` --
-  and a number of decimals, in either order. How much of a measured value to
+  the figure, and a step may be a position where the analysis wrote a list --
+  `#charts.largest_moves.0.day`. After the key may come a format -- `percent`,
+  `count`, `date`, `sci` -- and a number of decimals, in either order. How much of a measured value to
   show is the sentence's business, so a citation with neither asks for the
   value as it was written. A key that names nothing is visible in the text and
   fails a test. `article-results.js` is where this lives, and the results are
