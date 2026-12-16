@@ -20,11 +20,11 @@ its output may be committed. `README.md` describes the project itself.
   no bundler to add.
 - **The sync pauses on purpose.** `python -m datagen` stops when the drive gets
   warm and continues when it cools. A pause is not a hang; wait.
-- **`trials/` and `strategies/` are being migrated into `articles/`.** They
-  hold the old explorations, kept because they are worth returning to. The code
-  moves as it is, into a draft, and is not made to run on the way: what it needs
-  is the feature computation that was deleted when features moved to the
-  browser. Whoever picks a draft up makes it run.
+- **A draft article's `archive/` holds code that does not run.** The old
+  explorations were moved into drafts as they were, and most of them want a
+  feature computation that was deleted when features moved to the browser.
+  Reviving one is a job, not an oversight: each draft's `QUESTION.md` says what
+  it would take and in what order.
 - **The crawler's tests need a block file** of about 130 MB that is not in the
   repository. Without it `make test` fails on a missing file.
 

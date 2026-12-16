@@ -25,14 +25,8 @@ one thing that computes offline and commits what it computed, because it is a
 claim about a particular day rather than a view of the latest one.
 `GUIDELINES.md` says why, and what that rules out.
 
-Beside the chain rather than in it:
-
-- `trials/` -- the old explorations: a regime model, calibrated hazards and the
-  exposure series built from both. `strategies/` -- the candlestick similarity
-  search. Both are being migrated into `articles/` as drafts, one at a time,
-  and both folders go when the last one has moved.
-- `extension/` (the Simple Runner buttons) and `testkit/` -- tooling. Nothing
-  in the chain depends on either.
+Beside the chain rather than in it: `extension/` (the Simple Runner buttons)
+and `testkit/` are tooling. Nothing in the chain depends on either.
 
 ## What is published
 
