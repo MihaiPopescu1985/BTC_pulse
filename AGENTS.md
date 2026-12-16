@@ -21,11 +21,10 @@ its output may be committed. `README.md` describes the project itself.
 - **The sync pauses on purpose.** `python -m datagen` stops when the drive gets
   warm and continues when it cools. A pause is not a hang; wait.
 - **`trials/` and `strategies/` are being migrated into `articles/`.** They
-  hold the old explorations, kept because they are worth returning to. The
-  three model modules in `trials/` import; the three `run_*.py` drivers do not,
-  because they name modules that were deleted when the feature computation
-  moved to the browser. Migration does not fix that: the code moves as it is,
-  into a draft, and whoever picks it up makes it run.
+  hold the old explorations, kept because they are worth returning to. The code
+  moves as it is, into a draft, and is not made to run on the way: what it needs
+  is the feature computation that was deleted when features moved to the
+  browser. Whoever picks a draft up makes it run.
 - **The crawler's tests need a block file** of about 130 MB that is not in the
   repository. Without it `make test` fails on a missing file.
 
