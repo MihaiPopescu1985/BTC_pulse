@@ -8,9 +8,28 @@ its output may be committed. `README.md` describes the project itself.
 
 - **`datagen` is the only writer of `datasets/`.** Do not edit those files, and
   do not add a fourth one by hand. A computation that needs Python *and* has to
-  appear in a chart becomes a dataset there, with the tests that implies.
-- **Derived data is never committed.** Not a CSV, not a cache, not a copy for
-  convenience. The viewer computes what it draws, every time it draws it.
+  appear on the dashboard becomes a dataset there, with the tests that implies.
+  A computation that answers one article's question does not: it belongs to
+  that article, in its own `analysis.py`.
+- **Derived data is never committed, with one exception: an article's
+  results.** Not a CSV, not a cache, not a copy for convenience. The viewer
+  computes what it draws, every time it draws it. The exception is bounded:
+  - Each article lives in its own folder. Its `analysis.py` is the only writer
+    of that article's results.
+  - Results are committed with the article. They record the dataset commit, the
+    last day used, and the Python and library versions.
+  - Only that article's page reads them. No other page, chart or script may
+    depend on them.
+  - Every number in an article's text comes from its results, and a test checks
+    it.
+  - After publication, results change only with a dated correction note in the
+    article. Old articles are never edited by search and replace.
+  - Each article's `analysis.py` is standalone. It imports only the standard
+    library and its pinned packages, never project code. Shared parts are
+    copied from `articles/_template/` and marked with the template version they
+    came from.
+  - Statistics come from numpy, scipy or statsmodels, never from hand-written
+    code.
 - **The viewer has no build step.** Plain ES modules, so the same file runs in
   the browser and under `node --test`. Nothing to install, nothing to compile,
   no bundler to add.

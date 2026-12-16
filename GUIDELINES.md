@@ -41,7 +41,18 @@ because a derived file goes stale silently and nothing tells you. The charts in
 this repository were once months behind the data for exactly that reason: they
 read a committed copy, and the copy was refreshed by hand.
 
-So: published raw data, or nothing. There is no third kind.
+So: published raw data, or nothing -- with one exception, added on 2026-12-15.
+
+**An article's results are committed with the article.** An article asks one
+question and answers it in Python, with numpy, scipy and statsmodels, in a
+standalone `analysis.py` beside its text; the `results.json` it writes is
+committed. The reason the general rule does not reach it: a published article
+is a claim about a particular day's data and does not change when the data
+does, so a result that goes stale is the point rather than the hazard. What
+makes it safe is that it is owned. One article's results are written by that
+article's script, read by that article's page, and depended on by nothing else
+-- so there is no second consumer to drift away from, which is what the general
+rule exists to prevent. `AGENTS.md` carries the conditions in full.
 
 ## Python writes files, JavaScript writes pixels
 
@@ -57,12 +68,18 @@ become a committed file to be seen, and anything JavaScript computes does not.
 
 ## The escape hatch, and its price
 
-If a computation genuinely needs Python *and* has to appear in a chart, it does
-not become a private committed CSV. It goes into `datagen` and becomes a
-published dataset, with the validation and the tests that implies.
+If a computation genuinely needs Python *and* has to appear in a chart, there
+are two routes and no third. It goes into `datagen` and becomes a published
+dataset, with the validation and the tests that implies -- or, when it answers
+one article's question and nothing else's, it stays in that article's own
+`analysis.py` and its results are committed beside the text.
 
-The price is deliberate. It keeps the two kinds of data from quietly becoming
-three.
+Which one applies is decided by who reads the output. A number the dashboard
+draws, or that a second article would want, is a dataset. A number that only
+one article's page will ever show is that article's own.
+
+The price is deliberate either way. What it buys is that no file is written by
+one thing and read by another without being published.
 
 ## One viewer, no build step
 

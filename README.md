@@ -44,7 +44,10 @@ These are committed deliberately: Pages serves the repository, so a dataset
 that is not committed is a chart that does not load. Nothing else here is data.
 Anything derived from these three is computed where it is used and never
 stored, which is the rule that keeps a chart from quietly disagreeing with the
-numbers under it.
+numbers under it. One exception: an article answers its question offline, in
+Python, and the results it computed are committed beside its text. They are
+read by that article's page and by nothing else, because an article is a claim
+about one day's data rather than a view of the current data.
 
 ## Running it
 
