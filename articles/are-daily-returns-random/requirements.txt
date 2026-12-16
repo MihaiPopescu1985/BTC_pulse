@@ -1,0 +1,12 @@
+# Python 3.11.13
+#
+# Exact pins, because an article is a claim about a particular day computed by
+# particular code. `results.json` records the versions that actually ran.
+
+numpy==2.4.3
+pandas==3.0.1
+scipy==1.17.1
+statsmodels==0.15.0
+
+# The test, not the analysis.
+pytest==8.4.2

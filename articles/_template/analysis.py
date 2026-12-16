@@ -130,12 +130,16 @@ def price_range(prices: numpy.ndarray) -> dict:
     }
 
 
-# --- writer v1 ---------------------------------------------------------------
+# --- writer v2 ---------------------------------------------------------------
 # `results.json` is the article's evidence and the only thing its text may
 # quote. It is committed, so it has to be byte-identical from one run to the
 # next: sorted keys, a fixed indent, no timestamp of the run and nothing random.
 # `meta` is what makes the numbers checkable years from now -- which data, which
 # days, how many, and which versions computed them.
+#
+# v2 refuses to write an infinity or a NaN. Python spells them `Infinity` and
+# `NaN`, which no JSON parser outside Python will read, so the article's own
+# page would be the thing that discovered it.
 
 
 def write(
@@ -160,7 +164,9 @@ def write(
         "charts": charts,
     }
     out.write_text(
-        json.dumps(results, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        json.dumps(
+            results, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False,
+        ) + "\n",
         "utf-8",
     )
     return results
