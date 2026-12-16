@@ -96,12 +96,14 @@ is a failure rather than something skipped.
 
 ```markdown
 ---
+# A comment is a line of its own: anything after a value is part of the value.
+# `status` is draft or published. `video` is optional, and an id, never a URL.
 title: How to check a number on this site
 date: 2026-12-15
-status: draft                 # or published
+status: draft
 summary: One sentence, shown in the list.
 data: 1d757a8206342e15116049ee8c24834ed0a04729
-video: dQw4w9WgXcQ            # optional; an id, never a URL
+video: dQw4w9WgXcQ
 ---
 ```
 

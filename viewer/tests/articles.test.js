@@ -154,9 +154,12 @@ test("a link that is not pinned keeps the bytes it arrived with", () => {
 const ROOT = new URL("../../articles/", import.meta.url);
 const INDEX = JSON.parse(readFileSync(new URL("index.json", ROOT), "utf8"));
 // A folder whose name starts with `_` is not an article -- `_template` is the
-// template every article is copied from.
+// template every article is copied from. Nor is one starting with `.`, which
+// belongs to a tool: `pytest articles` leaves a `.pytest_cache` here.
+// Everything else is an article and is read as one, so a folder with no
+// `article.md` in it fails here rather than being quietly skipped.
 const FOLDERS = readdirSync(ROOT, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && !entry.name.startsWith("_"))
+  .filter((entry) => entry.isDirectory() && !/^[_.]/.test(entry.name))
   .map((entry) => entry.name)
   .sort();
 const ARTICLES = new Map(FOLDERS.map((slug) => [

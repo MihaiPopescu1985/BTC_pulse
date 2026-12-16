@@ -90,6 +90,7 @@ test checks it.
 
 ```bash
 python -m pytest datagen -q                    # 623 tests, warnings are errors
+python -m pytest articles -q                   # reruns each analysis; needs the network
 cd viewer && node --test tests/                # 275 tests, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline, synthetic, end to end
 python3 testkit/serve.py                       # then /viewer/, from this directory

@@ -19,6 +19,11 @@ crawler/.vscode
 ## test fixtures: real blk*.dat files, ~130 MB each, provided locally
 crawler/tests/*.dat
 
+# articles
+## each article caches the datasets it reads at its pinned commit; the results
+## it computes from them are committed, the downloads are not
+articles/*/.cache
+
 # datagen
 datagen/*.egg-info
 

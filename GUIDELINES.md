@@ -106,6 +106,11 @@ real signal rather than third-party noise.
 
 `viewer` runs under `node --test`, with no dependencies.
 
+`articles` runs under pytest too, and reruns each analysis against its
+committed results. Warnings are not errors there: the layer depends on numpy,
+scipy and statsmodels, whose warnings are mostly about their own future and
+arrive on a schedule nobody here sets.
+
 A new transformation lands with a test. A fix for something nobody noticed lands
 with the test that would have noticed.
 

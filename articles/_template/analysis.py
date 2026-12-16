@@ -1,0 +1,200 @@
+"""Template for an article's analysis: what it computes, and what it writes.
+
+Copy this folder to `articles/<slug>/`, pin the two constants below, replace
+the analysis section with one function per claim the article makes, and run it.
+It writes `results.json` beside itself. The article's text quotes nothing that
+is not in there, and `test_analysis.py` holds the two together.
+
+Standalone on purpose: the standard library and the packages pinned in
+`requirements.txt`, and no project code at all. An article published today has
+to still run when everything around it has moved on.
+
+    python analysis.py
+"""
+
+from __future__ import annotations
+
+import json
+import platform
+import re
+import urllib.request
+from datetime import date, timedelta
+from pathlib import Path
+
+import numpy
+
+HERE = Path(__file__).resolve().parent
+
+# --- pins -------------------------------------------------------------------
+# The commit the datasets are read at, and the last complete UTC day used. Both
+# are what make an article a claim about a particular day rather than a view of
+# the latest data, so they are filled in once and then left alone.
+
+DATASET_COMMIT = "0000000000000000000000000000000000000000"
+LAST_DAY = "0000-00-00"
+
+# --- loader v1 (copied from articles/_template) ------------------------------
+# A published dataset is read at the pinned commit, over the network, so the
+# analysis does not depend on the working tree it happens to sit beside. The
+# checks are the ones that would otherwise be found out in the numbers rather
+# than here: a missing day shifts every lag by one, and a close of zero takes a
+# logarithm down with it.
+
+REPO = "MihaiPopescu1985/BTC_pulse"
+RAW = "https://raw.githubusercontent.com/{repo}/{commit}/datasets/{name}"
+CACHE = HERE / ".cache"
+DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# The published name for the day of a row, in every dataset.
+DAY_FIELD = "timestamp"
+
+
+class DataProblem(Exception):
+    """The data is not what the analysis was written for. Stop, do not patch."""
+
+
+def pinned() -> None:
+    """Refuse to run from the template's placeholders."""
+    if DATASET_COMMIT == "0" * 40 or not DAY.match(LAST_DAY):
+        raise DataProblem("pin DATASET_COMMIT and LAST_DAY before running this")
+
+
+def fetch(name: str, commit: str) -> list[dict]:
+    """One published dataset at one commit, kept in `.cache/` between runs."""
+    cached = CACHE / f"{commit}-{name}"
+    if cached.exists():
+        return json.loads(cached.read_text("utf-8"))
+    with urllib.request.urlopen(
+        RAW.format(repo=REPO, commit=commit, name=name), timeout=60,
+    ) as response:
+        payload = response.read().decode("utf-8")
+    CACHE.mkdir(exist_ok=True)
+    cached.write_text(payload, "utf-8")
+    return json.loads(payload)
+
+
+def consecutive(rows: list[dict], day: str = DAY_FIELD) -> None:
+    """Every day present, exactly once, in order."""
+    days = [date.fromisoformat(row[day]) for row in rows]
+    for before, after in zip(days, days[1:]):
+        if after - before != timedelta(days=1):
+            raise DataProblem(f"the days jump from {before} to {after}")
+
+
+def positive(rows: list[dict], field: str = "close", day: str = DAY_FIELD) -> None:
+    """No price of zero or less, which a ratio or a logarithm would not survive."""
+    bad = [row[day] for row in rows if not row[field] > 0]
+    if bad:
+        raise DataProblem(f"{len(bad)} rows have a {field} of zero or less, from {bad[0]}")
+
+
+def until(rows: list[dict], last_day: str, day: str = DAY_FIELD) -> list[dict]:
+    """The rows up to and including the last complete day, and no further."""
+    kept = [row for row in rows if row[day] <= last_day]
+    if not kept:
+        raise DataProblem(f"no rows at or before {last_day}")
+    if kept[-1][day] != last_day:
+        raise DataProblem(f"{last_day} is not in the data; it ends at {kept[-1][day]}")
+    return kept
+
+
+def daily_price(commit: str, last_day: str) -> list[dict]:
+    """The price dataset, cut at `last_day` and checked.
+
+    The fields are the published ones: `timestamp`, `open`, `high`, `low`,
+    `close`, `volume`, with the day as `YYYY-MM-DD` in UTC.
+    """
+    rows = until(fetch("daily_price.json", commit), last_day)
+    consecutive(rows)
+    positive(rows)
+    return rows
+
+
+# --- analysis ----------------------------------------------------------------
+# One function per claim the article makes. Each takes the rows, or something
+# derived from them, and returns plain numbers: the article quotes these and
+# nothing else. Statistics come from numpy, scipy and statsmodels, never from
+# arithmetic written here -- the estimator is the one thing in an article that
+# nobody checks by reading it.
+
+
+def closes(rows: list[dict]) -> numpy.ndarray:
+    """The closing prices, which most of an analysis will want first."""
+    return numpy.asarray([row["close"] for row in rows], dtype=float)
+
+
+def price_range(prices: numpy.ndarray) -> dict:
+    """An example claim, to be replaced: the lowest and highest close."""
+    return {
+        "lowest_close": float(prices.min()),
+        "highest_close": float(prices.max()),
+    }
+
+
+# --- writer v1 ---------------------------------------------------------------
+# `results.json` is the article's evidence and the only thing its text may
+# quote. It is committed, so it has to be byte-identical from one run to the
+# next: sorted keys, a fixed indent, no timestamp of the run and nothing random.
+# `meta` is what makes the numbers checkable years from now -- which data, which
+# days, how many, and which versions computed them.
+
+
+def write(
+    out: Path,
+    *,
+    rows: list[dict],
+    numbers: dict,
+    charts: dict,
+    libraries: dict,
+) -> dict:
+    """The results, written where they can be committed, and returned."""
+    results = {
+        "meta": {
+            "dataset_commit": DATASET_COMMIT,
+            "first_day": rows[0][DAY_FIELD],
+            "last_day": rows[-1][DAY_FIELD],
+            "n": len(rows),
+            "python": platform.python_version(),
+            "libraries": libraries,
+        },
+        "numbers": numbers,
+        "charts": charts,
+    }
+    out.write_text(
+        json.dumps(results, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        "utf-8",
+    )
+    return results
+
+
+def main(out: Path | None = None) -> int:
+    """Compute everything the article claims, and write it down."""
+    pinned()
+    rows = daily_price(DATASET_COMMIT, LAST_DAY)
+    prices = closes(rows)
+
+    results = write(
+        out or HERE / "results.json",
+        rows=rows,
+        numbers=price_range(prices),
+        # What the page draws, and only what it draws: a chart array is part of
+        # a committed file, so it holds the figure's own points and not a copy
+        # of the dataset.
+        charts={"close": [[row[DAY_FIELD], row["close"]] for row in rows]},
+        # Read from what this file actually imported, not from the pins beside
+        # it: the pins say what should be installed, these say what ran.
+        libraries={"numpy": numpy.__version__},
+    )
+
+    meta = results["meta"]
+    print(f"{meta['n']} days, {meta['first_day']} to {meta['last_day']}")
+    return 0
+
+
+if __name__ == "__main__":
+    # A stopped analysis is a message, not a traceback. The test keeps the
+    # exception, where the traceback is the useful half.
+    try:
+        status = main()
+    except DataProblem as problem:
+        raise SystemExit(f"analysis.py: {problem}") from None
+    raise SystemExit(status)
