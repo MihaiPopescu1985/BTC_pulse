@@ -150,6 +150,21 @@ Four things an article may write that ordinary Markdown does not:
   results does not: there is nothing to move, and no chart on the dashboard
   that shows the same thing.
 
+- **A ```method block**, replaced by the function it names, folded away:
+
+  ```json
+  {"method": "shape"}
+  ```
+
+  The code is cut out of the `analysis.py` committed beside the article -- the
+  file that ran and wrote the results -- at the `def` in the first column and
+  up to the next thing in the first column, which is where Python already says
+  a function ends. Nothing is reformatted or highlighted, and the summary names
+  the file and the lines, so a reader can find the same bytes in the
+  repository. Retyping the code into the prose would let the two drift apart
+  invisibly: prose showing code that no longer matches the analysis reads
+  exactly like prose showing code that does.
+
 Links into the dashboard are written plainly, as
 `index.html?from=…&charts=bands`, and the article's own `data:` commit is added
 to them when the page is built. No sha is ever typed into prose.

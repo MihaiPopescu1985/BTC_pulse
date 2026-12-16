@@ -14,6 +14,7 @@
 
 import { chartBlocks, figureFor, needsResults } from "./article-charts.js";
 import { facts, render } from "./article-numbers.js";
+import { methodBlocks, needsSource } from "./article-method.js";
 import { findCitations, readResults, render as renderResults } from "./article-results.js";
 import { isSlug, parseArticle, pinLinks } from "./articles.js";
 import { fetchJson, fetchText, loadPublished } from "./data.js";
@@ -64,6 +65,13 @@ if (!isSlug(slug)) {
       await fetchJson(`../articles/${slug}/results.json`),
       `${slug}/results.json`,
     );
+
+  // The analysis itself, for an article that shows any of it. Fetched for the
+  // same reason and on the same terms as the results: most articles ask for
+  // none of this, and a file nobody asked for is a file nobody should wait on.
+  const analysis = needsSource(body)
+    ? await fetchText(`../articles/${slug}/analysis.py`)
+    : null;
 
   document.title = `${meta.title} — BTC Pulse`;
   say("title", meta.title);
@@ -136,7 +144,7 @@ if (!isSlug(slug)) {
   // innerHTML, which is safe only while every article comes from this
   // repository. The day an article arrives from anywhere else, this line is
   // the one to change.
-  prose.innerHTML = drawn.html;
+  prose.innerHTML = methodBlocks(drawn.html, { source: analysis });
 
   if (drawn.figures.length > 0) {
     // Fetched here rather than in the page's head: most articles have no chart

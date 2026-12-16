@@ -50,6 +50,26 @@
   padding: 16px; overflow-x: auto; font-size: 14px;
 }
 
+/* The analysis, where the article shows it -----------------------------------
+ *
+ * Folded away, because the prose has already said what the function does and a
+ * reader who wants the code says so by opening it. The summary names the file
+ * and the lines, so what is inside can be found in the repository. */
+.prose details.method {
+  margin: 0 0 16px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+}
+.prose details.method > summary {
+  padding: 12px 16px; cursor: pointer; font-size: 14px; color: var(--muted);
+  min-height: 44px; display: flex; align-items: center;
+}
+.prose details.method > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.prose details.method[open] > summary { border-bottom: 1px solid var(--line); }
+/* The panel is the details element; the code inside it is not a second one. */
+.prose details.method pre {
+  margin: 0; background: none; border: 0; border-radius: 0;
+}
+
 /* A figure the article drew ------------------------------------------------
  *
  * A panel, like the dashboard's, so a chart in a text and the chart it links

@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 
 import { ArticleError, checkArticle, facts } from "../article-numbers.js";
 import { needsResults } from "../article-charts.js";
+import { findBlocks as findMethodBlocks, readMethodSpec, sliceFunction } from "../article-method.js";
 import { checkCitations, findCitations, readResults } from "../article-results.js";
 import { readPrice, readTxSize } from "../data.js";
 import { articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, readIndex } from "../articles.js";
@@ -244,4 +245,31 @@ test("every figure an article cites is in that article's own results", () => {
     assert.equal(results.meta.dataset_commit, meta.data,
       `${slug}: the header and the results disagree about the dataset commit`);
   }
+});
+
+// The code an article shows is cut out of the file that ran, so the two cannot
+// drift apart -- but a name that no longer matches a function would be found
+// by the first reader who opened the fold. This is that reader.
+test("every function an article shows is in that article's own analysis", () => {
+  for (const [slug, { body }] of ARTICLES) {
+    // Read off the Markdown rather than the rendered HTML: the fences are the
+    // same blocks, and nothing here renders anything.
+    const asked = [...body.matchAll(/```method\n([\s\S]*?)```/g)]
+      .map(([, source], index) => readMethodSpec(source, `${slug}: method block ${index + 1}`));
+    if (asked.length === 0) continue;
+    const source = readFileSync(new URL(`${slug}/analysis.py`, ROOT), "utf8");
+    for (const { method } of asked) {
+      // Throws with the name if it is not there, which is the assertion.
+      const cut = sliceFunction(source, method, `${slug}/analysis.py`);
+      assert.ok(cut.code.startsWith(`def ${method}`), `${slug}: ${method} was cut wrong`);
+    }
+  }
+});
+
+// findBlocks works on rendered HTML and the test above works on Markdown. They
+// are the same blocks, and this is what says so.
+test("a method block reads the same before and after it is rendered", () => {
+  const json = '{"method": "shape"}';
+  const html = `<pre><code class="language-method">${json.replace(/"/g, "&quot;")}\n</code></pre>`;
+  assert.deepEqual(readMethodSpec(findMethodBlocks(html)[0].source), readMethodSpec(json));
 });

@@ -21,3 +21,9 @@ A key the results do not hold shows up in the sentence it was going into, and
 fails the tests. That is the point of citing rather than typing: a figure the
 analysis never produced cannot reach a reader.
 
+
+The method is shown from the file that ran, not retyped beside it:
+
+```method
+{"method": "main"}
+```

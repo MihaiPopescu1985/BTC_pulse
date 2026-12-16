@@ -303,6 +303,62 @@ test("a distribution with one edge missing is refused rather than drawn shifted"
   assert.match(page.html(), /holds 6 bins and 6 edges, where there is one more edge/);
 });
 
+// --- the analysis, where the article shows it --------------------------------
+
+const ANALYSIS = [
+  "import numpy",
+  "",
+  "",
+  "def shape(returns):",
+  "    return {'sd': returns.std()}",
+  "",
+].join("\n");
+
+const showing = (block, source = ANALYSIS) => ({
+  "../articles/shown/article.md": `---
+title: A shown example
+date: 2026-12-15
+status: draft
+summary: One sentence about it.
+data: ${SHA}
+---
+
+The shape of it, measured like this:
+
+\`\`\`method
+${block}
+\`\`\`
+`,
+  "../articles/shown/analysis.py": source,
+});
+
+const shown = async (block, source = ANALYSIS) => mountArticle({
+  search: "?a=shown", files: showing(block, source), data: DATA,
+});
+
+test("an article that shows a function is given the analysis that holds it", async () => {
+  const page = await shown('{"method": "shape"}');
+  assert.equal(page.failure, null);
+  assert.ok(page.asked().includes("../articles/shown/analysis.py"));
+  assert.match(page.html(), /<details class="method"><summary>shape\(\), from analysis.py, lines 4 to 5<\/summary>/);
+  assert.match(page.html(), /<code class="language-python">def shape\(returns\):/);
+});
+
+// Most articles show none of their analysis, and an older one has no
+// analysis.py at all. Asking for it anyway would 404 on every one of them.
+test("the analysis is fetched only by an article that shows some of it", async () => {
+  const page = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
+  assert.equal(page.failure, null);
+  assert.deepEqual(page.asked().filter((path) => path.endsWith("analysis.py")), []);
+});
+
+test("a function the analysis does not have is reported where it was going", async () => {
+  const page = await shown('{"method": "volatility"}');
+  assert.equal(page.failure, null);
+  assert.match(page.html(), /This code could not be shown/);
+  assert.match(page.html(), /has no function called &quot;volatility&quot;/);
+});
+
 test("a link with no article says so instead of showing an empty page", async () => {
   const page = await mountArticle({ search: "", files: at("worked"), data: DATA });
   assert.equal(page.elements.problem.hidden, false);
