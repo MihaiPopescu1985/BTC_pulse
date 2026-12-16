@@ -147,9 +147,9 @@ buttons:
     cwd: viewer
     script: node --test tests/
 
-  - id: strategies-candles
-    label: Strategies - candles similarities
-    cwd: strategies
+  - id: candles-similarities
+    label: Which weeks looked like this one
+    cwd: articles/which-weeks-looked-like-this-one/archive
     script: |
       # Clean the console
       echo "Press ENTER to continue."
@@ -169,10 +169,10 @@ buttons:
           echo "Only digits allowed."
       done
 
-      source ../.venv/bin/activate
+      source ../../../.venv/bin/activate
 
       python candles_btc_features.py \
-        --input ../datasets/daily_price.json \
+        --input ../../../datasets/daily_price.json \
         --input-fmt json \
         --output out.csv
 

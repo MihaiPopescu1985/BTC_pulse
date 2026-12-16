@@ -23,13 +23,13 @@ crawler/tests/*.dat
 ## each article caches the datasets it reads at its pinned commit; the results
 ## it computes from them are committed, the downloads are not
 articles/*/.cache
+## an archived tool writes its own working files beside itself
+articles/*/archive/out.csv
+articles/*/archive/research_out*
 
 # datagen
 datagen/*.egg-info
 
-# strategies
-strategies/research_out*
-strategies/out.csv
 
 # extension (VS Code "Simple Runner")
 ## Dependencies
