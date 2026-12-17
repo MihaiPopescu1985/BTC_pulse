@@ -123,4 +123,14 @@ would be reported as an answer in either direction.
 
 ## Changes to the method after looking
 
-Nothing yet.
+The method is unchanged. One thing the grid above did not cover, recorded here
+on 2026-12-16 rather than resolved by rewriting the grid:
+
+**Direction fell between the stated outcomes.** "No detectable direction" was
+set at up to three crossings with both Ljung-Box p-values above 0.05, and a
+"yes" at many crossings with tiny p-values. The result is four crossings at
+p = 0.007 and p = 0.017 -- past the no, short of the yes, and past the two or
+three crossings named as undecided. The article reports it as detectable and
+too small to act on, which is a reading the grid does not contain. It also
+reads the sign of the first lag, which the grid made conditional on the "yes"
+branch that did not fire.

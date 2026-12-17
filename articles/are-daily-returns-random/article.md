@@ -16,7 +16,7 @@ move tell you how *big* tomorrow's will be, whichever way it points?
 
 People usually mean the second one. It is also the only one of the three where
 the answer is close to yes, random — and the one that matters least, because a
-price can be unpredictable in direction and almost entirely predictable in
+price can be unpredictable in direction and still carry obvious memory in its
 size. That is most of what follows.
 
 The figures below come from `#meta.n count` days of daily closes, from
@@ -67,10 +67,14 @@ and `#numbers.days_beyond_5sd count` past five where it expects
 {"method": "shape"}
 ```
 
+```method
+{"method": "tails"}
+```
+
 ## The extremes, and how long you would wait for them
 
 The worst day in the record is `#numbers.largest_move_day date`:
-`#numbers.largest_move_percent 1`%, or `#numbers.largest_move_sd 1` standard
+`#numbers.largest_move_percent 2`%, or `#numbers.largest_move_sd 2` standard
 deviations.
 
 That number is worth sitting with. Under a normal distribution a move that far
@@ -84,6 +88,12 @@ section, the same day has a probability of
 `#numbers.largest_move_p_if_student_t sci 1`: one day in about
 `#numbers.largest_move_wait_days_if_student_t 0`. Still a rare day. Not an
 impossible one.
+
+That last figure is a statement about fit rather than a forecast: the Student-t
+was fitted to a sample that contains `#numbers.largest_move_day date`, so it
+has already been told that such a day happened. What it says is that one law
+with loose enough tails can hold both that day and the rest of the record,
+where the bell curve cannot.
 
 The same distribution on a logarithmic axis, where the tails are visible
 rather than implied:
@@ -139,13 +149,13 @@ something is there. But *something is there* and *you can use it* are different
 claims. The largest correlation anywhere in the
 `#numbers.returns_lags_tested count` lags is the one at lag
 `#numbers.returns_acf_largest_lag count`, at
-`#numbers.returns_acf_largest 4`, and a correlation of four hundredths does not
-pay for a trade.
+`#numbers.returns_acf_largest 4`, and a correlation that small does not pay
+for a trade.
 
 So: not quite random, and not usefully predictable either. This is the answer
 that disappoints everybody.
 
-## Size: strongly predictable
+## Size: memory in the magnitude
 
 Now throw away the sign and ask the same question of the magnitudes alone.
 
@@ -160,11 +170,20 @@ clearly positive a month out. Ljung–Box gives a p-value of
 `#numbers.absolute_returns_ljung_box_10_p sci` over ten lags and
 `#numbers.absolute_returns_ljung_box_30_p sci` over thirty.
 
-Those are not borderline. A big day is followed by big days and a quiet day by
-quiet days, and this is the single strongest pattern in the series. It is also
-why the first section came out the way it did: a distribution built from
-alternating calm and violent stretches is not one distribution at all, and
-pooling them makes tails that no single bell curve can account for.
+Those are not borderline — but they are about certainty, not about size. A
+p-value that small says the memory is really there, not that it is large, and
+`#numbers.absolute_returns_acf_lag1 4` is a modest correlation: knowing how big
+today's move was leaves most of tomorrow's size still open. What makes it the
+strongest thing these tests found is that it does not fade. It is still clearly
+positive a month out, where the direction signal is lost in the noise within a
+day.
+
+A big day is followed by big days and a quiet day by quiet days. That also
+offers a reading of the first section — a distribution built from alternating
+calm and violent stretches is not one distribution at all, and pooling them
+would produce tails that no single bell curve can account for. How much of the
+excess kurtosis it accounts for is a question these figures do not answer, and
+would need a model of the changing variance to settle.
 
 ```method
 {"method": "memory"}
@@ -209,9 +228,12 @@ there are `#numbers.returns_lags_outside_band count` lags out and the p-values
 are below 0.05, so the clean no is not available. What is available is the
 size of the effect, and it is tiny.
 
-**Size: yes.** More than three lags out with tiny p-values was set as the mark
-for memory in the magnitude. All `#numbers.absolute_returns_lags_tested count`
-are out, at p-values near the limit of what a double can represent.
+**Size: yes, and the mark was set low.** More than three lags out with tiny
+p-values was the mark for memory in the magnitude.
+`#numbers.absolute_returns_lags_outside_band count` of
+`#numbers.absolute_returns_lags_tested count` are out, at p-values near the
+limit of what a double can represent. That the memory exists is past argument;
+its size at any one lag is moderate, and its persistence is the striking part.
 
 **Volatility: not a constant.** A ratio above 2 was the mark. It is
 `#numbers.volatility_ratio 1`.
@@ -233,7 +255,19 @@ these returns were taken from.
 One thing a reader should know, and the question note says it too: this is a
 replication. The same question was answered once before in the browser, with
 statistics written by hand, and that work was withdrawn unpublished because
-hand-written estimators are the weakest link between data and claim. Every
-figure it had reported came back identical here, from named library calls.
-That is reassuring about the old arithmetic and beside the point about the
-method: the reason to prefer this one is not that the old numbers were wrong.
+hand-written estimators are the weakest link between data and claim.
+
+Every figure that version reported came back here from a named library call,
+agreeing to the digits it had printed — including the
+`#numbers.returns_lags_outside_band count` lags it flagged in the direction
+test. One thing did change: that version drew a flat band across every lag,
+where `statsmodels` widens the band with each lag by Bartlett's formula. The
+widening is small over `#numbers.returns_lags_tested count` lags, and no
+crossing moved. Those
+old figures are not in this article's results, so that comparison is the one
+claim here a reader cannot check against `results.json`; it is recorded in the
+project's roadmap instead.
+
+All of which is reassuring about the old arithmetic and beside the point about
+the method. The reason to prefer this one is not that the old numbers were
+wrong.
