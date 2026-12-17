@@ -7,7 +7,6 @@
 // with the dashboard it links to.
 
 import { bandPoints, bandsTooltip } from "./bands.js";
-import { bandShares } from "./buckets.js";
 
 export const at = (date) => new Date(`${date}T00:00:00Z`).getTime();
 export const grouped = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
@@ -110,10 +109,10 @@ export function lineChart({ data, colour, format, view, scale, unit, zoom = true
   };
 }
 
-export function bandsChart({ labels, buckets, view, zoom = true }) {
+export function bandsChart({ labels, buckets, view, scale = "log", zoom = true }) {
   const colours = ramp(labels.length);
-  const shares = bandShares(buckets);
   const narrow = view.width < 640;
+  const log = scale === "log";
   return {
     ...common(view),
     tooltip: {
@@ -122,27 +121,30 @@ export function bandsChart({ labels, buckets, view, zoom = true }) {
       // level of detail -- which only the series are rebuilt for.
       formatter: (params) => bandsTooltip(params, grouped.format),
     },
-    grid: { left: 64, right: 16, top: narrow ? 108 : 44, bottom: 28 },
+    grid: { left: narrow ? 56 : 72, right: 16, top: narrow ? 108 : 44, bottom: 28 },
     legend: {
       top: 0, type: "scroll", data: labels,
       textStyle: { color: token("--muted"), fontSize: 12 },
       inactiveColor: token("--line"),
     },
     yAxis: {
-      type: "value", min: 0, max: 100,
-      axisLabel: { color: token("--muted"), fontSize: 12, formatter: "{value}%" },
+      type: log ? "log" : "value",
+      min: log ? null : 0,
+      axisLabel: { color: token("--muted"), fontSize: 12, formatter: (value) => compact(value) },
       splitLine: { lineStyle: { color: token("--line") } },
     },
-    // 'none' on a stack: filtering would cut the areas at the window edge.
-    // Holding fewer points is what keeps this chart quick, not filtering.
+    // 'none' because the bands are bucketed to the window already: holding
+    // fewer points is what keeps this chart quick, not filtering it.
     dataZoom: zoom ? [{ type: "inside", xAxisIndex: 0, filterMode: "none" }] : [],
-    // No sampling: LTTB picks different days per series and the stacks stop
-    // lining up, opening white holes in the area.
+    // No sampling. LTTB picks different points per series, and eight bands
+    // sampled separately no longer agree about which months exist.
     series: labels.map((label, index) => ({
-      name: label, type: "line", stack: "bands", symbol: "none",
-      lineStyle: { width: 0 }, emphasis: { disabled: true },
-      areaStyle: { color: colours[index] }, itemStyle: { color: colours[index] },
-      data: bandPoints(buckets, shares, index),
+      name: label, type: "line", symbol: "none",
+      lineStyle: { width: 2, color: colours[index] }, itemStyle: { color: colours[index] },
+      // Not connected across a gap: a band that saw nothing for a year did not
+      // quietly carry on, and a line drawn through it would say it did.
+      connectNulls: false,
+      data: bandPoints(buckets, index, { blankZero: log }),
     })),
   };
 }

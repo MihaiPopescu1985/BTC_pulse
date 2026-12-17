@@ -512,7 +512,7 @@ test("a chart block becomes a figure, drawn where the block was", async () => {
 test("a figure says what it measures, over which days, on which scale", async () => {
   const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
   assert.match(page.html(), /Daily close in US dollars, 2024-01-10 to 2024-02-10 \(UTC\), linear scale\./);
-  assert.match(page.html(), /Share of main-chain transactions per UTC \w+, by output value/);
+  assert.match(page.html(), /Main-chain transactions per UTC \w+, in eight bands by output value/);
 });
 
 test("a figure links to the same window on the dashboard, pinned to the article", async () => {
@@ -546,10 +546,10 @@ test("a figure in a text does not take hold of the wheel", async () => {
   for (const chart of page.figures()) assert.deepEqual(chart.option.dataZoom, []);
 });
 
-test("the stack holds the window bucketed, not every day of it", async () => {
+test("the bands hold the window bucketed, not every day of it", async () => {
   // Nearly four years, which is past the point where a day apiece is more
-  // than the chart can carry: spike 1.3 measured the all-days stack at 193 ms
-  // a frame, and the article has no zoom with which to escape it.
+  // than the chart can carry: spike 1.3 measured the all-days version at
+  // 193 ms a frame, and the article has no zoom with which to escape it.
   const long = sampleData({ first: "2021-01-01", days: 1400 });
   const page = await mountArticle({ search: "?a=charted", files: withChart(), data: long });
   const bands = page.figures()[1];
@@ -557,7 +557,10 @@ test("the stack holds the window bucketed, not every day of it", async () => {
   assert.ok(points < 1400, `${points} points for ${long.price.length} days of three bands`);
   // And it says which period a bucket is, so a reader is not told a week is a
   // day. The count is the one the dashboard's subtitle gives.
-  assert.match(page.html(), /per UTC week, by output value, 2021-01-01 to [\d-]+\. [\d,]+ points\./);
+  assert.match(
+    page.html(),
+    /per UTC week, in eight bands by output value, 2021-01-01 to [\d-]+, log scale\. [\d,]+ points\./,
+  );
 });
 
 test("a chart block that is wrong says so where the chart would have been", async () => {

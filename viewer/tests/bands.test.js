@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { bandPoints, bandsTooltip } from "../bands.js";
-import { bandShares, bucketCounts } from "../buckets.js";
+import { bucketCounts } from "../buckets.js";
 
 const LABELS = ["small", "large"];
 
@@ -18,10 +18,9 @@ const at = (date) => new Date(`${date}T00:00:00Z`).getTime();
 
 /** What ECharts hands a formatter for the point at this x, as a stack does. */
 function hover(buckets, when) {
-  const shares = bandShares(buckets);
   const series = LABELS.map((label, index) => ({
     seriesName: label,
-    data: bandPoints(buckets, shares, index),
+    data: bandPoints(buckets, index),
   }));
   const found = series.map((one) => ({
     seriesName: one.seriesName,
@@ -30,19 +29,29 @@ function hover(buckets, when) {
   return found.every((one) => one.value) ? found : [];
 }
 
-test("a point carries the time, the share, the count and the days it covers", () => {
+test("a point carries the time, the count and the days it covers", () => {
   const buckets = bucketCounts(DAYS, "day");
-  const points = bandPoints(buckets, bandShares(buckets), 1);
-  assert.deepEqual(points[0], [at("2019-06-28"), 25, 10, 1]);
-  assert.deepEqual(points[3], [at("2019-07-01"), 50, 50, 1]);
+  const points = bandPoints(buckets, 1);
+  assert.deepEqual(points[0], [at("2019-06-28"), 10, 1]);
+  assert.deepEqual(points[3], [at("2019-07-01"), 50, 1]);
+});
+
+// A log axis has no zero, so a band that saw nothing is left blank rather than
+// drawn on the axis, where it would be a line claiming a value it cannot have.
+test("a band that saw nothing is blank on a log axis and zero on a linear one", () => {
+  const buckets = [{ date: "2020-01-01", counts: [5, 0], days: 1 }];
+  assert.equal(bandPoints(buckets, 1, { blankZero: true })[0][1], null);
+  assert.equal(bandPoints(buckets, 1)[0][1], 0);
+  // Only the value is blanked: the point still says when it was and how long.
+  assert.deepEqual(bandPoints(buckets, 1, { blankZero: true })[0].slice(2), [1]);
 });
 
 test("a bucket of several days carries their total and their number", () => {
   const buckets = bucketCounts(DAYS, "month");
-  const points = bandPoints(buckets, bandShares(buckets), 0);
+  const points = bandPoints(buckets, 0);
   assert.deepEqual(points, [
-    [at("2019-06-28"), 75, 180, 3],
-    [at("2019-07-01"), 60, 120, 2],
+    [at("2019-06-28"), 180, 3],
+    [at("2019-07-01"), 120, 2],
   ]);
 });
 
@@ -56,26 +65,38 @@ test("a longer bucket says how far it reaches", () => {
   assert.equal(html.split("<br>")[0], "2019-06-28 + 2 days");
 });
 
-test("the bands are listed from the top of the stack down", () => {
+test("the bands are listed in the order they are named, largest value first", () => {
   const html = bandsTooltip(hover(bucketCounts(DAYS, "day"), at("2019-07-01")));
   assert.deepEqual(html.split("<br>").slice(1), [
-    "large: <strong>50.0%</strong> (50)",
-    "small: <strong>50.0%</strong> (50)",
+    "large: <strong>50</strong>",
+    "small: <strong>50</strong>",
   ]);
 });
 
-test("the share is a percentage and the count is a count", () => {
+// The tooltip says the date, the band and how many transactions were in it.
+// Nothing else: a percentage beside a count is a second measure the axis does
+// not show, and reading two at once is what made it confusing.
+test("the tooltip is the date, the band and the count, and nothing more", () => {
   const grouped = new Intl.NumberFormat("en-GB");
   const buckets = [{ date: "2020-01-01", counts: [2758892, 6317], days: 1 }];
   const html = bandsTooltip(hover(buckets, at("2020-01-01")), grouped.format);
-  assert.match(html, /small: <strong>99\.8%<\/strong> \(2,758,892\)/);
-  assert.match(html, /large: <strong>0\.2%<\/strong> \(6,317\)/);
+  assert.deepEqual(html.split("<br>"), [
+    "2020-01-01",
+    "large: <strong>6,317</strong>",
+    "small: <strong>2,758,892</strong>",
+  ]);
+  assert.doesNotMatch(html, /%/);
+});
+
+test("a band left blank says so rather than reading as a count", () => {
+  const html = bandsTooltip([{ seriesName: "large", value: [at("2020-01-01"), null, 1] }]);
+  assert.match(html, /large: <strong>none<\/strong>$/);
 });
 
 test("a band switched off in the legend is simply not listed", () => {
   const hovered = hover(bucketCounts(DAYS, "day"), at("2019-07-01"));
   const html = bandsTooltip(hovered.filter((one) => one.seriesName !== "large"));
-  assert.deepEqual(html.split("<br>"), ["2019-07-01", "small: <strong>50.0%</strong> (50)"]);
+  assert.deepEqual(html.split("<br>"), ["2019-07-01", "small: <strong>50</strong>"]);
 });
 
 test("nothing under the pointer is no tooltip rather than a broken one", () => {
@@ -102,8 +123,7 @@ test("the tooltip answers for the points it is given, not the ones it was built 
 
 test("every point a day-detail series holds has a tooltip", () => {
   const buckets = bucketCounts(DAYS, "day");
-  const shares = bandShares(buckets);
-  for (const point of bandPoints(buckets, shares, 0)) {
+  for (const point of bandPoints(buckets, 0)) {
     assert.notEqual(bandsTooltip(hover(buckets, point[0])), "");
   }
 });

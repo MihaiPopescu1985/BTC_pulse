@@ -41,6 +41,41 @@ test("changing the scale keeps the period, on every chart and in the URL", async
   assert.match(page.url(), /scale=linear/);
 });
 
+// The bands were shares of a whole on a fixed 0-100% axis, where a band worth
+// a hundredth of a percent of a month sat on the baseline and could not be
+// read at all. They are counts now, and counts over this range need the log
+// axis the other two charts already had.
+test("the bands are counts on the scale the reader picked", async () => {
+  const page = await mount({ data: DATA });
+  const bands = page.charts.bands;
+  assert.equal(bands.option.yAxis.type, "log");
+  assert.equal(bands.option.yAxis.max, undefined, "a count has no ceiling to pin");
+  page.elements.scale.click();
+  await page.settled();
+  assert.equal(page.charts.bands.option.yAxis.type, "value");
+});
+
+// Stacking answers what share each band is of the whole. That is not the
+// question: for the same volume there is not enough bitcoin for the 1000+ band
+// to ever rival the smallest one, and stacking renders a small band as a
+// thickness, which is invisible however the axis is scaled.
+test("the bands are not stacked, so each one is read on its own", async () => {
+  const page = await mount({ data: DATA });
+  for (const series of page.charts.bands.option.series) {
+    assert.equal(series.stack, undefined, `${series.name} is stacked`);
+    assert.equal(series.areaStyle, undefined, `${series.name} is filled`);
+  }
+});
+
+test("the bands say which period a count is of, and which scale", async () => {
+  const page = await mount({ data: DATA });
+  assert.match(page.text("bands-sub"), /Main-chain transactions per UTC \w+, in eight bands/);
+  assert.match(page.text("bands-sub"), /log scale/);
+  page.elements.scale.click();
+  await page.settled();
+  assert.match(page.text("bands-sub"), /linear scale/);
+});
+
 test("changing the scale twice is where it started", async () => {
   const page = await mount({ search: "?from=2024-06-01&to=2024-07-01", data: DATA });
   page.elements.scale.click();

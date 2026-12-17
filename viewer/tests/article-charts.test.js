@@ -93,8 +93,13 @@ test("a chart that does not exist is named back", () => {
   assert.throws(() => readChartSpec('{"from": "2020-01-01"}'), /is not a chart/);
 });
 
-test("the bands have no scale, because they are percentages of a whole", () => {
-  assert.throws(() => readChartSpec('{"chart": "bands", "scale": "log"}'), /no scale/);
+// The bands used to refuse a scale, when they were shares of a whole running
+// nought to a hundred. They are counts now, over six orders of magnitude, and
+// take a scale like every other chart with a value axis.
+test("every chart with a value axis takes a scale, and only the two there are", () => {
+  assert.equal(readChartSpec('{"chart": "bands", "scale": "linear"}').scale, "linear");
+  assert.equal(readChartSpec('{"chart": "bands"}').scale, "log", "log unless asked otherwise");
+  assert.throws(() => readChartSpec('{"chart": "bands", "scale": "ratio"}'), /not a scale/);
   assert.throws(() => readChartSpec('{"chart": "price", "scale": "ratio"}'), /not a scale/);
   assert.equal(readChartSpec('{"chart": "price", "scale": "linear"}').scale, "linear");
 });

@@ -118,7 +118,7 @@ const BUILDERS = {
   bands: () => bandsChart({
     labels: published.bands.labels,
     buckets: windowBuckets(),
-    view,
+    view, scale,
   }),
 };
 
@@ -158,8 +158,9 @@ function describeBands() {
   const buckets = windowBuckets();
   const per = { day: "day", week: "week", month: "month" }[detail];
   say("bands-sub",
-    `Share of main-chain transactions per UTC ${per}, in order from ` +
-    `${published.bands.labels[0]} to ${published.bands.labels.at(-1)}. ` +
+    `Main-chain transactions per UTC ${per}, in eight bands from ` +
+    `${published.bands.labels[0]} to ${published.bands.labels.at(-1)}, ` +
+    `${scale} scale. ` +
     `${grouped.format(pointsFor(buckets, published.bands.labels.length))} points.`);
 }
 describeBands();
@@ -339,9 +340,11 @@ function reflectScale() {
 scaleButton.addEventListener("click", () => {
   scale = scale === "log" ? "linear" : "log";
   reflectScale();
-  // Only the charts with a value axis care; the bands are percentages of a
-  // whole and have nowhere to go but nought to a hundred.
-  redraw(charts.filter((entry) => entry.id !== "bands"));
+  redraw(charts);
+  // The bands say which scale they are on, because a count of transactions
+  // read off a log axis and one read off a linear axis are not the same
+  // number to anybody skimming.
+  describeBands();
   // The period is written from what it is, not read back off charts that have
   // just been replaced: reading them gave the whole range and the link lost
   // its period on every change of scale.

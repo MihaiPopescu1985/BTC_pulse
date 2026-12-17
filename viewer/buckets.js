@@ -58,18 +58,6 @@ export function bucketCounts(rows, detail) {
   return [...buckets.values()];
 }
 
-/**
- * The same rows as percentages of each bucket's total. A bucket with no
- * transactions is all zeroes rather than a division by zero.
- */
-export function bandShares(buckets) {
-  return buckets.map((bucket) => {
-    const total = bucket.counts.reduce((sum, count) => sum + count, 0);
-    return total === 0
-      ? bucket.counts.map(() => 0)
-      : bucket.counts.map((count) => (count / total) * 100);
-  });
-}
 
 /** How many points a stack of this many series would hold at this detail. */
 export function pointsFor(buckets, seriesCount) {

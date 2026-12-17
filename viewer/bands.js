@@ -1,7 +1,7 @@
-// The points of the stacked band chart, and the tooltip that reads them.
+// The points of the band chart, and the tooltip that reads them.
 //
 // A point carries everything said about it: when the bucket starts, the band's
-// share, the count that share is of, and how many days the bucket covers. The
+// count, and how many days the bucket covers. The
 // tooltip then answers from the points it is handed.
 //
 // That is the whole reason this is a module. A tooltip that looks its answer
@@ -11,24 +11,28 @@
 // appears on the first of the month and nowhere else. Points that describe
 // themselves cannot drift from the chart that holds them.
 
-const SHARE = 1;
-const COUNT = 2;
-const DAYS = 3;
+// The count is what the chart plots, so it is where ECharts looks for a value.
+const COUNT = 1;
+const DAYS = 2;
 
 const utcDay = (when) => new Date(when).toISOString().slice(0, 10);
 
 /**
- * One band's points: `[time, share, count, days]` each.
+ * One band's points: `[time, count, days]` each.
+ *
+ * A logarithmic axis has no zero, so a bucket in which a band saw nothing is
+ * left blank rather than drawn on the axis: the line breaks where the band
+ * stops, which is the truth, where a point at zero would be a line pretending
+ * to a value it cannot have.
  *
  * @param {Array<{date: string, counts: number[], days: number}>} buckets
- * @param {number[][]} shares the same buckets as percentages, row for row
  * @param {number} index which band
+ * @param {{blankZero?: boolean}} options
  */
-export function bandPoints(buckets, shares, index) {
-  return buckets.map((bucket, row) => [
+export function bandPoints(buckets, index, { blankZero = false } = {}) {
+  return buckets.map((bucket) => [
     new Date(`${bucket.date}T00:00:00Z`).getTime(),
-    shares[row][index],
-    bucket.counts[index],
+    blankZero && bucket.counts[index] === 0 ? null : bucket.counts[index],
     bucket.days,
   ]);
 }
@@ -37,9 +41,10 @@ export function bandPoints(buckets, shares, index) {
  * The tooltip for the bucket under the pointer. ECharts hands one entry per
  * series; a band switched off in the legend is simply not among them.
  *
- * Both numbers are shown. A bare 0.0559 reads as a count of transactions,
- * which is what it is a share of, and the period is what makes either of them
- * mean anything.
+ * The date, the band and how many transactions were in it. Nothing else: a
+ * share shown beside the count is a second measure the axis does not draw, and
+ * two numbers per row, disagreeing about which is the big one, is what made
+ * this hard to read. The period is in the first line, where the bucket is.
  *
  * @param {Array<{seriesName: string, value: number[]}>} params
  * @param {(value: number) => string} format for the counts
@@ -49,10 +54,10 @@ export function bandsTooltip(params, format = String) {
   const first = params[0].value;
   const days = first[DAYS];
   const head = `${utcDay(first[0])}${days > 1 ? ` + ${days - 1} days` : ""}`;
-  // Reversed, so the bands read in the order they are stacked: the topmost
-  // area is the topmost line.
-  const rows = params.map((param) =>
-    `${param.seriesName}: <strong>${param.value[SHARE].toFixed(1)}%</strong>` +
-    ` (${format(param.value[COUNT])})`).reverse();
+  // Reversed, so the bands read largest-value first, the way they are named.
+  const rows = params.map((param) => {
+    const count = param.value[COUNT];
+    return `${param.seriesName}: <strong>${count === null ? "none" : format(count)}</strong>`;
+  }).reverse();
   return [head, ...rows].join("<br>");
 }

@@ -133,11 +133,6 @@ export function readChartSpec(source, where = "a chart block") {
     throw new ArticleError(`${where}: ${spec.from} is after ${spec.to}.`);
   }
   if (spec.scale !== undefined) {
-    if (spec.chart === "bands") {
-      // Not a quibble: the bands are shares of a whole and run nought to a
-      // hundred whatever is asked for, so a scale here would be ignored.
-      throw new ArticleError(`${where}: the bands are percentages and have no scale.`);
-    }
     if (spec.scale !== "log" && spec.scale !== "linear") {
       throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
     }
@@ -222,15 +217,20 @@ export function figureFor(spec, { published, results = null } = {}, { width = 90
       empty: rows.length === 0,
     };
   }
-  // The stack holds the window, bucketed, and never the whole history: spike
+  // The bands hold the window, bucketed, and never the whole history: spike
   // 1.3 measured the all-days version at 193 ms a frame.
   const detail = pickDetail((view.to - view.from) / MS_PER_DAY);
   const rows = published.bands.rows.filter(inWindow);
   const buckets = bucketCounts(rows, detail);
   return {
-    option: bandsChart({ labels: published.bands.labels, buckets, view, zoom: false }),
-    about: `Share of main-chain transactions per UTC ${PERIOD[detail]}, by output value, `
-      + `${when}. ${grouped.format(pointsFor(buckets, published.bands.labels.length))} points.`,
+    option: bandsChart({
+      labels: published.bands.labels, buckets, view, scale: spec.scale, zoom: false,
+    }),
+    // The period is part of the measure, not decoration: these are counts, so
+    // the same data bucketed by week and by month gives different numbers.
+    about: `Main-chain transactions per UTC ${PERIOD[detail]}, in eight bands by output `
+      + `value, ${when}, ${spec.scale} scale. `
+      + `${grouped.format(pointsFor(buckets, published.bands.labels.length))} points.`,
     empty: rows.length === 0,
   };
 }

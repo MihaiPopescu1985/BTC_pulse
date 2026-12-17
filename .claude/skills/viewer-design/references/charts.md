@@ -8,7 +8,7 @@ of the mockup. Each one fixes a bug we actually saw.
 | Data | Form |
 |---|---|
 | One value per day (price, amount) | line, 1.5–2px, no symbols |
-| Shares of a whole per day (value bands) | 100% stacked area, sequential ramp |
+| One value per period, per category (the 8 value bands) | one line per band, sequential ramp, log y |
 | One number that matters now | key-figure card, not a chart |
 | Two measures with different units | two charts stacked, shared time axis, never a dual axis |
 | A value spanning many orders of magnitude (price since 2010, BTC amounts) | log y-axis, and say "log scale" in the subtitle |
@@ -26,6 +26,9 @@ charts when the theme changes: watch `data-theme` with a MutationObserver and
   band order. One hue, lightness changes only, never a rainbow. In light mode the
   small bands are light. In dark mode the order flips, so subtitles say
   "in order from 0–0.001 BTC to 1000+ BTC", not "lightest/darkest".
+  Eight lines of one hue are harder to tell apart than eight stacked areas of
+  it were, which the legend and the tooltip carry: the bands are read one or
+  two at a time, by switching the rest off.
 - Unordered categories (if we ever need them) get a fixed hue order defined
   once in the tokens. A series keeps its colour when filters change.
 - Grid and axis lines are `--line`. Axis labels are `--muted`.
@@ -46,8 +49,8 @@ for (const c of charts) c.group = 'btc'; echarts.connect('btc');
 - `filterMode: 'filter'` on line charts lets the y-axis (log included) rescale
   to the zoomed period. With `'none'`, a 1-year view of price stays squashed
   between 1k and 1M.
-- **No `sampling` on stacked series.** LTTB samples each series separately, so
-  the stacks no longer line up and white holes appear. Also avoid `sampling` on
+- **No `sampling` on the bands.** LTTB samples each series separately, so eight
+  bands no longer agree about which periods exist. Also avoid `sampling` on
   zoomable lines with `filterMode: 'none'`: it samples the full range and a
   1-year view ends up with about 60 points. About 6500 daily points render fine
   on a line without sampling. A stack of eight does not: see below.
@@ -61,31 +64,36 @@ Measured, not guessed (roadmap 1.3, on a 1443px 8-core laptop):
 | Series | Points | Cost of one zoom step |
 |---|---|---|
 | Two lines, every day | 9,953 | about 11 ms |
-| Eight bands stacked, every day | 52,384 | 193 ms |
-| Eight bands stacked, weekly | 7,496 | 33 ms |
+| Eight bands, every day | 52,384 | 193 ms |
+| Eight bands, weekly | 7,496 | 33 ms |
 
-A line may hold every day. **A stack may not.** The cost follows the points the
-series holds rather than the points on screen: at a one-month window, with 240
-points visible, a daily stack still spent 102 ms a step. `filterMode` cannot fix
-that, because the data is still there.
+Two lines may hold every day. **Eight may not.** The cost follows the points the
+series hold rather than the points on screen: at a one-month window, with 240
+points visible, eight daily bands still spent 102 ms a step. `filterMode` cannot
+fix that, because the data is still there. (Measured while the bands were a
+stack. Unstacking removes the reason for `filterMode: 'none'`, not the cost of
+the points, so the ceiling stands until it is measured again.)
 
-So the stacked chart is bucketed to the window — monthly past about eight years,
-weekly from one to eight, daily under two — aiming at one to two thousand buckets.
-Sum the counts and divide once, so a band stays the share of its period's transactions;
-averaging the daily shares would weight a quiet day like a busy one.
+So the bands are bucketed to the window — monthly past about eight years, weekly
+from one to eight, daily under two — aiming at one to two thousand buckets. The
+counts are summed per bucket, which is what the axis then shows: the period is
+part of the measure, so the subtitle names it and a reader zooming in sees every
+line step down together.
 
-Keep roughly 7,500 points as the ceiling for a stack. Below that the measurement
-bottoms out at 33 ms, which is two frames on a 60 Hz screen and the limit of what
-a double `requestAnimationFrame` can see, not the limit of the chart.
+Keep roughly 7,500 points as the ceiling. Below that the measurement bottoms out
+at 33 ms, which is two frames on a 60 Hz screen and the limit of what a double
+`requestAnimationFrame` can see, not the limit of the chart.
 
 ## Layout inside a panel
 
 - `grid: { left: 64, right: 16, top: 12, bottom: 28 }` for line charts.
-- Stacked chart with a legend: the legend sits on top. Grid `top: 44` when wide,
-  `top: 108` below 640px, where the legend wraps to 3–4 rows. Re-render when
-  crossing 640px, not just `resize()`.
+- The bands chart, which has a legend: the legend sits on top. Grid `top: 44`
+  when wide, `top: 108` below 640px, where the legend wraps to 3–4 rows.
+  Re-render when crossing 640px, not just `resize()`. Its left gutter is wider
+  than a line chart's, because a count runs to seven figures where a percentage
+  ran to four.
 - Plot height: `clamp(220px, 32vw, 300px)` for lines and `clamp(300px, 34vw, 320px)`
-  for the stacked chart.
+  for the bands chart.
 - `animation: false`. Charts redraw on every zoom, and animation hides the data.
 - A ResizeObserver on the page container calls `resize()` on every chart.
 

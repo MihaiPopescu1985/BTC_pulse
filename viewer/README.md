@@ -143,8 +143,8 @@ Three things an article may write that ordinary Markdown does not:
 
   A chart is drawn from one of two places, and what a block may say depends on
   which. From the **datasets**: `price`, `amounts`, `bands`, with optional UTC
-  days in `from` and `to`, and `scale` of `log` or `linear`, which does not
-  apply to the bands. From the article's **own results**: `distribution`,
+  days in `from` and `to`, and `scale` of `log` or `linear`. From the article's
+  **own results**: `distribution`,
   `acf` -- which takes `of`, either `returns` or `absolute_returns` -- and
   `volatility`. A result chart takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and

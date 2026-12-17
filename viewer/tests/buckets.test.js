@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { bandShares, bucketCounts, pickDetail, pointsFor } from "../buckets.js";
+import { bucketCounts, pickDetail, pointsFor } from "../buckets.js";
 
 const days = (count, from = "2020-01-01") => {
   const start = new Date(`${from}T00:00:00Z`).getTime();
@@ -70,31 +70,6 @@ test("an unknown detail is refused rather than guessed", () => {
   assert.throws(() => bucketCounts(days(3), "fortnight"), /no detail/);
 });
 
-test("shares are of the bucket's total, not an average of daily shares", () => {
-  // A quiet day where the band is everything, then a busy day where it is
-  // almost nothing. Averaging the daily shares would say 50%; the share of the
-  // period's transactions is 1 in 101.
-  const rows = [
-    { date: "2020-01-01", counts: [1, 0] },
-    { date: "2020-01-02", counts: [0, 100] },
-  ];
-  const [shares] = bandShares(bucketCounts(rows, "week"));
-  assert.ok(Math.abs(shares[0] - (1 / 101) * 100) < 1e-9);
-  assert.ok(Math.abs(shares[0] + shares[1] - 100) < 1e-9);
-});
-
-test("a bucket with no transactions is zeroes, not a division by zero", () => {
-  const [shares] = bandShares(bucketCounts([{ date: "2020-01-01", counts: [0, 0] }], "day"));
-  assert.deepEqual(shares, [0, 0]);
-});
-
-test("shares always add to a hundred where there is anything to share", () => {
-  const buckets = bucketCounts(days(30), "week");
-  for (const shares of bandShares(buckets)) {
-    assert.ok(Math.abs(shares.reduce((sum, value) => sum + value, 0) - 100) < 1e-9);
-  }
-});
-
-test("the point count is what a stack would hold", () => {
+test("the point count is what the eight bands hold between them", () => {
   assert.equal(pointsFor(bucketCounts(days(365 * 4), "week"), 8), 209 * 8);
 });
