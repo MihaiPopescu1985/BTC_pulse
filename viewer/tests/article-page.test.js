@@ -459,10 +459,12 @@ test("the article in the repository renders through the same page", async () => 
     data: { price, amounts, txSize, first: "2009-01-03", last: "" },
   });
   assert.equal(page.failure, null);
-  // Not one citation left unresolved, and none of them a reason in brackets.
-  assert.doesNotMatch(page.html(), /`=/);
-  assert.doesNotMatch(page.html(), /\[no [a-z]/);
-  assert.match(page.html(), /\$4,285/);
+  // Nothing left half-rendered: no citation still in its backticks, no reason
+  // in brackets where a figure should be, no block that could not be drawn.
+  assert.doesNotMatch(page.text("prose"), /`[#=]/);
+  assert.doesNotMatch(page.html(), /\[no [a-z]|the results hold no/);
+  assert.doesNotMatch(page.html(), /could not be (drawn|shown)/);
+  assert.ok(page.figures().length > 0, "the article draws nothing");
 });
 
 // ---- charts in the text ----------------------------------------------------

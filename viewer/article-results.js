@@ -16,6 +16,11 @@
 // sentence says how many of them it wants to show.
 
 const CITATION = /`(#[^`]*)`/g;
+// A fenced block is a sample of something, not part of the sentence. An
+// article that explains how a citation is written has to be able to show one
+// without the page resolving it -- and the page that does the explaining is in
+// this repository, so this is not hypothetical.
+const FENCE = /^(```|~~~)[\s\S]*?^\1[^\n]*$/gm;
 // A name, then any number of steps: another name, or a position in a list.
 // The first step is never a position -- the sections of a results file are
 // named -- so `2bad` is still refused.
@@ -79,10 +84,29 @@ export function readCitation(text, where = "a citation") {
   return { key, format, digits };
 }
 
+/**
+ * The prose, and the fenced blocks in it, in the order they appear.
+ *
+ * Everything here works on the prose alone: a citation inside a fence is being
+ * shown, not made.
+ */
+function pieces(markdown) {
+  const text = String(markdown);
+  const parts = [];
+  let last = 0;
+  for (const found of text.matchAll(FENCE)) {
+    parts.push({ prose: text.slice(last, found.index) }, { fence: found[0] });
+    last = found.index + found[0].length;
+  }
+  parts.push({ prose: text.slice(last) });
+  return parts;
+}
+
 /** Every `#key` citation written in the prose, in the order it appears. */
 export function findCitations(markdown) {
   const found = [];
-  for (const [whole, text] of String(markdown).matchAll(CITATION)) {
+  const prose = pieces(markdown).map((part) => part.prose ?? "").join("\n");
+  for (const [whole, text] of String(prose).matchAll(CITATION)) {
     const where = `citation ${JSON.stringify(text)}`;
     try {
       found.push({ whole, text, ...readCitation(text, where) });
@@ -208,7 +232,13 @@ export function checkCitations(markdown, results) {
 
 /** The prose with every citation replaced by the figure it names. */
 export function render(markdown, results) {
-  return String(markdown).replace(CITATION, (whole, text) => {
+  return pieces(markdown)
+    .map((part) => (part.fence !== undefined ? part.fence : one(part.prose, results)))
+    .join("");
+}
+
+function one(prose, results) {
+  return String(prose).replace(CITATION, (whole, text) => {
     let citation;
     try {
       citation = readCitation(text, `citation ${JSON.stringify(text)}`);

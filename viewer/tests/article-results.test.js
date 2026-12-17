@@ -122,6 +122,43 @@ test("a value that cannot be written the way it was asked for says so", () => {
   refuses(() => format(15.75, { format: "count" }, "k"), /not a whole count/);
 });
 
+// An article explaining how a citation is written has to be able to show one.
+// The page that does that explaining is in this repository, so this is not a
+// hypothetical: inside a fence, a citation is being shown, not made.
+test("a citation inside a fenced block is shown, not resolved", () => {
+  const markdown = [
+    "Live: `#numbers.excess_kurtosis 2`.",
+    "",
+    "```text",
+    "An excess kurtosis of `#numbers.excess_kurtosis 2`, where a normal",
+    "```",
+    "",
+    "After: `#meta.n count`.",
+  ].join("\n");
+  const written = render(markdown, RESULTS);
+  assert.match(written, /Live: 15.75\./);
+  assert.match(written, /After: 3,406\./);
+  // The sample arrives at the reader as the author typed it.
+  assert.match(written, /An excess kurtosis of `#numbers.excess_kurtosis 2`, where a normal/);
+  // And it is not a citation, so nothing demands that it resolve.
+  assert.deepEqual(findCitations(markdown).map((one) => one.key),
+    ["numbers.excess_kurtosis", "meta.n"]);
+});
+
+// A key that is not in the results would otherwise fail the repository test
+// for an article whose only mention of it is an example.
+test("a sample key need not exist, and is never reported as missing", () => {
+  const markdown = "```text\n`#numbers.nothing_like_this 2`\n```\n";
+  assert.deepEqual(checkCitations(markdown, RESULTS).failures, []);
+  assert.equal(render(markdown, RESULTS), markdown);
+});
+
+test("a tilde fence counts, and an unclosed one does not swallow the article", () => {
+  assert.match(render("~~~\n`#numbers.nope`\n~~~\n", RESULTS), /`#numbers.nope`/);
+  // No closing fence: the rest is prose, and a citation in it still resolves.
+  assert.match(render("```\nopen\n\nThen `#meta.n count`.", RESULTS), /Then 3,406\./);
+});
+
 test("every citation in the prose is found, in the order it appears", () => {
   const found = findCitations("First `#numbers.a 1`, then `#numbers.b`, and `code` as usual.");
   assert.deepEqual(found.map((one) => one.key), ["numbers.a", "numbers.b"]);
