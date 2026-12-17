@@ -4,5 +4,11 @@
     "title": "Are Bitcoin's daily returns random?",
     "date": "2026-12-16",
     "summary": "Three questions that get confused with one another: the shape of the distribution, whether the direction of one day predicts the next, and whether the size does."
+  },
+  {
+    "slug": "how-to-check-a-number",
+    "title": "How to check a number on this site",
+    "date": "2026-12-17",
+    "summary": "Every figure in an article was measured once, by a script you can run yourself, and committed beside the text. Here is how to check one."
   }
 ]
