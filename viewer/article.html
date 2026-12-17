@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BTC Pulse</title>
   <link rel="stylesheet" href="articles.css">
+  <link rel="stylesheet" href="stage.css">
   <script>
     (function () {
       function show(what) {
@@ -47,7 +48,16 @@
     <footer>
       <p class="note" id="footnote"></p>
       <p class="note"><a href="articles.html">All articles</a></p>
+      <p class="note" id="present-link" hidden></p>
     </footer>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap" hidden>
+    <div class="stage" id="stage" role="img" aria-label=""></div>
+    <p class="stage-readout" id="stage-readout">
+      <span id="stage-count"></span>
+      <span>&#8592; &#8594; move &#183; c clean &#183; v turn &#183; esc leave</span>
+    </p>
   </div>
 
   <script type="module" src="article-page.js"></script>

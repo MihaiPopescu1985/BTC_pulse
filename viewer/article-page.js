@@ -10,8 +10,10 @@
 // What the article pins either way is its *links*: they carry the commit it
 // was written against, so a reader can see the charts the author saw.
 
-import { chartBlocks, figureFor, needsDatasets, needsResults } from "./article-charts.js";
+import { deriveBeats } from "./article-beats.js";
+import { chartBlocks, figureFor, needsDatasets, needsResults, readChartSpec } from "./article-charts.js";
 import { methodBlocks, needsSource } from "./article-method.js";
+import { ASPECTS, mountStage, readAspect } from "./article-stage.js";
 import { findCitations, readResults, render as renderResults } from "./article-results.js";
 import { isSlug, parseArticle, pinLinks } from "./articles.js";
 import { fetchJson, fetchText, loadPublished } from "./data.js";
@@ -172,6 +174,62 @@ if (!isSlug(slug)) {
     };
     themeChanged = rebuild;
     new ResizeObserver(rebuild).observe(prose);
+  }
+
+  // Presentation mode is a mode of this page, not a page of its own: only an
+  // article's own page may read its results, and a stage drawing its figures
+  // is reading them. The beats are derived from the article that was just
+  // rendered, so what is presented is the article as it stands.
+  const beats = deriveBeats(source, meta);
+  const aspect = readAspect(location.search);
+  if (aspect !== null && beats.length > 0) {
+    const echarts = await echartsReady();
+    let staged = null;
+    mountStage({
+      beats,
+      aspect,
+      elements: {
+        stage: document.getElementById("stage"),
+        stageWrap: document.getElementById("stage-wrap"),
+        stageCount: document.getElementById("stage-count"),
+      },
+      // The stage knows nothing about charts: it hands over the spec the
+      // article wrote and the box it made, and is told what the figure says
+      // about itself.
+      drawFigure: (spec, where, stage) => {
+        const box = document.getElementById(where);
+        if (!box) return "";
+        const figure = figureFor(
+          readChartSpec(spec, `a presented chart of ${slug}`),
+          { published, results },
+          { width: stage.width },
+        );
+        // Each frame is new markup, so the chart in the frame it replaced is
+        // holding a box that is no longer in the document. Stepping back and
+        // forth through a presentation would collect one of those per move.
+        if (staged) staged.dispose();
+        staged = echarts.init(box);
+        staged.setOption(figure.option);
+        return figure.about ?? "";
+      },
+      onLeave: () => {
+        // Back to the article at the same URL it was reached from, minus the
+        // mode, so a reload does not drop the reader onto the stage again.
+        const search = new URLSearchParams(location.search);
+        search.delete("present");
+        history.replaceState(null, "", `article.html?${search.toString()}`);
+      },
+    });
+  } else if (beats.length > 1) {
+    // Not a control of the stage -- a way into it, which has to live outside
+    // the frame because the frame shows none.
+    say("present-link", "");
+    const link = document.getElementById("present-link");
+    link.hidden = false;
+    const anchor = document.createElement("a");
+    anchor.href = `article.html?${new URLSearchParams({ a: slug, present: "16x9" })}`;
+    anchor.textContent = `Present this article (${beats.length} beats)`;
+    link.append(anchor);
   }
 
   // Two provenances, and an article may lean on either. A figure it cites was

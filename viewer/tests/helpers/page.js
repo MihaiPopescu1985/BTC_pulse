@@ -96,6 +96,8 @@ function fakeChart() {
     getOption() { return { ...this.option, dataZoom: [this.zoom] }; },
     on(name, fn) { this.handlers[name] = fn; },
     resize() { this.resizes += 1; },
+    disposed: false,
+    dispose() { this.disposed = true; },
     dispatchAction(action) {
       this.dispatched.push(action);
       if (action.type !== "dataZoom") return;
@@ -232,7 +234,8 @@ export async function mount({
   };
 }
 
-const ARTICLE_IDS = ["theme", "title", "byline", "problem", "video", "prose", "footnote"];
+const ARTICLE_IDS = ["theme", "title", "byline", "problem", "video", "prose", "footnote",
+  "stage", "stage-wrap", "stage-count", "present-link"];
 
 let articles = 0;
 
@@ -244,10 +247,14 @@ let articles = 0;
  */
 export async function mountArticle({ search = "", files = {}, data = sampleData() } = {}) {
   const elements = Object.fromEntries(ARTICLE_IDS.map((id) => [id, element(id)]));
+  // Presentation mode hides every control, so the keyboard is the only way to
+  // drive it and a test has to be able to press a key.
+  const pressed = {};
   globalThis.document = {
     body: element("body"),
     documentElement: element("html"),
     createElement: () => element(""),
+    addEventListener(name, fn) { pressed[name] = fn; },
     // A figure's box is made by the page itself, so its id is not one of the
     // page's own and is answered for the same way the browser would.
     getElementById: (id) => (elements[id] ??= element(id)),
@@ -259,6 +266,12 @@ export async function mountArticle({ search = "", files = {}, data = sampleData(
   });
   globalThis.location = { search, pathname: "/viewer/article.html", origin: "http://127.0.0.1:8000" };
   globalThis.ResizeObserver = class { observe() {} };
+  // A window to scale the stage against, and somewhere for a leave to land.
+  globalThis.innerWidth = 1280;
+  globalThis.innerHeight = 800;
+  globalThis.addEventListener = () => {};
+  globalThis.history = { replaceState(unused, title, url) { globalThis.__url = url; } };
+  globalThis.__url = null;
 
   const figures = [];
   globalThis.echarts = {
@@ -314,6 +327,23 @@ export async function mountArticle({ search = "", files = {}, data = sampleData(
     text: (id) => elements[id].allText(),
     links: (id) => elements[id].links(),
     html: () => elements.prose.innerHTML,
+    url: () => globalThis.__url,
+    /** A key the reader pressed, which is the only way to drive the stage. */
+    press(key) {
+      let stopped = false;
+      pressed.keydown?.({ key, preventDefault() { stopped = true; } });
+      return stopped;
+    },
+    /** What the stage is showing, as a reader would see it. */
+    stage: () => ({
+      shown: elements["stage-wrap"].hidden === false,
+      aspect: elements.stage.dataset.aspect ?? null,
+      clean: elements["stage-wrap"].dataset.clean === "yes",
+      count: elements["stage-count"].textContent,
+      html: elements.stage.innerHTML,
+      transform: elements.stage.style.transform ?? "",
+      label: elements.stage.getAttribute("aria-label"),
+    }),
   };
 }
 

@@ -1,0 +1,118 @@
+/* Presentation mode: a fixed rectangle at video resolution, scaled to fit.
+ *
+ * Everything here is sized in the pixels of the stage, not of the window, and
+ * the whole frame is scaled once by `article-stage.js`. So a chart is laid out
+ * at 1920 wide whatever the window is, and the composition is the same on any
+ * machine -- which is the point, since this is what gets recorded.
+ *
+ * The two shapes do not share a type scale. Sizes are a fraction of frame
+ * height, and the fractions differ: a caption that reads well across a 16:9
+ * frame is far too small in a 9:16 one, where the caption is the main text and
+ * the heading steps back to being a label. */
+
+.stage-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: 50% 50%;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--font);
+  overflow: hidden;
+}
+
+.stage .frame {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.stage h1,
+.stage h2 {
+  margin: 0;
+  line-height: 1.05;
+  font-weight: 700;
+}
+
+.stage p {
+  margin: 0;
+  font-weight: 400;
+}
+
+.stage .about {
+  color: var(--muted);
+}
+
+.stage .stage-plot {
+  width: 100%;
+}
+
+/* The count and the help line are controls, and a recording shows none. */
+.stage-readout {
+  position: absolute;
+  right: 24px;
+  bottom: 18px;
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
+  color: var(--muted);
+  font: 400 14px/1.4 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-wrap[data-clean="yes"] .stage-readout {
+  display: none;
+}
+
+/* --- 16:9 --------------------------------------------------------------- */
+
+.stage[data-aspect="16x9"] {
+  padding: 72px 96px;
+}
+
+.stage[data-aspect="16x9"] .frame-title h1 { font-size: 104px; }
+.stage[data-aspect="16x9"] .frame-title .lede { font-size: 40px; line-height: 1.4; margin-top: 40px; }
+
+.stage[data-aspect="16x9"] h2 { font-size: 56px; }
+.stage[data-aspect="16x9"] .line { font-size: 34px; line-height: 1.45; margin-top: 20px; }
+.stage[data-aspect="16x9"] .stage-plot { height: 560px; margin-top: 36px; }
+.stage[data-aspect="16x9"] .about { font-size: 22px; margin-top: 16px; }
+
+/* --- 9:16 --------------------------------------------------------------- *
+ * The caption carries the frame here and the heading becomes a label over it,
+ * because a heading written for a reading column runs to several lines across
+ * 1080px at any size that would out-rank a 72px caption. */
+
+.stage[data-aspect="9x16"] {
+  padding: 120px 80px;
+}
+
+.stage[data-aspect="9x16"] .frame-title h1 { font-size: 120px; }
+.stage[data-aspect="9x16"] .frame-title .lede { font-size: 60px; line-height: 1.4; margin-top: 56px; }
+
+.stage[data-aspect="9x16"] h2 {
+  font-size: 40px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.stage[data-aspect="9x16"] .line { font-size: 72px; line-height: 1.3; margin-top: 28px; }
+.stage[data-aspect="9x16"] .stage-plot { height: 900px; margin-top: 56px; }
+.stage[data-aspect="9x16"] .about { font-size: 40px; line-height: 1.4; margin-top: 28px; }
+
+/* The article underneath is not scrolled while a frame is over it. */
+body[data-presenting="16x9"],
+body[data-presenting="9x16"] {
+  overflow: hidden;
+}
