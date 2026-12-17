@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { readFileSync } from "node:fs";
+
 import { PAGES, headerOf } from "./helpers/page.js";
 
 /* The three pages are one site, so the header has to be one header. When it
@@ -26,4 +28,34 @@ test("the header names the page you are on, and that page alone", () => {
 
 test("the theme switch is in the header of every page", () => {
   for (const page of PAGES) assert.match(headerOf(page), /<button id="theme"/, page);
+});
+
+/* The reading pages fill the page, the way the dashboard does: moving between
+ * them should not change how wide the site is. Everything below the header is
+ * in one column so the article's type scale has somewhere to live -- it is
+ * larger than the dashboard's, because a line this wide needs it. */
+test("a reading page holds its content in one column", () => {
+  for (const page of ["articles.html", "article.html"]) {
+    const html = readFileSync(new URL(`../${page}`, import.meta.url), "utf8");
+    const inside = html.slice(html.indexOf("</header>"), html.indexOf("</div>\n  </div>"));
+    assert.match(inside, /<div class="column">/, `${page} has no column`);
+    for (const tag of ["<h1", '<p class="problem"', "<footer"]) {
+      assert.ok(
+        inside.indexOf(tag) > inside.indexOf('<div class="column">'),
+        `${page}: ${tag} is outside the column`,
+      );
+    }
+  }
+});
+
+// A page narrower than the dashboard is what this replaced, and a paragraph
+// still measured for a 16px reading column is how it would come back.
+test("nothing in the reading column is held to a narrower width", () => {
+  const css = readFileSync(new URL("../articles.css", import.meta.url), "utf8");
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split("}");
+  const narrowed = rules
+    .filter((rule) => /max-width:\s*\d+ch/.test(rule) && !/\.what/.test(rule))
+    .map((rule) => rule.trim());
+  assert.deepEqual(narrowed, [], "a block in the column is measured narrower than the page");
+  assert.match(css, /\.column p \{ max-width: none; \}/, "base.css measures every p at 66ch");
 });

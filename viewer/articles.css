@@ -1,17 +1,35 @@
 @import url("base.css");
 
-/* The list of articles, and one article. The reading column is the whole
- * design here: 66ch, left aligned, nothing beside it competing for the eye. */
+/* The list of articles, and one article. Both fill the page, the way the
+ * dashboard does: moving between them should not change how wide the site is.
+ *
+ * That makes a line long -- about 105 characters at 1240px -- which is past
+ * where the eye starts losing its place coming back to the left edge. Two
+ * things pay for it. The text is 20px rather than 16px, so a line holds fewer
+ * characters than its width suggests, and the leading is opened from 1.55 to
+ * 1.7, which is what actually helps the return sweep on a long line. Headings
+ * and notes move up with the body, so the article's scale stays its own and
+ * does not drift back towards the dashboard's.
+ *
+ * `ch` is resolved against the font size of the element it is written on, so
+ * a measure repeated per block does not mean one width. Width is set on the
+ * column, once, and everything inside it fills that. */
+
+.column { font-size: 20px; line-height: 1.7; }
+/* base.css measures every paragraph for a 16px reading column. In here the
+   column is the page, and the type is what carries the length. */
+.column p { max-width: none; }
+.column .note { font-size: 16px; }
 
 /* The list ---------------------------------------------------------------- */
 
-.articles { list-style: none; padding: 0; margin: 0; max-width: 66ch; }
-.articles li { border-top: 1px solid var(--line); padding: 16px 0; }
+.articles { list-style: none; padding: 0; margin: 0; }
+.articles li { border-top: 1px solid var(--line); padding: 24px 0; }
 .articles li:last-child { border-bottom: 1px solid var(--line); }
 .articles .when {
-  font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums;
+  font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums;
 }
-.articles h2 { margin: 4px 0; font-size: 20px; }
+.articles h2 { margin: 4px 0; font-size: 26px; line-height: 1.25; }
 .articles h2 a { text-decoration: none; }
 .articles h2 a:hover { text-decoration: underline; }
 .articles p { margin: 0; color: var(--muted); }
@@ -19,13 +37,13 @@
 /* One article ------------------------------------------------------------- */
 
 .byline {
-  font-size: 14px; color: var(--muted); margin: 0 0 24px; max-width: 66ch;
+  font-size: 16px; color: var(--muted); margin: 0 0 24px;
   font-variant-numeric: tabular-nums;
 }
 
-.prose { max-width: 66ch; }
-.prose h2 { font-size: 24px; margin: 32px 0 8px; }
-.prose h3 { font-size: 18px; margin: 24px 0 8px; }
+
+.prose h2 { font-size: 30px; line-height: 1.2; margin: 40px 0 12px; }
+.prose h3 { font-size: 23px; line-height: 1.3; margin: 28px 0 8px; }
 .prose ul, .prose ol { margin: 0 0 16px; padding-left: 24px; }
 .prose li { margin-bottom: 4px; }
 .prose blockquote {
@@ -79,16 +97,19 @@
   margin: 24px 0; padding: 16px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
 }
-.figure .plot { width: 100%; height: clamp(220px, 32vw, 300px); }
+/* Wider now, so taller: 300px under a 1166px chart is a letterbox. */
+.figure .plot { width: 100%; height: clamp(260px, 26vw, 380px); }
 /* A legend sits on top of the plot and takes its height off it, so a figure
    that has one is given the height back. */
-.figure.tall .plot { height: clamp(300px, 34vw, 320px); }
-.figure .sub { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+.figure.tall .plot { height: clamp(320px, 29vw, 420px); }
+.figure .sub { font-size: 16px; color: var(--muted); margin: 12px 0 0; }
 
 /* The video, by the 1.7 decision: a still frame and a button, and nothing is
  * fetched from Google until the reader asks for it. */
 .video {
-  max-width: 1240px; margin: 0 0 24px;
+  /* The measure, like everything else in the column. It spanned the whole
+     1240px page, which put a full-width block above a half-width article. */
+  margin: 0 0 24px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
   overflow: hidden;
 }

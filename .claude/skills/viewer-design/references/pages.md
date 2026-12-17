@@ -38,10 +38,21 @@ Same building blocks as the dashboard, with a narrower purpose:
 
 ## Article
 
-- A reading column of max 66ch. A figure stays in that column, framed as a
-  panel: it is there to be read against the sentence beside it, and a chart
-  wider than the text it belongs to is a chart the reader has to leave the
-  paragraph for.
+- **The article fills the page, like the dashboard.** There is no reading
+  column: moving between the dashboard and an article should not change how
+  wide the site is. Everything below the header sits in one `.column` element,
+  which carries the article's type scale rather than a width.
+- **The type pays for the line length.** A full-width line runs about 105
+  characters, which is past where the eye loses its place coming back to the
+  left edge. Body text is 20px, not 16px, and the leading is 1.7, not 1.55 --
+  the leading is what actually helps the return sweep. Headings and notes move
+  up with it: h2 30px, h3 23px, notes and subtitles 16px.
+- Never write the measure on the blocks inside the column. `ch` is resolved
+  against the font size of the element it is written on, so one `66ch` is about
+  560px on a paragraph and about 1700px on an h1. Width belongs to the column.
+- A figure fills the column too, and is taller than a dashboard chart to match:
+  `clamp(260px, 26vw, 380px)`, or `clamp(320px, 29vw, 420px)` with a legend.
+  300px under a 1166px chart is a letterbox.
 - A figure is written as a fenced `chart` block naming one of the dashboard's
   charts and a window; it is built by `plots.js`, like every other chart here.
   Under it, one `.sub` line gives the units and the period and links to the

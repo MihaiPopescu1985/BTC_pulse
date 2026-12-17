@@ -36,22 +36,25 @@
       <button id="theme" type="button" aria-pressed="false">Dark</button>
     </header>
 
-    <h1>Articles</h1>
-    <p class="lede">
-      What the chain and the price look like when you measure them. Every
-      figure in an article is computed from the published datasets while you
-      read it, and every link into the charts opens the data as it stood when
-      the article was written.
-    </p>
+    <div class="column">
+      <h1>Articles</h1>
+      <p class="lede">
+        What the chain and the price look like when you measure them. Every
+        figure in an article was measured once by a script you can run
+        yourself, and committed beside the text, so you can check it against
+        the data it was computed from. Every link into the charts opens that
+        data as it stood when the article was written.
+      </p>
 
-    <p class="problem" id="problem" hidden></p>
+      <p class="problem" id="problem" hidden></p>
 
-    <ul class="articles" id="list"></ul>
+      <ul class="articles" id="list"></ul>
 
-    <footer>
-      Built from <code>datasets/</code> in the repository. Nothing on this page
-      is stored or precomputed.
-    </footer>
+      <footer>
+        Built from <code>datasets/</code> in the repository, which is also where
+        each article's analysis and its results live.
+      </footer>
+    </div>
   </div>
 
   <script type="module" src="articles-page.js"></script>

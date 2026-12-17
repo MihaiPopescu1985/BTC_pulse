@@ -55,6 +55,7 @@ They are never used for text or for the only cue of anything.
 | Key figure | `clamp(26px, 3.4vw, 36px)` / 700, tabular-nums |
 | Panel / chart title (h2) | 18px / 600 |
 | Body | 16px / 400, line-height 1.55 |
+| Article body (inside `.column`) | 20px / 400, line-height 1.7 — the page is the column, so the type carries the line length |
 | Subtitles, notes, axis labels | 14px (axis 12px) / 400, `--muted` |
 
 Body text is never below 14px. Article reading width is at most 66ch.
