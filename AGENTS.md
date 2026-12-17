@@ -56,6 +56,19 @@ that runs at a pinned commit, a `results.json`, and passing tests.
 An inconclusive exploration can still be published. "We looked and found
 nothing" is a story, and so is an article about articles.
 
+**An article that measures nothing is the one exception to that shape.** A page
+explaining how the site works states no figure of its own, so it has no
+analysis to pin, no results to commit, and no question note -- `QUESTION.md`
+presupposes an analysis it does not have. It is published on its text and its
+passing tests alone.
+
+The exemption is exactly that narrow, and the test of it is the prose, not the
+subject: an article that states one measured figure has an analysis that
+produced it, whatever else the article is about. An explanation that wants to
+quote a number is not exempt, it is an article with an analysis. If it draws a
+chart of the datasets it still names the commit it was written against, because
+the link under that chart pins to it.
+
 **Published articles are frozen.** One answers its question at a moment, at a
 pinned dataset commit. Asking the same question later with more data is a new
 article that links to the old one, never an edit of it. Old articles are never
