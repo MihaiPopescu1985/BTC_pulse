@@ -200,8 +200,13 @@ snapshot.js       which commit the live datasets came from
 articles.js       an article's header, the list of them, links out of one
 article-results.js  the figures an article cites, out of its own results
 article-charts.js the charts an article asks for in the middle of its text
+article-method.js the analysis's own functions, cut out of the file that ran
+article-beats.js  an article as a sequence of frames, derived from it
+article-stage.js  presentation mode: the frame, the keys, the two shapes
 plots.js          what a chart looks like, for every page that draws one
-theme.js          light and dark
+result-plots.js   the chart kinds an article's own results are drawn as
+theme.js          light and dark, and keeping which one
+theme-boot.js     that choice, applied before the first paint
 
 dashboard.js      the dashboard page
 articles-page.js  the list page
