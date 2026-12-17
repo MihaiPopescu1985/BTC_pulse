@@ -120,14 +120,48 @@ test("results are fetched only by an article that cites them", async () => {
 });
 
 // The two provenances are different claims: one figure was measured once, the
-// other is being computed while the page is open.
-test("the footer separates what was measured offline from what is computed now", async () => {
+// other is being computed while the page is open. The footer names each only
+// where it is true.
+test("the footer says what was measured offline, and does not claim more", async () => {
   const page = await mountArticle({
     search: "?a=worked", files: withResults("worked"), data: DATA,
   });
   assert.match(page.text("footnote"), /computed offline from the datasets as they stood at commit 1d757a8/);
   assert.match(page.text("footnote"), /over 3,406 days ending 2026-12-13/);
+  // This article computes nothing and draws nothing from the datasets, so the
+  // footer does not tell a reader its figures come from data that still moves.
+  assert.doesNotMatch(page.text("footnote"), /read the published datasets/);
+});
+
+// An article may lean on both, and then the footer says both.
+test("the footer names the datasets when the page really does read them", async () => {
+  const mixed = WITH_RESULTS.replace(
+    "An excess kurtosis of",
+    "Bitcoin closed at `=close(2024-01-02)`. An excess kurtosis of",
+  );
+  const page = await mountArticle({
+    search: "?a=worked", files: withResults("worked", mixed), data: DATA,
+  });
+  assert.equal(page.failure, null);
+  assert.match(page.html(), /closed at \$20,010/);
+  assert.match(page.text("footnote"), /computed offline from the datasets as they stood/);
   assert.match(page.text("footnote"), new RegExp(`read the published datasets, which end on ${DATA.last}`));
+});
+
+// Nearly two megabytes, on an article whose figures were all measured offline
+// and whose charts are drawn from those figures.
+test("an article that reads nothing live does not fetch the datasets at all", async () => {
+  const page = await mountArticle({
+    search: "?a=worked", files: withResults("worked"), data: DATA,
+  });
+  assert.equal(page.failure, null);
+  assert.deepEqual(page.asked().filter((path) => path.includes("datasets/")), []);
+});
+
+test("and one that draws a chart of the datasets still does", async () => {
+  const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
+  assert.equal(page.failure, null);
+  assert.equal(page.asked().filter((path) => path.includes("datasets/")).length, 3);
 });
 
 test("a figure the results do not hold is reported in the sentence it was going into", async () => {

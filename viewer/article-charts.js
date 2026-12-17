@@ -64,6 +64,15 @@ const FENCE = /```chart\n([\s\S]*?)```/g;
  * it stands.
  */
 export function needsResults(markdown) {
+  return asksFor(markdown, RESULT_CHARTS);
+}
+
+/** Whether the Markdown asks for a chart drawn from the published datasets. */
+export function needsDatasets(markdown) {
+  return asksFor(markdown, CHART_NAMES);
+}
+
+function asksFor(markdown, names) {
   for (const [, source] of String(markdown).matchAll(FENCE)) {
     let spec = null;
     try {
@@ -71,7 +80,7 @@ export function needsResults(markdown) {
     } catch {
       continue;
     }
-    if (spec !== null && typeof spec === "object" && RESULT_CHARTS.includes(spec.chart)) {
+    if (spec !== null && typeof spec === "object" && names.includes(spec.chart)) {
       return true;
     }
   }

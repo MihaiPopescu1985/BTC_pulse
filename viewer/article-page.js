@@ -12,8 +12,8 @@
 // What the article pins either way is its *links*: they carry the commit it
 // was written against, so a reader can see the charts the author saw.
 
-import { chartBlocks, figureFor, needsResults } from "./article-charts.js";
-import { facts, render } from "./article-numbers.js";
+import { chartBlocks, figureFor, needsDatasets, needsResults } from "./article-charts.js";
+import { facts, findCitations as findLiveCitations, render } from "./article-numbers.js";
 import { methodBlocks, needsSource } from "./article-method.js";
 import { findCitations, readResults, render as renderResults } from "./article-results.js";
 import { isSlug, parseArticle, pinLinks } from "./articles.js";
@@ -53,7 +53,14 @@ if (!isSlug(slug)) {
   // the viewer is the same shape as the one `data.js` uses for a dataset.
   const source = await fetchText(`../articles/${slug}/article.md`);
   const { meta, body } = parseArticle(source, `${slug}/article.md`);
-  const published = await loadPublished();
+
+  // The datasets are nearly two megabytes, and an article that answered its
+  // question offline reads none of them: its figures were measured once and
+  // its charts are drawn from those. So they are fetched by an article that
+  // computes a figure while the page is open, or draws a chart of the data as
+  // it stands, and by no other.
+  const live = findLiveCitations(body).length > 0;
+  const published = live || needsDatasets(body) ? await loadPublished() : null;
 
   // An article that answered its question offline cites its own results or
   // draws them, and they are fetched only by an article that does one of the
@@ -132,10 +139,10 @@ if (!isSlug(slug)) {
   // cannot be confused for each other -- `#key` reads a result, `=call()`
   // reads the datasets -- and an article is free to do both.
   const cited = results === null ? body : renderResults(body, results);
-  const written = pinLinks(
-    marked.parse(render(cited, facts({ price: published.price, txSize: published.bands }))),
-    meta.data,
-  );
+  const computed = published === null
+    ? cited
+    : render(cited, facts({ price: published.price, txSize: published.bands }));
+  const written = pinLinks(marked.parse(computed), meta.data);
   // The charts are built before anything is written, so the page is assigned
   // once and a reader never sees a block of JSON turn into a figure.
   const drawn = chartBlocks(written, {
@@ -186,8 +193,10 @@ if (!isSlug(slug)) {
       : `The figures this article cites were computed offline from the datasets as `
         + `they stood at commit ${results.meta.dataset_commit.slice(0, 7)}, over `
         + `${whole.format(results.meta.n)} days ending ${results.meta.last_day}.`,
-    `Charts and any figure computed here read the published datasets, which end on `
-      + `${published.coverage.through}.`,
-    `Served by ${published.source.host}.`,
+    // Named only where it is true. An article that reads nothing live should
+    // not tell a reader that its figures come from data that is still moving.
+    published === null ? null
+      : `Charts and any figure computed here read the published datasets, which end on `
+        + `${published.coverage.through}. Served by ${published.source.host}.`,
   ].filter((part) => part !== null).join(" "));
 }
