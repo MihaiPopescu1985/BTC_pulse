@@ -167,7 +167,7 @@ test("every citation in the prose is found, in the order it appears", () => {
 
 // A backticked span is ordinary code, and most of an article's backticks are.
 test("only a span that starts with # is a citation", () => {
-  assert.deepEqual(findCitations("`analysis.py`, `=close(2024-01-01)`, `--import-mode`"), []);
+  assert.deepEqual(findCitations("`analysis.py`, `results.json`, `--import-mode`"), []);
 });
 
 test("the failures name the citation and what was wrong with it", () => {

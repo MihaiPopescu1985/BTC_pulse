@@ -2,12 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-import { ArticleError, checkArticle, facts } from "../article-numbers.js";
 import { needsResults } from "../article-charts.js";
 import { findBlocks as findMethodBlocks, readMethodSpec, sliceFunction } from "../article-method.js";
 import { checkCitations, findCitations, readResults } from "../article-results.js";
-import { readPrice, readTxSize } from "../data.js";
-import { articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, readIndex } from "../articles.js";
+import { ArticleError, articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, readIndex } from "../articles.js";
 
 const SHA = "1d757a8206342e15116049ee8c24834ed0a04729";
 
@@ -203,26 +201,6 @@ test("every article in the repository has a header this page can read", () => {
     // the article. This is what stops it.
     assert.equal(listed.title, meta.title, `${slug}: the index disagrees about the title`);
     assert.equal(listed.date, meta.date, `${slug}: the index disagrees about the date`);
-  }
-});
-
-// 1.6's mechanism, pointed at the real articles rather than a fixture: what
-// breaks when the data is corrected is the prose, and this says which
-// paragraph to read again.
-test("the published datasets still support what every article claims", () => {
-  const table = facts({
-    price: readPrice(JSON.parse(readFileSync(new URL("../../datasets/daily_price.json", import.meta.url)))),
-    txSize: readTxSize(JSON.parse(readFileSync(new URL("../../datasets/daily_tx_size.json", import.meta.url)))),
-  });
-  for (const [slug, { body }] of ARTICLES) {
-    const { claims, failures } = checkArticle(body, table);
-    assert.deepEqual(failures, [], `${slug}:\n  ${failures.join("\n  ")}`);
-    // A fence that did not parse leaves no claims behind and would pass the
-    // line above without checking anything. An article that states nothing is
-    // a different matter: its figures come from its own results instead.
-    if (body.includes("```claims")) {
-      assert.ok(claims.length > 0, `${slug} states nothing its prose leans on`);
-    }
   }
 });
 

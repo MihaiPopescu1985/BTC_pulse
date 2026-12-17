@@ -15,26 +15,20 @@ summary: One sentence about it.
 data: ${SHA}
 ---
 
-Bitcoin closed at \`=close(2024-01-02)\` that day.
+One paragraph of prose, which is all most of an article is.
 
 [The bands](index.html?charts=bands&from=2024-01-01) show it, and so does
 [the protocol](https://bitcoin.org).
-
-\`\`\`claims
-close(2024-01-02) > 1000
-\`\`\`
 `;
 
 const at = (slug, text = ARTICLE) => ({ [`../articles/${slug}/article.md`]: text });
 
-test("the article is rendered, with its figures computed from the data", async () => {
+test("the article is rendered, with its header read out of the file", async () => {
   const page = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
   assert.equal(page.failure, null);
   assert.equal(page.text("title"), "A worked example");
   assert.equal(page.title(), "A worked example — BTC Pulse");
-  // The sample's close on its second day, formatted, not the call.
-  assert.match(page.html(), /closed at \$20,010 that day/);
-  assert.doesNotMatch(page.html(), /=close/);
+  assert.match(page.html(), /<p>One paragraph of prose/);
 });
 
 test("the byline says when, and against which data, with a way to see it", async () => {
@@ -79,7 +73,7 @@ test("links into the dashboard are pinned, and links elsewhere are not", async (
 });
 
 test("the footer says which day the figures reach", async () => {
-  const page = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
+  const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
   assert.match(page.text("footnote"), new RegExp(DATA.last));
 });
 
@@ -92,7 +86,7 @@ const RESULTS = JSON.stringify({
 });
 
 const WITH_RESULTS = ARTICLE.replace(
-  "Bitcoin closed at \`=close(2024-01-02)\` that day.",
+  "One paragraph of prose, which is all most of an article is.",
   "An excess kurtosis of \`#numbers.excess_kurtosis 2\`, worst on \`#numbers.worst_day date\`.",
 );
 
@@ -135,15 +129,13 @@ test("the footer says what was measured offline, and does not claim more", async
 
 // An article may lean on both, and then the footer says both.
 test("the footer names the datasets when the page really does read them", async () => {
-  const mixed = WITH_RESULTS.replace(
-    "An excess kurtosis of",
-    "Bitcoin closed at `=close(2024-01-02)`. An excess kurtosis of",
-  );
+  const mixed = `${WITH_RESULTS}\n\`\`\`chart\n`
+    + '{ "chart": "bands", "from": "2024-01-10", "to": "2024-02-10" }\n```\n';
   const page = await mountArticle({
     search: "?a=worked", files: withResults("worked", mixed), data: DATA,
   });
   assert.equal(page.failure, null);
-  assert.match(page.html(), /closed at \$20,010/);
+  assert.equal(page.figures().length, 1);
   assert.match(page.text("footnote"), /computed offline from the datasets as they stood/);
   assert.match(page.text("footnote"), new RegExp(`read the published datasets, which end on ${DATA.last}`));
 });
@@ -420,14 +412,6 @@ test("an article with a broken header is reported with what is wrong", async () 
   assert.match(String(page.failure.message), /no header/);
 });
 
-// Visible in the prose rather than silently plausible: 1.4's rule.
-test("a citation the data cannot answer appears in the text as a reason", async () => {
-  const text = ARTICLE.replace("=close(2024-01-02)", "=close(1999-01-01)")
-    .replace("close(2024-01-02) > 1000", "close(2024-01-02) > 1000");
-  const page = await mountArticle({ search: "?a=odd", files: at("odd", text), data: DATA });
-  assert.match(page.html(), /\[no price for 1999-01-01\]/);
-});
-
 test("the video is not there unless the article names one", async () => {
   const page = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
   assert.equal(page.elements.video.hidden, true);
@@ -435,7 +419,7 @@ test("the video is not there unless the article names one", async () => {
 
 // 1.7: the page contacts nobody the reader did not ask it to contact.
 test("an article with a video shows a button, and nothing is fetched until it is pressed", async () => {
-  const text = ARTICLE.replace("---\n\nBitcoin", "video: dQw4w9WgXcQ\n---\n\nBitcoin");
+  const text = ARTICLE.replace("---\n\nOne paragraph", "video: dQw4w9WgXcQ\n---\n\nOne paragraph");
   const page = await mountArticle({ search: "?a=film", files: at("film", text), data: DATA });
   assert.equal(page.elements.video.hidden, false);
   assert.equal(page.asked().filter((url) => /youtube|google|gstatic/.test(url)).length, 0);

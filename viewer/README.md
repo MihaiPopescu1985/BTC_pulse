@@ -114,7 +114,7 @@ articles and a draft is simply not in it. The status in the header is where the
 answer lives, and a test holds the two together in both directions. A draft is
 still reachable by its URL, and says `Draft.` in its byline when it is.
 
-Four things an article may write that ordinary Markdown does not:
+Three things an article may write that ordinary Markdown does not:
 
 - **A figure it cites**, as `` `#numbers.excess_kurtosis 2` ``, read out of the
   `results.json` its own analysis wrote. The key is the name the analysis gave
@@ -125,11 +125,6 @@ Four things an article may write that ordinary Markdown does not:
   value as it was written. A key that names nothing is visible in the text and
   fails a test. `article-results.js` is where this lives, and the results are
   fetched only by an article that cites them.
-- **A figure it computes**, as `` `=close(2017-08-17)` ``, read out of the
-  datasets while the page is open. `article-numbers.js` says which calls exist.
-- **A ```claims block**, one comparison a line, checked by the tests. The
-  figure cannot go stale; the sentence around it can, and this is what catches
-  that.
 - **A ```chart block**, holding JSON, replaced by a chart where it stands:
 
   ```json
@@ -193,7 +188,7 @@ buckets.js        grouping days into weeks and months for the stack
 bands.js          the stacked chart's points, and the tooltip that reads them
 snapshot.js       which commit the live datasets came from
 articles.js       an article's header, the list of them, links out of one
-article-numbers.js  the figures an article cites and the claims it makes
+article-results.js  the figures an article cites, out of its own results
 article-charts.js the charts an article asks for in the middle of its text
 plots.js          what a chart looks like, for every page that draws one
 theme.js          light and dark

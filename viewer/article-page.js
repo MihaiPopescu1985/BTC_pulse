@@ -1,19 +1,16 @@
 // One article, built in the browser from a Markdown file.
 //
-// A figure in an article comes from one of two places, and the page keeps them
-// apart because they are different claims. A figure the article *cites* --
-// `#numbers.excess_kurtosis` -- was measured once, offline, and is read out of
-// the `results.json` committed beside the text; it cannot go stale, because
-// nothing about it moves again. A figure the article *computes* --
-// `=close(2017-08-17)` -- is read out of the datasets as they stand while the
-// page is open; it cannot go stale either, but the sentence around it can, so
-// the article states what it is leaning on and a test watches those statements.
+// Every figure in an article was measured once, offline, and is read out of
+// the `results.json` committed beside the text -- `#numbers.excess_kurtosis`.
+// It cannot go stale, because nothing about it moves again. The page computes
+// no figure of its own: what it can still draw from the datasets as they stand
+// is a *chart*, and the footer says so where that is true, because "measured
+// at this commit" and "drawn from the data as it is now" are different claims.
 //
 // What the article pins either way is its *links*: they carry the commit it
 // was written against, so a reader can see the charts the author saw.
 
 import { chartBlocks, figureFor, needsDatasets, needsResults } from "./article-charts.js";
-import { facts, findCitations as findLiveCitations, render } from "./article-numbers.js";
 import { methodBlocks, needsSource } from "./article-method.js";
 import { findCitations, readResults, render as renderResults } from "./article-results.js";
 import { isSlug, parseArticle, pinLinks } from "./articles.js";
@@ -57,10 +54,8 @@ if (!isSlug(slug)) {
   // The datasets are nearly two megabytes, and an article that answered its
   // question offline reads none of them: its figures were measured once and
   // its charts are drawn from those. So they are fetched by an article that
-  // computes a figure while the page is open, or draws a chart of the data as
-  // it stands, and by no other.
-  const live = findLiveCitations(body).length > 0;
-  const published = live || needsDatasets(body) ? await loadPublished() : null;
+  // draws a chart of the data as it stands, and by no other.
+  const published = needsDatasets(body) ? await loadPublished() : null;
 
   // An article that answered its question offline cites its own results or
   // draws them, and they are fetched only by an article that does one of the
@@ -135,14 +130,8 @@ if (!isSlug(slug)) {
   }
 
   const prose = document.getElementById("prose");
-  // The frozen figures are put in first, then the computed ones. The two
-  // cannot be confused for each other -- `#key` reads a result, `=call()`
-  // reads the datasets -- and an article is free to do both.
   const cited = results === null ? body : renderResults(body, results);
-  const computed = published === null
-    ? cited
-    : render(cited, facts({ price: published.price, txSize: published.bands }));
-  const written = pinLinks(marked.parse(computed), meta.data);
+  const written = pinLinks(marked.parse(cited), meta.data);
   // The charts are built before anything is written, so the page is assigned
   // once and a reader never sees a block of JSON turn into a figure.
   const drawn = chartBlocks(written, {

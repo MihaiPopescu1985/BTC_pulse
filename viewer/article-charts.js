@@ -18,8 +18,7 @@
 // not scroll with, and a reader scrolling past a figure has not asked to
 // change its period.
 
-import { ArticleError } from "./article-numbers.js";
-import { escaped } from "./articles.js";
+import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import { acfChart, histogramChart } from "./result-plots.js";

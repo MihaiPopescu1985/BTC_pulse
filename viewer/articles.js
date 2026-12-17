@@ -16,7 +16,18 @@
 // date, and a test holds it to the folders in both directions: a list that
 // disagrees with the articles is worse than no list.
 
-import { ArticleError } from "./article-numbers.js";
+/**
+ * Something in an article that the article has to fix: a header this page does
+ * not know, a list that disagrees with the folders, a slug that is not one.
+ * Named so the console says which layer refused -- the text, rather than the
+ * datasets under it or the results beside it.
+ */
+export class ArticleError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ArticleError";
+  }
+}
 
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const LINE = /^([a-z][a-z0-9_]*)\s*:\s*(.*)$/;
