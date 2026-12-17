@@ -412,6 +412,29 @@ test("an article with a broken header is reported with what is wrong", async () 
   assert.match(String(page.failure.message), /no header/);
 });
 
+// 1.7: a thumbnail fetched from i.ytimg.com is Google being contacted on load,
+// which is the thing the facade exists to prevent. So the still is ours.
+test("the still comes from the article's own folder, not from Google", async () => {
+  const text = ARTICLE.replace(
+    "---\n\nOne paragraph",
+    "video: dQw4w9WgXcQ\nposter: still.webp\n---\n\nOne paragraph",
+  );
+  const page = await mountArticle({ search: "?a=film", files: at("film", text), data: DATA });
+  assert.equal(page.failure, null);
+  const frame = page.elements.video.children[0];
+  const still = frame.children.find((kid) => kid.className === "poster");
+  assert.equal(still.src, "../articles/film/still.webp");
+  assert.doesNotMatch(page.asked().join(" "), /ytimg|youtube/);
+});
+
+test("an article that names no poster keeps the frame it had", async () => {
+  const text = ARTICLE.replace("---\n\nOne paragraph", "video: dQw4w9WgXcQ\n---\n\nOne paragraph");
+  const page = await mountArticle({ search: "?a=film", files: at("film", text), data: DATA });
+  const frame = page.elements.video.children[0];
+  assert.equal(frame.children.find((kid) => kid.className === "poster"), undefined);
+  assert.ok(frame.children.some((kid) => kid.textContent === "Play the video"));
+});
+
 test("the video is not there unless the article names one", async () => {
   const page = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
   assert.equal(page.elements.video.hidden, true);

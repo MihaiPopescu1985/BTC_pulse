@@ -99,3 +99,26 @@
 }
 .video iframe { width: 100%; height: 100%; border: 0; display: block; }
 .video .what { color: var(--muted); font-size: 14px; max-width: 44ch; text-align: center; }
+
+/* The still fills the frame; what the frame says sits in a panel over it.
+ * Text straight onto a photograph cannot be held to the contrast the tokens
+ * guarantee, and inventing a scrim colour for it would be a colour that is not
+ * in the tokens. A bar is the same ink on the same panel as everything else. */
+.video .frame:has(.poster) { display: block; padding: 0; }
+.video .poster {
+  position: absolute; inset: 0; display: block;
+  width: 100%; height: 100%; object-fit: cover;
+}
+.video .frame:has(.poster) .what,
+.video .frame:has(.poster) button {
+  position: relative; z-index: 1;
+}
+.video .frame:has(.poster) .what {
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0;
+  max-width: none; padding: 12px 16px 56px;
+  background: var(--panel); border-top: 1px solid var(--line);
+}
+.video .frame:has(.poster) button {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  min-height: 44px;
+}

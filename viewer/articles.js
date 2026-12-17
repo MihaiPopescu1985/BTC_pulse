@@ -39,12 +39,16 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // YouTube's own id shape. An article names a video, never a URL: a URL is a
 // place to send the reader, and that decision was made in 1.7, not per article.
 const VIDEO = /^[A-Za-z0-9_-]{11}$/;
+// A still from the video, served from the article's own folder. It is a bare
+// file name for the same reason a slug is: it goes into a URL, and a name with
+// a slash in it is a way out of that folder.
+const POSTER = /^[a-z0-9][a-z0-9_-]*\.(png|jpe?g|webp|avif)$/;
 
 const REQUIRED = ["title", "date", "status", "summary"];
 // `data` is required of a published article and optional for a draft: a draft
 // whose analysis has not run has no commit to name, and naming one anyway
 // would be the page claiming the figures were checked against it.
-const OPTIONAL = ["data", "video"];
+const OPTIONAL = ["data", "video", "poster"];
 // A draft may be incomplete, or not runnable at all. Publishing is what asks
 // for the full shape, so the two are not the same word with a different tone.
 const STATUS = ["draft", "published"];
@@ -96,6 +100,12 @@ export function parseArticle(text, where = "the article") {
   }
   if (meta.video !== undefined && !VIDEO.test(meta.video)) {
     throw new ArticleError(`${where}: "${meta.video}" is not a video id.`);
+  }
+  if (meta.poster !== undefined && !POSTER.test(meta.poster)) {
+    throw new ArticleError(`${where}: "${meta.poster}" is not an image in this article's folder.`);
+  }
+  if (meta.poster !== undefined && meta.video === undefined) {
+    throw new ArticleError(`${where} names a poster and no video for it to stand in for.`);
   }
 
   return { meta, body: String(text).slice(found[0].length) };

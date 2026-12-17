@@ -98,6 +98,8 @@ is a failure rather than something skipped.
 ---
 # A comment is a line of its own: anything after a value is part of the value.
 # `status` is draft or published. `video` is optional, and an id, never a URL.
+# `poster` is the still shown in its place until the reader presses play: a bare
+# file name in this article's own folder, because it goes into a URL.
 # `data` is required of a published article; a draft whose analysis has not run
 # leaves it out rather than naming a commit it was never checked against.
 title: How to check a number on this site
@@ -106,8 +108,16 @@ status: draft
 summary: One sentence, shown in the list.
 data: 1d757a8206342e15116049ee8c24834ed0a04729
 video: dQw4w9WgXcQ
+poster: still.webp
 ---
 ```
+
+An article that names a video shows a still with a play button, and builds the
+`youtube-nocookie` iframe only when that button is pressed. The still is served
+from the article's folder and never from `i.ytimg.com`: a thumbnail fetched
+from Google is Google being contacted on load, which is the thing the facade
+exists to prevent. Without a `poster` the frame says what it is in words
+instead, and still contacts nobody.
 
 `articles/index.json` is the list page's whole input: it holds the published
 articles and a draft is simply not in it. The status in the header is where the

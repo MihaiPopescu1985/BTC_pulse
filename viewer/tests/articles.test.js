@@ -32,6 +32,23 @@ test("the header is read and the prose is what follows it", () => {
   assert.equal(body, "# Heading\n\nText.\n");
 });
 
+// The poster goes into a URL under the article's folder, so a name that can
+// leave that folder is refused the way a slug that can is.
+test("a poster is a bare image file in the article's own folder", () => {
+  const { meta } = parseArticle(article(`${HEADER}\nvideo: dQw4w9WgXcQ\nposter: still.webp`));
+  assert.equal(meta.poster, "still.webp");
+});
+
+test("a poster that could leave the folder, or is not an image, is refused", () => {
+  for (const bad of ["../../secrets.png", "a/b.png", "still.svg", "still", ".still.png", "still.png.txt"]) {
+    refuses(article(`${HEADER}\nvideo: dQw4w9WgXcQ\nposter: ${bad}`), /is not an image in this article's folder/);
+  }
+});
+
+test("a poster with no video has nothing to stand in for", () => {
+  refuses(article(`${HEADER}\nposter: still.webp`), /names a poster and no video/);
+});
+
 test("a video is optional and is an id, never a URL", () => {
   const { meta } = parseArticle(article(`${HEADER}\nvideo: dQw4w9WgXcQ`));
   assert.equal(meta.video, "dQw4w9WgXcQ");

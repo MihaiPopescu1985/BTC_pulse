@@ -105,13 +105,24 @@ if (!isSlug(slug)) {
   }
 
   // 1.7: nothing is fetched from Google until the reader asks for the video.
-  // A still frame would be better than this placeholder and needs a file in
-  // the repository; the rule it is keeping is the same either way.
+  // The still is served from this repository rather than from i.ytimg.com,
+  // because a thumbnail fetched from Google is Google being contacted on load,
+  // which is the thing the facade exists to avoid.
   if (meta.video) {
     const holder = document.getElementById("video");
     holder.hidden = false;
     const frame = document.createElement("div");
     frame.className = "frame";
+    if (meta.poster) {
+      const still = document.createElement("img");
+      still.className = "poster";
+      still.src = `../articles/${slug}/${meta.poster}`;
+      // The frame beside it says what this is, so the image is decoration of
+      // that sentence rather than information a reader would otherwise miss.
+      still.alt = "";
+      still.loading = "lazy";
+      frame.append(still);
+    }
     const what = document.createElement("p");
     what.className = "what";
     what.textContent = "This article as a video. Nothing is requested from "
