@@ -1,7 +1,7 @@
 ---
 title: Are Bitcoin's daily returns random?
 date: 2026-12-16
-status: draft
+status: published
 summary: Three questions that get confused with one another: the shape of the distribution, whether the direction of one day predicts the next, and whether the size does.
 data: 1d757a8206342e15116049ee8c24834ed0a04729
 ---
