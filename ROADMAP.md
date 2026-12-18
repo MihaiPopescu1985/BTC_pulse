@@ -31,6 +31,7 @@ be **checked on live charts** of the published datasets.
 | `DONE` | finished; add the date and the commit |
 | `DEAD END` | cannot or should not be done; write why |
 | `PARKED` | possible, deliberately not now |
+| `MOVED` | was an idea or parked, now a planned step; say which |
 
 ---
 
@@ -133,12 +134,32 @@ is the job of whoever picks it up. One commit per item, in this order.
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 7.1 | Inventory of `trials/` and `strategies/`: what each answers, reads, writes, and whether it fits the article shape | TODO | A report rather than a commit: it changes nothing, and it is what the order below was chosen from |
+| 7.1 | Inventory of `trials/` and `strategies/`: what each answers, reads, writes, and whether it fits the article shape | DONE 2026-12-17 | Spent rather than written. It was a report that changed nothing and existed to choose the order of 7.2 to 7.6, which were done on 2026-12-16; and 7.6 then deleted both directories, so the thing it would survey no longer exists. What it was for is in the notes beside those five rows, which say per item what each answered, read and wrote. Closed on its purpose, not on a document |
 | 7.2 | `regime_hmm` to a draft article, `are-there-regimes-in-the-price` | DONE 2026-12-16 | The code went to `archive/` unchanged -- git records a pure rename, nought insertions and nought deletions -- with no `analysis.py` and no results, because a draft may be incomplete and this one cannot run. The finding is in the body: 212 episodes over 3,295 days with a median confidence of 0.999, which cannot be believed, because the parameters behind each day's posterior were fitted on the whole series including the future. Reconstructing the method turned up a second thing the README did not say: the four names are not learned either, but attached afterwards by a hand-written score with about twenty constants, best of 24 permutations. 641 lines of hand-written estimator, listed and not rewritten |
 | 7.3 | `hazard_calibrated` to a draft article, `how-likely-is-a-sharp-fall` | DONE 2026-12-16 | A pure rename again, nought insertions and nought deletions. The contrast with 7.2 is the finding: this one takes every precaution -- the split is in time order, the event thresholds come from the training segment alone, a Platt calibrator sits on its own forward-held segment, and no statistic is written by hand -- and then no score was ever recorded, so there is a method here and no result. The two baselines that would give its AUC something to beat, the event's base rate and a volatility rule of thumb, are not computed either |
 | 7.4 | `exposure` to a draft article, `how-much-to-hold` | DONE 2026-12-16 | A pure rename, nought insertions and nought deletions. The one with the least behind it and the most confident-looking output: a number between nought and one, per day, which a reader would take as advice. It estimates nothing -- a policy of seventeen hand-set constants -- there is no backtest, comparison, return series or drawdown anywhere in it, and both its inputs are unvalidated, one an artefact of look-ahead and the other never scored. Honest in one respect that matters: the loop uses only yesterday's state, so it cannot cheat with hindsight |
 | 7.5 | The candlestick similarity search to a draft article, `which-weeks-looked-like-this-one` | DONE 2026-12-16 | One article, not two: the second step reads the first step's table and has no question of its own. The only migrated item that runs, so this one could be compared properly -- same inputs before and after the move, and all four outputs byte-identical, the 1.4 MB report included. Two findings the documentation does not have: `min-sim 0.50` is not a fixed bar, because tau is the median distance of that query's own candidates, so the threshold moves with the week; and `past_only` is off by default, so a window from after the query may be offered as a precedent for it. The `simple-runner.yml` button moved with the code and was rerun verbatim |
 | 7.6 | Remove `trials/` and `strategies/`, and their mentions | DONE 2026-12-16 | Four of their files were derived data and should never have been in a commit: `out.csv` and the candlestick report were left un-ignored when the ignore rules moved with the code in 7.5, and were swept in. Caught before the push and dropped from that commit. The file held the only surviving output of the deleted feature pipeline and of all three trials, 106 columns over 3,391 days -- and was removed anyway, because the code that produced it is gone, so nothing could be validated against it |
+
+## Phase 8 — The similarity search on the dashboard
+
+Unparked on 2026-12-17. Not Phase 6: that one is parked because the statistics
+behind an article are Python's, and this is not a statistic. It is a search --
+these windows, this far away, here is each on the chart -- and the line between
+the two is the one the parked note drew, that forward outcomes are a claim and
+a claim is measured offline, in an article, against a baseline.
+
+Phase 7 made a draft article out of the tool this copies, and that article is a
+critique of it. The dashboard answers a narrower question than the tool does,
+and the narrowing is what answers two of the critique's three points: only
+earlier windows, and no outcomes at all. The third, that similarity is
+relative to the window asked about, cannot be designed away and has to be shown
+to the reader.
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 8.1 | The search itself: earlier windows only, the scale fitted on those windows alone | DONE 2026-12-17 | Ported from the parked spike and corrected twice against `candlestick_research_tool_v4.py`, which the spike's own header said an implementation would have to copy exactly. Both corrections mattered. The spike's overlap rule was its own, not the tool's, which drops a window starting within ten days of the query's start and separately any window that overlaps it. And the spike z-scored all 3,409 days before selecting candidates, where the tool fits its scaler on the candidate matrix after selecting them -- so with earlier-windows-only forced on, the tool's scale reads no day after the query and the spike's did. The two agree to 1e-4 anyway, because the forty positions are the same eight features repeated over nearly the same days, which is why the spike looked right; a test now fixes it, by appending sixty days after a query and asserting the answer to it does not move. Same 32 matches in the same order as the tool on 2026-11-18 to 2026-11-22, top match 2025-01-31 at 0.5780 against its 0.5781, in 28 ms. The tool's 300-day history floor came with it: a median over 141 candidate windows is a number without a meaning, so a query that early is refused and says how short the history was. 16 tests, nothing imports it yet |
+| 8.2 | The panel: choose a window, see the matches, reach each one on the chart | TODO | Needs a decision first: the dashboard's period is months or years and a query window is five days, so the query cannot be the period. What must appear beside any similarity, because 8.1 cannot design it away: tau, the candidate count, and that the matches are drawn only from before the window |
 
 ## Later / ideas (not planned yet)
 
@@ -149,7 +170,7 @@ is the job of whoever picks it up. One commit per item, in this order.
 | crawl detects a block file cut mid-block (check `fread`) | PARKED | Known limitation, documented in `testkit/` |
 | crawl writes SQLite directly (binary, no SQL text) | PARKED | Most of the load time |
 | Romanian translation of articles | PARKED | |
-| The candlestick similarity search on the dashboard, computed in the browser | PARKED | Measured on 2026-12-16 before parking, so the question is settled and only the decision is open: 3,373 candidate windows of forty dimensions, 29 ms including parsing the 614 kB of prices, and the same 32 matches in the same order as the Python tool on the same window, agreeing to 3e-4. So it is possible, and it is parked for the reason Phase 6 is parked: articles first. Two conditions when it returns -- `tau` is the median distance of the query's own candidates, so a similarity shown to a reader who can move the window changes meaning under them, and `past_only` has to be forced on or the list offers weeks from after their window as precedents for it. What it may never show is the forward outcomes: "the median return after these weeks was x" is a claim, and claims are computed offline. The spike is held in a local stash, "Spike, parked: candlestick similarity in the browser" |
+| The candlestick similarity search on the dashboard, computed in the browser | MOVED 2026-12-17 to Phase 8 | Parked on 2026-12-16 for the reason Phase 6 is parked, articles first, and unparked once the article about the tool was written. What was measured before parking, and the two conditions set then, are in Phase 8 |
 | Reaching a draft from the site: the index carries every article with its status, and `articles.html?drafts=1` shows the unpublished ones | IDEA | Considered on 2026-12-16 and deliberately not done. A static host cannot list a directory, so the index is the only place the site learns an article exists, and it holds the published ones by design -- which leaves a draft reachable only at `article.html?a=<slug>`. That is accepted for now: the cost is two bookmarks. Reconsider if the Phase 7 drafts make it tedious |
 | The width of a figure in an article | IDEA | It sits in the 66ch reading column, so the eight-band legend scrolls rather than fitting. Good enough for now (2026-12-15); the alternative the design rules allow is breaking out to the page width, which needs a width that does not use `vw` if it is not to add a scrollbar |
 | Article: the transactions got small — the 0-0.001 BTC band went from 2.5% of transactions on 2017-08-17 to 59.7% on 2026-12-12, while the price went from $4,285 to $47,625 | IDEA | Found while writing the 1.4 spike. A share moves because its numerator or its denominator moved, and saying which needs the amounts series beside the bands |

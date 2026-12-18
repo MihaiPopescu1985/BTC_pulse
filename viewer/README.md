@@ -188,7 +188,7 @@ explore.html      the 52-feature explorer, from before the dashboard
 base.css          what every page is made of; imports tokens.css
 tokens.css        the only place a colour is written
 dashboard.css     key figures, controls, chart panels
-articles.css      the reading column, the list, a figure, the video facade
+articles.css      the full-width column, the list, a figure, the video facade
 style.css         the explorer's own, untouched
 
 data.js           fetching, parsing and validating the three datasets
@@ -196,6 +196,7 @@ url-state.js      the URL, which is the whole view state
 periods.js        the period presets and their arithmetic
 buckets.js        grouping days into weeks and months for the stack
 bands.js          the stacked chart's points, and the tooltip that reads them
+similar.js        earlier windows whose candles resembled a chosen one
 snapshot.js       which commit the live datasets came from
 articles.js       an article's header, the list of them, links out of one
 article-results.js  the figures an article cites, out of its own results
