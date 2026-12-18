@@ -5,10 +5,16 @@
 // there. That is what keeps a feature from appearing to exist before enough
 // history has accumulated for it to mean anything.
 //
-// The windowed functions walk each window directly instead of carrying a
-// running sum. Over a few thousand days that costs nothing measurable, and a
-// running sum over log prices loses low-order digits to cancellation, which
-// would turn an exact agreement into an approximate one for no gain.
+// The windowed functions add each window up from scratch rather than carrying
+// a running sum: over log prices a running sum loses low-order digits to
+// cancellation, which would turn an exact agreement into an approximate one
+// for no gain.
+//
+// What they do not do is copy each window out in order to read it. The windows
+// overlap, so the copy costs more than the arithmetic it feeds: a 730-day
+// window over nine years copies two and a half million numbers to add up three
+// thousand. A reducer is handed the bounds of its window and reads the series
+// in place.
 
 const EPS = 1e-8;
 
@@ -50,44 +56,79 @@ export function map2(left, right, fn) {
   });
 }
 
-function fullWindow(values, index, window) {
-  if (index < window - 1) return null;
-  const slice = values.slice(index - window + 1, index + 1);
-  return slice.some((value) => value === null) ? null : slice;
+/**
+ * How many gaps lie before each position, so that a window's bounds say
+ * whether it is whole.
+ *
+ * The windows overlap, so asking each one separately reads most values as many
+ * times as the window is wide. Counting the gaps once makes the question a
+ * subtraction.
+ */
+function gapsBefore(values) {
+  const counts = new Int32Array(values.length + 1);
+  for (let index = 0; index < values.length; index += 1) {
+    counts[index + 1] = counts[index] + (values[index] === null ? 1 : 0);
+  }
+  return counts;
 }
 
+/**
+ * Reduce every whole window of this width, and leave the rest as gaps.
+ *
+ * `reduce(values, start, end)` is given the series and the bounds of one
+ * window, `end` included, and reads it where it lies.
+ */
 export function rolling(values, window, reduce) {
-  return values.map((_, index) => {
-    const slice = fullWindow(values, index, window);
-    return slice === null ? null : reduce(slice);
-  });
+  const out = new Array(values.length).fill(null);
+  if (window < 1) return out;
+  const gaps = gapsBefore(values);
+  for (let end = window - 1; end < values.length; end += 1) {
+    const start = end - window + 1;
+    if (gaps[end + 1] === gaps[start]) out[end] = reduce(values, start, end);
+  }
+  return out;
 }
 
-const sum = (slice) => slice.reduce((total, value) => total + value, 0);
+function sum(values, start, end) {
+  let total = 0;
+  for (let index = start; index <= end; index += 1) total += values[index];
+  return total;
+}
 
 export function rollingSum(values, window) {
   return rolling(values, window, sum);
 }
 
 export function rollingMean(values, window) {
-  return rolling(values, window, (slice) => sum(slice) / slice.length);
+  return rolling(values, window, (series, start, end) => sum(series, start, end) / window);
 }
 
 /** Population standard deviation, matching ddof=0. */
 export function rollingStd(values, window) {
-  return rolling(values, window, (slice) => {
-    const mean = sum(slice) / slice.length;
-    const variance = slice.reduce((total, value) => total + (value - mean) ** 2, 0) / slice.length;
-    return Math.sqrt(variance);
+  return rolling(values, window, (series, start, end) => {
+    const mean = sum(series, start, end) / window;
+    let variance = 0;
+    for (let index = start; index <= end; index += 1) {
+      variance += (series[index] - mean) ** 2;
+    }
+    return Math.sqrt(variance / window);
   });
 }
 
 export function rollingMax(values, window) {
-  return rolling(values, window, (slice) => Math.max(...slice));
+  return rolling(values, window, (series, start, end) => {
+    let best = series[start];
+    for (let index = start + 1; index <= end; index += 1) best = Math.max(best, series[index]);
+    return best;
+  });
 }
 
 export function rollingMin(values, window) {
-  return rolling(values, window, (slice) => Math.min(...slice));
+  return rolling(values, window, (series, start, end) => {
+    let best = series[start];
+    for (let index = start + 1; index <= end; index += 1) best = Math.min(best, series[index]);
+    return best;
+  });
 }
 
 /**
@@ -98,14 +139,12 @@ export function rollingMin(values, window) {
  */
 export function rollingAgeOfExtreme(values, window, mode) {
   const better = mode === "max" ? (a, b) => a > b : (a, b) => a < b;
-  return values.map((_, index) => {
-    const slice = fullWindow(values, index, window);
-    if (slice === null) return null;
-    let at = 0;
-    for (let position = 1; position < slice.length; position += 1) {
-      if (better(slice[position], slice[at])) at = position;
+  return rolling(values, window, (series, start, end) => {
+    let at = start;
+    for (let index = start + 1; index <= end; index += 1) {
+      if (better(series[index], series[at])) at = index;
     }
-    return window - 1 - at;
+    return end - at;
   });
 }
 
@@ -142,13 +181,11 @@ export function rollingSlope(values, window) {
   const centre = (window - 1) / 2;
   const x = Array.from({ length: window }, (_, index) => index - centre);
   const denominator = x.reduce((total, value) => total + value * value, 0);
-  return values.map((_, index) => {
-    const slice = fullWindow(values, index, window);
-    if (slice === null) return null;
-    const mean = sum(slice) / slice.length;
+  return rolling(values, window, (series, start, end) => {
+    const mean = sum(series, start, end) / window;
     let covariance = 0;
     for (let position = 0; position < window; position += 1) {
-      covariance += (slice[position] - mean) * x[position];
+      covariance += (series[start + position] - mean) * x[position];
     }
     return covariance / denominator;
   });

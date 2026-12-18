@@ -227,6 +227,21 @@ test("a z-score over a window that does not vary is zero, not infinite", () => {
   assert.equal(rollingZScore(flat, 50)[59], 0);
 });
 
+test("a day with no value is not a day whose value is zero", () => {
+  // The window is read where it lies and absent days are stepped over. Were
+  // one counted instead, it would enter the mean as a zero and the spread as a
+  // whole mean's worth of deviation, so a sparse year would score differently
+  // from the days it actually has.
+  const present = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const withGap = [1, 2, 3, null, 4, 5, 6, 7, 8, 9, 10, 11];
+  // Both windows hold the same eleven values and end on the same day, so the
+  // gap is the only difference between them.
+  const scored = rollingZScore(withGap, withGap.length)[withGap.length - 1];
+  const plain = rollingZScore(present, present.length)[present.length - 1];
+  assert.equal(scored, plain);
+  assert.ok(scored > 0, `the last day is the highest, so it scores above the mean: ${scored}`);
+});
+
 test("the change after a gap compares with the last real value", () => {
   // Otherwise the day after a gap reads as a jump from nothing.
   const got = percentChange([10, null, 11]);

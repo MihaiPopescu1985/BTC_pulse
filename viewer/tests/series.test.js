@@ -5,8 +5,11 @@ import {
   diff,
   ewmMean,
   forwardFill,
+  rolling,
   rollingAgeOfExtreme,
+  rollingMax,
   rollingMean,
+  rollingMin,
   rollingSlope,
   rollingStd,
   rollingSum,
@@ -96,4 +99,51 @@ test("a gap delays the exponential mean by one and does not reset it", () => {
 
 test("forward fill carries the last value over gaps and leaves leading ones", () => {
   assert.deepEqual(forwardFill([null, 1, null, null, 2, null]), [null, 1, 1, 1, 2, 2]);
+});
+
+test("a reducer is given the bounds of its own window, and the series itself", () => {
+  // The windows are read where they lie, so an off-by-one in the bounds would
+  // feed a feature the day before its window or leave out the day it is for,
+  // and every value would still look plausible.
+  const values = [10, 20, 30, 40];
+  const seen = [];
+  rolling(values, 3, (series, start, end) => {
+    assert.equal(series, values, "the series is read, not copied");
+    seen.push([start, end]);
+    return 0;
+  });
+  assert.deepEqual(seen, [
+    [0, 2],
+    [1, 3],
+  ]);
+});
+
+test("a gap at either edge of a window counts, not only one in the middle", () => {
+  // The gaps are counted once up front and each window asks by subtracting,
+  // which is where an off-by-one shows: as a window that tolerates a gap on
+  // its first or its last day.
+  assert.deepEqual(rollingSum([null, 2, 3], 3), [null, null, null]);
+  assert.deepEqual(rollingSum([1, null, 3], 3), [null, null, null]);
+  assert.deepEqual(rollingSum([1, 2, null], 3), [null, null, null]);
+});
+
+test("a window recovers once the gap has passed out of it", () => {
+  // A gap must not latch: by the third day it is behind the window.
+  assert.deepEqual(rollingMean([null, 2, 4, 6], 2), [null, null, 3, 5]);
+});
+
+test("the extremes are the window's own, not the whole series'", () => {
+  assert.deepEqual(rollingMax([1, 9, 2, 3], 2), [null, 9, 9, 3]);
+  assert.deepEqual(rollingMin([1, 9, 2, 3], 2), [null, 1, 2, 2]);
+});
+
+test("an extreme needs its whole window too", () => {
+  assert.deepEqual(rollingMax([1, null, 3], 2), [null, null, null]);
+  assert.deepEqual(rollingMin([1, null, 3], 2), [null, null, null]);
+});
+
+test("a window wider than the series is all gaps", () => {
+  // Not an error, and not a narrower window: a 200-day feature on a 3-day
+  // series has nothing to say yet.
+  assert.deepEqual(rollingMean([1, 2, 3], 10), [null, null, null]);
 });

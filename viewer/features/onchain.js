@@ -41,20 +41,34 @@ export const FEATURES = [
  *
  * The spread is a sample standard deviation, and a window that does not vary at
  * all scores zero rather than dividing by nothing.
+ *
+ * The window is read where it lies, and the days that are absent are skipped
+ * in passing. Copying each window out and filtering it would allocate two
+ * arrays a day, and a year-wide window over nine thousand days spends longer
+ * building them than measuring them.
  */
 export function rollingZScore(values, window) {
   const minimum = Math.max(10, Math.floor(window / 5));
+  const absent = (item) => item === null || !Number.isFinite(item);
   return values.map((value, index) => {
     if (index + 1 < window) return null;
-    if (value === null || !Number.isFinite(value)) return null;
-    const present = values
-      .slice(index + 1 - window, index + 1)
-      .filter((item) => item !== null && Number.isFinite(item));
-    if (present.length < minimum) return null;
-    const mean = present.reduce((total, item) => total + item, 0) / present.length;
-    const variance =
-      present.reduce((total, item) => total + (item - mean) ** 2, 0) /
-      Math.max(1, present.length - 1);
+    if (absent(value)) return null;
+    const start = index + 1 - window;
+    let present = 0;
+    let total = 0;
+    for (let at = start; at <= index; at += 1) {
+      if (absent(values[at])) continue;
+      present += 1;
+      total += values[at];
+    }
+    if (present < minimum) return null;
+    const mean = total / present;
+    let squares = 0;
+    for (let at = start; at <= index; at += 1) {
+      if (absent(values[at])) continue;
+      squares += (values[at] - mean) ** 2;
+    }
+    const variance = squares / Math.max(1, present - 1);
     if (!(variance > 0)) return 0;
     return (value - mean) / Math.sqrt(variance);
   });
