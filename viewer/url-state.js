@@ -3,7 +3,9 @@
 // without a browser; the page owns history.replaceState.
 //
 // Shape: { from, to, charts, scale, data, q, qlen }. `from` and `to` are UTC
-// days or null, meaning "the whole range". `charts` is an ordered list of chart
+// days or null, meaning "the default period" -- which the page resolves,
+// because what it comes to depends on where the data ends. A link to the whole
+// history spells its days out rather than leaving them off. `charts` is an ordered list of chart
 // ids, and the order is the order they are drawn in. `scale` is how the value
 // axes are drawn, and applies only to the charts that have one. `data` is a git
 // commit the datasets are read from, or null for whatever is published now.

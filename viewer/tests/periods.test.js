@@ -28,8 +28,10 @@ test("counting back crosses a leap day correctly", () => {
     { from: "2024-03-01", to: "2025-03-01" });
 });
 
-test("All is the whole range, written as nothing", () => {
-  assert.deepEqual(rangeFor("All", BOUNDS), { from: null, to: null });
+// It used to be written as nothing. Nothing now means the default period, so
+// the whole range says which days it is, like every other preset.
+test("All is every day there is, and says which", () => {
+  assert.deepEqual(rangeFor("All", BOUNDS), { from: BOUNDS.first, to: BOUNDS.last });
 });
 
 test("a preset longer than the data selects what exists", () => {

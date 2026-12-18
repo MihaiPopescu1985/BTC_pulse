@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { IDS, idsInPage, mount, sampleData } from "./helpers/page.js";
+import { rangeFor } from "../periods.js";
 
 const DATA = sampleData({ first: "2024-01-01", days: 400 });
 const LAST = DATA.last;
@@ -121,11 +122,52 @@ test("a preset moves every chart and writes itself down", async () => {
   assert.match(page.url(), /from=2025-01-04/);
 });
 
-test("the whole range is written as no period at all", async () => {
+// It used to be written as no period at all. No period now means the default
+// period, so the whole range has to say which days it is or a link to it
+// reopens as the last thirty.
+test("the whole range says which days it is, and a link to it reopens as itself", async () => {
   const page = await mount({ search: "?from=2024-06-01&to=2024-07-01", data: DATA });
   page.preset("All").click();
   await page.settled();
-  assert.equal(page.url(), "/viewer/");
+  assert.match(page.url(), new RegExp(`from=${DATA.first}&to=${LAST}`));
+
+  const again = await mount({ search: page.url().slice(page.url().indexOf("?")), data: DATA });
+  assert.deepEqual(again.window("price"), { from: DATA.first, to: LAST });
+});
+
+// Long enough that All and 4Y are different ranges: on four hundred days they
+// are the same one, and the button that lights says nothing.
+test("and the button that lights for it is All, not the longest preset", async () => {
+  const long = sampleData({ first: "2019-01-01", days: 2000 });
+  const page = await mount({ search: `?from=${long.first}&to=${long.last}`, data: long });
+  assert.equal(page.preset("All").getAttribute("aria-pressed"), "true");
+  assert.equal(page.preset("4Y").getAttribute("aria-pressed"), "false");
+});
+
+// Nine years of daily data answers a different question from the one a reader
+// arrives with. The whole history is one button away.
+test("a link that names no period shows the last thirty days", async () => {
+  const page = await mount({ data: DATA });
+  assert.deepEqual(page.window("price"), rangeFor("1M", { first: DATA.first, last: LAST }));
+  assert.equal(page.preset("1M").getAttribute("aria-pressed"), "true");
+  for (const id of ["amounts", "bands"]) {
+    assert.deepEqual(page.window(id), page.window("price"), id);
+  }
+});
+
+// Written back, it would be pinned to the day it was opened, and a bookmark
+// would show a thirty-day window receding into the past.
+test("the default period is not written into the link", async () => {
+  const page = await mount({ data: DATA });
+  assert.equal(page.url(), null, "nothing was written at all");
+});
+
+test("a link that does name a period is left alone", async () => {
+  const page = await mount({ search: "?from=2024-06-01&to=2024-07-01", data: DATA });
+  assert.deepEqual(page.window("price"), { from: "2024-06-01", to: "2024-07-01" });
+  const open = await mount({ search: "?from=2024-06-01", data: DATA });
+  assert.deepEqual(open.window("price"), { from: "2024-06-01", to: LAST },
+    "one end named is still a period, not the default");
 });
 
 test("a zoom the reader does is written down once it settles", async () => {

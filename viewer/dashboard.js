@@ -6,7 +6,7 @@
 
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { loadPublished } from "./data.js";
-import { PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
+import { DEFAULT_PERIOD, PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
 import { at, bandsChart, candleChart, compact, grouped, lineChart, token } from "./plots.js";
 import { newestDataCommit } from "./snapshot.js";
 import { describeSearch, mostSimilar, queryWindow } from "./similar.js";
@@ -208,14 +208,15 @@ function windowMs() {
   };
 }
 
+// Always spelled out, the whole range included. A link that leaves the period
+// off means the default period now, so all of history has to be able to say
+// that it is all of history; presetFor lights `All` for the days themselves.
 function currentRange() {
   const visible = windowMs();
-  const range = { from: asDay(visible.from), to: asDay(visible.to) };
-  // The whole range is written as nothing, so the default view has a clean URL
-  // and two links to the same view are the same string.
-  return range.from <= bounds.first && range.to >= bounds.last
-    ? { from: null, to: null }
-    : range;
+  return {
+    from: asDay(Math.max(visible.from, view.from)),
+    to: asDay(Math.min(visible.to, view.to)),
+  };
 }
 
 let programmatic = false;
@@ -499,7 +500,13 @@ function settle(ours = false) {
 // its first argument as "the page did this".
 for (const entry of charts) entry.chart.on("dataZoom", () => { if (!echoing) settle(); });
 
-applyRange({ from: asked.state.from, to: asked.state.to });
+// A link that names neither end gets the default period rather than the whole
+// history. Nothing is written back to the address bar for it: applyRange marks
+// the move as the page's own, so a bare link stays bare and keeps meaning "the
+// last thirty days" however long from now it is opened.
+applyRange(asked.state.from === null && asked.state.to === null
+  ? rangeFor(DEFAULT_PERIOD, bounds)
+  : { from: asked.state.from, to: asked.state.to });
 
 // A copied link is pinned to the data it was copied from, so it shows the
 // same numbers next year as it does today. That is the point of the link: a

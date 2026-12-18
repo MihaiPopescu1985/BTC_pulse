@@ -6,7 +6,7 @@
 
 const MS_PER_DAY = 86400000;
 
-/** Preset name to length in days. `All` is the whole range, so it has none. */
+/** Preset name to length in days. `All` is every day there is, so it has none. */
 export const PRESETS = Object.freeze({
   "1M": 30,
   "3M": 90,
@@ -17,19 +17,28 @@ export const PRESETS = Object.freeze({
 
 export const PRESET_NAMES = Object.freeze(Object.keys(PRESETS));
 
+// What a link that names no period means. Not `All`: the dashboard is read to
+// see what the chain is doing lately, and nine years of daily data answers a
+// different question from the one most readers arrive with. The whole history
+// is one button away, and a link to it spells its days out.
+export const DEFAULT_PERIOD = "1M";
+
 const at = (day) => new Date(`${day}T00:00:00Z`).getTime();
 const asDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /**
  * The range a preset means, given the data's own last and first days.
  *
- * @returns {{from: string|null, to: string|null}} nulls for the whole range,
- *   which is also what the URL omits.
+ * Every preset, `All` included, comes back as two real days. A link that
+ * leaves the period out means the default period, so the whole history has to
+ * be able to say that it is the whole history rather than say nothing.
+ *
+ * @returns {{from: string, to: string}}
  */
 export function rangeFor(preset, { last, first }) {
   if (!(preset in PRESETS)) throw new Error(`no preset "${preset}"`);
   const days = PRESETS[preset];
-  if (days === null) return { from: null, to: null };
+  if (days === null) return { from: first, to: last };
   const start = at(last) - days * MS_PER_DAY;
   // A preset longer than the data is the whole range, not a date before the
   // first block: "4Y" on a two-year dataset should select what exists.
@@ -44,11 +53,6 @@ export function presetFor(range, bounds) {
   for (const preset of PRESET_NAMES) {
     const candidate = rangeFor(preset, bounds);
     if (candidate.from === (range.from ?? null) && candidate.to === (range.to ?? null)) {
-      return preset;
-    }
-    // A link carries real days even for the whole range, so compare against the
-    // bounds as well as against the nulls the URL would omit.
-    if (preset === "All" && range.from === bounds.first && range.to === bounds.last) {
       return preset;
     }
   }
