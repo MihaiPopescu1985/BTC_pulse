@@ -47,6 +47,9 @@
  * together, and a table of earlier windows has no time axis to share. */
 .controls.window { margin: 0 0 12px; }
 .controls.window label { font-size: 14px; color: var(--muted); }
+/* A label and its control wrap together or not at all: at 400px the row
+ * broke between them and left the word sitting on the line above. */
+.controls.window .pair { display: flex; gap: 8px; align-items: center; }
 input[type="date"], select {
   min-height: 44px; padding: 0 12px;
   font: 600 16px var(--font); font-variant-numeric: tabular-nums;

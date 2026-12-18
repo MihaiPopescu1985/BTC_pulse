@@ -7,11 +7,20 @@ of the mockup. Each one fixes a bug we actually saw.
 
 | Data | Form |
 |---|---|
-| One value per day (price, amount) | line, 1.5–2px, no symbols |
+| One value per day (an amount) | line, 1.5–2px, no symbols |
+| Four values per day (the price: open, high, low, close) | candles, hollow up and filled down, both outlined `--accent` |
 | One value per period, per category (the 8 value bands) | one line per band, sequential ramp, log y |
 | One number that matters now | key-figure card, not a chart |
 | Two measures with different units | two charts stacked, shared time axis, never a dual axis |
 | A value spanning many orders of magnitude (price since 2010, BTC amounts) | log y-axis, and say "log scale" in the subtitle |
+
+A log axis rounds its ends out to whole powers of ten unless it is told not
+to. A line survives that; a candle does not, because all a candle says is how
+tall it is and where its body sits inside that. Sixty days of a price that
+moved by a third occupied a fifth of the panel before `fitted()` in `plots.js`
+gave both ends of the axis the data on screen plus 6% -- as a ratio on a log
+axis, as a distance on a linear one. It follows the zoom, because ECharts
+hands those callbacks the extent that is still visible.
 
 ## Colours
 
@@ -22,6 +31,11 @@ charts when the theme changes: watch `data-theme` with a MutationObserver and
 `prefers-color-scheme` with `matchMedia`.
 
 - The primary series is `--accent`. A second line on a separate chart uses `--ink`.
+- Candles carry up and down by **fill, not by hue**: hollow (`--panel` showing
+  through) for a day that closed above its open, filled for one that did not,
+  both outlined in `--accent`. Red and green are the convention and are not
+  available -- there is no red and no green among the tokens, and a chart may
+  not invent a colour. Fill also survives being colourblind and being printed.
 - Ordered categories (the 8 value bands) interpolate `--ramp-lo` → `--ramp-hi` in
   band order. One hue, lightness changes only, never a rainbow. In light mode the
   small bands are light. In dark mode the order flips, so subtitles say

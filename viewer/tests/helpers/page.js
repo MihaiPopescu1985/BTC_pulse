@@ -82,7 +82,8 @@ const IDS = [
   "bands-sub", "charts", "copy", "coverage", "fig-amount", "fig-amount-under",
   "fig-price", "fig-price-under", "fig-transactions", "fig-transactions-under",
   "panel-amounts", "panel-bands", "panel-price", "panel-similar", "panels",
-  "pinned", "plot-amounts", "plot-bands", "plot-price", "presets", "problem",
+  "pinned", "plot-amounts", "plot-bands", "plot-price", "presets", "price-sub",
+  "problem",
   "scale", "similar-day", "similar-latest", "similar-length", "similar-list",
   "similar-sub", "theme", "through",
 ];

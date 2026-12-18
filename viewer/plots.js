@@ -109,6 +109,94 @@ export function lineChart({ data, colour, format, view, scale, unit, zoom = true
   };
 }
 
+/**
+ * How much room to leave above the highest point and below the lowest.
+ *
+ * A log axis left to itself rounds out to whole powers of ten: sixty days of a
+ * price that moved by a third then sit in a fifth of the panel with the rest
+ * empty. A line survives that, being a shape either way. A candle does not,
+ * because the whole of what a candle says is how tall it is and where its body
+ * sits inside that.
+ *
+ * Returned as the pair of callbacks ECharts wants, which are handed the extent
+ * of the data still on screen -- so the fit follows the zoom.
+ */
+export function fitted(scale) {
+  const room = 0.06;
+  if (scale === "linear") {
+    return {
+      min: ({ min, max }) => min - (max - min) * room,
+      max: ({ min, max }) => max + (max - min) * room,
+    };
+  }
+  // The same proportion of the axis, which on a log axis is a ratio rather
+  // than a distance. Guarded because a log axis has no room for a zero.
+  const factor = ({ min, max }) => (min > 0 ? (max / min) ** room : 1);
+  return {
+    min: (extent) => (extent.min > 0 ? extent.min / factor(extent) : extent.min),
+    max: (extent) => (extent.min > 0 ? extent.max * factor(extent) : extent.max),
+  };
+}
+
+/**
+ * Daily candles: what each day opened at, reached either way, and closed at.
+ *
+ * A line of closes says where the price got to. A candle says what the day did
+ * to get there, which is the thing the similarity search compares days by, so
+ * a reader checking a match against the chart is looking at the same shape the
+ * search was reading.
+ *
+ * Up days are hollow and down days are filled, both outlined in the one
+ * accent. Red and green are the convention and are not available: there is no
+ * red and no green among the tokens, a chart may not invent a colour, and a
+ * difference carried by fill rather than hue survives being colourblind and
+ * being printed.
+ */
+export function candleChart({ data, view, scale, unit, zoom = true }) {
+  const edge = token("--accent");
+  const { min, max } = fitted(scale);
+  return {
+    ...common(view),
+    tooltip: {
+      ...common(view).tooltip,
+      formatter: (params) => {
+        const point = params.find((one) => one.seriesType === "candlestick") ?? params[0];
+        const [when, open, close, low, high] = point.data;
+        const line = (name, value) => `${name} <strong>${unit(value)}</strong>`;
+        return [
+          new Date(when).toISOString().slice(0, 10),
+          line("open", open), line("high", high),
+          line("low", low), line("close", close),
+        ].join("<br>");
+      },
+    },
+    grid: { left: 64, right: 16, top: 12, bottom: 28 },
+    yAxis: {
+      // A log axis cannot show a zero, so a linear one is offered for the days
+      // a reader wants differences rather than ratios.
+      type: scale === "linear" ? "value" : "log",
+      min, max,
+      axisLabel: { color: token("--muted"), fontSize: 12, formatter: (value) => unit(value) },
+      splitLine: { lineStyle: { color: token("--line") } },
+    },
+    // 'filter' drops the points outside the window, which is what lets the
+    // axis fit the period on screen instead of all of history.
+    dataZoom: zoom ? [{ type: "inside", xAxisIndex: 0, filterMode: "filter" }] : [],
+    series: [{
+      type: "candlestick",
+      data,
+      itemStyle: {
+        color: token("--panel"), color0: edge,
+        borderColor: edge, borderColor0: edge, borderWidth: 1,
+      },
+      // Years of daily candles at once are narrower than a pixel each. Batched
+      // rather than refused: zoomed out they read as the range the price held,
+      // and the reader who wants candles zooms in.
+      large: true, largeThreshold: 600,
+    }],
+  };
+}
+
 export function bandsChart({ labels, buckets, view, scale = "log", zoom = true }) {
   const colours = ramp(labels.length);
   const narrow = view.width < 640;

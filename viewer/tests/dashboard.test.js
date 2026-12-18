@@ -230,6 +230,24 @@ test("the copied link carries the period as it stands, not as the page opened", 
   assert.match(page.copied[0], new RegExp(`data=${SHA}`));
 });
 
+// The search describes a day by the shape of its candle, so the chart a
+// reader checks a match against shows that shape rather than the close alone.
+test("the price is drawn as candles, on the scale the reader picked", async () => {
+  const page = await mount({ data: DATA });
+  assert.equal(page.charts.price.option.series[0].type, "candlestick");
+  const [first] = page.charts.price.option.series[0].data;
+  const row = DATA.price[0];
+  assert.deepEqual(first.slice(1), [row.open, row.close, row.low, row.high],
+    "open, close, low, high, in the order ECharts reads them");
+
+  assert.match(page.text("price-sub"), /open, high, low and close/);
+  assert.match(page.text("price-sub"), /log scale/);
+  page.elements.scale.click();
+  await page.settled();
+  assert.match(page.text("price-sub"), /linear scale/, "and says so when it changes");
+  assert.equal(page.charts.price.option.series[0].type, "candlestick");
+});
+
 // ---- which earlier weeks looked like this one ------------------------------
 
 test("the panel ranks earlier windows, and says what it ranked them against", async () => {

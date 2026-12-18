@@ -7,7 +7,7 @@
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { loadPublished } from "./data.js";
 import { PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
-import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
+import { at, bandsChart, candleChart, compact, grouped, lineChart, token } from "./plots.js";
 import { newestDataCommit } from "./snapshot.js";
 import { describeSearch, mostSimilar, queryWindow } from "./similar.js";
 import { installTheme } from "./theme.js";
@@ -99,11 +99,11 @@ let pending = 0;
 // One entry per chart the URL can name. The id is the id in the link, so the
 // two cannot drift apart.
 const BUILDERS = {
-  price: () => lineChart({
-    data: published.price.map((row) => [at(row.date), row.close]),
-    colour: token("--accent"),
-    format: (value) => `$${compact(value)}`,
-    unit: (value) => `$${grouped.format(value)}`,
+  // Candles rather than a line of closes: what the day did, not only where it
+  // ended. ECharts reads a candle as [open, close, low, high], in that order.
+  price: () => candleChart({
+    data: published.price.map((row) => [at(row.date), row.open, row.close, row.low, row.high]),
+    unit: (value) => `$${compact(value)}`,
     view, scale,
   }),
   amounts: () => lineChart({
@@ -165,6 +165,16 @@ function describeBands() {
     `${grouped.format(pointsFor(buckets, published.bands.labels.length))} points.`);
 }
 describeBands();
+
+// The scale is in the subtitle because a price read off a log axis and one
+// read off a linear axis are not the same picture to anybody skimming, and by
+// then the button that changed it is three panels up the page.
+function describePrice() {
+  say("price-sub",
+    `Daily open, high, low and close in US dollars, UTC days, ${scale} scale. `
+    + "A hollow candle is a day that closed above its open.");
+}
+describePrice();
 
 // The stack is rebuilt for the window the reader is looking at: a new level of
 // detail when the span crosses a threshold, and new data whenever the window
@@ -355,10 +365,11 @@ scaleButton.addEventListener("click", () => {
   scale = scale === "log" ? "linear" : "log";
   reflectScale();
   redraw(charts);
-  // The bands say which scale they are on, because a count of transactions
-  // read off a log axis and one read off a linear axis are not the same
-  // number to anybody skimming.
+  // Both say which scale they are on, each for its own reason: a count of
+  // transactions and a price are neither of them the same number read off a
+  // log axis as off a linear one.
   describeBands();
+  describePrice();
   // The period is written from what it is, not read back off charts that have
   // just been replaced: reading them gave the whole range and the link lost
   // its period on every change of scale.

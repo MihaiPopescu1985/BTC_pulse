@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { compact, echartsReady } from "../plots.js";
+import { candleChart, compact, echartsReady, fitted } from "../plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -54,4 +54,95 @@ test("a library that will not load is a failure the page can report", async () =
   const ready = echartsReady("lib/nothing.js");
   tags[0].listeners.error();
   await assert.rejects(ready, /lib\/nothing.js could not be loaded/);
+});
+
+// ---- candles ---------------------------------------------------------------
+
+/** Enough of a page for the token probe; each token answers for itself. */
+function withTokens(run) {
+  globalThis.document = {
+    createElement: () => ({ style: {} }),
+    body: { style: {}, appendChild() {} },
+  };
+  globalThis.getComputedStyle = (node) => ({
+    color: node.style?.color ?? "", fontFamily: "Manrope",
+  });
+  return run();
+}
+
+const VIEW = { from: 0, to: 1000, width: 900 };
+const CANDLES = [[0, 10, 12, 9, 13], [86400000, 12, 11, 10, 14]];
+
+test("a linear axis leaves room above the highest point and below the lowest", () => {
+  const { min, max } = fitted("linear");
+  const extent = { min: 100, max: 200 };
+  assert.equal(min(extent), 94);
+  assert.equal(max(extent), 206);
+});
+
+test("a log axis leaves the same room as a ratio, not as a distance", () => {
+  const { min, max } = fitted("log");
+  const extent = { min: 1000, max: 100000 };
+  // Room is a proportion of the axis, and on a log axis the axis is a ratio:
+  // the same 6% at both ends of two decades.
+  assert.ok(min(extent) < 1000 && min(extent) > 700, min(extent));
+  assert.ok(max(extent) > 100000 && max(extent) < 140000, max(extent));
+  const span = Math.log10(max(extent) / min(extent));
+  assert.ok(Math.abs(span - 2 * 1.12) < 0.01, `padded span ${span}`);
+});
+
+test("a log axis is not asked to show a zero it cannot", () => {
+  const { min, max } = fitted("log");
+  assert.equal(min({ min: 0, max: 50 }), 0, "left alone rather than divided by");
+  assert.equal(max({ min: 0, max: 50 }), 50);
+});
+
+test("the price is drawn as candles, from the days given", () => {
+  const option = withTokens(() => candleChart({
+    data: CANDLES, view: VIEW, scale: "log", unit: (v) => `$${v}`,
+  }));
+  assert.equal(option.series.length, 1);
+  assert.equal(option.series[0].type, "candlestick");
+  assert.deepEqual(option.series[0].data, CANDLES);
+  assert.equal(option.animation, false);
+});
+
+// Red and green are the convention and there are no such tokens. A difference
+// carried by fill survives being colourblind, and being printed.
+test("an up day differs from a down day by fill and not by colour", () => {
+  const { itemStyle } = withTokens(() => candleChart({
+    data: CANDLES, view: VIEW, scale: "log", unit: (v) => `$${v}`,
+  })).series[0];
+  assert.equal(itemStyle.borderColor, itemStyle.borderColor0, "outlined the same");
+  assert.notEqual(itemStyle.color, itemStyle.color0, "and filled differently");
+  assert.equal(itemStyle.color, "var(--panel)", "up is the panel showing through");
+  assert.equal(itemStyle.color0, "var(--accent)");
+});
+
+test("the candles follow the scale the reader picked, and fit it", () => {
+  const log = withTokens(() => candleChart({
+    data: CANDLES, view: VIEW, scale: "log", unit: (v) => `$${v}`,
+  }));
+  const linear = withTokens(() => candleChart({
+    data: CANDLES, view: VIEW, scale: "linear", unit: (v) => `$${v}`,
+  }));
+  assert.equal(log.yAxis.type, "log");
+  assert.equal(linear.yAxis.type, "value");
+  // Not left to round out to whole powers of ten, which is what put sixty
+  // days of candles into a fifth of the panel.
+  assert.equal(typeof log.yAxis.min, "function");
+  assert.equal(typeof linear.yAxis.min, "function");
+});
+
+test("a candle's tooltip says all four of the numbers it is made of", () => {
+  const option = withTokens(() => candleChart({
+    data: CANDLES, view: VIEW, scale: "log", unit: (v) => `$${v}`,
+  }));
+  const said = option.tooltip.formatter([
+    { seriesType: "candlestick", data: [0, 10, 12, 9, 13] },
+  ]);
+  assert.match(said, /1970-01-01/);
+  for (const [name, value] of [["open", 10], ["high", 13], ["low", 9], ["close", 12]]) {
+    assert.match(said, new RegExp(`${name} <strong>\\$${value}</strong>`), name);
+  }
 });

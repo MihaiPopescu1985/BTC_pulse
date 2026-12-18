@@ -61,9 +61,9 @@
     <div id="panels">
     <section class="panel" id="panel-price">
       <h2>Price</h2>
-      <div class="sub">Daily close in US dollars, UTC days, log scale.</div>
+      <div class="sub" id="price-sub">Daily candles in US dollars, UTC days.</div>
       <div class="plot" id="plot-price" role="img"
-           aria-label="Bitcoin's daily closing price in US dollars, on a logarithmic scale"></div>
+           aria-label="Bitcoin's daily open, high, low and close in US dollars, as candles"></div>
     </section>
 
     <section class="panel" id="panel-amounts">
@@ -86,10 +86,14 @@
       <div class="sub" id="similar-sub">&mdash;</div>
 
       <div class="controls window">
-        <label for="similar-day">Window ends</label>
-        <input id="similar-day" type="date">
-        <label for="similar-length">Days</label>
-        <select id="similar-length"></select>
+        <span class="pair">
+          <label for="similar-day">Window ends</label>
+          <input id="similar-day" type="date">
+        </span>
+        <span class="pair">
+          <label for="similar-length">Days</label>
+          <select id="similar-length"></select>
+        </span>
         <button id="similar-latest" type="button">Latest</button>
       </div>
 
