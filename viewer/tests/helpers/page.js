@@ -44,10 +44,12 @@ const element = (id) => ({
   hidden: true,
   type: "",
   disabled: false,
+  value: "",
   clientWidth: 900,
   clientHeight: 300,
   appendChild() {},
   append(...kids) { this.children.push(...kids); },
+  replaceChildren(...kids) { this.children = [...kids]; },
   // Everything written into this element, strings and children alike: a
   // byline built out of append() calls has no textContent of its own.
   allText() {
@@ -66,14 +68,23 @@ const element = (id) => ({
   setAttribute(name, value) { this.attrs[name] = value; },
   getAttribute(name) { return this.attrs[name] ?? null; },
   click() { this.listeners.click?.(); },
+  /** A reader typing in a field or choosing from a list. */
+  enter(value) { this.value = value; this.listeners.change?.(); },
+  /** A reader following a link, which the page catches to stay put. */
+  follow() {
+    let stopped = false;
+    this.listeners.click?.({ preventDefault() { stopped = true; } });
+    return stopped;
+  },
 });
 
 const IDS = [
   "bands-sub", "charts", "copy", "coverage", "fig-amount", "fig-amount-under",
   "fig-price", "fig-price-under", "fig-transactions", "fig-transactions-under",
-  "panel-amounts", "panel-bands", "panel-price", "panels", "pinned",
-  "plot-amounts", "plot-bands", "plot-price", "presets", "problem", "scale",
-  "theme", "through",
+  "panel-amounts", "panel-bands", "panel-price", "panel-similar", "panels",
+  "pinned", "plot-amounts", "plot-bands", "plot-price", "presets", "problem",
+  "scale", "similar-day", "similar-latest", "similar-length", "similar-list",
+  "similar-sub", "theme", "through",
 ];
 
 /** A chart, as much of one as the dashboard can tell. */
@@ -229,6 +240,14 @@ export async function mount({
         .toISOString().slice(0, 10);
       return { from: at(chart.zoom.start), to: at(chart.zoom.end) };
     },
+    /** The matched windows, as a reader reads them off the table. */
+    matches: () => elements["similar-list"].children.map((row) => ({
+      window: row.children[0].allText(),
+      href: row.children[0].links()[0],
+      distance: row.children[1].textContent,
+      similarity: row.children[2].textContent,
+      show: () => row.children[0].children[0].follow(),
+    })),
     /** Let the 150 ms debounce in settle() run out. */
     settled: () => new Promise((resolve) => { setTimeout(resolve, 200); }),
   };

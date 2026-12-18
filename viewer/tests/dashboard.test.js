@@ -229,3 +229,94 @@ test("the copied link carries the period as it stands, not as the page opened", 
   assert.match(page.copied[0], /from=2025-01-04/);
   assert.match(page.copied[0], new RegExp(`data=${SHA}`));
 });
+
+// ---- which earlier weeks looked like this one ------------------------------
+
+test("the panel ranks earlier windows, and says what it ranked them against", async () => {
+  const page = await mount({ data: DATA });
+  const said = page.text("similar-sub");
+  assert.match(said, /5-day windows ending before /, "what was ranked");
+  assert.match(said, /median distance of \d/, "the scale they were ranked on");
+  assert.equal(page.matches().length, 10, "the nearest ten, not all of them");
+  assert.match(said, /The 10 nearest are listed\./);
+  assert.equal(page.elements["similar-day"].value, LAST,
+    "the input shows which days the most recent window turned out to be");
+});
+
+test("every window the panel lists had already finished", async () => {
+  const page = await mount({ data: DATA });
+  const query = page.elements["similar-day"].value;
+  for (const match of page.matches()) {
+    const [, ended] = match.window.split(" to ");
+    assert.ok(ended < query, `${match.window} is not earlier than ${query}`);
+  }
+});
+
+test("a match links to itself with a month either side, and following it stays put", async () => {
+  const page = await mount({ data: DATA });
+  const [match] = page.matches();
+  const [from, to] = match.window.split(" to ");
+
+  const link = new URLSearchParams(match.href.split("?")[1]);
+  assert.ok(link.get("from") < from, "a month before it");
+  assert.ok(link.get("to") > to, "and a month after, so it is not alone on the chart");
+
+  assert.equal(match.show(), true, "the click is caught rather than reloading the page");
+  for (const id of ["price", "amounts", "bands"]) {
+    assert.deepEqual(page.window(id), { from: link.get("from"), to: link.get("to") }, id);
+  }
+});
+
+test("a chosen day is the window's last, and travels in the link", async () => {
+  const page = await mount({ data: DATA });
+  page.elements["similar-day"].enter("2024-12-01");
+  assert.match(page.text("similar-sub"), /windows ending before 2024-11-27/,
+    "five days up to and including the first of December");
+  assert.match(page.url(), /q=2024-12-01/);
+});
+
+test("a chosen length is searched, and travels in the link", async () => {
+  const page = await mount({ data: DATA });
+  page.elements["similar-length"].enter("20");
+  assert.match(page.text("similar-sub"), /20-day windows/);
+  assert.match(page.url(), /qlen=20/);
+});
+
+test("Latest goes back to the most recent window and leaves no trace", async () => {
+  const page = await mount({ search: "?q=2024-12-01", data: DATA });
+  assert.match(page.text("similar-sub"), /ending before 2024-11-27/);
+  page.elements["similar-latest"].click();
+  assert.equal(page.elements["similar-day"].value, LAST);
+  assert.doesNotMatch(page.url() ?? "", /q=/, "the default window names itself in no link");
+});
+
+// The query window is not the period, so nothing the period does may disturb
+// it -- and every link the page writes has to carry it, not just the one
+// written when it changed.
+test("the query window survives a change of scale and a change of charts", async () => {
+  const page = await mount({ search: "?q=2024-12-01&qlen=10", data: DATA });
+  page.elements.scale.click();
+  await page.settled();
+  assert.match(page.url(), /q=2024-12-01/);
+  assert.match(page.url(), /qlen=10/);
+
+  page.chartButton("Bands").click();
+  assert.match(page.url(), /q=2024-12-01/);
+  assert.match(page.url(), /qlen=10/);
+  assert.match(page.text("similar-sub"), /10-day windows/, "and the panel is undisturbed");
+});
+
+test("a window with too little history behind it is refused, and says how little", async () => {
+  const page = await mount({ search: `?q=${DATA.price[100].timestamp}`, data: DATA });
+  assert.match(page.text("similar-sub"), /Only \d+ days come before /);
+  assert.match(page.text("similar-sub"), /at least 300/);
+  assert.equal(page.matches().length, 0, "and nothing is listed");
+});
+
+test("the copied link carries the query window as well as the period", async () => {
+  const page = await mount({ search: "?q=2024-12-01&qlen=3", data: DATA });
+  page.elements.copy.click();
+  await page.settled();
+  assert.match(page.copied[0], /q=2024-12-01/);
+  assert.match(page.copied[0], /qlen=3/);
+});

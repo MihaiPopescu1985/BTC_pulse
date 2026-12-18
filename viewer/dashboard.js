@@ -9,8 +9,9 @@ import { loadPublished } from "./data.js";
 import { PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import { newestDataCommit } from "./snapshot.js";
+import { describeSearch, mostSimilar, queryWindow } from "./similar.js";
 import { installTheme } from "./theme.js";
-import { DEFAULT_CHARTS, readState, writeSearch } from "./url-state.js";
+import { DEFAULT_CHARTS, QUERY_LENGTHS, readState, writeSearch } from "./url-state.js";
 
 const MS_PER_DAY = 86400000;
 const GROUP = "btc";
@@ -267,14 +268,27 @@ for (const name of PRESET_NAMES) {
 
 let shown = [...asked.state.charts];
 
+// Declared up here rather than beside the panel below, so that writeUrl can
+// name it: the query window travels in every link the page writes, including
+// the ones written before a reader has touched the search.
+const query = { day: asked.state.q, length: asked.state.qlen };
+
+// Everything the URL holds, in one place. Three things write a link -- the
+// address bar, the Copy button and each match in the table -- and a key that
+// one of them forgot would silently drop out of that link alone.
+function urlState(range = current) {
+  return {
+    from: range.from, to: range.to, charts: shown, scale, data: asked.state.data,
+    q: query.day, qlen: query.length,
+  };
+}
+
 // replaceState, not pushState: dragging a zoom would otherwise fill the back
 // button with every intermediate range the drag passed through.
 function writeUrl(range = currentRange()) {
   // The pin travels with the link: a snapshot that silently unpinned itself
   // when the reader moved the zoom would be worse than no snapshot.
-  const search = writeSearch({
-    from: range.from, to: range.to, charts: shown, scale, data: asked.state.data,
-  });
+  const search = writeSearch(urlState(range));
   history.replaceState(null, "", search === "" ? location.pathname : search);
 }
 
@@ -353,6 +367,104 @@ scaleButton.addEventListener("click", () => {
 reflectScale();
 applyLayout();
 
+// ---- which earlier windows looked like this one ----------------------------
+
+// Ten rather than all of them. The sentence above the table already says how
+// many reached the bar, and a reader given forty-six rows reads none of them.
+const SHOWN_MATCHES = 10;
+// A matched window is a handful of days, and a handful of days fills a chart
+// with almost nothing. A month either side puts it back among its neighbours.
+const CONTEXT_DAYS = 30;
+
+const dayInput = document.getElementById("similar-day");
+const lengthSelect = document.getElementById("similar-length");
+const matchList = document.getElementById("similar-list");
+
+dayInput.min = bounds.first;
+dayInput.max = bounds.last;
+for (const length of QUERY_LENGTHS) {
+  const option = document.createElement("option");
+  option.value = String(length);
+  option.textContent = String(length);
+  lengthSelect.append(option);
+}
+
+// Clamped to the data: a window near either end would otherwise ask for days
+// that do not exist, and the period would come back as the whole range.
+function contextFor(match) {
+  const from = Math.max(at(match.from) - CONTEXT_DAYS * MS_PER_DAY, at(bounds.first));
+  const to = Math.min(at(match.to) + CONTEXT_DAYS * MS_PER_DAY, at(bounds.last));
+  return { from: asDay(from), to: asDay(to) };
+}
+
+function matchRow(match) {
+  const row = document.createElement("tr");
+  const range = contextFor(match);
+
+  const when = document.createElement("td");
+  const link = document.createElement("a");
+  // A real href, so the match can be copied, opened in a tab or read as what
+  // it is; the click is caught only to save reloading the page onto itself.
+  link.href = `${location.pathname}${writeSearch(urlState(range))}`;
+  link.textContent = `${match.from} to ${match.to}`;
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    applyRange(range);
+    writeUrl(range);
+  });
+  when.append(link);
+
+  const number = (text, label) => {
+    const cell = document.createElement("td");
+    cell.textContent = text;
+    // Read out beside the figure once the table collapses into blocks, where
+    // the header row is gone and nothing else says which number this is.
+    cell.setAttribute("data-label", label);
+    return cell;
+  };
+  row.append(when, number(match.distance.toFixed(2), "distance"),
+    number(match.similarity.toFixed(3), "similarity"));
+  return row;
+}
+
+function runSearch() {
+  lengthSelect.value = String(query.length);
+  const searched = queryWindow(published.price, query.day, query.length);
+  if (!searched) {
+    say("similar-sub",
+      `The data has no ${query.length}-day window ending on ${query.day}.`);
+    matchList.replaceChildren();
+    return;
+  }
+  // The input shows the window actually searched, which is how a reader sees
+  // which days "the most recent one" turned out to mean.
+  dayInput.value = searched.to;
+
+  const found = mostSimilar(published.price, searched.from, searched.to);
+  const said = describeSearch(found, { from: searched.from, length: query.length });
+  say("similar-sub", found.matches.length > SHOWN_MATCHES
+    ? `${said} The ${SHOWN_MATCHES} nearest are listed.`
+    : said);
+  matchList.replaceChildren(...found.matches.slice(0, SHOWN_MATCHES).map(matchRow));
+}
+
+dayInput.addEventListener("change", () => {
+  query.day = dayInput.value === "" ? null : dayInput.value;
+  runSearch();
+  writeUrl(current);
+});
+lengthSelect.addEventListener("change", () => {
+  query.length = Number(lengthSelect.value);
+  runSearch();
+  writeUrl(current);
+});
+document.getElementById("similar-latest").addEventListener("click", () => {
+  query.day = null;
+  runSearch();
+  writeUrl(current);
+});
+runSearch();
+
 // A drag fires continuously. The stack is rebuilt and the address bar written
 // for the range it lands on; doing either on every frame is work nobody sees.
 //
@@ -393,9 +505,7 @@ let saying = 0;
 // that way. Pinning it would raise the banner on a page the reader never asked
 // to pin.
 function linkToCopy() {
-  const search = writeSearch({
-    from: current.from, to: current.to, charts: shown, scale, data: dataCommit,
-  });
+  const search = writeSearch({ ...urlState(), data: dataCommit });
   return `${location.origin}${location.pathname}${search}`;
 }
 

@@ -81,6 +81,44 @@
     </section>
     </div>
 
+    <section class="panel" id="panel-similar">
+      <h2>Which earlier weeks looked like this one?</h2>
+      <div class="sub" id="similar-sub">&mdash;</div>
+
+      <div class="controls window">
+        <label for="similar-day">Window ends</label>
+        <input id="similar-day" type="date">
+        <label for="similar-length">Days</label>
+        <select id="similar-length"></select>
+        <button id="similar-latest" type="button">Latest</button>
+      </div>
+
+      <table class="matches">
+        <thead>
+          <tr>
+            <th scope="col">Earlier window</th>
+            <th scope="col">Distance</th>
+            <th scope="col">Similarity</th>
+          </tr>
+        </thead>
+        <tbody id="similar-list"></tbody>
+      </table>
+
+      <p class="note">
+        Each day is described by the shape of its candle rather than by its
+        price, so a stretch of days is a point in as many dimensions as it has
+        days, and earlier stretches are ranked by their distance from it. Only
+        windows that had already finished are ranked, and the scale is fitted
+        on those windows alone.
+      </p>
+      <p class="note">
+        What these weeks did next is not shown here, and is not computed here.
+        The median return after a set of weeks is a claim about the future, and
+        a claim is measured offline, against a baseline that says what all
+        weeks did.
+      </p>
+    </section>
+
     <footer>
       <p>
         Data through <strong id="through">—</strong>.
