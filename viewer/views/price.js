@@ -104,7 +104,7 @@ export function buildOption(data) {
       },
     ],
     yAxis: [
-      { scale: true, splitArea: { show: true } },
+      { scale: true },
       {
         scale: true,
         gridIndex: 1,

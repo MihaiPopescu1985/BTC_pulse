@@ -6,7 +6,9 @@ import {
   candlestickSeries,
   hasCandlestick,
   numbers,
+  optionBase,
   overlayOption,
+  pulseTheme,
   singleSeriesOption,
   swingSeries,
 } from "../charts.js";
@@ -24,6 +26,18 @@ const PAYLOAD = {
 };
 
 const seriesNamed = (option, name) => option.series.find((series) => series.name === name);
+
+/* The options carry resolved colours now, so building one reads the tokens off
+ * the page. Enough of a page for that probe, with each token answering for
+ * itself, so an assertion about a colour names the token and not a value. */
+globalThis.document = {
+  createElement: () => ({ style: {} }),
+  body: { style: {}, appendChild() {} },
+};
+globalThis.getComputedStyle = (node) => ({
+  color: node.style?.color ?? "",
+  fontFamily: "Manrope",
+});
 
 test("a non-finite value becomes null so the line breaks instead of dropping to zero", () => {
   assert.deepEqual(numbers([1, NaN, 3, Infinity, null]), [1, null, 3, null, null]);
@@ -133,4 +147,80 @@ test("the running sum gives the same answer as summing each window", () => {
     const expected = slice.reduce((total, value) => total + value, 0) / window;
     assert.ok(Math.abs(got[index] - expected) < 1e-9, `differs at ${index}`);
   }
+});
+
+/** The same build with the tokens answering differently, which is what a
+ *  reader pressing the switch does to the page under a chart. */
+function inMode(mode, build) {
+  const before = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = (node) => ({
+    color: `${mode}:${node.style?.color ?? ""}`,
+    fontFamily: "Manrope",
+  });
+  try {
+    return build();
+  } finally {
+    globalThis.getComputedStyle = before;
+  }
+}
+
+test("the chart chrome is the page's colours, read when it is built", () => {
+  // ECharts cannot read a CSS variable, so a colour that reaches a chart is
+  // fixed at the moment it is built. Written down instead of read, these would
+  // come out the same in both modes and the charts would keep the mode the
+  // page was first opened in while everything around them moved.
+  const light = inMode("light", () => pulseTheme());
+  const dark = inMode("dark", () => pulseTheme());
+
+  assert.equal(light.textStyle.color, "light:var(--ink)");
+  assert.equal(light.valueAxis.axisLabel.color, "light:var(--muted)");
+  assert.equal(light.valueAxis.splitLine.lineStyle.color, "light:var(--line)");
+  for (const [name, read] of [
+    ["the text", (theme) => theme.textStyle.color],
+    ["the legend", (theme) => theme.legend.textStyle.color],
+    ["the axis labels", (theme) => theme.categoryAxis.axisLabel.color],
+    ["the split lines", (theme) => theme.valueAxis.splitLine.lineStyle.color],
+    ["the tooltip", (theme) => theme.tooltip.backgroundColor],
+    ["the zoom slider", (theme) => theme.dataZoom.backgroundColor],
+    ["the toolbox", (theme) => theme.toolbox.iconStyle.borderColor],
+  ]) {
+    assert.notEqual(read(light), read(dark), `${name} does not follow the theme`);
+  }
+});
+
+/* Three of the five views assemble their own option and never call anything
+ * here, so a colour this file sets reaches two charts out of five. That is why
+ * the chrome is a theme: ECharts applies it under every option, including the
+ * ones written somewhere else. A chart that said its own colours would be back
+ * to ECharts' defaults in the places it forgot, which are drawn for a white
+ * page and are what made the dark one look broken. */
+test("the option carries the chart's shape, and none of its colours", () => {
+  const option = inMode("light", () => optionBase("Title", PAYLOAD));
+  const written = JSON.stringify([option.xAxis, option.yAxis, option.dataZoom, option.toolbox]);
+  assert.doesNotMatch(written, /light:/, "a colour was written into the option");
+  assert.equal(option.xAxis.type, "category");
+  assert.equal(option.dataZoom[1].type, "slider");
+});
+
+test("every axis a chart here can use is themed, not just the ones in use", () => {
+  // A series on a log scale or a time axis reads a different section of the
+  // theme, and an unthemed section is an ECharts default nobody chose.
+  const theme = inMode("light", () => pulseTheme());
+  for (const axis of ["categoryAxis", "valueAxis", "timeAxis", "logAxis"]) {
+    assert.equal(theme[axis].axisLabel.color, "light:var(--muted)", axis);
+    assert.equal(theme[axis].splitArea.show, false, `${axis} bands the plot`);
+  }
+  // At 400px a grid measured in pixels from the edge cuts "140,000" in half.
+  assert.equal(theme.grid.containLabel, true, "the labels have no room of their own");
+});
+
+test("the tooltip is the site's, with the explorer's own pointer", () => {
+  // Reading a value off a series is what this page is for, so the pointer
+  // crosses both axes. Everything else about the tooltip comes from the shared
+  // frame, so it cannot drift from the tooltip on the dashboard.
+  const option = inMode("light", () => optionBase("Title", PAYLOAD));
+  assert.equal(option.tooltip.axisPointer.type, "cross");
+  assert.equal(option.tooltip.backgroundColor, "light:var(--panel)");
+  assert.equal(option.tooltip.borderColor, "light:var(--line)");
+  assert.equal(option.animation, false);
 });

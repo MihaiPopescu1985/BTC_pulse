@@ -1,6 +1,14 @@
-// The pieces the explorer assembles charts from. Nothing here touches the
-// document or echarts: every function returns a plain option or series object,
-// which is what makes them testable without a browser.
+// The pieces the explorer assembles charts from. Nothing here touches echarts:
+// every function returns a plain option object, which is what makes them
+// testable without a browser.
+//
+// What a chart is made of comes from the shared builders, so the explorer's
+// tooltip, typeface and axes are the site's and not its own. The colours are
+// read off the page at build time rather than written down, because a token
+// resolves differently in light and in dark, and a chart built once would
+// otherwise keep the mode it was built in.
+
+import { frame, token } from "./plots.js";
 
 export const CANDLESTICK_LABEL = "Candlestick (OHLC)";
 
@@ -8,8 +16,63 @@ export const CANDLESTICK_LABEL = "Candlestick (OHLC)";
 // a candlestick gets its own axis, or a z-score flattens the price into a line.
 const PRICE_SCALE = new Set(["open", "high", "low", "close"]);
 
-const AXIS_LINE = { lineStyle: { color: "#5b6b82" } };
-const AXIS_LABEL = { color: "#c3cfe2" };
+/**
+ * The site's colours as an ECharts theme.
+ *
+ * A theme rather than an option, because the charts on this page are not all
+ * built here: each view assembles its own, and one that forgot a colour would
+ * fall back to ECharts' defaults, which are drawn for a white page. Registered
+ * again before every draw, since a token resolves differently in light and in
+ * dark and the answer has to be the one that holds now.
+ */
+export function pulseTheme() {
+  const axis = {
+    axisLine: { lineStyle: { color: token("--line") } },
+    axisTick: { lineStyle: { color: token("--line") } },
+    axisLabel: { color: token("--muted") },
+    splitLine: { lineStyle: { color: token("--line") } },
+    // Banding behind the plot is decoration, and it reads as a slab of the
+    // wrong colour on a dark page.
+    splitArea: { show: false },
+  };
+  return {
+    backgroundColor: "transparent",
+    textStyle: { color: token("--ink") },
+    title: { textStyle: { color: token("--ink") } },
+    legend: { textStyle: { color: token("--ink") } },
+    categoryAxis: axis,
+    valueAxis: axis,
+    timeAxis: axis,
+    logAxis: axis,
+    tooltip: {
+      backgroundColor: token("--panel"),
+      borderColor: token("--line"),
+      textStyle: { color: token("--ink") },
+    },
+    dataZoom: {
+      borderColor: token("--line"),
+      backgroundColor: token("--panel"),
+      fillerColor: translucent(token("--accent"), 0.22),
+      handleStyle: { color: token("--panel"), borderColor: token("--accent") },
+      moveHandleStyle: { color: token("--accent") },
+      textStyle: { color: token("--muted") },
+    },
+    toolbox: { iconStyle: { borderColor: token("--muted") } },
+    // An axis label is as wide as the number it holds, and at 400px a grid
+    // measured in pixels from the edge cuts it in half. Letting the labels
+    // claim their own room is one answer for every chart on the page.
+    grid: { containLabel: true },
+  };
+}
+
+/**
+ * A token colour at partial strength, for a fill that has to let what is under
+ * it show through. The tokens resolve to rgb(), so this is a substitution.
+ */
+function translucent(colour, alpha) {
+  const parts = (colour.match(/\d+(\.\d+)?/g) || []).slice(0, 3);
+  return parts.length === 3 ? `rgba(${parts.join(", ")}, ${alpha})` : colour;
+}
 
 export function numbers(values) {
   if (!Array.isArray(values)) return [];
@@ -17,56 +80,32 @@ export function numbers(values) {
 }
 
 export function optionBase(title, payload) {
+  const base = frame();
   return {
-    animation: false,
+    ...base,
     backgroundColor: "transparent",
-    title: {
-      text: title,
-      left: 14,
-      top: 10,
-      textStyle: { color: "#e9f0fb", fontSize: 13, fontWeight: 700 },
-    },
-    legend: { top: 10, right: 16, textStyle: { color: "#d0dbed" } },
-    tooltip: {
-      trigger: "axis",
-      axisPointer: { type: "cross" },
-      backgroundColor: "rgba(10, 14, 20, 0.96)",
-      borderColor: "rgba(255,255,255,0.12)",
-      textStyle: { color: "#eff6ff" },
-    },
+    title: { text: title, left: 14, top: 10, textStyle: { fontSize: 13, fontWeight: 700 } },
+    legend: { top: 10, right: 16 },
+    // A cross rather than the site's line: this is the page for reading a
+    // value off a series, and the other axis is what you are reading it at.
+    tooltip: { ...base.tooltip, axisPointer: { type: "cross" } },
     grid: { left: 56, right: 28, top: 56, bottom: 76 },
     xAxis: {
       type: "category",
       data: payload.dates,
       boundaryGap: true,
-      axisLine: AXIS_LINE,
-      axisLabel: AXIS_LABEL,
     },
     yAxis: {
       type: "value",
       scale: true,
-      axisLine: AXIS_LINE,
-      splitLine: { lineStyle: { color: "rgba(255,255,255,0.08)" } },
-      axisLabel: AXIS_LABEL,
     },
     dataZoom: [
       { type: "inside", xAxisIndex: [0], filterMode: "filter" },
-      {
-        type: "slider",
-        xAxisIndex: [0],
-        filterMode: "filter",
-        bottom: 22,
-        height: 28,
-        borderColor: "rgba(255,255,255,0.08)",
-        backgroundColor: "rgba(255,255,255,0.04)",
-        fillerColor: "rgba(86, 182, 255, 0.22)",
-        moveHandleStyle: { color: "#88cdfd" },
-      },
+      { type: "slider", xAxisIndex: [0], filterMode: "filter", bottom: 22, height: 28 },
     ],
     toolbox: {
       right: 16,
       bottom: 18,
-      iconStyle: { borderColor: "#cbd7ea" },
       feature: { dataZoom: { yAxisIndex: "none" }, restore: {}, saveAsImage: {} },
     },
   };
@@ -77,9 +116,7 @@ function rightAxis() {
     type: "value",
     scale: true,
     position: "right",
-    axisLine: AXIS_LINE,
     splitLine: { show: false },
-    axisLabel: AXIS_LABEL,
   };
 }
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 import { PAGES, headerOf, sourceOf } from "./helpers/page.js";
 
@@ -84,4 +84,60 @@ test("nothing in the reading column is held to a narrower width", () => {
     .map((rule) => rule.trim());
   assert.deepEqual(narrowed, [], "a block in the column is measured narrower than the page");
   assert.match(css, /\.column p \{ max-width: none; \}/, "base.css measures every p at 66ch");
+});
+
+/* The explorer arrived with a stylesheet of its own that set --bg, --panel,
+ * --muted and --accent at :root to values the rest of the site does not use.
+ * Nothing was broken by it and nothing failed: the page simply looked like a
+ * different product while sharing a header with the others, and it stayed that
+ * way for as long as nobody opened the two side by side. These two say where a
+ * colour is allowed to be written down, so the next stylesheet cannot bring
+ * its own palette quietly. */
+
+const sheets = () =>
+  readdirSync(new URL("../", import.meta.url)).filter((name) => name.endsWith(".css"));
+
+const sheetSource = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+
+test("no stylesheet but the tokens writes a colour", () => {
+  for (const name of sheets()) {
+    if (name === "tokens.css") continue;
+    const css = sheetSource(name).replace(/\/\*[\s\S]*?\*\//g, "");
+    const written = [
+      ...css.matchAll(/#[0-9a-fA-F]{3,8}\b/g),
+      ...css.matchAll(/\b(?:rgba?|hsla?)\([^)]*\)/g),
+    ].map((found) => found[0]);
+    assert.deepEqual(written, [], `${name}: a colour of its own, which the tokens cannot reach`);
+  }
+});
+
+test("only the tokens file says what the site's tokens are", () => {
+  const declared = (css) =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--[a-z0-9-]+)\s*:/g)]
+      .map((found) => found[1]);
+  const theirs = new Set(declared(sheetSource("tokens.css")));
+  for (const name of sheets()) {
+    if (name === "tokens.css") continue;
+    const taken = declared(sheetSource(name)).filter((token) => theirs.has(token));
+    // Redefining one is how a page keeps its own look while appearing to share
+    // the site's: every component still reads --panel and still gets the wrong
+    // colour. The answer is to delete the page's, never to rename the site's.
+    assert.deepEqual(taken, [], `${name} redefines ${taken.join(", ")}`);
+  }
+});
+
+test("every page's stylesheet reaches the tokens", () => {
+  for (const page of PAGES) {
+    const href = sourceOf(page).match(/<link rel="stylesheet" href="([^"]+)"/);
+    assert.ok(href, `${page} links no stylesheet`);
+    const seen = new Set();
+    const reaches = (name) => {
+      if (seen.has(name)) return false;
+      seen.add(name);
+      if (name === "tokens.css") return true;
+      const imports = [...sheetSource(name).matchAll(/@import url\("([^"]+)"\)/g)];
+      return imports.some((found) => reaches(found[1]));
+    };
+    assert.ok(reaches(href[1]), `${page}: ${href[1]} never reaches tokens.css`);
+  }
 });

@@ -177,19 +177,20 @@ to them when the page is built. No sha is ever typed into prose.
 
 ## Layout
 
-Three pages, sharing the tokens, the data layer and one header.
+Four pages, sharing the tokens, the data layer and one header.
 
 ```
 index.html        the dashboard
 articles.html     the list of articles
 article.html      one article, named by ?a=<slug>
-explore.html      the 52-feature explorer, from before the dashboard
+explore.html      the explorer: any series against any other
 
 base.css          what every page is made of; imports tokens.css
 tokens.css        the only place a colour is written
 dashboard.css     key figures, controls, chart panels, the search's table
 articles.css      the full-width column, the list, a figure, the video facade
-style.css         the explorer's own, untouched
+explore.css       the explorer's shell: a column of controls beside the
+                  charts they govern, the one page that fills the window
 
 data.js           fetching, parsing and validating the three datasets
 url-state.js      the URL, which is the whole view state

@@ -5,7 +5,8 @@
 // view means writing a module in views/ and naming it in VIEWS below; nothing
 // here needs to change.
 
-import { CANDLESTICK_LABEL, overlayOption, singleSeriesOption } from "./charts.js";
+import { CANDLESTICK_LABEL, overlayOption, pulseTheme, singleSeriesOption } from "./charts.js";
+import { installTheme } from "./theme.js";
 import * as price from "./views/price.js";
 import * as amounts from "./views/amounts.js";
 import * as bands from "./views/bands.js";
@@ -26,6 +27,7 @@ const el = {};
 
 function grab() {
   for (const id of [
+    "theme",
     "viewTabs",
     "charts",
     "status",
@@ -128,9 +130,15 @@ function chartCard(title, tall) {
   return body;
 }
 
+const THEME = "pulse";
+
 function draw(targets) {
+  // Registered here rather than once at startup: the tokens answer differently
+  // in light and in dark, and every draw is either the first or one that
+  // follows a change of mode.
+  echarts.registerTheme(THEME, pulseTheme());
   for (const target of targets) {
-    const chart = echarts.init(target.element, null, { renderer: "canvas" });
+    const chart = echarts.init(target.element, THEME, { renderer: "canvas" });
     chart.group = state.group;
     chart.setOption(target.option, true);
     state.charts.push(chart);
@@ -305,4 +313,7 @@ function wire() {
 grab();
 buildTabs();
 wire();
+// The charts hold resolved colours rather than tokens, because ECharts cannot
+// read a CSS variable, so switching the theme has to build them again.
+installTheme(el.theme, render);
 activate(VIEWS[0]);

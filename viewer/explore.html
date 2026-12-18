@@ -1,16 +1,26 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BTC Pulse — explorer</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explorer — BTC Pulse</title>
+  <link rel="stylesheet" href="explore.css">
+  <script src="theme-boot.js"></script>
 </head>
 <body>
+    <header class="site">
+      <a class="name" href="index.html">BTC Pulse</a>
+      <nav>
+        <a href="index.html">Dashboard</a>
+        <a href="articles.html">Articles</a>
+        <a href="explore.html" aria-current="page">Explorer</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
   <div id="app">
     <aside id="sidebar">
-      <h1 class="title">BTC Pulse</h1>
-      <div class="subtle"><a href="./">← the dashboard</a></div>
       <div class="subtle" id="sidebarDescription"></div>
 
       <div class="section">
@@ -60,13 +70,13 @@
       </div>
 
       <div class="section">
-        <div class="pill" id="summary">Nothing loaded</div>
+        <div class="note" id="summary">Nothing loaded</div>
       </div>
     </aside>
 
     <main id="main">
       <div id="topbar">
-        <div class="title" id="mainTitle" style="margin: 0; font-size: 16px"></div>
+        <h2 id="mainTitle"></h2>
         <div id="status">Loading…</div>
       </div>
       <div id="chartArea">
