@@ -43,11 +43,18 @@ export const CONFIG = {
   volume: 20,
   equilibrium: 50,
   localExtrema: 50,
+  // Plain averages of the close, in dollars. Every other window here feeds
+  // something normalised; these are the price itself, smoothed, which is what
+  // a reader draws under a candle to see where it sits.
+  smaWindows: [5, 10, 20, 30],
   // Two years: long enough that a volume z-score reflects the current regime
   // rather than the whole history.
   adapt: 365 * 2,
   ewmaSpan: 20,
 };
+
+/** The averages of the close, named for their windows. */
+export const SMA = CONFIG.smaWindows.map((window) => `sma_${window}`);
 
 export const FEATURES = [
   "open",
@@ -55,6 +62,7 @@ export const FEATURES = [
   "low",
   "close",
   "volume",
+  ...SMA,
   "r1",
   "R_3",
   "R_7",
@@ -363,6 +371,10 @@ export function computeFeatures(rows, config = CONFIG) {
     time_since_local_high: rollingAgeOfExtreme(high, config.localExtrema, "max"),
     time_since_local_low: rollingAgeOfExtreme(low, config.localExtrema, "min"),
   };
+
+  for (const window of config.smaWindows) {
+    series[`sma_${window}`] = rollingMean(close, window);
+  }
 
   // A division whose denominator vanished leaves an infinity, which is not a
   // measurement: treat it as missing like any other gap.

@@ -170,6 +170,53 @@ to the reader.
 | 8.2b | The panel: choose a window, see the matches, reach each one on the chart | DONE 2026-12-17 | Its own section below the chart panels, outside `#panels`, because `applyLayout` reorders that element's children and the panel would drift to the top of its own page. The query is chosen by a date input bounded to the data and a length from the four offered, with a Latest button for the default; the input shows the window actually searched, which is how a reader sees what "the most recent one" resolved to. The nearest ten are listed of however many reached the bar, since a reader given forty-six rows reads none of them. Each match is a real href, so it can be copied or opened in a tab, and its click is caught only to save reloading the page onto itself; the period it sets is the matched window with a month either side, clamped to the data, because five days alone fill a chart with almost nothing. The three links the page writes -- the address bar, Copy, and every row -- now come from one `urlState()`, after the query window was found to travel in only the first of them. 9 tests, and the stub grew `value`, `replaceChildren` and a way to fire a change |
 | 8.3 | The price chart is candles, not a line | DONE 2026-12-17 | Asked for because the search compares days by the shape of their candles, so the chart a match is checked against should show that shape. It turned up a fault that was already there and that a line had been surviving: a log axis rounds its ends out to whole powers of ten, so sixty days of a price between $39k and $89k drew in the top fifth of the panel with $10k to $100k on the axis. Fatal for a candle, whose whole content is its height, so `fitted()` now gives both ends the data on screen plus six per cent -- a ratio on a log axis, a distance on a linear one -- and follows the zoom, because ECharts hands those callbacks the visible extent. Up and down are hollow and filled rather than green and red: there is no green or red among the tokens, a chart may not invent a colour, and fill survives colourblindness and printing. The subtitle became dynamic, as the bands' already was, because it named a scale the button could change under it. Checked in a real browser at 1280 and 400, light and dark, and at full history where 3,410 candles read as the range the price held. 8 tests |
 
+## Phase 9 — The explorer joins the platform
+
+The explorer is the page from before the dashboard, still served and still
+linked from every header, and it looks like a different product: its own dark
+stylesheet, no site header, nothing linkable, no theme, and the only page
+module in the viewer with no test of its own.
+
+What is in it is worth more than that suggests. Of its 2,072 lines, 62 tests
+already cover 1,071 -- the 17 rolling primitives, the 52 descriptive price
+features, the 13 on-chain ones, the ATR-scaled ZigZag, and the option builders.
+The part with no tests is the shell, which is the part that has to be rewritten
+anyway. So nothing of value rests on what is being replaced.
+
+Nothing is cut. The first reading of this phase was that three of the five
+views duplicate the dashboard, and two of them do hold no series the explorer
+cannot already pick: the on-chain view merges the output totals, all eight raw
+band columns and the derived features onto one axis. The third does not. A
+plain moving average of the close exists nowhere in the 52 features, only in
+`views/price.js`, so deleting that view would have lost the 5/10/20/30
+averages. They are features and belong with the features.
+
+Which turns "keep everything" and "stop having five views" into the same move.
+The tabs are what prevent a price feature from being drawn against on-chain
+amounts -- separate views, separate payloads, one date axis each. Merged, they
+are one table of about eighty series that can all meet each other, and the five
+views become named selections over it. That is what makes the page
+self-sufficient: the overlay is the point, and today the overlay stops at the
+tab boundary.
+
+Two rules need saying out loud. The statistics rule does not bite here -- it
+governs an article's `analysis.py`, and these are descriptive series the viewer
+computes to draw, which is what the viewer is for. Design rule 4 does: one
+y-axis per chart, and an explorer overlaying dollars with a z-score breaks it.
+The stacked layout is the rule's own answer, so what the skill needs is an
+explicit statement of what an explorer may offer, not an exception quietly
+taken.
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 9.1 | One table, not five views | DONE 2026-12-18 | `features/table.js`: 78 series on one date axis, merged on the union of the days, so a price feature and an on-chain amount land on the same row -- which the tabs made impossible, each having its own payload. A name two tables both hold is refused rather than one of them quietly winning. Which file a series came out of is kept, because that is the only grouping that is true before anybody measures how they relate. The tables are built from what `loadPublished` already returns, so the page inherits the host fallback, the pinned commit and the part-day treatment instead of arranging its own. `movingAverage` turned out to be a second implementation of `rollingMean` -- identical to 1e-9 on all 3,411 days, 0.34 ms against 1.78 ms for all four windows, which is 3% of what the feature set costs -- so the averages are `sma_5`, `sma_10`, `sma_20`, `sma_30` in `features/price.js`. The running-sum copy is still in `views/price.js`, which still draws with it; it goes when the views do, in 9.3. The five tabs are data now: a tab was a set of series and a layout and nothing else was its own. 11 tests, 7 mutations each caught by one, and nothing imports it yet |
+| 9.1b | What the feature set costs, before anything waits on it | TODO | Found while building 9.1 and the reason it was left unwired. `computeFeatures` is **~700 ms** on 3,411 days and `computeOnchainFeatures` ~410 ms on 6,553, measured five times in Node on the published files; the merge itself is 60 ms. The recorded figure for this is 48 ms ([[statistics-three-layer-split]]), which is not what it costs now and was the ground for choosing the browser over pandas -- the comparison wants redoing, not repeating. The tabs hid it by computing one table per tab on demand; one table pays both up front, so wiring 9.1 as it stands would take the page from 700 ms of blocking work to 1,160. No single primitive explains it -- `rollingStd` is 2-13 ms a call -- it is sixty-odd calls each slicing a window per position. Decide between running accumulators in `series.js`, a group computed when something in it is first drawn, and a worker. Blocks 9.3 |
+| 9.2 | The page joins the site | TODO | The shared header, `tokens.css`, `theme-boot.js` and the theme button, and an `explore.css` built on tokens in place of `style.css`. `explore.html` joins `PAGES`, so the header test and the label test see it for the first time. `style.css` defines `--bg`, `--panel`, `--muted` and `--accent` at `:root` with values that are not the platform's: the four are resolved by deleting the explorer's, never by renaming the site's |
+| 9.3 | The dashboard's vocabulary | TODO | The sidebar becomes a control row and a picker panel: panels with subtitles, 44px targets, 400px. `mountExplorer` joins `mount` and `mountArticle` in the test helper, which is where `app.js` stops being the one page module nothing mounts |
+| 9.4 | The URL holds what the page is showing | TODO | The selection, the layout, the period, the scale and `data=<commit>`, through `url-state.js`. Then Copy link means something here, and a view of these series is as linkable and as pinnable as a view of the dashboard. Needs 9.3's controls to exist |
+| 9.5 | The charts obey the chart rules | TODO | Colours from `ramp()` and the tokens, where there are 11 hex values in `charts.js` now; a subtitle on every chart saying what, per what period, UTC and which scale; the day in progress shaded as the dashboard shades it. The design skill gains what an explorer may offer, against rule 4. Needs 9.2's tokens |
+| 9.6 | Are any of these the same story? | TODO | A draft article rather than a page change, because it is a measured claim: the series correlated pairwise and clustered, offline, numpy and scipy pinned, `results.json` committed. `TS_20`, `LR_20`, `ER_20` and `RVR_20` are four normalisations of one 20-day window, so there is something to find. Independent of the rest, and its answer is what should decide how 9.1's picker groups them |
+
 ## Later / ideas (not planned yet)
 
 | Idea | Status | Notes |
