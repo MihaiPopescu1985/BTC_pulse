@@ -256,7 +256,8 @@ export async function mount({
 }
 
 const ARTICLE_IDS = ["theme", "title", "byline", "problem", "video", "prose", "footnote",
-  "stage", "stage-wrap", "stage-count", "present-link"];
+  "stage", "stage-wrap", "stage-count", "stage-previous", "stage-next", "stage-leave",
+  "present-link"];
 
 let articles = 0;
 
@@ -268,8 +269,8 @@ let articles = 0;
  */
 export async function mountArticle({ search = "", files = {}, data = sampleData() } = {}) {
   const elements = Object.fromEntries(ARTICLE_IDS.map((id) => [id, element(id)]));
-  // Presentation mode hides every control, so the keyboard is the only way to
-  // drive it and a test has to be able to press a key.
+  // The stage is driven by keys and by the buttons that do the same three
+  // moves, so a test has to be able to press one and tap the other.
   const pressed = {};
   globalThis.document = {
     body: element("body"),
@@ -364,7 +365,13 @@ export async function mountArticle({ search = "", files = {}, data = sampleData(
       html: elements.stage.innerHTML,
       transform: elements.stage.style.transform ?? "",
       label: elements.stage.getAttribute("aria-label"),
+      // Which of the bar's buttons will take a tap. What they are called is
+      // written in the markup, so it is checked against the markup.
+      ends: Object.fromEntries(["stage-previous", "stage-next", "stage-leave"]
+        .map((id) => [id, elements[id].disabled])),
     }),
+    /** A button the reader tapped, which is all a reader on a phone has. */
+    tap: (id) => elements[id].click(),
   };
 }
 

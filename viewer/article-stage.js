@@ -13,7 +13,11 @@
 // window except to compute that one number.
 //
 // Every control is hidden in clean mode, which is what makes a recording
-// clean, and is why all of it has to work from the keyboard.
+// clean, and is why all of it works from the keyboard. It also works from a
+// bar of buttons, because a reader on a phone has no keyboard and a frame that
+// covers the page is a room with no door: moving and leaving are the two
+// things that cannot be keys alone. Clean mode is not on that bar -- `c` is
+// the only way into it, so a reader without a keyboard cannot hide the exit.
 
 import { marked } from "./lib/marked.esm.js";
 
@@ -127,6 +131,11 @@ export function frameFor(beat, { id = "stage-figure" } = {}) {
  * returns what the figure says about itself; the stage knows nothing about
  * charts beyond that. `onLeave` puts the reader back in the article.
  *
+ * `elements` names the frame, the wrap around it, the count, and the three
+ * buttons that do what the keys do. The buttons are the page's, not the
+ * frame's: the frame is scaled to the window, and a control scaled with it is
+ * a control nobody can hit.
+ *
  * @param {{beats: Array, aspect?: string, elements: object,
  *          drawFigure?: Function, onLeave?: Function, view?: object}} options
  */
@@ -140,6 +149,12 @@ export function mountStage({
 }) {
   const state = { at: 0, aspect, clean: false };
   let drawn = 0;
+  // Leaving is the one move that does not come back. Every other move ends in
+  // show(), which puts the frame back on the page, so without this a reader
+  // who had dismissed the stage was returned to it by the next arrow key --
+  // and a key is what a tablet with a keyboard case sends when its reader
+  // means to scroll the article they just came back to.
+  let left = false;
 
   const size = () => ASPECTS[state.aspect];
 
@@ -163,6 +178,10 @@ export function mountStage({
     fit();
 
     elements.stageCount.textContent = `${state.at + 1} / ${beats.length}`;
+    // An end of the run is said on the button, rather than taking the tap and
+    // doing nothing with it the way a key at the end does.
+    elements.stagePrevious.disabled = state.at === 0;
+    elements.stageNext.disabled = state.at === beats.length - 1;
     elements.stageWrap.hidden = false;
     elements.stage.setAttribute("aria-label", `Beat ${state.at + 1} of ${beats.length}: ${beat.heading}`);
 
@@ -174,6 +193,7 @@ export function mountStage({
   }
 
   function go(move) {
+    if (left) return;
     if (move === "next") state.at = clamp(state.at + 1, beats.length);
     else if (move === "previous") state.at = clamp(state.at - 1, beats.length);
     else if (move === "first") state.at = 0;
@@ -182,6 +202,7 @@ export function mountStage({
     else if (move === "turn") {
       state.aspect = state.aspect === "16x9" ? "9x16" : "16x9";
     } else if (move === "leave") {
+      left = true;
       elements.stageWrap.hidden = true;
       document.body.dataset.presenting = "";
       if (onLeave) onLeave();
@@ -192,6 +213,10 @@ export function mountStage({
   }
 
   function onKey(event) {
+    // Once the stage is gone the keys are the article's again, so a reader who
+    // has left scrolls with the arrows rather than pressing against a frame
+    // that is no longer there.
+    if (left) return;
     const move = moveFor(event.key);
     if (move === null) return;
     if (event.preventDefault) event.preventDefault();
@@ -199,6 +224,11 @@ export function mountStage({
   }
 
   document.addEventListener("keydown", onKey);
+  // The same three moves the keys make. Nothing else is offered: the shape and
+  // clean mode are for the machine doing the recording, which has a keyboard.
+  elements.stagePrevious.addEventListener("click", () => go("previous"));
+  elements.stageNext.addEventListener("click", () => go("next"));
+  elements.stageLeave.addEventListener("click", () => go("leave"));
   if (view.addEventListener) view.addEventListener("resize", fit);
   document.body.dataset.presenting = state.aspect;
   elements.stageWrap.dataset.clean = "";

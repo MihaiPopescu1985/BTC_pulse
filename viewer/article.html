@@ -57,10 +57,15 @@
 
   <div class="stage-wrap" id="stage-wrap" hidden>
     <div class="stage" id="stage" role="img" aria-label=""></div>
-    <p class="stage-readout" id="stage-readout">
-      <span id="stage-count"></span>
-      <span>&#8592; &#8594; move &#183; c clean &#183; v turn &#183; esc leave</span>
-    </p>
+    <div class="stage-chrome" id="stage-chrome">
+      <div class="stage-controls" id="stage-controls" role="group" aria-label="Presentation">
+        <button id="stage-previous" type="button">Back</button>
+        <span class="stage-count" id="stage-count"></span>
+        <button id="stage-next" type="button">Next</button>
+        <button id="stage-leave" type="button">Leave</button>
+      </div>
+      <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
+    </div>
   </div>
 
   <script type="module" src="article-page.js"></script>

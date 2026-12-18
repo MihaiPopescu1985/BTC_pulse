@@ -58,21 +58,85 @@
   width: 100%;
 }
 
-/* The count and the help line are controls, and a recording shows none. */
-.stage-readout {
+/* The controls sit in the wrap and never in the frame, because the frame is
+ * scaled: a 44px button declared in stage pixels comes out at 9px on a phone,
+ * where it is the only way through the presentation. They are over the foot of
+ * the frame in 9:16 and in the letterbox below it in 16:9, so they carry their
+ * own panel either way.
+ *
+ * All of it is a control, and a recording shows none: clean mode takes the
+ * whole bar away. That is safe to do only because clean mode cannot be reached
+ * without a keyboard -- `c` is the only way in -- so no reader can hide the
+ * exit they depend on. Nothing here toggles it. */
+.stage-chrome {
   position: absolute;
-  right: 24px;
-  bottom: 18px;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
   display: flex;
-  gap: 18px;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.stage-wrap[data-clean="yes"] .stage-chrome {
+  display: none;
+}
+
+.stage-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.stage-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 600 15px/1 var(--font);
+  cursor: pointer;
+}
+
+/* An end of the run says so rather than taking a tap and doing nothing. */
+.stage-controls button[disabled] {
   color: var(--muted);
-  font: 400 14px/1.4 var(--font);
+  cursor: default;
+}
+
+#stage-leave {
+  margin-left: 8px;
+}
+
+.stage-count {
+  min-width: 68px;
+  text-align: center;
+  color: var(--muted);
+  font: 400 15px/1 var(--font);
   font-variant-numeric: tabular-nums;
 }
 
-.stage-wrap[data-clean="yes"] .stage-readout {
-  display: none;
+/* Which keys do the two things the bar does not offer. A reader with no
+ * keyboard has no use for it, and the bar beneath it says everything they can
+ * do; this is the one place a guess about the device costs nothing, because
+ * guessing wrong hides a hint and never a control. */
+.stage-readout {
+  margin: 0;
+  color: var(--muted);
+  font: 400 13px/1.4 var(--font);
+}
+
+@media (pointer: coarse) {
+  .stage-readout {
+    display: none;
+  }
 }
 
 /* --- 16:9 --------------------------------------------------------------- */

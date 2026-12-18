@@ -192,6 +192,22 @@ if (!isSlug(slug)) {
   // is reading them. The beats are derived from the article that was just
   // rendered, so what is presented is the article as it stands.
   const beats = deriveBeats(source, meta);
+
+  // Not a control of the stage -- the way into it, which has to live on the
+  // article because the frame shows no controls. It is written whether or not
+  // the stage is up, because the page is built once and a reader who leaves
+  // the stage lands back on the page as it was built: offered only to someone
+  // who has not presented yet, the way in is gone for everyone who has.
+  if (beats.length > 1) {
+    say("present-link", "");
+    const link = document.getElementById("present-link");
+    link.hidden = false;
+    const anchor = document.createElement("a");
+    anchor.href = `article.html?${new URLSearchParams({ a: slug, present: "16x9" })}`;
+    anchor.textContent = `Present this article (${beats.length} beats)`;
+    link.append(anchor);
+  }
+
   const aspect = readAspect(location.search);
   if (aspect !== null && beats.length > 0) {
     const echarts = await echartsReady();
@@ -203,6 +219,9 @@ if (!isSlug(slug)) {
         stage: document.getElementById("stage"),
         stageWrap: document.getElementById("stage-wrap"),
         stageCount: document.getElementById("stage-count"),
+        stagePrevious: document.getElementById("stage-previous"),
+        stageNext: document.getElementById("stage-next"),
+        stageLeave: document.getElementById("stage-leave"),
       },
       // The stage knows nothing about charts: it hands over the spec the
       // article wrote and the box it made, and is told what the figure says
@@ -231,16 +250,6 @@ if (!isSlug(slug)) {
         history.replaceState(null, "", `article.html?${search.toString()}`);
       },
     });
-  } else if (beats.length > 1) {
-    // Not a control of the stage -- a way into it, which has to live outside
-    // the frame because the frame shows none.
-    say("present-link", "");
-    const link = document.getElementById("present-link");
-    link.hidden = false;
-    const anchor = document.createElement("a");
-    anchor.href = `article.html?${new URLSearchParams({ a: slug, present: "16x9" })}`;
-    anchor.textContent = `Present this article (${beats.length} beats)`;
-    link.append(anchor);
   }
 
   // Two provenances, and an article may lean on either. A figure it cites was

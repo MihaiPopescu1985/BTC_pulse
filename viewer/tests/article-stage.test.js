@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { mountArticle, sampleData } from "./helpers/page.js";
+import { mountArticle, sampleData, sourceOf } from "./helpers/page.js";
+import { readFileSync } from "node:fs";
+
 import { ASPECTS, clamp, frameFor, moveFor, readAspect, scaleFor } from "../article-stage.js";
 
 const SHA = "1d757a8206342e15116049ee8c24834ed0a04729";
@@ -253,6 +255,120 @@ test("the chart of the frame being replaced is disposed, not abandoned", async (
 test("the stage says where a reader is, for a reader who cannot see it", async () => {
   const page = await present();
   assert.equal(page.stage().label, "Beat 1 of 3: A worked example");
+});
+
+// --- the bar, for a reader who cannot press anything -------------------------
+//
+// A frame covers the page, so until these existed a reader who reached the
+// stage on a phone was in a room with no door: the keys were every control
+// there was, and nothing on a touch screen presses one. Reloading was the way
+// out, and nothing said so.
+
+test("the bar moves through the beats, for a reader with no key to press", async () => {
+  const page = await present();
+  assert.equal(page.stage().count, "1 / 3");
+  page.tap("stage-next");
+  assert.equal(page.stage().count, "2 / 3");
+  assert.match(page.stage().html, /<h2>Shape<\/h2>/, "the frame moved, not just the count");
+  page.tap("stage-next");
+  assert.equal(page.stage().count, "3 / 3");
+  page.tap("stage-previous");
+  assert.equal(page.stage().count, "2 / 3");
+});
+
+test("the bar leaves, and leaves what Escape leaves", async () => {
+  const tapped = await present();
+  tapped.tap("stage-leave");
+  assert.equal(tapped.stage().shown, false);
+  assert.equal(tapped.url(), "article.html?a=worked");
+
+  const pressed = await present();
+  pressed.press("Escape");
+  assert.deepEqual(
+    { shown: tapped.stage().shown, url: tapped.url() },
+    { shown: pressed.stage().shown, url: pressed.url() },
+  );
+});
+
+// The keys clamp and say nothing, which is all a key can do. A button can say
+// it, and a tap that does nothing on a screen with no other control reads as a
+// page that has stopped working.
+test("an end of the run is said on the button that would not move", async () => {
+  const page = await present();
+  assert.deepEqual(page.stage().ends,
+    { "stage-previous": true, "stage-next": false, "stage-leave": false });
+  page.tap("stage-next");
+  assert.deepEqual(page.stage().ends,
+    { "stage-previous": false, "stage-next": false, "stage-leave": false });
+  page.press("End");
+  assert.deepEqual(page.stage().ends,
+    { "stage-previous": false, "stage-next": true, "stage-leave": false });
+  page.press("Home");
+  assert.equal(page.stage().ends["stage-previous"], true);
+});
+
+/* Two things about the bar are written in article.html and in stage.css, where
+ * nothing the page runs can be asked about them.
+ *
+ * It is outside the frame because the frame is scaled to the window: on a
+ * phone a 16:9 stage comes out around a fifth of its declared size, so a 44px
+ * button inside it would be a 9px one -- the design rule it breaks is the one
+ * that exists for exactly this reader.
+ *
+ * And it offers only moving and leaving. Clean mode takes the whole bar away,
+ * which is what makes a recording clean and is safe only while `c` is the one
+ * way into it: a button for it would let a reader hide the exit they came to
+ * the bar for and be trapped again, by the fix. */
+test("the bar is outside the scaled frame, and offers no way to hide itself", () => {
+  const html = sourceOf("article.html");
+  const wrap = html.slice(html.indexOf('<div class="stage-wrap"'));
+  assert.match(wrap, /<div class="stage" id="stage"[^>]*><\/div>/,
+    "the frame is empty in the markup, so nothing of the page's is inside it");
+  assert.ok(wrap.indexOf('id="stage-chrome"') > wrap.indexOf('id="stage"'),
+    "the bar is a sibling of the frame, not a child of it");
+
+  const buttons = [...wrap.matchAll(/<button id="stage-([a-z]+)"[^>]*>([^<]+)<\/button>/g)]
+    .map(([, id, text]) => [id, text]);
+  assert.deepEqual(buttons, [["previous", "Back"], ["next", "Next"], ["leave", "Leave"]]);
+
+  const css = readFileSync(new URL("../stage.css", import.meta.url), "utf8");
+  assert.match(css, /\.stage-wrap\[data-clean="yes"\] \.stage-chrome \{\s*display: none;/,
+    "a recording shows no bar");
+  assert.match(css, /\.stage-controls button \{[^}]*min-height: 44px;/,
+    "the one reader who needs the bar is the one the 44px rule is for");
+});
+
+/* Leaving hid the frame and corrected the URL, and left the page in a state
+ * that was neither presenting nor not. The page is built once, from the URL it
+ * was opened with, and the way into the stage was built only for a reader who
+ * had not presented yet -- so a reader who presented and came back had lost
+ * it, and reloading was the only way in. That is the remedy the frame itself
+ * had until the bar, and the same answer: the article says what you can do.
+ *
+ * The other half is that the stage came back on its own. Every move but
+ * leaving ends in show(), which puts the frame on the page again, so one arrow
+ * key undid the leaving -- an arrow key being what a tablet with a keyboard
+ * case sends when its reader means to scroll the article they just returned
+ * to. */
+
+test("leaving puts the way back into the presentation where it can be found", async () => {
+  const page = await present();
+  page.tap("stage-leave");
+  assert.deepEqual(page.links("present-link"), ["article.html?a=worked&present=16x9"]);
+  assert.match(page.text("present-link"), /Present this article \(3 beats\)/);
+});
+
+test("a stage the reader has left stays left, and gives the keys back", async () => {
+  const page = await present();
+  page.press("Escape");
+  assert.equal(page.press("ArrowRight"), false, "the article's keys are its own again");
+  assert.equal(page.stage().shown, false, "and the frame did not come back with them");
+  page.press("Home");
+  page.press("c");
+  assert.equal(page.stage().shown, false);
+  // Nor does the bar, which a browser hides with the wrap but a test can reach.
+  page.tap("stage-next");
+  assert.equal(page.stage().shown, false);
 });
 
 // --- when it was not asked for -----------------------------------------------

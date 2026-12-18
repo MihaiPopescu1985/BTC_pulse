@@ -204,7 +204,7 @@ article-results.js  the figures an article cites, out of its own results
 article-charts.js the charts an article asks for in the middle of its text
 article-method.js the analysis's own functions, cut out of the file that ran
 article-beats.js  an article as a sequence of frames, derived from it
-article-stage.js  presentation mode: the frame, the keys, the two shapes
+article-stage.js  presentation mode: the frame, the keys and the bar, the two shapes
 plots.js          what a chart looks like, for every page that draws one
 result-plots.js   the chart kinds an article's own results are drawn as
 theme.js          light and dark, and keeping which one
