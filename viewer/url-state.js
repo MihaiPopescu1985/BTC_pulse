@@ -2,15 +2,27 @@
 // a link reproduces. Everything here is pure, so the round trip can be tested
 // without a browser; the page owns history.replaceState.
 //
-// Shape: { from, to, charts, scale, data }. `from` and `to` are UTC days or
-// null, meaning "the whole range". `charts` is an ordered list of chart ids,
-// and the order is the order they are drawn in. `scale` is how the value axes
-// are drawn, and applies only to the charts that have one. `data` is a git
+// Shape: { from, to, charts, scale, data, q, qlen }. `from` and `to` are UTC
+// days or null, meaning "the whole range". `charts` is an ordered list of chart
+// ids, and the order is the order they are drawn in. `scale` is how the value
+// axes are drawn, and applies only to the charts that have one. `data` is a git
 // commit the datasets are read from, or null for whatever is published now.
+//
+// `q` and `qlen` are the window the similarity search asks about: the last day
+// of it, or null for the most recent one the data can answer, and how many days
+// long it is. They are not `from` and `to`. The period is what the charts show,
+// months or years of it, and the query is a handful of days inside that -- so a
+// reader comparing one week against the history is not also forced to look at
+// one week.
 
 export const DEFAULT_CHARTS = ["price", "amounts", "bands"];
 
 export const SCALES = ["log", "linear"];
+
+// A choice rather than any number. A one-day "window" is a single candle and
+// not a stretch, and a long one leaves so few earlier windows to rank that the
+// median distance they set the scale by stops meaning anything.
+export const QUERY_LENGTHS = [3, 5, 10, 20];
 
 // Short or full, lower case. Git abbreviates to seven and a full sha is forty;
 // anything else is not a commit, and pinning to it would quietly fall back to
@@ -25,13 +37,20 @@ export const DEFAULTS = Object.freeze({
   // Log by default: bitcoin's price and its daily amounts both span several
   // orders of magnitude, and a linear axis of them is a flat line with a spike.
   scale: "log",
+  // Null, not the latest day: which day that is depends on the data, so a link
+  // that named it would answer a different question once a day. Null asks for
+  // the most recent window there is, whenever it is opened.
+  q: null,
+  qlen: 5,
 });
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 // The order parameters are written in. A state always serialises the same way,
 // which is what makes two links comparable and "Copy link" idempotent.
-const KEYS = ["from", "to", "charts", "scale", "data"];
+// Appended rather than slotted in, so every link written before the search
+// existed still serialises to exactly the string it did then.
+const KEYS = ["from", "to", "charts", "scale", "data", "q", "qlen"];
 
 function isDay(value) {
   if (!DAY.test(value)) return false;
@@ -82,13 +101,14 @@ export function readState(search, options = {}) {
   const state = {
     from: defaults.from, to: defaults.to,
     charts: [...defaults.charts], scale: defaults.scale, data: defaults.data,
+    q: defaults.q, qlen: defaults.qlen,
   };
 
   for (const key of params.keys()) {
     if (!KEYS.includes(key)) issues.push(`unknown parameter "${key}"`);
   }
 
-  for (const key of ["from", "to"]) {
+  for (const key of ["from", "to", "q"]) {
     if (!params.has(key)) continue;
     const value = params.get(key).trim();
     if (isDay(value)) state[key] = value;
@@ -112,6 +132,15 @@ export function readState(search, options = {}) {
     const value = params.get("data").trim().toLowerCase();
     if (COMMIT.test(value)) state.data = value;
     else issues.push(`data: "${value}" is not a commit`);
+  }
+
+  if (params.has("qlen")) {
+    const value = params.get("qlen").trim();
+    // Compared as a number so "05" is five, but only after the text is known to
+    // be digits: Number(" ") is nought and Number("5x") is NaN.
+    const length = /^\d+$/.test(value) ? Number(value) : null;
+    if (length !== null && QUERY_LENGTHS.includes(length)) state.qlen = length;
+    else issues.push(`qlen: "${value}" is not ${QUERY_LENGTHS.join(", ")}`);
   }
 
   if (params.has("scale")) {

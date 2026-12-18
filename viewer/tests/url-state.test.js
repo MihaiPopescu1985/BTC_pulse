@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { DEFAULT_CHARTS, DEFAULTS, readState, sameState, writeSearch } from "../url-state.js";
+import {
+  DEFAULT_CHARTS, DEFAULTS, QUERY_LENGTHS, readState, sameState, writeSearch,
+} from "../url-state.js";
 
 const KNOWN = ["price", "amounts", "bands", "explore"];
 const SHA_FULL = "849be5d4b0a0fb7848d166d35c50f06ffd31ebef";
@@ -214,6 +216,71 @@ test("something that is not a commit is refused and said so", () => {
 test("a pinned link round-trips, and an unpinned one says nothing", () => {
   assert.equal(writeSearch({ ...DEFAULTS, data: SHA }), `?data=${SHA}`);
   assert.equal(writeSearch({ ...DEFAULTS, data: null }), "");
-  const state = { from: "2020-01-15", to: "2021-03-03", charts: ["bands"], scale: "log", data: "849be5d" };
+  const state = { ...DEFAULTS, from: "2020-01-15", to: "2021-03-03", charts: ["bands"], data: "849be5d" };
   assert.deepEqual(readState(writeSearch(state), { known: KNOWN }).state, state);
+});
+
+// ---- the window the similarity search asks about ---------------------------
+
+test("the query window defaults to the most recent one, named by nothing", () => {
+  const { state } = readState("");
+  assert.equal(state.q, null, "null, so the link does not go stale once a day");
+  assert.equal(state.qlen, 5);
+  assert.equal(writeSearch({ ...DEFAULTS }), "", "and leaves no trace in the link");
+});
+
+test("a query day and a length are read back and written out", () => {
+  const { state, issues } = readState("?q=2026-11-22&qlen=10");
+  assert.equal(state.q, "2026-11-22");
+  assert.equal(state.qlen, 10);
+  assert.deepEqual(issues, []);
+  assert.equal(writeSearch(state), "?q=2026-11-22&qlen=10");
+});
+
+test("a query day is a day, and a bad one is reported and dropped", () => {
+  const { state, issues } = readState("?q=2026-02-30");
+  assert.equal(state.q, null);
+  assert.deepEqual(issues, ['q: "2026-02-30" is not a day (YYYY-MM-DD)']);
+});
+
+test("a length outside the offered ones is reported and dropped", () => {
+  for (const bad of ["1", "7", "0", "-5", "5x", "", "1e1"]) {
+    const { state, issues } = readState(`?qlen=${bad}`);
+    assert.equal(state.qlen, 5, `qlen=${bad} should fall back`);
+    assert.equal(issues.length, 1, `qlen=${bad} should be reported`);
+  }
+  for (const good of QUERY_LENGTHS) {
+    const { state, issues } = readState(`?qlen=${good}`);
+    assert.equal(state.qlen, good);
+    assert.deepEqual(issues, []);
+  }
+});
+
+test("a padded length is the number it spells", () => {
+  const { state, issues } = readState("?qlen=05");
+  assert.equal(state.qlen, 5);
+  assert.deepEqual(issues, []);
+});
+
+test("the query window is not the period, and neither moves the other", () => {
+  const { state } = readState("?from=2020-01-01&to=2026-01-01&q=2026-11-22");
+  assert.equal(state.from, "2020-01-01");
+  assert.equal(state.to, "2026-01-01");
+  assert.equal(state.q, "2026-11-22", "a query day outside the period is still the query");
+  assert.equal(
+    writeSearch(state),
+    "?from=2020-01-01&to=2026-01-01&q=2026-11-22",
+    "and the period keeps its place at the front of the link",
+  );
+});
+
+test("the query keys are known, so they are not reported as strays", () => {
+  const { issues } = readState("?q=2026-11-22&qlen=20");
+  assert.deepEqual(issues, []);
+  assert.deepEqual(readState("?qq=1").issues, ['unknown parameter "qq"']);
+});
+
+test("two links naming the same query are the same state", () => {
+  assert.equal(sameState(readState("?qlen=05").state, readState("?qlen=5").state), true);
+  assert.equal(sameState(readState("?qlen=5").state, readState("?qlen=10").state), false);
 });

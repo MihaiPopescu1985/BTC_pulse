@@ -6,6 +6,8 @@ import {
   windowScale,
   median,
   mostSimilar,
+  queryWindow,
+  describeSearch,
 } from "../similar.js";
 
 /** A deterministic series, long enough to clear the history floor. */
@@ -164,4 +166,68 @@ test("days after the query cannot change the answer to it", () => {
     after.matches.map((m) => `${m.from} ${m.distance}`),
     before.matches.map((m) => `${m.from} ${m.distance}`),
   );
+});
+
+// ---- the window the page asks about ----------------------------------------
+
+test("no day named means the most recent window there is", () => {
+  const rows = series(10);
+  assert.deepEqual(queryWindow(rows, null, 5), { from: rows[5].date, to: rows[9].date });
+  assert.deepEqual(queryWindow(rows, undefined, 5), { from: rows[5].date, to: rows[9].date });
+});
+
+test("a day named is the window's last day, not its first", () => {
+  const rows = series(10);
+  assert.deepEqual(queryWindow(rows, rows[7].date, 3), { from: rows[5].date, to: rows[7].date });
+});
+
+test("a window the data cannot cover is no window at all", () => {
+  const rows = series(10);
+  assert.equal(queryWindow(rows, "1999-01-01", 5), null, "a day not in the data");
+  assert.equal(queryWindow(rows, rows[2].date, 5), null, "too few days before it");
+  assert.equal(queryWindow(rows, null, 20), null, "longer than the whole history");
+  assert.equal(queryWindow(rows, null, 0), null);
+  assert.equal(queryWindow(rows, null, 2.5), null);
+});
+
+// ---- and what it is told back ----------------------------------------------
+
+const nothing = { tau: null, matches: [], candidates: 0, history: 0 };
+
+test("a history too short says how short, and how short is too short", () => {
+  const said = describeSearch({ ...nothing, history: 151 }, { from: "2018-01-15", length: 5 });
+  assert.match(said, /151 days/);
+  assert.match(said, /at least 300/);
+});
+
+test("finding nothing is said to be a fact about the window", () => {
+  const said = describeSearch(
+    { tau: 20.4, matches: [], candidates: 925, history: 925 },
+    { from: "2020-03-13", length: 5 },
+  );
+  assert.match(said, /925/, "how many were ranked");
+  assert.match(said, /20\.40/, "the scale they were ranked on");
+  assert.match(said, /unusual, rather than the threshold wrong/);
+});
+
+test("a result names the count, the field it came from, and the scale", () => {
+  const said = describeSearch(
+    { tau: 8.0574, matches: new Array(32).fill({}), candidates: 3370, history: 3380 },
+    { from: "2026-11-22", length: 5 },
+  );
+  assert.match(said, /^32 of the 3,370 5-day windows ending before 2026-11-22 reach 0\.5/);
+  assert.match(said, /median distance of 8\.06/, "tau, without which 0.58 means nothing");
+});
+
+test("one match is reported in the singular", () => {
+  const said = describeSearch(
+    { tau: 11.9, matches: [{}], candidates: 141, history: 141 },
+    { from: "2018-01-19", length: 5 },
+  );
+  assert.match(said, /^1 of the 141 5-day windows ending before 2018-01-19 reaches /);
+});
+
+test("a long enough history with nothing to compare still says so", () => {
+  const said = describeSearch({ ...nothing, history: 900 }, { from: "2020-01-01", length: 5 });
+  assert.match(said, /no earlier 5-day window to compare 2020-01-01 against/);
 });

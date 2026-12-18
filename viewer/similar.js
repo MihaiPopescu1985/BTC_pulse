@@ -180,3 +180,57 @@ export function mostSimilar(rows, from, to, options = {}) {
 
   return { tau, matches, candidates: starts.length, history: start };
 }
+
+// ---- what the page asks, and what it says back ------------------------------
+
+const counted = new Intl.NumberFormat("en-GB");
+
+/**
+ * The window a query day and a length name, or null when the data has none.
+ *
+ * The day given is the window's last, because a reader asking "has this
+ * happened before?" means the stretch that just ended, not one that is about
+ * to start. A null day means the most recent window the data can offer.
+ */
+export function queryWindow(rows, day, length) {
+  if (!Number.isInteger(length) || length < 1 || rows.length < length) return null;
+  const end = day === null || day === undefined
+    ? rows.length - 1
+    : rows.findIndex((row) => row.date === day);
+  if (end < 0 || end - length + 1 < 0) return null;
+  return { from: rows[end - length + 1].date, to: rows[end].date };
+}
+
+/**
+ * One sentence about a result, carrying the three things a reader cannot read
+ * the matches without: how many earlier windows were ranked, that they are all
+ * earlier, and the median distance the similarities are scaled by. Without the
+ * last of those a similarity of 0.58 looks like a property of the week, when it
+ * is a property of the week and its own candidates together.
+ */
+export function describeSearch(result, options = {}) {
+  const { from = "", length = 0, minSimilarity = 0.5, minHistory = MIN_HISTORY } = options;
+  const { tau, matches, candidates, history } = result;
+  const span = `${length}-day`;
+  // Two decimals, as the threshold is written everywhere else, so a reader
+  // comparing the page against the article is comparing the same string.
+  const bar = minSimilarity.toFixed(2);
+
+  if (tau === null) {
+    return candidates === 0 && history < minHistory
+      ? `Only ${counted.format(history)} days come before ${from}, and ranking `
+        + `earlier windows against it needs at least ${counted.format(minHistory)}.`
+      : `There is no earlier ${span} window to compare ${from} against.`;
+  }
+
+  const scale = `a scale set by their own median distance of ${tau.toFixed(2)}`;
+  if (!matches.length) {
+    return `None of the ${counted.format(candidates)} ${span} windows ending before `
+      + `${from} reach ${bar} similarity to it on ${scale}. `
+      + `That makes it unusual, rather than the threshold wrong.`;
+  }
+  const n = matches.length;
+  return `${counted.format(n)} of the ${counted.format(candidates)} ${span} windows `
+    + `ending before ${from} ${n === 1 ? "reaches" : "reach"} ${bar} similarity `
+    + `to it, on ${scale}.`;
+}
