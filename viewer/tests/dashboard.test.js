@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-import { IDS, idsInPage, mount, sampleData } from "./helpers/page.js";
+import { IDS, idsInPage, mount, sampleData, sampleDataToToday } from "./helpers/page.js";
 import { rangeFor } from "../periods.js";
 
 const DATA = sampleData({ first: "2024-01-01", days: 400 });
@@ -317,6 +317,151 @@ test("every plot on the dashboard says what it plots", () => {
   assert.deepEqual(labels.map(([id]) => id), ["price", "amounts", "bands"]);
   assert.ok(labels.every(([, label]) => label.length > 20), labels.join(" / "));
   assert.match(new Map(labels).get("bands"), /eight value bands/);
+});
+
+// --- the day that has not finished ------------------------------------------
+//
+// A dashboard whose newest point is yesterday reads as one nobody is keeping,
+// which is what this is for. What it cannot do is let the part-day be counted:
+// two thirds of a day's transactions is not a quiet day, and a window, an
+// average or a comparison made of it would be wrong by the evening. So the day
+// is drawn and set apart, and `published.price` and the rest still hold only
+// the days that are over.
+
+const LIVE = sampleDataToToday({ days: 400 });
+const dayAt = (date) => Date.parse(`${date}T00:00:00Z`);
+
+test("every chart draws the day in progress", async () => {
+  const page = await mount({ data: LIVE });
+  const price = page.charts.price.option.series[0].data.at(-1);
+  assert.equal((price.value ?? price)[0], dayAt(LIVE.today), "the candle is today's");
+  assert.equal(page.charts.amounts.option.series[0].data.at(-1)[0], dayAt(LIVE.today));
+  const bands = page.charts.bands.option.series[0].data.at(-1);
+  assert.equal(bands[0], dayAt(LIVE.today), "and the bands reach it too");
+  // The window has to reach it as well, or the point that says the page is
+  // alive is drawn a day beyond the right-hand edge.
+  for (const id of ["price", "amounts", "bands"]) {
+    assert.ok(page.charts[id].option.xAxis.max >= dayAt(LIVE.today),
+      `${id} stops short of the day it is drawing`);
+  }
+});
+
+test("the day in progress is shaded, and the candle for it is an outline", async () => {
+  const page = await mount({ data: LIVE });
+  for (const id of ["price", "amounts", "bands"]) {
+    const [[from, to]] = page.charts[id].option.series[0].markArea.data;
+    const half = 12 * 60 * 60 * 1000;
+    assert.equal(from.xAxis, dayAt(LIVE.today) - half,
+      `${id} shades the column today's point sits in, not the span after it`);
+    assert.equal(to.xAxis - from.xAxis, 24 * 60 * 60 * 1000, `${id} shades one day`);
+    // A band that begins where the axis ends is a band nobody sees.
+    assert.ok(page.charts[id].option.xAxis.max >= to.xAxis,
+      `${id} shades past its own right-hand edge`);
+  }
+  // The axis reaching far enough is half of it. What a reader looks through is
+  // the zoom, and a window asked to end at the running day's midnight ends
+  // where that day's column begins -- so the band, and the mark inside it,
+  // sit off the right-hand edge. Nothing in the option says so: it took
+  // opening the page to see that the shading was not there.
+  for (const id of ["price", "amounts", "bands"]) {
+    const last = page.charts[id].dispatched.filter((one) => one.type === "dataZoom").at(-1);
+    assert.ok(last.endValue > dayAt(LIVE.today),
+      `${id} is zoomed to the midnight that opens the running day, not past it`);
+  }
+
+  // Eight bands sharing one shaded day, not eight bands shading it each.
+  const marked = page.charts.bands.option.series.filter((one) => one.markArea);
+  assert.equal(marked.length, 1);
+
+  const candle = page.charts.price.option.series[0].data.at(-1);
+  assert.equal(candle.itemStyle.borderType, "dashed", "today's candle is not a finished one");
+  const before = page.charts.price.option.series[0].data.at(-2);
+  assert.equal(before.itemStyle, undefined, "and a finished day is left alone");
+});
+
+test("each chart says the shaded day is still running", async () => {
+  const page = await mount({ data: LIVE });
+  for (const id of ["price-sub", "amounts-sub", "bands-sub"]) {
+    assert.match(page.text(id), /The shaded day is still running\./, id);
+  }
+  assert.match(page.text("running"), new RegExp(`${LIVE.today} is under way`));
+  assert.match(page.text("through"), /\d{4}-\d{2}-\d{2}/, "through is still a finished day");
+  assert.notEqual(page.text("through"), LIVE.today);
+});
+
+// The reason the part-day is kept out of the rows and added by the charts
+// alone: this panel takes the newest window there is, and a window of four
+// days and a fragment is not five days.
+test("nothing is computed from the day in progress", async () => {
+  const page = await mount({ data: LIVE });
+  const asked = page.elements["similar-day"].value;
+  assert.notEqual(asked, LIVE.today, "the newest window ends on a day that finished");
+  for (const match of page.matches()) {
+    assert.ok(!match.window.includes(LIVE.today), `${match.window} holds the running day`);
+  }
+  assert.match(page.text("similar-sub"), /windows ending before /);
+  // Nor may a reader ask for one: the charts run to the day in progress and
+  // this does not, because a window is made of days that are over.
+  assert.notEqual(page.elements["similar-day"].max, LIVE.today);
+  assert.equal(page.elements["similar-day"].max, page.text("through"));
+});
+
+// The charts reach half a day past the running day's midnight so its column
+// fits. A window read back off that view must still name a day the data has,
+// whatever padding the charts are given to make the shading visible.
+test("no window names a day past the last one there is", async () => {
+  const page = await mount({ data: LIVE });
+  for (const name of ["All", "1Y", "1M"]) {
+    page.preset(name).click();
+    await page.settled();
+    const asked = new URLSearchParams(page.url().split("?")[1] ?? "");
+    assert.ok(asked.get("to") <= LIVE.today, `${name} ends on ${asked.get("to")}`);
+  }
+
+  // A preset writes the days it asked for. A drag is read back off the view,
+  // which is where the padding lives, so this is the path that can name a day
+  // the data has never had.
+  const chart = page.charts.price;
+  chart.zoom = { start: 80, end: 100 };
+  chart.handlers.dataZoom({});
+  await page.settled();
+  const dragged = new URLSearchParams(page.url().split("?")[1] ?? "");
+  assert.equal(dragged.get("to"), LIVE.today, "a drag to the edge ends on the last day");
+});
+
+test("the page says when the datasets were last written", async () => {
+  const page = await mount({ data: LIVE, modified: "Fri, 18 Dec 2026 15:58:20 GMT" });
+  assert.match(page.text("synced"), /Datasets last written .* ago, at 2026-12-18 15:58 UTC\./);
+});
+
+// Said only when a host says it. Nothing invented, and no sentence left half
+// written around a value that is not there.
+test("a host that says nothing leaves the page saying nothing", async () => {
+  const page = await mount({ data: LIVE });
+  assert.equal(page.text("synced"), "");
+});
+
+test("the figures show the day in progress, and say that is what they are", async () => {
+  const page = await mount({ data: LIVE });
+  for (const id of ["fig-price-under", "fig-amount-under", "fig-transactions-under"]) {
+    assert.match(page.text(id), /so far on .*, a day still running/, id);
+  }
+});
+
+// Pinned data stopped being written long before the clock the page is reading,
+// so there is no day in progress in it and nothing to set apart.
+test("data that holds no part-day is drawn without any of this", async () => {
+  const page = await mount({ data: sampleData({ first: "2024-01-01", days: 400 }) });
+  for (const id of ["price", "amounts", "bands"]) {
+    assert.equal(page.charts[id].option.series[0].markArea, undefined, id);
+  }
+  const candle = page.charts.price.option.series[0].data.at(-1);
+  assert.ok(Array.isArray(candle), "every candle is a finished one");
+  assert.equal(page.text("running"), "");
+  for (const id of ["price-sub", "amounts-sub", "bands-sub"]) {
+    assert.doesNotMatch(page.text(id), /still running/, id);
+  }
+  assert.match(page.text("fig-price-under"), /^close on /);
 });
 
 // ---- which earlier weeks looked like this one ------------------------------

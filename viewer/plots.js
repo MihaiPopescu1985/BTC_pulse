@@ -84,7 +84,38 @@ export function common(view) {
 // `zoom` is false where the chart is part of a text. A wheel over an inside
 // zoom is a wheel the page does not scroll with, and a reader scrolling past a
 // figure has not asked to change its period.
-export function lineChart({ data, colour, format, view, scale, unit, zoom = true }) {
+/**
+ * The shading behind a day that is not over, or nothing when every day drawn
+ * has finished.
+ *
+ * A band rather than a mark on the point, because the three charts draw three
+ * different things -- a candle, a line, eight lines -- and one answer that
+ * reads the same on all of them is one thing for a reader to learn. The candle
+ * carries a dashed border as well, because it is the chart a reader checks the
+ * price on and it costs one option to say it twice.
+ *
+ * `day` is the midnight the point is drawn at, and every daily point is drawn
+ * centred on its midnight -- a candle's box, a line's vertex. So the column a
+ * day occupies runs from half a day before that to half a day after, and the
+ * band is that column rather than the span from one midnight to the next,
+ * which would leave half the mark it is there to cover outside it.
+ */
+export function inProgress(day) {
+  if (day === null || day === undefined) return undefined;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const half = DAY_MS / 2;
+  return {
+    silent: true,
+    // The structural grey is a two per cent difference against the panel, and
+    // a band nobody can see is a band that says nothing. This is the palette's
+    // lightest data colour, held back so it reads as ground and not as a mark.
+    itemStyle: { color: token("--ramp-lo"), opacity: 0.45 },
+    label: { show: false },
+    data: [[{ xAxis: day - half }, { xAxis: day + half }]],
+  };
+}
+
+export function lineChart({ data, colour, format, view, scale, unit, zoom = true, running = null }) {
   return {
     ...common(view),
     tooltip: {
@@ -105,6 +136,7 @@ export function lineChart({ data, colour, format, view, scale, unit, zoom = true
     series: [{
       type: "line", data, symbol: "none",
       lineStyle: { width: 1.5, color: colour }, itemStyle: { color: colour },
+      markArea: inProgress(running),
     }],
   };
 }
@@ -152,8 +184,13 @@ export function fitted(scale) {
  * difference carried by fill rather than hue survives being colourblind and
  * being printed.
  */
-export function candleChart({ data, view, scale, unit, zoom = true }) {
+export function candleChart({ data, view, scale, unit, zoom = true, running = null }) {
   const edge = token("--accent");
+  // The running day is the one point whose shape is still changing, so it is
+  // drawn as an outline: the body is where the price has been so far today.
+  const points = running === null ? data : data.map((point) => (point[0] === running
+    ? { value: point, itemStyle: { borderType: "dashed", borderColor: edge, color: token("--panel") } }
+    : point));
   const { min, max } = fitted(scale);
   return {
     ...common(view),
@@ -184,7 +221,8 @@ export function candleChart({ data, view, scale, unit, zoom = true }) {
     dataZoom: zoom ? [{ type: "inside", xAxisIndex: 0, filterMode: "filter" }] : [],
     series: [{
       type: "candlestick",
-      data,
+      data: points,
+      markArea: inProgress(running),
       itemStyle: {
         color: token("--panel"), color0: edge,
         borderColor: edge, borderColor0: edge, borderWidth: 1,
@@ -197,7 +235,7 @@ export function candleChart({ data, view, scale, unit, zoom = true }) {
   };
 }
 
-export function bandsChart({ labels, buckets, view, scale = "log", zoom = true }) {
+export function bandsChart({ labels, buckets, view, scale = "log", zoom = true, running = null }) {
   const colours = ramp(labels.length);
   const narrow = view.width < 640;
   const log = scale === "log";
@@ -233,6 +271,9 @@ export function bandsChart({ labels, buckets, view, scale = "log", zoom = true }
       // quietly carry on, and a line drawn through it would say it did.
       connectNulls: false,
       data: bandPoints(buckets, index, { blankZero: log }),
+      // On the first band only: eight copies of one band is one band, drawn
+      // eight times at eight times the cost.
+      markArea: index === 0 ? inProgress(running) : undefined,
     })),
   };
 }

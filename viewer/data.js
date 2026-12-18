@@ -62,11 +62,30 @@ export class DataError extends Error {
 }
 
 export async function fetchJson(path) {
+  return (await fetchDataset(path)).json;
+}
+
+/**
+ * A file, and when it last changed, which is the one thing a dataset is read
+ * for that an article's results are not.
+ *
+ * The time comes off the response the page is already making, so it costs no
+ * request. A page that says only which day its data reaches cannot tell a
+ * reader whether that day is yesterday because today is young or because
+ * nobody has run the sync in a week; from outside those look the same, and one
+ * of them means the page is broken.
+ */
+export async function fetchDataset(path) {
   const response = await fetch(path, { cache: "no-store" });
   if (!response.ok) {
     throw new DataError(`${path}: ${response.status} ${response.statusText}`);
   }
-  return response.json();
+  const stamped = response.headers?.get?.("last-modified") ?? null;
+  const modified = stamped === null ? null : new Date(stamped);
+  return {
+    json: await response.json(),
+    modified: modified !== null && Number.isFinite(modified.getTime()) ? modified : null,
+  };
 }
 
 export async function fetchText(path) {
@@ -241,8 +260,13 @@ export function utcDay(clock = new Date()) {
 /**
  * A day is complete only once it is over. The datasets gain rows while the day
  * runs -- blocks arrive, the exchange's candle is still open -- so the newest
- * row is a part-day that would plot as a collapse at the right edge of every
- * chart.
+ * row is a part of a day.
+ *
+ * It is drawn, because a page whose newest point is yesterday reads as a page
+ * nobody is keeping. It is drawn apart from the days that are over, because an
+ * amount two thirds of the way through a day is not a small day, and nothing
+ * is computed from it: these are the days that finished, and they are what a
+ * window, an average or a comparison is made of.
  */
 export function isComplete(day, today) {
   return day < today;
@@ -260,6 +284,36 @@ export function completeDays(rows, today, where = "a dataset") {
     kept.where = where;
   }
   return kept;
+}
+
+/**
+ * How long ago, in the words a reader would use. Rounded down, because an hour
+ * and fifty minutes is read as "an hour ago" however it is written, and the
+ * time itself is printed beside this for anyone who wants the minute.
+ *
+ * Null for anything that is not a time, which is what a host that sends no
+ * header leaves behind.
+ */
+export function timeSince(when, now = new Date()) {
+  if (!(when instanceof Date) || !Number.isFinite(when.getTime())) return null;
+  const seconds = Math.floor((now.getTime() - when.getTime()) / 1000);
+  // A clock a few seconds out is a clock, not a file from the future.
+  if (seconds < 90) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return minutes === 1 ? "a minute ago" : `${minutes} minutes ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours === 1 ? "an hour ago" : `${hours} hours ago`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "a day ago" : `${days} days ago`;
+}
+
+/**
+ * The day that has not finished yet, or null when the newest row is a day that
+ * has. Pinned data never has one: those files stopped being written long
+ * before the clock that is being read here.
+ */
+export function runningDay(rows, today) {
+  return rows.find((row) => row.date === today) ?? null;
 }
 
 /**
@@ -283,7 +337,7 @@ export function coverage(rows) {
  *
  * @param {{clock?: Date, read?: (path: string) => Promise<unknown>}} options
  */
-export async function loadPublished({ clock = new Date(), read = fetchJson, commit = null } = {}) {
+export async function loadPublished({ clock = new Date(), read = fetchDataset, commit = null } = {}) {
   const today = utcDay(clock);
 
   let payloads = null;
@@ -305,14 +359,35 @@ export async function loadPublished({ clock = new Date(), read = fetchJson, comm
     }
   }
   if (!payloads) throw new DataError(`could not read the datasets. ${refused.join("; ")}`);
-  const [price, amounts, txSize] = payloads;
+  const [price, amounts, txSize] = payloads.map((one) => one.json);
+  // The newest of the three, because a sync writes all three and the one that
+  // changed last is when it finished. Pinned data has none to report: those
+  // files are served from a commit, and what a cache did with them afterwards
+  // is not when anybody synchronised anything.
+  const written = commit === null
+    ? payloads.map((one) => one.modified).filter(Boolean).map((when) => when.getTime())
+    : [];
+  const modified = written.length > 0 ? new Date(Math.max(...written)) : null;
 
-  const rows = {
-    price: completeDays(readPrice(price), today, source.paths.price),
-    amounts: completeDays(readAmounts(amounts), today, source.paths.amounts),
-    bands: completeDays(readTxSize(txSize).rows, today, source.paths.txSize),
+  const bands = readTxSize(txSize);
+  const all = {
+    price: readPrice(price),
+    amounts: readAmounts(amounts),
+    bands: bands.rows,
   };
-  const labels = readTxSize(txSize).labels;
+  const rows = {
+    price: completeDays(all.price, today, source.paths.price),
+    amounts: completeDays(all.amounts, today, source.paths.amounts),
+    bands: completeDays(all.bands, today, source.paths.txSize),
+  };
+  // Kept apart from the rows above and never merged into them, so that what is
+  // computed is computed from finished days whatever a chart chooses to draw.
+  const running = {
+    price: runningDay(all.price, today),
+    amounts: runningDay(all.amounts, today),
+    bands: runningDay(all.bands, today),
+  };
+  const labels = bands.labels;
 
   const each = {
     price: coverage(rows.price),
@@ -327,7 +402,8 @@ export async function loadPublished({ clock = new Date(), read = fetchJson, comm
     price: rows.price,
     amounts: rows.amounts,
     bands: { labels, rows: rows.bands },
-    source: { host: source.host, commit: source.commit },
+    running,
+    source: { host: source.host, commit: source.commit, modified },
     coverage: {
       ...each,
       // The day every chart can honestly be drawn through: the earliest of the

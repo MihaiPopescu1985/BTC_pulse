@@ -5,7 +5,7 @@
 // drops the day still being filled, and draws what is left.
 
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
-import { loadPublished } from "./data.js";
+import { loadPublished, timeSince } from "./data.js";
 import { DEFAULT_PERIOD, PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
 import { at, bandsChart, candleChart, compact, grouped, lineChart, token } from "./plots.js";
 import { newestDataCommit } from "./snapshot.js";
@@ -35,28 +35,63 @@ if (asked.issues.length > 0) {
 const published = await loadPublished({ commit: asked.state.data });
 const { coverage } = published;
 
+// The day in progress, where there is one. Drawn on every chart and counted on
+// none: `published.price` and the rest hold only days that are over, so the
+// similarity search still compares five finished days with five finished days.
+const { running } = published;
+const runningDay = running.price || running.amounts || running.bands
+  ? coverage.today
+  : null;
+// The charts reach to the day being drawn, not to the last one that finished,
+// or the point that says the page is alive would be outside the window.
+const lastDrawn = runningDay ?? coverage.through;
+
 const view = {
   from: at(published.bands.rows[0].date),
-  to: at(coverage.through),
+  // Half a day past the last midnight when that day is still running: a daily
+  // point is drawn centred on its midnight, so the column the running day
+  // occupies reaches half a day beyond it, and an axis that stops at the
+  // midnight stops halfway through the thing the page is there to show.
+  to: at(lastDrawn) + (runningDay ? MS_PER_DAY / 2 : 0),
   width: innerWidth,
 };
 const spanDays = (view.to - view.from) / MS_PER_DAY;
 
-const lastPrice = published.price.at(-1);
-const lastBands = published.bands.rows.at(-1);
-const lastAmount = published.amounts.at(-1);
+// The newest there is, which is the day in progress when the page is live and
+// the last finished day when it is pinned. A figure that is still moving says
+// so, because "transactions on 18 December" read off two thirds of a day is a
+// number that will be wrong by the evening.
+const newest = (rows, row) => row ?? rows.at(-1);
+const lastPrice = newest(published.price, running.price);
+const lastBands = newest(published.bands.rows, running.bands);
+const lastAmount = newest(published.amounts, running.amounts);
 const transactions = lastBands.counts.reduce((sum, count) => sum + count, 0);
+const sofar = (row, what) => (row.date === runningDay
+  ? `${what} so far on ${longDay(row.date)}, a day still running`
+  : `${what} on ${longDay(row.date)}`);
 
 say("fig-price", money(lastPrice.close));
-say("fig-price-under", `close on ${longDay(lastPrice.date)}`);
+say("fig-price-under", sofar(lastPrice, "close"));
 say("fig-transactions", grouped.format(transactions));
-say("fig-transactions-under", `main-chain transactions on ${longDay(lastBands.date)}`);
+say("fig-transactions-under", sofar(lastBands, "main-chain transactions"));
 say("fig-amount", `${compact(lastAmount.amount)} BTC`);
-say("fig-amount-under", `in transaction outputs on ${longDay(lastAmount.date)}`);
+say("fig-amount-under", sofar(lastAmount, "in transaction outputs"));
 
 // 1.8 asked for this: a stale site is indistinguishable from a healthy one
 // unless the page says which day it is actually showing.
 say("through", coverage.through);
+say("running", runningDay === null
+  ? ""
+  : `${runningDay} is under way and is drawn shaded, apart from the days that `
+    + "finished; nothing is counted from it.");
+// Which day the data reaches says nothing about whether anyone is still
+// running the sync: a page that stopped being fed a week ago and a page read
+// an hour into a young day both end on a day that is not today.
+const synced = timeSince(published.source.modified);
+say("synced", synced === null
+  ? ""
+  : `Datasets last written ${synced}, at `
+    + `${published.source.modified.toISOString().slice(0, 16).replace("T", " ")} UTC.`);
 say("coverage",
   `price ${grouped.format(coverage.price.days)} days from ${coverage.price.first}; ` +
   `on-chain ${grouped.format(coverage.bands.days)} days from ${coverage.bands.first}`);
@@ -66,7 +101,7 @@ if (coverage.issues.length > 0) {
   problem.textContent = coverage.issues.join(" ");
 }
 
-const bounds = { first: published.bands.rows[0].date, last: coverage.through };
+const bounds = { first: published.bands.rows[0].date, last: lastDrawn };
 
 // Say it plainly: a reader who follows a link into frozen data and is not told
 // will read it as today's. The way back out is a link, not an instruction.
@@ -98,28 +133,40 @@ let pending = 0;
 
 // One entry per chart the URL can name. The id is the id in the link, so the
 // two cannot drift apart.
+/** The rows a chart draws: the finished days, and the one still running. */
+const withRunning = (rows, row) => (row ? [...rows, row] : rows);
+
+/** Which midnight a chart shades, or null when it is drawing finished days. */
+const shaded = (row) => (row ? at(row.date) : null);
+
 const BUILDERS = {
   // Candles rather than a line of closes: what the day did, not only where it
   // ended. ECharts reads a candle as [open, close, low, high], in that order.
   price: () => candleChart({
-    data: published.price.map((row) => [at(row.date), row.open, row.close, row.low, row.high]),
+    data: withRunning(published.price, running.price)
+      .map((row) => [at(row.date), row.open, row.close, row.low, row.high]),
     unit: (value) => `$${compact(value)}`,
-    view, scale,
+    view, scale, running: shaded(running.price),
   }),
   amounts: () => lineChart({
     // A log axis has no room for a zero, so a day with no outputs is dropped
     // rather than drawn at minus infinity. On a linear axis it belongs.
-    data: published.amounts.filter((row) => scale === "linear" || row.amount > 0)
+    data: withRunning(published.amounts, running.amounts)
+      .filter((row) => scale === "linear" || row.amount > 0)
       .map((row) => [at(row.date), row.amount]),
     colour: token("--ink"),
     format: compact,
     unit: (value) => `${compact(value)} BTC`,
-    view, scale,
+    view, scale, running: shaded(running.amounts),
   }),
   bands: () => bandsChart({
     labels: published.bands.labels,
     buckets: windowBuckets(),
     view, scale,
+    // Only while the buckets are days. A week or a month holding the running
+    // day is a bucket that is short for the same reason, and the shading would
+    // name one day of the several it stands for.
+    running: detail === "day" ? shaded(running.bands) : null,
   }),
 };
 
@@ -133,7 +180,7 @@ function windowBuckets() {
   // A margin either side, so the areas reach the edges instead of stopping
   // short of them.
   const margin = 35 * MS_PER_DAY;
-  const rows = published.bands.rows.filter((row) => {
+  const rows = withRunning(published.bands.rows, running.bands).filter((row) => {
     const when = at(row.date);
     return when >= from - margin && when <= to + margin;
   });
@@ -162,23 +209,31 @@ function describeBands() {
     `Main-chain transactions per UTC ${per}, in eight bands from ` +
     `${published.bands.labels[0]} to ${published.bands.labels.at(-1)}, ` +
     `${scale} scale. ` +
-    `${grouped.format(pointsFor(buckets, published.bands.labels.length))} points.`);
+    `${grouped.format(pointsFor(buckets, published.bands.labels.length))} points.` +
+    stillRunning());
 }
 describeBands();
 
 // The scale is in the subtitle because a price read off a log axis and one
 // read off a linear axis are not the same picture to anybody skimming, and by
 // then the button that changed it is three panels up the page.
+/** What every chart drawing the day in progress has to add to what it says. */
+function stillRunning() {
+  return runningDay === null ? "" : " The shaded day is still running.";
+}
+
 function describePrice() {
   say("price-sub",
     `Daily open, high, low and close in US dollars, UTC days, ${scale} scale. `
-    + "A hollow candle is a day that closed above its open.");
+    + "A hollow candle is a day that closed above its open."
+    + stillRunning());
 }
 describePrice();
 
 function describeAmounts() {
   say("amounts-sub",
-    `Total bitcoin in transaction outputs per UTC day, ${scale} scale.`);
+    `Total bitcoin in transaction outputs per UTC day, ${scale} scale.`
+    + stillRunning());
 }
 describeAmounts();
 
@@ -221,7 +276,12 @@ function currentRange() {
   const visible = windowMs();
   return {
     from: asDay(Math.max(visible.from, view.from)),
-    to: asDay(Math.min(visible.to, view.to)),
+    // Against the last day there is, not against the axis, which runs past it
+    // by however much the running day's column needs. Half a day still reads
+    // as that day, so this changes nothing as the padding stands; it is what
+    // keeps the padding free to change without the window naming a day the
+    // data has never had.
+    to: asDay(Math.min(visible.to, at(bounds.last))),
   };
 }
 
@@ -235,6 +295,10 @@ let echoing = false;
 // chart whose panel is hidden has no size, and propagation through the group
 // stopped there: with price switched off, a link's period reached the bands
 // and never reached the amounts.
+/** How far right a window ending on `day` reaches: its midnight, or the far
+ * side of its column when the day is still being written. */
+const edgeOf = (day) => at(day) + (day === runningDay ? MS_PER_DAY / 2 : 0);
+
 function applyRange(range) {
   programmatic = true;
   current = { from: range.from ?? null, to: range.to ?? null };
@@ -243,7 +307,10 @@ function applyRange(range) {
     entry.chart.dispatchAction({
       type: "dataZoom",
       startValue: range.from ? at(range.from) : view.from,
-      endValue: range.to ? at(range.to) : view.to,
+      // The axis reaching past the running day does not help on its own: the
+      // zoom is what the reader is looking through, and a zoom asked to end at
+      // that day's midnight ends where its column begins.
+      endValue: range.to ? edgeOf(range.to) : view.to,
     });
   }
   echoing = false;
@@ -404,7 +471,10 @@ const lengthSelect = document.getElementById("similar-length");
 const matchList = document.getElementById("similar-list");
 
 dayInput.min = bounds.first;
-dayInput.max = bounds.last;
+// The charts reach the day in progress; this does not. A window is made of
+// days that are over, so the newest one a reader may ask for is the newest one
+// there is a whole day of.
+dayInput.max = coverage.through;
 for (const length of QUERY_LENGTHS) {
   const option = document.createElement("option");
   option.value = String(length);

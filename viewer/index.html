@@ -25,7 +25,8 @@
       Bitcoin's chain and its price, drawn from the published datasets every
       time this page is opened. Nothing here is stored or precomputed: the
       figures below are computed in your browser from the same files you can
-      download. The day still in progress is left out.
+      download. The day still in progress is drawn apart from the days that
+      finished, and nothing is counted from it.
     </p>
 
     <p class="problem" id="problem" hidden></p>
@@ -126,6 +127,8 @@
     <footer>
       <p>
         Data through <strong id="through">—</strong>.
+        <span id="running"></span>
+        <span id="synced"></span>
         <span id="coverage"></span>.
         Every transaction is counted once, in the band its total output value
         falls into, on the UTC day of the block holding it.

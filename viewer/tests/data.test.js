@@ -12,7 +12,9 @@ import {
   readAmounts,
   readPrice,
   readTxSize,
+  runningDay,
   sourcesFor,
+  timeSince,
   utcDay,
 } from "../data.js";
 
@@ -186,8 +188,42 @@ const PAYLOADS = {
   ],
 };
 
+/** A read of the datasets: the body, and when the file holding it last
+ * changed, which is the pair `loadPublished` asks its reader for. */
+const served = (bodies, modified = null) => async (path) => {
+  const json = bodies[path];
+  if (json === undefined) throw new DataError(`${path}: 404 Not Found`);
+  return { json, modified };
+};
+
+test("the day still being written is found, and only when there is one", () => {
+  const rows = [{ date: "2026-12-11" }, { date: "2026-12-12" }, { date: "2026-12-13" }];
+  assert.deepEqual(runningDay(rows, "2026-12-13"), { date: "2026-12-13" });
+  assert.equal(runningDay(rows, "2026-12-14"), null, "a dataset a day behind has none");
+  assert.equal(runningDay([], "2026-12-13"), null);
+});
+
+// Which day the data reaches is not the same question as whether anybody is
+// still feeding it: a page read an hour into a young day and a page whose sync
+// stopped a week ago both end on a day that is not today.
+test("how long ago, in the words a reader would use", () => {
+  const now = new Date("2026-12-18T16:00:00Z");
+  const since = (when) => timeSince(new Date(when), now);
+  assert.equal(since("2026-12-18T15:59:30Z"), "just now");
+  assert.equal(since("2026-12-18T16:00:10Z"), "just now", "a clock a little fast is a clock");
+  assert.equal(since("2026-12-18T15:58:20Z"), "a minute ago");
+  assert.equal(since("2026-12-18T15:20:00Z"), "40 minutes ago");
+  assert.equal(since("2026-12-18T14:10:00Z"), "an hour ago", "and not 110 minutes");
+  assert.equal(since("2026-12-18T08:00:00Z"), "8 hours ago");
+  assert.equal(since("2026-12-17T08:00:00Z"), "a day ago");
+  assert.equal(since("2026-12-11T16:00:00Z"), "7 days ago");
+  // A host that sends no header leaves nothing behind, and nothing is said.
+  assert.equal(timeSince(null, now), null);
+  assert.equal(timeSince(new Date("not a time"), now), null);
+});
+
 test("loading drops the part-day from every dataset at once", async () => {
-  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => PAYLOADS[path] });
+  const loaded = await loadPublished({ clock: CLOCK, read: served(PAYLOADS) });
   assert.deepEqual(loaded.price.map((row) => row.date), ["2026-12-11", "2026-12-12"]);
   assert.deepEqual(loaded.amounts.map((row) => row.date), ["2026-12-11", "2026-12-12"]);
   assert.deepEqual(loaded.bands.rows.map((row) => row.date), ["2026-12-10", "2026-12-11", "2026-12-12"]);
@@ -198,7 +234,7 @@ test("the day the page may claim is the earliest of the three last days", async 
   const short = { ...PAYLOADS, "../datasets/daily_tx_size.json": [
     ["date", "0-0.001 BTC", "1000+ BTC"], ["2026-12-09", 1, 2], ["2026-12-10", 3, 4],
   ] };
-  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => short[path] });
+  const loaded = await loadPublished({ clock: CLOCK, read: served(short) });
   assert.equal(loaded.coverage.bands.last, "2026-12-10");
   assert.equal(loaded.coverage.price.last, "2026-12-12");
   assert.equal(loaded.coverage.through, "2026-12-10");
@@ -208,13 +244,13 @@ test("a dataset reaching past today is reported, not silently trimmed", async ()
   const ahead = { ...PAYLOADS, "../datasets/daily_amounts.json": {
     "2026-12-12": 20, "2026-12-13": 30, "2026-12-14": 40,
   } };
-  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => ahead[path] });
+  const loaded = await loadPublished({ clock: CLOCK, read: served(ahead) });
   assert.equal(loaded.coverage.issues.length, 1);
   assert.match(loaded.coverage.issues[0], /daily_amounts\.json reaches 1 day\(s\) past 2026-12-13/);
 });
 
 test("coverage counts the days that survived, not the rows in the file", async () => {
-  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => PAYLOADS[path] });
+  const loaded = await loadPublished({ clock: CLOCK, read: served(PAYLOADS) });
   assert.equal(loaded.coverage.price.days, 2);
   assert.equal(loaded.coverage.price.first, "2026-12-11");
   assert.equal(loaded.coverage.today, "2026-12-13");
@@ -248,16 +284,41 @@ test("every source names all three files", () => {
 
 const pinnedRead = (ok) => async (path) => {
   if (!ok(path)) throw new DataError(`${path}: 404 Not Found`);
-  if (path.includes("daily_price")) return PAYLOADS["../datasets/daily_price.json"];
-  if (path.includes("daily_amounts")) return PAYLOADS["../datasets/daily_amounts.json"];
-  return PAYLOADS["../datasets/daily_tx_size.json"];
+  const key = path.includes("daily_price") ? "daily_price"
+    : path.includes("daily_amounts") ? "daily_amounts" : "daily_tx_size";
+  // A snapshot host answers with a header of its own, about its own cache.
+  return { json: PAYLOADS[`../datasets/${key}.json`], modified: new Date("2026-12-13T09:00:00Z") };
 };
+
+test("the newest of the three files is when the datasets were last written", async () => {
+  const stamps = [
+    new Date("2026-12-13T09:00:00Z"),
+    new Date("2026-12-13T09:04:00Z"),
+    new Date("2026-12-13T09:02:00Z"),
+  ];
+  let nth = 0;
+  const loaded = await loadPublished({
+    clock: CLOCK,
+    read: async (path) => ({ json: PAYLOADS[path], modified: stamps[nth++] }),
+  });
+  assert.equal(loaded.source.modified.toISOString(), "2026-12-13T09:04:00.000Z",
+    "a sync writes all three, and the last one written is when it finished");
+});
+
+// A snapshot is served from a commit by a cache that did not write it. What
+// that cache says about its own copy is not when anybody synchronised data.
+test("a pinned load reports no write time, whatever its host claims", async () => {
+  const loaded = await loadPublished({
+    clock: CLOCK, commit: "849be5d", read: pinnedRead(() => true),
+  });
+  assert.equal(loaded.source.modified, null);
+});
 
 test("a pinned load reports the commit it read", async () => {
   const loaded = await loadPublished({
     clock: CLOCK, commit: "849be5d", read: pinnedRead(() => true),
   });
-  assert.deepEqual(loaded.source, { host: "jsDelivr", commit: "849be5d" });
+  assert.deepEqual(loaded.source, { host: "jsDelivr", commit: "849be5d", modified: null });
   assert.equal(loaded.coverage.through, "2026-12-12");
 });
 
@@ -282,6 +343,6 @@ test("every host failing is said out loud, not drawn as an empty chart", async (
 });
 
 test("an unpinned load says it came from this site", async () => {
-  const loaded = await loadPublished({ clock: CLOCK, read: async (path) => PAYLOADS[path] });
-  assert.deepEqual(loaded.source, { host: "this site", commit: null });
+  const loaded = await loadPublished({ clock: CLOCK, read: served(PAYLOADS) });
+  assert.deepEqual(loaded.source, { host: "this site", commit: null, modified: null });
 });

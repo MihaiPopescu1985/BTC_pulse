@@ -42,10 +42,16 @@ thing that moves.
 6. **No smoothing, no 3D, no gradients, no shadows, no emoji, no animation**
    beyond ECharts' own hover. Raw daily data is what we publish.
 7. **Units in every chart subtitle**: what is summed, per what period, which
-   timezone (UTC) and which scale ("log scale").
-8. **Works at 400px wide** and in dark mode. Check both before handing over.
-9. **Touch targets are at least 44px** high (buttons, presets, Copy).
-10. **Text is never coloured by series.** Labels, values and legends use the ink
+   timezone (UTC) and which scale ("log scale"). A chart drawing the day that
+   is still running says that too.
+8. **The day in progress is drawn, and never counted.** A dashboard whose
+   newest point is yesterday reads as one nobody is keeping. It is shaded over
+   the column its point sits in, so it cannot be mistaken for a finished day,
+   and the rows a window, an average or a comparison is made of still end on
+   the last day that is over.
+9. **Works at 400px wide** and in dark mode. Check both before handing over.
+10. **Touch targets are at least 44px** high (buttons, presets, Copy).
+11. **Text is never coloured by series.** Labels, values and legends use the ink
     and muted tokens. Colour lives in the marks.
 
 ## Before you hand over a viewer change
@@ -53,6 +59,7 @@ thing that moves.
 - Open the page at 1280px and 400px, light and dark. Look for overflow,
   overlapping labels and legends sitting on the plot.
 - Zoom one chart: do all charts follow, and do the y-axes rescale?
-- Check that the incomplete last day is not plotted.
+- Check that the day still running is drawn apart from the days that finished
+  -- shaded, said in the subtitle -- and that nothing is computed from it.
 - Check that no hex colour was added outside the tokens.
 - Write the commit message. One functionality per commit, as AGENTS.md says.

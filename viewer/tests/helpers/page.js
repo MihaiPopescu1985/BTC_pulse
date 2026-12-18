@@ -32,6 +32,20 @@ export function sampleData({ first = "2024-01-01", days = 400 } = {}) {
   return { price, amounts, txSize, first, last: day(days - 1) };
 }
 
+/**
+ * The same sample, ending on the day the test runs. The dashboard reads the
+ * real clock, so this is how a test gets the live case: a dataset that has
+ * gained a part of today, which is the row the page has to draw apart from the
+ * days that are over. Without it every sample ends in the past, where every
+ * day it holds has finished.
+ */
+export function sampleDataToToday({ days = 400 } = {}) {
+  const today = new Date().toISOString().slice(0, 10);
+  const first = new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * MS_PER_DAY)
+    .toISOString().slice(0, 10);
+  return { ...sampleData({ first, days }), today };
+}
+
 const element = (id) => ({
   id,
   style: {},
@@ -84,7 +98,7 @@ const IDS = [
   "fig-price", "fig-price-under", "fig-transactions", "fig-transactions-under",
   "panel-amounts", "panel-bands", "panel-price", "panel-similar", "panels",
   "pinned", "plot-amounts", "plot-bands", "plot-price", "presets", "price-sub",
-  "problem",
+  "problem", "running", "synced",
   "scale", "similar-day", "similar-latest", "similar-length", "similar-list",
   "similar-sub", "theme", "through",
 ];
@@ -144,6 +158,7 @@ export async function mount({
   data = sampleData(),
   commits = [{ sha: "f".repeat(40) }],
   clipboard = true,
+  modified = null,
 } = {}) {
   const elements = Object.fromEntries(IDS.map((id) => [id, element(id)]));
   const made = [];
@@ -209,7 +224,14 @@ export async function mount({
     const body = bodies[where.split("/").pop()];
     return body === undefined
       ? { ok: false, status: 404, statusText: "Not Found" }
-      : { ok: true, status: 200, json: async () => body };
+      : {
+        ok: true,
+        status: 200,
+        json: async () => body,
+        // What a host says about the file, which is how the page knows when
+        // anybody last synchronised it.
+        headers: { get: (name) => (name === "last-modified" ? modified : null) },
+      };
   };
 
   // A fresh copy per mount: an ES module is cached by URL, and these tests
