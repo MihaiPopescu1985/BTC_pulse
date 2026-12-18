@@ -307,20 +307,16 @@ test("every chart's subtitle says which scale it is on, and follows the button",
   }
 });
 
-// The bands became counts and their label went on saying share, which the
-// subtitle beside it had already stopped saying. One description of a chart,
-// not two that can come to disagree: the label says what is plotted, the
-// subtitle says how it is drawn.
-test("a plot's own label says what is plotted, and never how", () => {
+// What a label may not say is checked for every page at once, in site.test.js.
+// What is the dashboard's own is that all three charts have one, and that each
+// names the thing it draws rather than the chart it is.
+test("every plot on the dashboard says what it plots", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const labels = [...html.matchAll(/id="plot-[a-z]+"[^>]*aria-label="([^"]+)"/g)]
-    .map((found) => found[1]);
-  assert.equal(labels.length, 3, "one for each chart");
-  for (const label of labels) {
-    assert.doesNotMatch(label, /logarithmic|linear|scale/i, label);
-    assert.doesNotMatch(label, /share/i, `${label} -- the bands are counts`);
-  }
-  assert.ok(labels.some((label) => /eight value bands/.test(label)));
+  const labels = [...html.matchAll(/id="plot-([a-z]+)"[^>]*aria-label="([^"]+)"/g)]
+    .map(([, id, label]) => [id, label]);
+  assert.deepEqual(labels.map(([id]) => id), ["price", "amounts", "bands"]);
+  assert.ok(labels.every(([, label]) => label.length > 20), labels.join(" / "));
+  assert.match(new Map(labels).get("bands"), /eight value bands/);
 });
 
 // ---- which earlier weeks looked like this one ------------------------------

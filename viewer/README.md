@@ -247,5 +247,10 @@ forwards, that candlesticks come out in ECharts' `[open, close, low, high]`
 order, that a series which is not a price gets its own axis, and that a swing
 runs from the right pivot to the right pivot.
 
+The pages' own markup is read as text as well, across all three at once,
+because a thing written in HTML and never touched again is a thing no mounted
+page can check: that is how a chart's label came to describe data it had
+stopped holding.
+
 Rendering is not tested, because it needs a browser to mean anything. Open the
 page.

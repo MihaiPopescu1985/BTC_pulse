@@ -218,6 +218,23 @@ const drawn = async (block, results = DRAWN) => mountArticle({
   search: "?a=drawn", files: drawing(block, results), data: DATA,
 });
 
+// The other way of keeping one chart's two descriptions from disagreeing: the
+// dashboard's markup says what and its subtitle says how, because the two are
+// written in different places; an article writes both from one sentence, so
+// the sentence may say how and a screen reader hears everything a reader sees.
+test("an article chart's label is the sentence printed under it", async () => {
+  const page = await drawn('{"chart": "price", "scale": "linear"}');
+  const html = page.html();
+  const [, label] = html.match(/class="plot"[^>]*aria-label="([^"]*)"/);
+  const [, under] = html.match(/<p class="sub">([\s\S]*?)<\/p>/);
+  assert.match(label, /Daily close in US dollars/);
+  assert.ok(under.startsWith(label), `${under}\ndoes not open with\n${label}`);
+  // Only the offer of the same window on the dashboard is the subtitle's own,
+  // and it is a link, which is no use read out as part of a label.
+  assert.match(under.slice(label.length), /^ <a href="index\.html\?[^"]*">/);
+  assert.match(label, /linear scale/, "which this one may say, being written once");
+});
+
 // A block naming a result chart is enough on its own: an article may draw its
 // results without citing a figure from them in a sentence.
 test("a chart drawn from the results fetches them, citation or no citation", async () => {

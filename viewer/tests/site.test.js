@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { readFileSync } from "node:fs";
 
-import { PAGES, headerOf } from "./helpers/page.js";
+import { PAGES, headerOf, sourceOf } from "./helpers/page.js";
 
 /* The three pages are one site, so the header has to be one header. When it
  * was not -- the theme button sat in the dashboard's control row and in the
@@ -34,6 +34,32 @@ test("the theme switch is in the header of every page", () => {
  * them should not change how wide the site is. Everything below the header is
  * in one column so the article's type scale has somewhere to live -- it is
  * larger than the dashboard's, because a line this wide needs it. */
+/* The dashboard's chart labels are written in index.html and the subtitles
+ * beside them at runtime. That is how the bands came to be labelled "Share of
+ * main-chain transactions" for a day after they had become counts: the
+ * subtitle was updated, because something writes it, and the label was not,
+ * because nothing does. Nothing sighted could see the difference either.
+ *
+ * So a label in the markup cannot be kept in step with the data, and says what
+ * is plotted and never how. An empty one is a label the page writes, and the
+ * page's own tests check what it writes there. This is every page rather than
+ * the dashboard because the next stale label will be on whichever page nobody
+ * was thinking about. */
+test("no page's markup labels a chart with how it is drawn", () => {
+  for (const page of PAGES) {
+    const html = sourceOf(page);
+    const labels = [...html.matchAll(/aria-label="([^"]*)"/g)].map((found) => found[1]);
+    assert.equal(labels.length, (html.match(/aria-label\s*=/g) ?? []).length,
+      `${page}: every label in it was read`);
+    for (const label of labels) {
+      assert.doesNotMatch(label, /logarithmic|linear|scale/i,
+        `${page}: "${label}" says how the chart is drawn`);
+      assert.doesNotMatch(label, /\bshare\b|percentage|per cent|%/i,
+        `${page}: "${label}" says a proportion, and proportions go stale`);
+    }
+  }
+});
+
 test("a reading page holds its content in one column", () => {
   for (const page of ["articles.html", "article.html"]) {
     const html = readFileSync(new URL(`../${page}`, import.meta.url), "utf8");

@@ -405,11 +405,16 @@ export async function mountList({ index = [] } = {}) {
 /** The names of the pages that carry the site header. */
 export const PAGES = ["index.html", "articles.html", "article.html"];
 
+/** One page's markup, as it is served. */
+export function sourceOf(page) {
+  return readFileSync(new URL(`../../${page}`, import.meta.url), "utf8");
+}
+
 /** One page's site header, with the one thing that is allowed to differ --
  * which entry names the page you are on -- taken out, and the whitespace
  * flattened so indentation is not a difference. */
 export function headerOf(page) {
-  const html = readFileSync(new URL(`../../${page}`, import.meta.url), "utf8");
+  const html = sourceOf(page);
   const found = html.match(/<header class="site">[\s\S]*?<\/header>/);
   if (!found) throw new Error(`${page} has no site header`);
   return found[0].replace(/ aria-current="page"/g, "").replace(/\s+/g, " ");
@@ -417,7 +422,7 @@ export function headerOf(page) {
 
 /** The dashboard's own index.html, so the stub's id list cannot drift from it. */
 export function idsInPage() {
-  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  const html = sourceOf("index.html");
   return [...html.matchAll(/id="([^"]+)"/g)].map((found) => found[1]).sort();
 }
 
