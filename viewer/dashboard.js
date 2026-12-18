@@ -176,6 +176,12 @@ function describePrice() {
 }
 describePrice();
 
+function describeAmounts() {
+  say("amounts-sub",
+    `Total bitcoin in transaction outputs per UTC day, ${scale} scale.`);
+}
+describeAmounts();
+
 // The stack is rebuilt for the window the reader is looking at: a new level of
 // detail when the span crosses a threshold, and new data whenever the window
 // moves, because what it holds is what it costs.
@@ -366,11 +372,16 @@ scaleButton.addEventListener("click", () => {
   scale = scale === "log" ? "linear" : "log";
   reflectScale();
   redraw(charts);
-  // Both say which scale they are on, each for its own reason: a count of
-  // transactions and a price are neither of them the same number read off a
-  // log axis as off a linear one.
+  // All three say which scale they are on. A count of transactions, a price
+  // and an amount of bitcoin are none of them the same number read off a log
+  // axis as off a linear one, and by here the button is panels away.
+  //
+  // Only the subtitles. The labels on the plots themselves say what is
+  // plotted and not how, because a reader hears the subtitle beside them and
+  // two descriptions of one chart are two things that can come to disagree.
   describeBands();
   describePrice();
+  describeAmounts();
   // The period is written from what it is, not read back off charts that have
   // just been replaced: reading them gave the whole range and the link lost
   // its period on every change of scale.

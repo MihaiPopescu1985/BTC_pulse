@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 import { IDS, idsInPage, mount, sampleData } from "./helpers/page.js";
@@ -288,6 +289,38 @@ test("the price is drawn as candles, on the scale the reader picked", async () =
   await page.settled();
   assert.match(page.text("price-sub"), /linear scale/, "and says so when it changes");
   assert.equal(page.charts.price.option.series[0].type, "candlestick");
+});
+
+// A chart read off a log axis and the same chart read off a linear one are
+// not the same picture, and by the time a reader is at the third panel the
+// button that decided it is well up the page.
+test("every chart's subtitle says which scale it is on, and follows the button", async () => {
+  const page = await mount({ data: DATA });
+  const subs = ["price-sub", "amounts-sub", "bands-sub"];
+  for (const id of subs) assert.match(page.text(id), /log scale/, id);
+
+  page.elements.scale.click();
+  await page.settled();
+  for (const id of subs) {
+    assert.match(page.text(id), /linear scale/, id);
+    assert.doesNotMatch(page.text(id), /log scale/, id);
+  }
+});
+
+// The bands became counts and their label went on saying share, which the
+// subtitle beside it had already stopped saying. One description of a chart,
+// not two that can come to disagree: the label says what is plotted, the
+// subtitle says how it is drawn.
+test("a plot's own label says what is plotted, and never how", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const labels = [...html.matchAll(/id="plot-[a-z]+"[^>]*aria-label="([^"]+)"/g)]
+    .map((found) => found[1]);
+  assert.equal(labels.length, 3, "one for each chart");
+  for (const label of labels) {
+    assert.doesNotMatch(label, /logarithmic|linear|scale/i, label);
+    assert.doesNotMatch(label, /share/i, `${label} -- the bands are counts`);
+  }
+  assert.ok(labels.some((label) => /eight value bands/.test(label)));
 });
 
 // ---- which earlier weeks looked like this one ------------------------------
