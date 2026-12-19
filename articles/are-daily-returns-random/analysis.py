@@ -304,7 +304,7 @@ def distribution(returns: numpy.ndarray, fitted: dict) -> dict:
     }
 
 
-# --- writer v2 ---------------------------------------------------------------
+# --- writer v3 ---------------------------------------------------------------
 # `results.json` is the article's evidence and the only thing its text may
 # quote. It is committed, so it has to be byte-identical from one run to the
 # next: sorted keys, a fixed indent, no timestamp of the run and nothing random.
@@ -314,6 +314,20 @@ def distribution(returns: numpy.ndarray, fitted: dict) -> dict:
 # v2 refuses to write an infinity or a NaN. Python spells them `Infinity` and
 # `NaN`, which no JSON parser outside Python will read, so the article's own
 # page would be the thing that discovered it.
+#
+# v3 writes `meta.license`, and makes the caller say whether any figure came
+# from the price. Our own data is CC0, but the price series is Binance's and we
+# grant nothing on it, so results computed from it cannot be dedicated to the
+# public domain by us. The caller has to answer because only it knows which
+# datasets it read, and a wrong default here would be a licence claim nobody
+# checked. `price_derived` has no default for that reason.
+
+
+ANALYSIS_LICENSE = "Analysis CC0."
+PRICE_DERIVED_LICENSE = (
+    "Analysis CC0; contains values derived from Binance price data, which "
+    "BTC_pulse does not license."
+)
 
 
 def write(
@@ -323,13 +337,20 @@ def write(
     numbers: dict,
     charts: dict,
     libraries: dict,
+    price_derived: bool,
 ) -> dict:
-    """The results, written where they can be committed, and returned."""
+    """The results, written where they can be committed, and returned.
+
+    `price_derived` says whether any figure here was computed from
+    `daily_price.json`. Pass it honestly: it decides what the file claims
+    about its own terms.
+    """
     results = {
         "meta": {
             "dataset_commit": DATASET_COMMIT,
             "first_day": rows[0][DAY_FIELD],
             "last_day": rows[-1][DAY_FIELD],
+            "license": PRICE_DERIVED_LICENSE if price_derived else ANALYSIS_LICENSE,
             "n": len(rows),
             "python": platform.python_version(),
             "libraries": libraries,
@@ -386,6 +407,8 @@ def main(out: Path | None = None) -> int:
             "scipy": scipy.__version__,
             "statsmodels": statsmodels.__version__,
         },
+        # Every figure here is computed from the daily closes and nothing else.
+        price_derived=True,
     )
 
     meta = results["meta"]

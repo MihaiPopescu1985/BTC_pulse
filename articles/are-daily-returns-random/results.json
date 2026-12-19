@@ -14138,6 +14138,7 @@
       "scipy": "1.17.1",
       "statsmodels": "0.15.0"
     },
+    "license": "Analysis CC0; contains values derived from Binance price data, which BTC_pulse does not license.",
     "n": 3406,
     "python": "3.11.13"
   },
