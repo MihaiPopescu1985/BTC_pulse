@@ -3,6 +3,8 @@ title: Are Bitcoin's daily returns random?
 date: 2026-12-16
 status: published
 summary: Three questions that get confused with one another: the shape of the distribution, whether the direction of one day predicts the next, and whether the size does.
+question: Are Bitcoin's daily returns random -- in the shape of their distribution, in their direction, and in their size?
+answer: No, and not in one way. The distribution is nothing like a bell curve, the direction is barely readable and too small to act on, and the size carries memory that persists for weeks.
 data: 1d757a8206342e15116049ee8c24834ed0a04729
 ---
 

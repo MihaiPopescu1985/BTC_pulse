@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 import { needsResults } from "../article-charts.js";
 import { findBlocks as findMethodBlocks, readMethodSpec, sliceFunction } from "../article-method.js";
 import { checkCitations, findCitations, readResults } from "../article-results.js";
-import { ArticleError, articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, readIndex } from "../articles.js";
+import { ArticleError, articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, readIndex, resultsPath } from "../articles.js";
 
 const SHA = "1d757a8206342e15116049ee8c24834ed0a04729";
 
@@ -218,6 +218,59 @@ test("every article in the repository has a header this page can read", () => {
     // the article. This is what stops it.
     assert.equal(listed.title, meta.title, `${slug}: the index disagrees about the title`);
     assert.equal(listed.date, meta.date, `${slug}: the index disagrees about the date`);
+  }
+});
+
+// What 10.6 added: the list says what each article asked and what it found, so
+// a reader who does not run JavaScript and does not parse prose can still see
+// it. Every one of those is a repetition of the article's own header, and each
+// is held to it here.
+test("the index repeats the question, the answer and the commit faithfully", () => {
+  for (const slug of PUBLISHED) {
+    const { meta } = ARTICLES.get(slug);
+    const listed = readIndex(INDEX).find((one) => one.slug === slug);
+    for (const key of ["question", "answer", "data"]) {
+      assert.equal(listed[key], meta[key],
+        `${slug}: the index disagrees with the header about "${key}"`);
+    }
+    assert.equal(listed.summary, meta.summary,
+      `${slug}: the index disagrees with the header about the summary`);
+  }
+});
+
+// An article that states a figure has results; one that measures nothing does
+// not. Either way the list must agree with the folder, because a link to a
+// file that is not there is worse than no link, and a missing link hides the
+// one file an agent came for.
+test("the index links results exactly when the article has them", () => {
+  for (const slug of PUBLISHED) {
+    const listed = readIndex(INDEX).find((one) => one.slug === slug);
+    const there = existsSync(new URL(`${slug}/results.json`, ROOT));
+    if (there) {
+      assert.equal(listed.results, resultsPath(slug),
+        `${slug} has results the index does not link`);
+    } else {
+      assert.equal(listed.results, undefined,
+        `${slug} has no results, but the index links some`);
+    }
+  }
+});
+
+// The answer is the one field with no other home: a title, a date and a commit
+// are all checked against something that produced them, and a sentence saying
+// what was found is not. So it is held to the shape instead -- present
+// whenever there are results to have answered from, and a sentence rather than
+// a fragment.
+test("an article with results says what it found", () => {
+  for (const slug of PUBLISHED) {
+    const listed = readIndex(INDEX).find((one) => one.slug === slug);
+    if (listed.results === undefined) continue;
+    for (const key of ["question", "answer"]) {
+      assert.ok(listed[key], `${slug} has results and no ${key}`);
+      assert.ok(listed[key].length > 20, `${slug}: "${key}" is not a sentence`);
+    }
+    assert.ok(/[.?]$/.test(listed.question), `${slug}: the question does not end`);
+    assert.ok(/\.$/.test(listed.answer), `${slug}: the answer does not end`);
   }
 });
 

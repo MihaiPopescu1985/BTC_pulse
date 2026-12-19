@@ -6,6 +6,8 @@ title: The question, as a reader would ask it
 date: 0000-00-00
 status: draft
 summary: One sentence, shown in the list once this is published.
+question: One line, the question this asks. Left out by an article that measures nothing.
+answer: One line, what it found. Written last, and only once the analysis has run.
 data: 0000000000000000000000000000000000000000
 ---
 

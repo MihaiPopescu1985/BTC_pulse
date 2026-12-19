@@ -48,7 +48,13 @@ const REQUIRED = ["title", "date", "status", "summary"];
 // `data` is required of a published article and optional for a draft: a draft
 // whose analysis has not run has no commit to name, and naming one anyway
 // would be the page claiming the figures were checked against it.
-const OPTIONAL = ["data", "video", "poster"];
+//
+// `question` and `answer` are each one line, and they are what a reader who is
+// not a person comes for: the list can then say what an article asked and what
+// it found without anybody parsing the prose for it. Optional, because an
+// article that measures nothing asks no question and reports no finding --
+// a page explaining how the site works is published on its text alone.
+const OPTIONAL = ["data", "video", "poster", "question", "answer"];
 // A draft may be incomplete, or not runnable at all. Publishing is what asks
 // for the full shape, so the two are not the same word with a different tone.
 const STATUS = ["draft", "published"];
@@ -132,8 +138,26 @@ export function readIndex(payload, where = "articles/index.json") {
       }
     }
     if (!DAY.test(entry.date)) throw new ArticleError(`${at}: "${entry.date}" is not a day.`);
+    // Optional, and checked when present rather than when convenient: an
+    // empty string here would list an article as having answered nothing.
+    for (const key of ["question", "answer", "results", "data"]) {
+      if (entry[key] === undefined) continue;
+      if (typeof entry[key] !== "string" || entry[key] === "") {
+        throw new ArticleError(`${at} has an empty "${key}".`);
+      }
+    }
+    if (entry.data !== undefined && !SHA.test(entry.data)) {
+      throw new ArticleError(`${at}: "${entry.data}" is not a commit.`);
+    }
+    if (entry.results !== undefined && entry.results !== resultsPath(entry.slug)) {
+      throw new ArticleError(
+        `${at}: results are at ${resultsPath(entry.slug)}, not ${entry.results}.`,
+      );
+    }
     return {
       slug: entry.slug, title: entry.title, date: entry.date, summary: entry.summary,
+      question: entry.question, answer: entry.answer,
+      results: entry.results, data: entry.data,
     };
   });
   // Newest first, and by slug within a day so the order never depends on the
@@ -141,6 +165,20 @@ export function readIndex(payload, where = "articles/index.json") {
   return entries.sort((a, b) => (a.date === b.date
     ? a.slug.localeCompare(b.slug)
     : b.date.localeCompare(a.date)));
+}
+
+/**
+ * Where one article's results are, from the root of the repository.
+ *
+ * The index names this rather than the figures themselves. Only that article's
+ * page may read its results, and an index that copied the numbers would be a
+ * second copy of them, free to drift from the file the analysis wrote. What it
+ * costs a reader is one more fetch; what it buys is that there is still only
+ * one place a figure lives.
+ */
+export function resultsPath(slug) {
+  if (!isSlug(slug)) throw new ArticleError(`"${slug}" is not a slug.`);
+  return `articles/${slug}/results.json`;
 }
 
 /** Where one article is read. */

@@ -3,12 +3,17 @@
     "slug": "are-daily-returns-random",
     "title": "Are Bitcoin's daily returns random?",
     "date": "2026-12-16",
-    "summary": "Three questions that get confused with one another: the shape of the distribution, whether the direction of one day predicts the next, and whether the size does."
+    "summary": "Three questions that get confused with one another: the shape of the distribution, whether the direction of one day predicts the next, and whether the size does.",
+    "question": "Are Bitcoin's daily returns random -- in the shape of their distribution, in their direction, and in their size?",
+    "answer": "No, and not in one way. The distribution is nothing like a bell curve, the direction is barely readable and too small to act on, and the size carries memory that persists for weeks.",
+    "data": "1d757a8206342e15116049ee8c24834ed0a04729",
+    "results": "articles/are-daily-returns-random/results.json"
   },
   {
     "slug": "how-to-check-a-number",
     "title": "How to check a number on this site",
     "date": "2026-12-17",
-    "summary": "Every figure in an article was measured once, by a script you can run yourself, and committed beside the text. Here is how to check one."
+    "summary": "Every figure in an article was measured once, by a script you can run yourself, and committed beside the text. Here is how to check one.",
+    "data": "dd395c08e29bd7eb5435e36c475a783559b34930"
   }
 ]
