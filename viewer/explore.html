@@ -45,8 +45,11 @@
       <input id="file-input" class="hidden" type="file" accept=".csv,text/csv">
     </div>
 
-    <section class="panel" id="panel-picker">
-      <h2>Series</h2>
+    <details class="panel" id="panel-picker">
+      <summary>
+        <h2>Series</h2>
+        <span class="note" id="picked-count"></span>
+      </summary>
       <div class="sub" id="picker-sub">Reading the published datasets&hellip;</div>
 
       <div class="controls window">
@@ -57,12 +60,10 @@
         <button id="select-all" type="button">All</button>
         <button id="select-visible" type="button">Listed</button>
         <button id="select-none" type="button">None</button>
-        <span class="spacer"></span>
-        <span class="note" id="picked-count"></span>
       </div>
 
       <select id="series" multiple size="12" aria-label="Series to draw"></select>
-    </section>
+    </details>
 
     <div id="panels"></div>
   </div>

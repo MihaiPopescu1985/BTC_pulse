@@ -173,7 +173,6 @@ test("the chart chrome is the page's colours, read when it is built", () => {
     ["the split lines", (theme) => theme.valueAxis.splitLine.lineStyle.color],
     ["the tooltip", (theme) => theme.tooltip.backgroundColor],
     ["the zoom slider", (theme) => theme.dataZoom.backgroundColor],
-    ["the toolbox", (theme) => theme.toolbox.iconStyle.borderColor],
   ]) {
     assert.notEqual(read(light), read(dark), `${name} does not follow the theme`);
   }
@@ -187,7 +186,7 @@ test("the chart chrome is the page's colours, read when it is built", () => {
  * page and are what made the dark one look broken. */
 test("the option carries the chart's shape, and none of its colours", () => {
   const option = inMode("light", () => optionBase(PAYLOAD));
-  const written = JSON.stringify([option.xAxis, option.yAxis, option.dataZoom, option.toolbox]);
+  const written = JSON.stringify([option.xAxis, option.yAxis, option.dataZoom]);
   assert.doesNotMatch(written, /light:/, "a colour was written into the option");
   assert.equal(option.xAxis.type, "category");
   assert.equal(option.title, undefined, "a title under the panel's own heading");
@@ -448,4 +447,16 @@ test("the value bands still take the whole ramp, including its light end", () =>
   // top of the chart; the floor is for lines drawn over a panel.
   const bands = onRamp(() => ramp(8));
   assert.ok(along(bands[0]) < 0.01, `the bands start at ${along(bands[0])}`);
+});
+
+test("no chart carries echarts' own toolbar", () => {
+  // Box zoom, reset and save as image, in the top left of every chart. Nobody
+  // reached for them: the zoom a reader uses is the slider under the plot and
+  // the wheel over it, and the toolbar had already cost a fix of its own for
+  // sitting on top of that slider.
+  const option = optionBase(PAYLOAD);
+  assert.equal(option.toolbox, undefined);
+  assert.equal(pulseTheme().toolbox, undefined, "and the theme stops dressing one");
+  // The legend takes the room back.
+  assert.equal(option.legend.left, 8);
 });

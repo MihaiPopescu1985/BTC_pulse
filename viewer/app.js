@@ -175,9 +175,12 @@ function syncList() {
 
 /** How much of the table is picked, and how much of it the filter is showing. */
 function syncCount(listedCount = listed().length) {
-  // Not "of 79": the subtitle above already says how many series the table
-  // holds, and this counts the candlestick too, which is not one of them.
-  el["picked-count"].textContent = `${state.picked.size} picked, ${listedCount} listed`;
+  // This line is the summary of a panel that folds, so it has to make sense
+  // with the panel shut, where the filter and the list are both out of sight.
+  // How many are listed is only worth saying while the filter is hiding some.
+  const all = pickable().length;
+  const narrowed = listedCount < all ? `, ${listedCount} of them listed` : "";
+  el["picked-count"].textContent = `${state.picked.size} of ${all} picked${narrowed}`;
 }
 
 function readList() {

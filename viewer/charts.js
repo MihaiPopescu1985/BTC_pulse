@@ -62,7 +62,6 @@ export function pulseTheme() {
       moveHandleStyle: { color: token("--accent") },
       textStyle: { color: token("--muted") },
     },
-    toolbox: { iconStyle: { borderColor: token("--muted") } },
     // An axis label is as wide as the number it holds, and at 400px a grid
     // measured in pixels from the edge cuts it in half. Letting the labels
     // claim their own room is one answer for every chart on the page.
@@ -212,7 +211,12 @@ export function optionBase(payload, window = {}, scale = "linear") {
     // Scrolling rather than wrapping: a reader can pick twenty series, and a
     // legend that grows downwards eats the plot it is labelling. At 400px
     // even five wrapped onto the axis labels.
-    legend: { type: "scroll", top: 6, left: 104, right: 16 },
+    //
+    // It starts at the left edge now. Echarts' own toolbox used to sit there
+    // -- box zoom, reset, save as image -- and is gone: nobody reached for it,
+    // the zoom a reader uses is the slider and the wheel, and it had already
+    // cost a fix of its own for landing on top of that slider.
+    legend: { type: "scroll", top: 6, left: 8, right: 16 },
     // A cross rather than the site's line: this is the page for reading a
     // value off a series, and the other axis is what you are reading it at.
     tooltip: { ...base.tooltip, axisPointer: { type: "cross" } },
@@ -236,13 +240,6 @@ export function optionBase(payload, window = {}, scale = "linear") {
       { type: "inside", xAxisIndex: [0], filterMode: "filter", ...window },
       { type: "slider", xAxisIndex: [0], filterMode: "filter", bottom: 12, height: 26, ...window },
     ],
-    // Top left, where the title used to be: along the bottom it sat on the
-    // zoom slider, and the slider is the one a reader reaches for.
-    toolbox: {
-      left: 8,
-      top: 4,
-      feature: { dataZoom: { yAxisIndex: "none" }, restore: {}, saveAsImage: {} },
-    },
   };
 }
 

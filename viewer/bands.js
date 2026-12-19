@@ -54,10 +54,15 @@ export function bandsTooltip(params, format = String) {
   const first = params[0].value;
   const days = first[DAYS];
   const head = `${utcDay(first[0])}${days > 1 ? ` + ${days - 1} days` : ""}`;
-  // Reversed, so the bands read largest-value first, the way they are named.
+  // In the order echarts hands them, which is the order the bands are named
+  // in, which is where their lines sit on the chart: the smallest band is the
+  // most numerous and runs along the top, and 1000+ BTC runs along the bottom.
+  // This used to be reversed, to read largest-value first. That is a true
+  // ordering and it is not the one under the pointer, so a reader checking a
+  // row against its line had to invert one of the two in their head.
   const rows = params.map((param) => {
     const count = param.value[COUNT];
     return `${param.seriesName}: <strong>${count === null ? "none" : format(count)}</strong>`;
-  }).reverse();
+  });
   return [head, ...rows].join("<br>");
 }

@@ -9,6 +9,28 @@
  * not use. Nothing was broken by that: the page simply looked like a different
  * product while sharing a header with the others. */
 
+/* The picker folds away, and starts folded.
+ *
+ * Seventy-eight names is most of a screen, and what this page has to offer is
+ * the charts under them. It folds rather than moving below the charts: picking
+ * is what a reader came here to do, and a control that has scrolled off the
+ * screen is one they have to go back for.
+ *
+ * A <details>, so the folding is the browser's: it is in the tab order, it
+ * opens on Enter and on Space, and it needs no state of its own in the page.
+ * The native marker is kept, which is why the summary is not a flex row --
+ * laying it out as one drops the marker in Chromium, and the triangle is the
+ * only thing that says this folds. */
+#panel-picker > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 4px 0;
+}
+#panel-picker > summary h2 { display: inline; }
+/* What the panel says while it is shut: how much of the table is drawn. */
+#panel-picker > summary .note { margin-left: 12px; }
+#panel-picker[open] > summary { margin-bottom: 4px; }
+
 /* A list long enough to read a group off, short enough that the chart it
    governs is still on the screen under it. */
 #series {

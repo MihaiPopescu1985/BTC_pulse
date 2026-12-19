@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { mountExplorer, sampleData } from "./helpers/page.js";
+import { mountExplorer, sampleData, sourceOf } from "./helpers/page.js";
 
 /** The sample, with a price that turns: a straight line has no swings in it. */
 function sampleThatTurns(days = 400) {
@@ -380,4 +380,32 @@ test("the table holds only the days that have finished, and says so", async () =
   // day, which is not the same measure as the ones beside it.
   const page = await mountExplorer();
   assert.match(page.text("picker-sub"), /Only days that have finished/);
+});
+
+test("the picker's summary says how much is drawn, for when the panel is shut", async () => {
+  // It folds, and it starts folded: seventy-eight names is most of a screen,
+  // and what this page has to offer is the charts under them. So the one line
+  // that stays visible has to answer what the list would have.
+  const page = await mountExplorer();
+  assert.equal(page.text("picked-count"), "5 of 74 picked");
+
+  // How many are listed is worth saying only while the filter hides some.
+  // "sma" catches ONCHAIN_TX_SMALL as well, the match being on the name.
+  page.filter("sma");
+  assert.equal(page.text("picked-count"), "5 of 74 picked, 5 of them listed");
+  page.filter("");
+  assert.equal(page.text("picked-count"), "5 of 74 picked");
+});
+
+test("the picker folds, and the page opens with it folded", () => {
+  // Seventy-eight names is most of a screen, and the charts under them are
+  // what this page has to offer. A <details> rather than a panel and a button:
+  // the folding is the browser's, it is in the tab order, and it opens on
+  // Enter and on Space without the page holding any state for it.
+  const html = sourceOf("explore.html");
+  const found = html.match(/<details[^>]*id="panel-picker"[^>]*>/);
+  assert.ok(found, "the picker is not a details");
+  assert.equal(/\bopen\b/.test(found[0]), false, `it starts open: ${found[0]}`);
+  // The count sits in the summary, which is the line that stays visible.
+  assert.match(html, /<summary>[\s\S]*id="picked-count"[\s\S]*<\/summary>/);
 });

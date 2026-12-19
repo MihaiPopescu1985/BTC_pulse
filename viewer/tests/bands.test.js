@@ -65,11 +65,15 @@ test("a longer bucket says how far it reaches", () => {
   assert.equal(html.split("<br>")[0], "2019-06-28 + 2 days");
 });
 
-test("the bands are listed in the order they are named, largest value first", () => {
+test("the bands are listed the way they sit on the chart, smallest band first", () => {
+  // The smallest band is the most numerous, so its line runs along the top and
+  // 1000+ BTC runs along the bottom. The tooltip read the other way up, which
+  // is a true ordering and not the one under the pointer: a reader checking a
+  // row against its line had to invert one of the two in their head.
   const html = bandsTooltip(hover(bucketCounts(DAYS, "day"), at("2019-07-01")));
   assert.deepEqual(html.split("<br>").slice(1), [
-    "large: <strong>50</strong>",
     "small: <strong>50</strong>",
+    "large: <strong>50</strong>",
   ]);
 });
 
@@ -82,8 +86,8 @@ test("the tooltip is the date, the band and the count, and nothing more", () => 
   const html = bandsTooltip(hover(buckets, at("2020-01-01")), grouped.format);
   assert.deepEqual(html.split("<br>"), [
     "2020-01-01",
-    "large: <strong>6,317</strong>",
     "small: <strong>2,758,892</strong>",
+    "large: <strong>6,317</strong>",
   ]);
   assert.doesNotMatch(html, /%/);
 });
