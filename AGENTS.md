@@ -116,3 +116,16 @@ commit message -- the maintainer reviews, commits and pushes. Do not commit or
 push.
 
 If a step fails, report the failure and stop. Do not work around it.
+
+**Work happens on `dev`.** `main` is what the world reads, and a phase lands on
+it as one pull request when the phase is finished. So a change is made on `dev`
+and nowhere else, and a published article, a dataset URL or a figure that
+somebody has cited is a thing on `main` -- which is why the freeze above is a
+rule and not a habit.
+
+**One thing writes to `main` by itself**, and it is not a person and not you:
+`ops/sync.sh` runs hourly from a checkout of its own and publishes `datasets/`.
+It touches no other path. So `main` moves under `dev` all the time, and `dev`
+should be rebased or merged from it often enough that a phase's pull request is
+about the phase. Nothing else about that job is your concern unless it has
+failed; `ops/README.md` says where its log is.
