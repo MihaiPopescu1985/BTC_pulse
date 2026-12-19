@@ -23,7 +23,7 @@ import {
   singleSeriesOption,
   windowFor,
 } from "./charts.js";
-import { DataError, loadPublished, parseFeatureCsv } from "./data.js";
+import { DataError, loadPublished } from "./data.js";
 import { installCopyLink, showPinned } from "./pin.js";
 import { grouped } from "./plots.js";
 import { SELECTIONS, selectionFor, tableFrom } from "./features/table.js";
@@ -62,18 +62,13 @@ const state = {
   // on the data" however much data there is by then.
   from: asked.state.from,
   to: asked.state.to,
-  // A table a reader opened from their own machine. Its series names mean
-  // nothing to anybody who follows a link to this page, so while one is loaded
-  // the page writes no link and offers none.
-  local: false,
 };
 
 const el = {};
 const IDS = [
   "theme", "problem", "pinned", "selections", "layout", "swings", "pivots",
   "filter", "series", "select-all", "select-visible", "select-none",
-  "picker-sub", "panels", "reload", "open-file", "file-input", "picked-count",
-  "copy", "scale",
+  "picker-sub", "panels", "reload", "picked-count", "copy", "scale",
 ];
 
 function grab() {
@@ -114,7 +109,6 @@ function urlState(commit = asked.state.data) {
 // replaceState, not pushState: dragging a zoom would otherwise fill the back
 // button with every intermediate window the drag passed through.
 function writeUrl() {
-  if (state.local) return;
   const search = writeSearch(urlState(), { shape: EXPLORER });
   history.replaceState(null, "", search === "" ? location.pathname : search);
 }
@@ -444,8 +438,6 @@ let first = true;
 
 async function load() {
   say(linkProblem);
-  state.local = false;
-  el.copy.disabled = false;
   el["picker-sub"].textContent = "Reading the published datasets…";
   try {
     const published = await loadPublished({ commit: asked.state.data });
@@ -459,36 +451,17 @@ async function load() {
     });
     showPinned(el.pinned, published.source, published.coverage.through);
     // Only the first time: a reader who presses Reload wants the data again,
-    // not the view they have since moved away from.
+    // not the view they have since moved away from. Any load after that writes
+    // back what survived it, because a sync can leave the datasets without a
+    // series that was being drawn, and a link that went on naming it would
+    // hand somebody a view this page would not draw.
     if (first) applyLink();
+    else writeUrl();
     first = false;
   } catch (failure) {
     const why = failure instanceof DataError ? failure.message : String(failure?.message ?? failure);
     say(`The datasets could not be read: ${why}`);
     el["picker-sub"].textContent = "Nothing loaded.";
-  }
-}
-
-async function openFile(file) {
-  try {
-    // A table from elsewhere, to look at or to compare against. It has no
-    // swings: those are detected from the published candles, and this file's
-    // days are its own.
-    const parsed = parseFeatureCsv(await file.text(), file.name);
-    // A table off a reader's own machine is not on this site, so there is no
-    // link to it: the address bar keeps the published view it had, which is
-    // what Reload comes back to, and Copy has nothing to offer meanwhile.
-    state.local = true;
-    el.copy.disabled = true;
-    useTable(
-      { ...parsed, groups: [{ name: file.name, series: Object.keys(parsed.series) }] },
-      {
-        source: `${Object.keys(parsed.series).length} series read from ${file.name}.`
-          + " This table is not on the site, so this view has no link; Reload comes back to the published data.",
-      },
-    );
-  } catch (failure) {
-    say(`${file.name} could not be read: ${failure.message}`);
   }
 }
 
@@ -560,12 +533,6 @@ function wire() {
   toggle(el.pivots, () => state.pivots, (on) => { state.pivots = on; });
 
   el.reload.addEventListener("click", load);
-  el["open-file"].addEventListener("click", () => el["file-input"].click());
-  el["file-input"].addEventListener("change", async () => {
-    const file = el["file-input"].files && el["file-input"].files[0];
-    if (file) await openFile(file);
-    el["file-input"].value = "";
-  });
 
   let wasNarrow = isNarrow();
   globalThis.addEventListener("resize", () => {

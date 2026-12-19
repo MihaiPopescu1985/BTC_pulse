@@ -52,8 +52,6 @@
    the shape of one series against another, not reading a figure off it. */
 .plot { height: clamp(260px, 42vw, 420px); }
 
-.hidden { display: none !important; }
-
 @media (max-width: 460px) {
   /* The filter takes the row to itself; the three buttons share the next. */
   .controls.window .pair { flex: 1 0 100%; }

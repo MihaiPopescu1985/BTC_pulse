@@ -7,8 +7,6 @@ import {
   coverage,
   isComplete,
   loadPublished,
-  parseCsvLine,
-  parseFeatureCsv,
   readAmounts,
   readPrice,
   readTxSize,
@@ -17,64 +15,6 @@ import {
   timeSince,
   utcDay,
 } from "../data.js";
-
-test("a quoted field keeps its comma", () => {
-  assert.deepEqual(parseCsvLine('a,"b,c",d'), ["a", "b,c", "d"]);
-});
-
-test("a doubled quote inside a quoted field is one quote", () => {
-  assert.deepEqual(parseCsvLine('a,"he said ""hi""",b'), ["a", 'he said "hi"', "b"]);
-});
-
-test("an empty trailing field is still a field", () => {
-  assert.deepEqual(parseCsvLine("a,b,"), ["a", "b", ""]);
-});
-
-const FEATURES = ["date,close,vol", "2024-01-01,100,1.5", "2024-01-02,101,", "2024-01-03,,2.5"].join(
-  "\n",
-);
-
-test("a feature file becomes dates and series", () => {
-  const { dates, series } = parseFeatureCsv(FEATURES, "f.csv");
-  assert.deepEqual(dates, ["2024-01-01", "2024-01-02", "2024-01-03"]);
-  assert.deepEqual(series.close, [100, 101, null]);
-  assert.deepEqual(series.vol, [1.5, null, 2.5]);
-});
-
-test("a blank, a dash and a NaN all read as a gap, not as zero", () => {
-  // A zero would be plotted as a real value sitting on the axis, which reads as
-  // a measurement rather than as missing data.
-  const { series } = parseFeatureCsv("date,x\n2024-01-01,\n2024-01-02,-\n2024-01-03,NaN", "f.csv");
-  assert.deepEqual(series.x, [null, null, null]);
-});
-
-test("a file whose first column is not date is refused", () => {
-  assert.throws(() => parseFeatureCsv("day,x\n2024-01-01,1", "f.csv"), {
-    name: "DataError",
-    message: /first column must be "date"/,
-  });
-});
-
-test("a repeated column name is refused rather than silently kept once", () => {
-  assert.throws(() => parseFeatureCsv("date,x,x\n2024-01-01,1,2", "f.csv"), {
-    message: /"x" appears twice/,
-  });
-});
-
-test("a row whose date is not a day is refused, with the line number", () => {
-  assert.throws(() => parseFeatureCsv("date,x\n2024-01-01,1\nlater,2", "f.csv"), {
-    message: /line 3: "later"/,
-  });
-});
-
-test("a header with no rows under it is refused", () => {
-  assert.throws(() => parseFeatureCsv("date,x\n", "f.csv"), { message: /no rows/ });
-});
-
-test("a timestamp is cut back to its day", () => {
-  const { dates } = parseFeatureCsv("date,x\n2024-01-01 00:00:00,1", "f.csv");
-  assert.deepEqual(dates, ["2024-01-01"]);
-});
 
 test("price records become ordered OHLC rows", () => {
   const rows = readPrice([
@@ -124,7 +64,7 @@ test("a band row of the wrong width is refused, with both widths", () => {
 });
 
 test("DataError is what every refusal above throws", () => {
-  assert.throws(() => parseFeatureCsv("nope", "f.csv"), DataError);
+  assert.throws(() => readPrice("nope"), DataError);
 });
 
 // ---- complete days and coverage ---------------------------------------------

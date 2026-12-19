@@ -528,6 +528,13 @@ export async function mountExplorer({
   // A host with one of the three missing, which is what a half-finished sync
   // looks like from here.
   if (without) delete bodies[without];
+  // What the host serves from now on, for a test that presses Reload after a
+  // sync: the page asks again, and what comes back is not what it had.
+  const serve = (next) => {
+    bodies["daily_price.json"] = next.price;
+    bodies["daily_amounts.json"] = next.amounts;
+    bodies["daily_tx_size.json"] = next.txSize;
+  };
   const asked = [];
   globalThis.fetch = async (path) => {
     const where = String(path);
@@ -603,17 +610,18 @@ export async function mountExplorer({
       elements.filter.value = text;
       elements.filter.listeners.input?.();
     },
-    /** A reader choosing a CSV off their own machine. */
-    open: async (name, text) => {
-      elements["file-input"].files = [{ name, text: async () => text }];
-      await elements["file-input"].listeners.change?.();
-      await settle();
-    },
     /** A reader pressing Copy link, and what landed on the clipboard. */
     copyLink: async () => {
       elements.copy.click();
       await settle();
       return copied[copied.length - 1];
+    },
+    /** What the host serves from here on, for a Reload that finds it changed. */
+    serve,
+    /** A reader pressing Reload, and the datasets being read again. */
+    reload: async () => {
+      elements.reload.click();
+      await settle();
     },
     /** The browser window changing width, which the page hears about. */
     resizeTo: (width) => {

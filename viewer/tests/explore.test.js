@@ -322,24 +322,6 @@ test("a page opened from a pinned link says so, and offers the way back out", as
   assert.deepEqual(page.elements.pinned.links(), ["/viewer/explore.html"]);
 });
 
-test("a table read off the reader's own machine has no link to it", async () => {
-  // Its series names mean nothing to anybody who follows a link to this page,
-  // so the address bar keeps the published view it had and Copy has nothing to
-  // offer until Reload brings that view back.
-  const page = await mountExplorer();
-  page.choose("close");
-  await page.open("mine.csv", "date,thing\n2024-01-01,1\n2024-01-02,2\n");
-
-  assert.deepEqual(page.listed(), ["thing"]);
-  assert.equal(page.elements.copy.disabled, true);
-  assert.match(page.text("picker-sub"), /no link/);
-  assert.equal(page.url(), "?series=close", "the published view was overwritten");
-
-  // Including while the reader goes on using the page: a series out of their
-  // own file is not a series a link to this site can name.
-  page.choose("thing");
-  assert.equal(page.url(), "?series=close");
-});
 
 test("a panel says which period it is showing, when a link named one", async () => {
   const data = sampleData({ first: "2024-01-01", days: 400 });
@@ -420,4 +402,34 @@ test("the charts are told how wide the page is, and told again when it changes",
   page.resizeTo(400);
   assert.equal(before.disposed, true, "the chart was not rebuilt");
   assert.equal(page.drawn()[0].option.grid.right, 28);
+});
+
+test("Reload reads the datasets again, and drops a series they no longer hold", async () => {
+  // The only way back into this now that nothing else replaces the table. A
+  // name the new table does not hold is dropped rather than kept against a
+  // table it might come back in: the picker shows what is here now.
+  const page = await mountExplorer();
+  page.choose("close", "1000+ BTC");
+  assert.deepEqual(page.drawn()[0].option.series.map((one) => one.name),
+    ["close", "1000+ BTC"]);
+
+  // A sync that leaves the dataset with fewer bands than it had.
+  const thinner = sampleData({ days: 400 });
+  thinner.txSize = thinner.txSize.map((row) => row.slice(0, 2));
+  page.serve(thinner);
+  await page.reload();
+
+  assert.ok(!page.listed().includes("1000+ BTC"), "a band the data dropped is still listed");
+  assert.deepEqual(page.drawn()[0].option.series.map((one) => one.name), ["close"]);
+  // And the link follows what is drawn, rather than naming a series that has
+  // gone: a reader who copies it now gets what they are looking at.
+  assert.equal(page.url(), "?series=close");
+
+  // Dropped, not set aside. A sync that brings the band back does not bring
+  // back a choice the reader made two tables ago: the picker shows what is
+  // here now, and picking it again is one click.
+  page.serve(sampleData({ days: 400 }));
+  await page.reload();
+  assert.ok(page.listed().includes("1000+ BTC"), "the band did not come back");
+  assert.deepEqual(page.drawn()[0].option.series.map((one) => one.name), ["close"]);
 });
