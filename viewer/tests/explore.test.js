@@ -146,6 +146,9 @@ test("a dataset that cannot be read is said, not drawn as an empty page", async 
   assert.match(page.text("problem"), /could not be read/i);
   assert.equal(page.elements.problem.hidden, false);
   assert.equal(page.panels().length, 0);
+  // There is no button for it, and the link holds the whole view, so a reader
+  // left looking at an empty page is told the one thing that gets them out.
+  assert.match(page.text("problem"), /refreshing the page tries again/i);
 });
 
 test("the window opens on the days the picked series actually have", async () => {
@@ -322,7 +325,6 @@ test("a page opened from a pinned link says so, and offers the way back out", as
   assert.deepEqual(page.elements.pinned.links(), ["/viewer/explore.html"]);
 });
 
-
 test("a panel says which period it is showing, when a link named one", async () => {
   const data = sampleData({ first: "2024-01-01", days: 400 });
   const whole = await mountExplorer({ search: "?series=close", data });
@@ -355,6 +357,19 @@ test("the scale travels in the link, and the button says which one is on", async
   assert.equal(page.elements.scale.textContent, "Log scale");
   assert.equal(page.url(), "?series=close");
   assert.match(page.panels()[0].sub, /log scale\./);
+});
+
+test("the scale a reader chooses travels in the link they copy", async () => {
+  // Log is the default and drops out of a link, so switching back to it says
+  // nothing about whether the scale is written at all. Only the other way
+  // round asks the question.
+  const page = await mountExplorer({ search: "?series=close" });
+  assert.equal(page.url(), "?series=close");
+
+  page.elements.scale.click();
+  assert.match(page.panels()[0].sub, /linear scale\./);
+  assert.equal(page.url(), "?series=close&scale=linear");
+  assert.match(await page.copyLink(), /[?&]scale=linear(&|$)/);
 });
 
 test("the table holds only the days that have finished, and says so", async () => {
@@ -404,32 +419,3 @@ test("the charts are told how wide the page is, and told again when it changes",
   assert.equal(page.drawn()[0].option.grid.right, 28);
 });
 
-test("Reload reads the datasets again, and drops a series they no longer hold", async () => {
-  // The only way back into this now that nothing else replaces the table. A
-  // name the new table does not hold is dropped rather than kept against a
-  // table it might come back in: the picker shows what is here now.
-  const page = await mountExplorer();
-  page.choose("close", "1000+ BTC");
-  assert.deepEqual(page.drawn()[0].option.series.map((one) => one.name),
-    ["close", "1000+ BTC"]);
-
-  // A sync that leaves the dataset with fewer bands than it had.
-  const thinner = sampleData({ days: 400 });
-  thinner.txSize = thinner.txSize.map((row) => row.slice(0, 2));
-  page.serve(thinner);
-  await page.reload();
-
-  assert.ok(!page.listed().includes("1000+ BTC"), "a band the data dropped is still listed");
-  assert.deepEqual(page.drawn()[0].option.series.map((one) => one.name), ["close"]);
-  // And the link follows what is drawn, rather than naming a series that has
-  // gone: a reader who copies it now gets what they are looking at.
-  assert.equal(page.url(), "?series=close");
-
-  // Dropped, not set aside. A sync that brings the band back does not bring
-  // back a choice the reader made two tables ago: the picker shows what is
-  // here now, and picking it again is one click.
-  page.serve(sampleData({ days: 400 }));
-  await page.reload();
-  assert.ok(page.listed().includes("1000+ BTC"), "the band did not come back");
-  assert.deepEqual(page.drawn()[0].option.series.map((one) => one.name), ["close"]);
-});

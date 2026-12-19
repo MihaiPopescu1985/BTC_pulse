@@ -68,7 +68,7 @@ const el = {};
 const IDS = [
   "theme", "problem", "pinned", "selections", "layout", "swings", "pivots",
   "filter", "series", "select-all", "select-visible", "select-none",
-  "picker-sub", "panels", "reload", "picked-count", "copy", "scale",
+  "picker-sub", "panels", "picked-count", "copy", "scale",
 ];
 
 function grab() {
@@ -102,6 +102,7 @@ function urlState(commit = asked.state.data) {
     layout: state.layout,
     swings: state.swings_on,
     pivots: state.pivots,
+    scale: state.scale,
     data: commit,
   };
 }
@@ -335,10 +336,6 @@ function useTable(table, { swings = null, source = "" } = {}) {
   state.table = table;
   state.swings = swings;
   state.source = source;
-  // A name the new table does not hold is dropped rather than kept for a
-  // table it might come back in: the picker shows what is here now.
-  const holds = new Set(pickable());
-  state.picked = new Set([...state.picked].filter((name) => holds.has(name)));
   el["picker-sub"].textContent = source;
   syncSelections();
   syncList();
@@ -434,8 +431,6 @@ function applyLink() {
   changed();
 }
 
-let first = true;
-
 async function load() {
   say(linkProblem);
   el["picker-sub"].textContent = "Reading the published datasets…";
@@ -450,17 +445,14 @@ async function load() {
         + " otherwise be worked out from a part of a day.",
     });
     showPinned(el.pinned, published.source, published.coverage.through);
-    // Only the first time: a reader who presses Reload wants the data again,
-    // not the view they have since moved away from. Any load after that writes
-    // back what survived it, because a sync can leave the datasets without a
-    // series that was being drawn, and a link that went on naming it would
-    // hand somebody a view this page would not draw.
-    if (first) applyLink();
-    else writeUrl();
-    first = false;
+    applyLink();
   } catch (failure) {
     const why = failure instanceof DataError ? failure.message : String(failure?.message ?? failure);
-    say(`The datasets could not be read: ${why}`);
+    // The way to try again is the browser's own refresh, which this page has
+    // no button for and needs none: the link holds the whole view, so a
+    // refresh comes back to the same one. Said here because a reader looking
+    // at an empty page has no other reason to think so.
+    say(`The datasets could not be read: ${why} Refreshing the page tries again.`);
     el["picker-sub"].textContent = "Nothing loaded.";
   }
 }
@@ -531,8 +523,6 @@ function wire() {
   );
   toggle(el.swings, () => state.swings_on, (on) => { state.swings_on = on; });
   toggle(el.pivots, () => state.pivots, (on) => { state.pivots = on; });
-
-  el.reload.addEventListener("click", load);
 
   let wasNarrow = isNarrow();
   globalThis.addEventListener("resize", () => {
