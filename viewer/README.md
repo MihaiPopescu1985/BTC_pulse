@@ -58,23 +58,49 @@ What the views were are named selections over that table:
 A selection is a starting point, not a boundary: pressing one replaces what is
 picked, and then anything else in the table can be added to it.
 
-To add one: write the module, then name it in the `VIEWS` list in `app.js`.
-Nothing else needs to change -- the tab row, the chrome and the series panel are
-driven from what the module exports.
+To add one: write it into the `SELECTIONS` list in `features/table.js`. A
+selection is data -- an id, a label, a sentence, and either the series it names
+or the group it takes whole -- and nothing else has to change, because the
+buttons, the link and the pressed state are all worked out from it.
 
 ```js
-export const id = "example";
-export const label = "Example";          // the tab
-export const title = "What this shows";
-export const description = "A sentence for the sidebar.";
-
-export async function load() { /* fetch and validate */ }
-export function buildOption(data) { /* return an ECharts option */ }
+{
+  id: "example",
+  label: "Example",
+  about: "A sentence, which the button carries as its title.",
+  series: ["close", "sma_20"],   // or: group: "on-chain"
+}
 ```
 
-An explorer view exports `explorer = true`, `defaultSelection` and
-`seriesNames(payload)` instead of `buildOption`, and may add `hasSwings` or
-`acceptsFile`.
+A name the table does not hold is left out rather than drawn as an empty line,
+so a selection survives a feature being renamed and says less instead of saying
+nothing.
+
+## The link is the view
+
+Every page writes what it is showing into the address bar and reads it back on
+the way in, so a view can be sent to somebody. `url-state.js` is where that
+lives, and it is pure: the round trip is tested without a browser, and the page
+owns `history.replaceState`.
+
+A parameter is described once -- how it reads, and whether it is a list -- and
+a page names the parameters it has. The dashboard holds its period, which
+charts in which order, the scale and the window the similarity search asks
+about; the explorer holds its period, its series, the layout and the two
+overlays. Both hold `data`, the commit the datasets are read from. Anything at
+its default is left out, so a short link means nothing was chosen and a long
+one means something was.
+
+The explorer's series are the awkward ones: they are worked out in the browser
+from files `url-state.js` never reads, and the table that could check them does
+not exist when the link does. So a name is taken as written and the page says
+which ones it could not find. `candles` is the candlestick, which is not a
+series in the table at all but four of them drawn as one.
+
+`pin.js` is the other half: "Copy link" pins a link to the commit the data came
+from, by asking GitHub for it at the moment of the click and not before, and a
+page opened from such a link says so in a banner and offers the way back to the
+live data.
 
 ## Everything is computed here
 
@@ -205,17 +231,20 @@ base.css          what every page is made of: the frame, the type, the header,
 tokens.css        the only place a colour is written
 dashboard.css     key figures, controls, chart panels, the search's table
 articles.css      the full-width column, the list, a figure, the video facade
-explore.css       the explorer's shell: a column of controls beside the
-                  charts they govern, the one page that fills the window
+explore.css       the explorer's own sizes: the picker, the filter, the plot;
+                  the one page that fills the window rather than a column
 
 data.js           fetching, parsing and validating the three datasets
-url-state.js      the URL, which is the whole view state
+url-state.js      the URL, which is the whole view state, for both of the
+                  pages that have one
 periods.js        the period presets and their arithmetic
 buckets.js        grouping days into weeks and months for the stack
 bands.js          the stacked chart's points, and the tooltip that reads them
 similar.js        earlier windows whose candles resembled a chosen one,
                   and the sentence that says what was ranked against what
 snapshot.js       which commit the live datasets came from
+pin.js            the link that pins a view to that commit, and the banner a
+                  pinned page carries
 articles.js       an article's header, the list of them, links out of one
 article-results.js  the figures an article cites, out of its own results
 article-charts.js the charts an article asks for in the middle of its text

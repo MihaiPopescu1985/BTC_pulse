@@ -14,19 +14,33 @@
 
 import {
   CANDLESTICK_LABEL,
-  extentOf,
+  daysIn,
   hasCandlestick,
   overlayOption,
   pulseTheme,
   singleSeriesOption,
+  windowFor,
 } from "./charts.js";
 import { DataError, loadPublished, parseFeatureCsv } from "./data.js";
+import { installCopyLink, showPinned } from "./pin.js";
 import { grouped } from "./plots.js";
 import { SELECTIONS, selectionFor, tableFrom } from "./features/table.js";
 import { detectSwings } from "./features/swings.js";
 import { installTheme } from "./theme.js";
+import { EXPLORER, readState, writeSearch } from "./url-state.js";
 
 const THEME = "pulse";
+
+// Read before anything is loaded: the link decides which copy of the datasets
+// is read, as well as what is drawn from it.
+const asked = readState(location.search, { shape: EXPLORER });
+
+// The candlestick is not a series in the table -- it is four of them drawn as
+// one -- and its label has spaces and brackets in it. In a link it is what the
+// selection that draws it is called.
+const URL_CANDLES = "candles";
+const toUrlName = (name) => (name === CANDLESTICK_LABEL ? URL_CANDLES : name);
+const fromUrlName = (name) => (name === URL_CANDLES ? CANDLESTICK_LABEL : name);
 
 const state = {
   table: null,
@@ -34,17 +48,27 @@ const state = {
   // Where the table came from, for the line under the picker.
   source: "",
   picked: new Set(),
-  layout: "overlay",
-  swings_on: true,
-  pivots: false,
+  layout: asked.state.layout,
+  swings_on: asked.state.swings,
+  pivots: asked.state.pivots,
   charts: [],
+  // The period, as days or null for "wherever the picked series are". Null is
+  // not written to the link, so a bare link stays bare and keeps meaning "open
+  // on the data" however much data there is by then.
+  from: asked.state.from,
+  to: asked.state.to,
+  // A table a reader opened from their own machine. Its series names mean
+  // nothing to anybody who follows a link to this page, so while one is loaded
+  // the page writes no link and offers none.
+  local: false,
 };
 
 const el = {};
 const IDS = [
-  "theme", "problem", "selections", "layout", "swings", "pivots", "filter",
-  "series", "select-all", "select-visible", "select-none", "picker-sub",
-  "panels", "reload", "open-file", "file-input", "picked-count",
+  "theme", "problem", "pinned", "selections", "layout", "swings", "pivots",
+  "filter", "series", "select-all", "select-visible", "select-none",
+  "picker-sub", "panels", "reload", "open-file", "file-input", "picked-count",
+  "copy",
 ];
 
 function grab() {
@@ -54,6 +78,62 @@ function grab() {
 function say(what) {
   el.problem.textContent = what;
   el.problem.hidden = what === "";
+}
+
+// --------------------------------------------------------------------- link
+
+/** What is drawn, in the table's order rather than the order it was clicked. */
+function drawn() {
+  return pickable().filter((name) => state.picked.has(name));
+}
+
+/**
+ * Everything the URL holds, in one place. Three things write a link -- the
+ * address bar, the Copy button and the way back out of a pinned page -- and a
+ * key one of them forgot would silently drop out of that link alone.
+ */
+function urlState(commit = asked.state.data) {
+  return {
+    from: state.from,
+    to: state.to,
+    // Before the table arrives there is nothing to filter, and what the link
+    // asked for is still the best answer to what this page is showing.
+    series: state.table === null ? asked.state.series : drawn().map(toUrlName),
+    layout: state.layout,
+    swings: state.swings_on,
+    pivots: state.pivots,
+    data: commit,
+  };
+}
+
+// replaceState, not pushState: dragging a zoom would otherwise fill the back
+// button with every intermediate window the drag passed through.
+function writeUrl() {
+  if (state.local) return;
+  const search = writeSearch(urlState(), { shape: EXPLORER });
+  history.replaceState(null, "", search === "" ? location.pathname : search);
+}
+
+let pending = 0;
+
+/**
+ * The window a reader left the zoom at, written down once they stop moving it.
+ *
+ * A drag fires continuously, and the charts already show what they show: the
+ * address bar is the only thing that has to catch up, so nothing is redrawn
+ * here. The period is read off the first chart because they are connected and
+ * all show the same one.
+ */
+function settle() {
+  clearTimeout(pending);
+  pending = setTimeout(() => {
+    if (state.charts.length === 0 || state.table === null) return;
+    const [zoom] = state.charts[0].getOption().dataZoom;
+    const period = daysIn(state.table, zoom);
+    state.from = period.from;
+    state.to = period.to;
+    writeUrl();
+  }, 150);
 }
 
 // ------------------------------------------------------------------- picking
@@ -147,6 +227,10 @@ function draw(targets) {
     const chart = echarts.init(target.element, THEME, { renderer: "canvas" });
     chart.group = THEME;
     chart.setOption(target.option, true);
+    // The window is set in the option rather than dispatched, so building a
+    // chart raises no zoom event and a link that named no period stays bare.
+    // Every event that arrives here is therefore a reader's own.
+    chart.on("dataZoom", settle);
     state.charts.push(chart);
   }
   if (state.charts.length > 1) echarts.connect(THEME);
@@ -160,7 +244,7 @@ function render() {
   clearCharts();
   if (state.table === null) return;
 
-  const picked = pickable().filter((name) => state.picked.has(name));
+  const picked = drawn();
   el.pivots.disabled = !state.swings_on;
   if (picked.length === 0) {
     const empty = document.createElement("p");
@@ -171,17 +255,26 @@ function render() {
   }
 
   const swings = state.swings_on ? state.swings : null;
-  // One window for all of them, worked out from everything picked: stacked
-  // charts are zoom-linked, so starting them at different places would have
-  // the first interaction jump them all somewhere none of them began.
-  const options = { swings, showPivots: state.pivots, window: extentOf(state.table, picked) };
+  // One window for all of them: stacked charts are zoom-linked, so starting
+  // them at different places would have the first interaction jump them all
+  // somewhere none of them began. The period if the link named one, and
+  // otherwise wherever the picked series have days.
+  const options = {
+    swings,
+    showPivots: state.pivots,
+    window: windowFor(state.table, picked, state),
+  };
   // What the axis covers, which is the whole table, and not what the view
-  // opens on, which is only where the picked series have days. Saying the
-  // first without the second reads as a mistake when the axis starts in 2018
-  // and this sentence starts in 2009.
+  // opens on, which is a period if a link named one and otherwise only where
+  // the picked series have days. Saying the first without the second reads as
+  // a mistake when the axis starts in 2018 and this sentence starts in 2009.
   const dates = state.table.dates;
-  const axis = `The axis runs ${dates[0]} to ${dates[dates.length - 1]}, ${
-    grouped.format(dates.length)} UTC days; the view opens where the data does.`;
+  const last = dates[dates.length - 1];
+  const opens = state.from === null && state.to === null
+    ? "the view opens where the data does"
+    : `this view is ${state.from ?? dates[0]} to ${state.to ?? last}`;
+  const axis = `The axis runs ${dates[0]} to ${last}, ${
+    grouped.format(dates.length)} UTC days; ${opens}.`;
 
   if (state.layout === "overlay") {
     draw([{
@@ -211,18 +304,52 @@ function useTable(table, { swings = null, source = "" } = {}) {
   const holds = new Set(pickable());
   state.picked = new Set([...state.picked].filter((name) => holds.has(name)));
   el["picker-sub"].textContent = source;
+  syncSelections();
   syncList();
   render();
 }
 
-function pick(selection) {
-  state.picked = new Set(selectionFor(selection, state.table));
-  if (selection.id === "candles") state.picked = new Set([CANDLESTICK_LABEL]);
+/** What a selection comes to against this table. */
+function seriesOf(selection) {
+  if (state.table === null) return [];
+  // The candlestick is one drawn thing made of four series, and picking it is
+  // picking the drawn thing, not the four.
+  return selection.id === "candles"
+    ? [CANDLESTICK_LABEL]
+    : selectionFor(selection, state.table);
+}
+
+/**
+ * Which selection button is pressed, worked out rather than remembered.
+ *
+ * A selection is a starting point and not a state: a reader presses one and
+ * then adds whatever else they came for, which is why the link holds the
+ * series and not which button produced them. So a button is pressed when the
+ * picked set is exactly its own -- and it lights for a link that names those
+ * series just as it does for a press, which is the same thing happening.
+ */
+function syncSelections() {
   for (const button of el.selections.children) {
-    button.setAttribute("aria-pressed", String(button.dataset.selection === selection.id));
+    const selection = SELECTIONS.find((one) => one.id === button.dataset.selection);
+    const names = seriesOf(selection);
+    const exact = names.length === state.picked.size
+      && names.every((name) => state.picked.has(name));
+    button.setAttribute("aria-pressed", String(exact));
   }
+}
+
+/** Everything that follows a change a reader made: the list, the charts, the
+ * address bar. */
+function changed() {
+  syncSelections();
   syncList();
   render();
+  writeUrl();
+}
+
+function pick(selection) {
+  state.picked = new Set(seriesOf(selection));
+  changed();
 }
 
 /**
@@ -238,19 +365,59 @@ function swingsOf(rows) {
   }
 }
 
+// What the link itself could not be read, said on every load: the parameters
+// it named are still the ones this page went on ignoring.
+const linkProblem = asked.issues.length === 0
+  ? ""
+  : `This link was not fully understood: ${asked.issues.join("; ")}.`;
+
+/**
+ * What the link asked to see, once the table that can answer it is here.
+ *
+ * A link that named no series gets the first selection and is left alone: the
+ * address bar is not rewritten into a list of names the reader never chose, so
+ * a bare link stays bare and keeps meaning "open on the price" however the
+ * selections are composed by then.
+ */
+function applyLink() {
+  if (asked.state.series === null) {
+    state.picked = new Set(seriesOf(SELECTIONS[0]));
+    syncSelections();
+    syncList();
+    render();
+    return;
+  }
+  const holds = new Set(pickable());
+  const wanted = asked.state.series.map(fromUrlName);
+  const missing = wanted.filter((name) => !holds.has(name));
+  state.picked = new Set(wanted.filter((name) => holds.has(name)));
+  if (missing.length > 0) {
+    say([linkProblem, `This link named ${missing.length === 1 ? "a series" : `${missing.length} series`}`
+      + ` the data does not hold: ${missing.join(", ")}.`].filter(Boolean).join(" "));
+  }
+  changed();
+}
+
+let first = true;
+
 async function load() {
-  say("");
+  say(linkProblem);
+  state.local = false;
+  el.copy.disabled = false;
   el["picker-sub"].textContent = "Reading the published datasets…";
   try {
-    const published = await loadPublished();
+    const published = await loadPublished({ commit: asked.state.data });
     const table = tableFrom(published);
     const groups = table.groups.map((group) => `${group.name} ${group.series.length}`).join(", ");
     useTable(table, {
       swings: swingsOf(published.price),
       source: `${Object.keys(table.series).length} series from the published datasets — ${groups}.`,
     });
-    const first = SELECTIONS[0];
-    if (state.picked.size === 0) pick(first);
+    showPinned(el.pinned, published.source, published.coverage.through);
+    // Only the first time: a reader who presses Reload wants the data again,
+    // not the view they have since moved away from.
+    if (first) applyLink();
+    first = false;
   } catch (failure) {
     const why = failure instanceof DataError ? failure.message : String(failure?.message ?? failure);
     say(`The datasets could not be read: ${why}`);
@@ -264,9 +431,17 @@ async function openFile(file) {
     // swings: those are detected from the published candles, and this file's
     // days are its own.
     const parsed = parseFeatureCsv(await file.text(), file.name);
+    // A table off a reader's own machine is not on this site, so there is no
+    // link to it: the address bar keeps the published view it had, which is
+    // what Reload comes back to, and Copy has nothing to offer meanwhile.
+    state.local = true;
+    el.copy.disabled = true;
     useTable(
       { ...parsed, groups: [{ name: file.name, series: Object.keys(parsed.series) }] },
-      { source: `${Object.keys(parsed.series).length} series read from ${file.name}.` },
+      {
+        source: `${Object.keys(parsed.series).length} series read from ${file.name}.`
+          + " This table is not on the site, so this view has no link; Reload comes back to the published data.",
+      },
     );
   } catch (failure) {
     say(`${file.name} could not be read: ${failure.message}`);
@@ -293,28 +468,33 @@ function toggle(button, read, write) {
     write(!read());
     button.setAttribute("aria-pressed", String(read()));
     render();
+    writeUrl();
   });
   button.setAttribute("aria-pressed", String(read()));
 }
 
 function wire() {
+  // The filter is not in the link: it says which names are on show, not which
+  // series are drawn, and a link reproduces what a reader sees on the charts.
   el.filter.addEventListener("input", syncList);
-  el.series.addEventListener("change", () => { readList(); render(); });
+  el.series.addEventListener("change", () => {
+    readList();
+    syncSelections();
+    render();
+    writeUrl();
+  });
 
   el["select-all"].addEventListener("click", () => {
     state.picked = new Set(pickable());
-    syncList();
-    render();
+    changed();
   });
   el["select-visible"].addEventListener("click", () => {
     for (const name of listed()) state.picked.add(name);
-    syncList();
-    render();
+    changed();
   });
   el["select-none"].addEventListener("click", () => {
     state.picked = new Set();
-    syncList();
-    render();
+    changed();
   });
 
   toggle(el.layout, () => state.layout === "stacked", (on) => {
@@ -339,5 +519,11 @@ function wire() {
 grab();
 buildSelections();
 wire();
+installCopyLink(el.copy, {
+  commit: asked.state.data,
+  // Asked at the moment of the click, not when the button was wired: what the
+  // page is showing by then is the thing being linked to.
+  search: (commit) => writeSearch(urlState(commit), { shape: EXPLORER }),
+});
 installTheme(el.theme, render);
 load();

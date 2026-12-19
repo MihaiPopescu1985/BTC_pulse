@@ -8,7 +8,7 @@ import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { loadPublished, timeSince } from "./data.js";
 import { DEFAULT_PERIOD, PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
 import { at, bandsChart, candleChart, compact, grouped, lineChart, token } from "./plots.js";
-import { newestDataCommit } from "./snapshot.js";
+import { installCopyLink, showPinned } from "./pin.js";
 import { describeSearch, mostSimilar, queryWindow } from "./similar.js";
 import { installTheme } from "./theme.js";
 import { DEFAULT_CHARTS, QUERY_LENGTHS, readState, writeSearch } from "./url-state.js";
@@ -103,24 +103,7 @@ if (coverage.issues.length > 0) {
 
 const bounds = { first: published.bands.rows[0].date, last: lastDrawn };
 
-// Say it plainly: a reader who follows a link into frozen data and is not told
-// will read it as today's. The way back out is a link, not an instruction.
-if (published.source.commit) {
-  const banner = document.getElementById("pinned");
-  banner.hidden = false;
-  const live = new URL(location.href);
-  live.searchParams.delete("data");
-  banner.innerHTML = "";
-  banner.append(
-    `This page is pinned to the data as it stood at commit ${published.source.commit}, `
-    + `which ends on ${coverage.through}. Served by ${published.source.host}. `,
-  );
-  const link = document.createElement("a");
-  link.href = `${live.pathname}${live.search}`;
-  link.textContent = "See it with the current data";
-  banner.append(link);
-  banner.append(".");
-}
+showPinned(document.getElementById("pinned"), published.source, coverage.through);
 
 let detail = pickDetail(spanDays);
 let scale = asked.state.scale;
@@ -593,46 +576,12 @@ applyRange(asked.state.from === null && asked.state.to === null
 // same numbers next year as it does today. That is the point of the link: a
 // figure in an article is checkable only against the data it was written from.
 //
-// Asked once and remembered. The datasets cannot change under a page that has
-// already loaded them, so a second click is not a second question, and the
-// sixty an hour GitHub allows are spent on readers rather than on clicks.
-const copyButton = document.getElementById("copy");
-let dataCommit = asked.state.data;
-let saying = 0;
-
 // Deliberately not location.href: the address bar is the live view and stays
 // that way. Pinning it would raise the banner on a page the reader never asked
 // to pin.
-function linkToCopy() {
-  const search = writeSearch({ ...urlState(), data: dataCommit });
-  return `${location.origin}${location.pathname}${search}`;
-}
-
-copyButton.addEventListener("click", async () => {
-  clearTimeout(saying);
-  copyButton.disabled = true;
-  copyButton.textContent = "Copying";
-  let done = "Copied";
-  if (!dataCommit) {
-    try {
-      dataCommit = await newestDataCommit();
-    } catch {
-      // The link still works and still carries the period, so it is worth
-      // having; what it cannot do is promise the data. Saying which of the two
-      // happened is the whole difference between a link and a trap.
-      done = "Copied, not pinned";
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(linkToCopy());
-    copyButton.textContent = done;
-  } catch {
-    // Clipboard access can be refused, and silently doing nothing would look
-    // like a broken button.
-    copyButton.textContent = "Copy failed";
-  }
-  copyButton.disabled = false;
-  saying = setTimeout(() => { copyButton.textContent = "Copy link"; }, 1800);
+installCopyLink(document.getElementById("copy"), {
+  commit: asked.state.data,
+  search: (commit) => writeSearch({ ...urlState(), data: commit }),
 });
 
 // The tokens changed and ECharts holds resolved colours, so the options are

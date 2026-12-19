@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   CANDLESTICK_LABEL,
   candlestickSeries,
+  daysIn,
   hasCandlestick,
   numbers,
   optionBase,
@@ -11,6 +12,7 @@ import {
   pulseTheme,
   singleSeriesOption,
   swingSeries,
+  windowFor,
 } from "../charts.js";
 
 const PAYLOAD = {
@@ -209,4 +211,69 @@ test("the tooltip is the site's, with the explorer's own pointer", () => {
   assert.equal(option.tooltip.backgroundColor, "light:var(--panel)");
   assert.equal(option.tooltip.borderColor, "light:var(--line)");
   assert.equal(option.animation, false);
+});
+
+/* The period, going both ways. A link names days and a zoom is written in
+ * percentages, so the two have to agree on the same grid: a day a link names
+ * has to come back out of the zoom it produced, or the address bar would
+ * rewrite itself the moment the page settled. */
+
+const RUN = {
+  dates: Array.from({ length: 11 }, (unused, index) => `2024-01-${String(index + 1).padStart(2, "0")}`),
+  series: { close: Array.from({ length: 11 }, (unused, index) => index + 1) },
+};
+
+test("with no period named, the window is the extent of what is picked", () => {
+  const late = { dates: RUN.dates, series: { late: [...Array(5).fill(null), 1, 2, 3, 4, 5, 6] } };
+  assert.deepEqual(windowFor(late, ["late"], {}), { start: 50, end: 100 });
+});
+
+test("a named period is the period, and an unnamed end is the end of the axis", () => {
+  // Not the end of the data: a reader who asked for everything after a day
+  // asked for everything after it, and the extent is only what happens when
+  // nothing at all was asked for. So the series here stops short of both ends
+  // of the axis, which is what tells the two answers apart.
+  const middle = {
+    dates: RUN.dates,
+    series: { middle: [null, null, 1, 2, 3, 4, 5, null, null, null, null] },
+  };
+  assert.deepEqual(windowFor(middle, ["middle"], {}), { start: 20, end: 60 });
+  assert.deepEqual(windowFor(middle, ["middle"], { from: "2024-01-03" }), { start: 20, end: 100 });
+  assert.deepEqual(windowFor(middle, ["middle"], { to: "2024-01-03" }), { start: 0, end: 20 });
+});
+
+test("a day a link names comes back out of the window it produced", () => {
+  for (const period of [
+    { from: "2024-01-01", to: "2024-01-11" },
+    { from: "2024-01-04", to: "2024-01-09" },
+    { from: "2024-01-06", to: "2024-01-06" },
+  ]) {
+    assert.deepEqual(daysIn(RUN, windowFor(RUN, ["close"], period)), period);
+  }
+});
+
+test("a period reaching past the days there are stops at the days there are", () => {
+  const window = windowFor(RUN, ["close"], { from: "2020-01-01", to: "2030-01-01" });
+  assert.deepEqual(window, { start: 0, end: 100 });
+  assert.deepEqual(daysIn(RUN, window), { from: "2024-01-01", to: "2024-01-11" });
+});
+
+test("a period falling inside a gap in the days becomes the gap", () => {
+  // Snapping outwards crosses the two ends over, and an inverted window is one
+  // echarts reads as the whole axis -- which is the one thing the reader did
+  // not ask for.
+  const split = { dates: ["2024-01-01", "2024-01-02", "2024-03-01"], series: { close: [1, 2, 3] } };
+  const window = windowFor(split, ["close"], { from: "2024-01-10", to: "2024-02-10" });
+  assert.deepEqual(window, { start: 50, end: 100 });
+});
+
+test("a window between two days is reported as the nearer of them", () => {
+  // The axis has no half days on it, so a dragged zoom is written down as the
+  // days it actually covers.
+  assert.deepEqual(daysIn(RUN, { start: 29, end: 31 }), { from: "2024-01-04", to: "2024-01-04" });
+  assert.deepEqual(daysIn(RUN, { start: 36, end: 100 }), { from: "2024-01-05", to: "2024-01-11" });
+});
+
+test("a window nothing has said anything about is the whole axis", () => {
+  assert.deepEqual(daysIn(RUN, {}), { from: "2024-01-01", to: "2024-01-11" });
 });

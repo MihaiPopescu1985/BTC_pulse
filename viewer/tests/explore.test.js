@@ -184,3 +184,170 @@ test("stacked charts all open on the same window", async () => {
   const windows = page.drawn().map((chart) => chart.option.dataZoom[0].start);
   assert.equal(new Set(windows).size, 1, `two windows: ${windows.join(", ")}`);
 });
+
+/* What the link holds. Three pages can be linked to now, and this one is the
+ * hardest of them: what it shows is not three named charts but any of
+ * seventy-eight series, so the link has to carry names the page works out in
+ * the browser from files the URL module never reads. */
+
+const PRICE = ["close", "sma_5", "sma_10", "sma_20", "sma_30"];
+
+test("a bare link is left bare, so it keeps meaning whatever the page opens on", () => mountExplorer()
+  .then((page) => {
+    assert.deepEqual(page.drawn()[0].option.series.map((one) => one.name), PRICE);
+    // Not rewritten into a list of names the reader never chose: a link with
+    // no series in it means "the page chooses", and that has to survive being
+    // opened.
+    assert.equal(page.url(), null);
+  }));
+
+test("a link names the series it draws", async () => {
+  const page = await mountExplorer({ search: "?series=daily_amount,close" });
+  assert.equal(page.panels().length, 1);
+  // In the table's order, which is the order they are drawn in, and not the
+  // order the link happened to spell them.
+  assert.deepEqual(page.drawn()[0].option.series.map((one) => one.name),
+    ["close", "daily_amount"]);
+  // And the link is put back into that order, so two readers looking at the
+  // same chart hold the same link.
+  assert.equal(page.url(), "?series=close,daily_amount");
+});
+
+test("the candlestick travels under the name of the selection that draws it", async () => {
+  // Its label has spaces and brackets in it, and it is not a series in the
+  // table at all -- it is four of them drawn as one.
+  const page = await mountExplorer({ search: "?series=candles" });
+  assert.deepEqual(page.drawn()[0].option.series.map((one) => one.type).slice(0, 1), ["candlestick"]);
+
+  const back = await mountExplorer();
+  back.selection("Candles");
+  assert.equal(back.url(), "?series=candles");
+});
+
+test("a series the table does not hold is dropped, and the reader is told which", async () => {
+  const page = await mountExplorer({ search: "?series=close,not_a_series" });
+  assert.deepEqual(page.drawn()[0].option.series.map((one) => one.name), ["close"]);
+  assert.match(page.text("problem"), /not_a_series/);
+  // And the address bar is corrected to what is actually on the screen.
+  assert.equal(page.url(), "?series=close");
+});
+
+test("picking writes what is drawn into the address bar", async () => {
+  const page = await mountExplorer();
+  page.choose("daily_amount", "close");
+  assert.equal(page.url(), "?series=close,daily_amount");
+  page.elements["select-none"].click();
+  // Not a bare link: picking nothing is an answer, and a link that dropped it
+  // would hand somebody back the price.
+  assert.equal(page.url(), "?series=");
+});
+
+test("a selection lights up for the set it names, however that set arrived", async () => {
+  // A selection is a starting point, not a state: the link holds the series,
+  // and the button is worked out from them. So a link that names exactly those
+  // five finds the Price button pressed, without the link saying so.
+  const page = await mountExplorer({ search: `?series=${PRICE.join(",")}` });
+  const pressed = page.elements.selections.children
+    .filter((one) => one.getAttribute("aria-pressed") === "true")
+    .map((one) => one.textContent);
+  assert.deepEqual(pressed, ["Price"]);
+
+  page.choose("close");
+  assert.deepEqual(page.elements.selections.children
+    .filter((one) => one.getAttribute("aria-pressed") === "true"), []);
+
+  // Exactly its own, not merely all of its own: a reader who starts from Price
+  // and adds an amount to it is no longer looking at Price.
+  page.choose(...PRICE, "daily_amount");
+  assert.deepEqual(page.elements.selections.children
+    .filter((one) => one.getAttribute("aria-pressed") === "true"), []);
+});
+
+test("the layout and the overlays are in the link, both ways", async () => {
+  const page = await mountExplorer({ search: "?series=candles&layout=stacked&swings=off" });
+  assert.equal(page.elements.layout.getAttribute("aria-pressed"), "true");
+  assert.equal(page.elements.swings.getAttribute("aria-pressed"), "false");
+  const drawn = page.drawn()[0].option.series.map((one) => one.name);
+  assert.ok(!drawn.some((name) => name.startsWith("Swings")), `swings drawn: ${drawn}`);
+
+  page.elements.swings.click();
+  assert.equal(page.url(), "?series=candles&layout=stacked");
+  page.elements.pivots.click();
+  assert.equal(page.url(), "?series=candles&layout=stacked&pivots=on");
+});
+
+test("a zoom writes down the days it landed on, once the reader stops moving it", async () => {
+  const page = await mountExplorer({ data: sampleData({ first: "2024-01-01", days: 400 }) });
+  page.zoomTo(0, 50);
+  // Nothing is written while the drag is still going: the charts already show
+  // it, and only the address bar has to catch up.
+  assert.equal(page.url(), null);
+  await page.settled();
+  assert.match(page.url(), /from=2024-01-01&to=2024-0/);
+});
+
+test("a link naming a period opens on it, and not on where the data is", async () => {
+  const data = sampleData({ first: "2024-01-01", days: 400 });
+  const page = await mountExplorer({ search: "?series=close&from=2024-03-01&to=2024-04-01", data });
+  const [inside, slider] = page.drawn()[0].option.dataZoom;
+  assert.ok(inside.start > 0, `opened at ${inside.start}`);
+  assert.deepEqual({ start: inside.start, end: inside.end }, { start: slider.start, end: slider.end });
+
+  // And it is still that period after the picked series change under it.
+  page.choose("close", "daily_amount");
+  assert.equal(page.drawn()[0].option.dataZoom[0].start, inside.start);
+});
+
+test("Copy link hands over a link with the data pinned to it", async () => {
+  const page = await mountExplorer();
+  page.choose("close");
+  const link = await page.copyLink();
+  assert.equal(link, `http://127.0.0.1:8000/viewer/explore.html?series=close&data=${"f".repeat(40)}`);
+  assert.equal(page.text("copy"), "Copied");
+});
+
+test("a link that cannot be pinned is still a link, and says which it is", async () => {
+  const page = await mountExplorer({ commits: null });
+  const link = await page.copyLink();
+  assert.ok(link.startsWith("http://127.0.0.1:8000/viewer/explore.html"), link);
+  assert.ok(!link.includes("data="), link);
+  assert.equal(page.text("copy"), "Copied, not pinned");
+});
+
+test("a page opened from a pinned link says so, and offers the way back out", async () => {
+  const page = await mountExplorer({ search: "?data=abcdef1" });
+  assert.equal(page.elements.pinned.hidden, false);
+  assert.match(page.elements.pinned.allText(), /pinned to the data as it stood at commit abcdef1/);
+  // The way out is a link, not an instruction.
+  assert.deepEqual(page.elements.pinned.links(), ["/viewer/explore.html"]);
+});
+
+test("a table read off the reader's own machine has no link to it", async () => {
+  // Its series names mean nothing to anybody who follows a link to this page,
+  // so the address bar keeps the published view it had and Copy has nothing to
+  // offer until Reload brings that view back.
+  const page = await mountExplorer();
+  page.choose("close");
+  await page.open("mine.csv", "date,thing\n2024-01-01,1\n2024-01-02,2\n");
+
+  assert.deepEqual(page.listed(), ["thing"]);
+  assert.equal(page.elements.copy.disabled, true);
+  assert.match(page.text("picker-sub"), /no link/);
+  assert.equal(page.url(), "?series=close", "the published view was overwritten");
+
+  // Including while the reader goes on using the page: a series out of their
+  // own file is not a series a link to this site can name.
+  page.choose("thing");
+  assert.equal(page.url(), "?series=close");
+});
+
+test("a panel says which period it is showing, when a link named one", async () => {
+  const data = sampleData({ first: "2024-01-01", days: 400 });
+  const whole = await mountExplorer({ search: "?series=close", data });
+  assert.match(whole.panels()[0].sub, /the view opens where the data does/);
+
+  const period = await mountExplorer({
+    search: "?series=close&from=2024-03-01&to=2024-04-01", data,
+  });
+  assert.match(period.panels()[0].sub, /this view is 2024-03-01 to 2024-04-01/);
+});

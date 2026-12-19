@@ -469,9 +469,12 @@ let explorers = 0;
  * reads are the ones it built, in the order it built them.
  */
 export async function mountExplorer({
+  search = "",
   data = sampleData(),
   modified = null,
   without = null,
+  commits = [{ sha: "f".repeat(40) }],
+  clipboard = true,
 } = {}) {
   const elements = Object.fromEntries(idsInPage("explore.html").map((id) => [id, element(id)]));
   const made = [];
@@ -488,10 +491,26 @@ export async function mountExplorer({
     color: "rgb(10,20,30)", fontFamily: "Manrope", getPropertyValue: () => "0",
   });
   globalThis.innerWidth = 1280;
-  globalThis.location = { search: "", pathname: "/viewer/", origin: "http://127.0.0.1:8000" };
+  globalThis.location = {
+    search,
+    pathname: "/viewer/explore.html",
+    origin: "http://127.0.0.1:8000",
+    href: `http://127.0.0.1:8000/viewer/explore.html${search}`,
+  };
   globalThis.addEventListener = (name, fn) => { listeners[name] = fn; };
   globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
   globalThis.localStorage = { getItem: () => null, setItem() {} };
+  globalThis.__url = null;
+  globalThis.history = { replaceState(unused, title, url) { globalThis.__url = url; } };
+  const copied = [];
+  globalThis.navigator = {
+    clipboard: {
+      writeText: async (text) => {
+        if (!clipboard) throw new Error("not allowed");
+        copied.push(text);
+      },
+    },
+  };
 
   globalThis.echarts = {
     themes: [],
@@ -513,6 +532,13 @@ export async function mountExplorer({
   globalThis.fetch = async (path) => {
     const where = String(path);
     asked.push(where);
+    // `commits: null` is GitHub refusing: offline, or sixty questions already
+    // asked from this address this hour.
+    if (where.includes("api.github.com")) {
+      return commits === null
+        ? { ok: false, status: 403, statusText: "rate limit exceeded" }
+        : { ok: true, status: 200, json: async () => commits };
+    }
     const body = bodies[where.split("/").pop()];
     return body === undefined
       ? { ok: false, status: 404, statusText: "Not Found" }
@@ -545,6 +571,9 @@ export async function mountExplorer({
     drawn: () => made.filter((chart) => !chart.disposed),
     themes: () => globalThis.echarts.themes,
     asked: () => [...asked],
+    copied,
+    /** What the page has written into the address bar. */
+    url: () => globalThis.__url,
     text: (id) => elements[id].textContent,
     listed,
     /** The panels the page built, as a reader reads them. */
@@ -574,6 +603,26 @@ export async function mountExplorer({
       elements.filter.value = text;
       elements.filter.listeners.input?.();
     },
+    /** A reader choosing a CSV off their own machine. */
+    open: async (name, text) => {
+      elements["file-input"].files = [{ name, text: async () => text }];
+      await elements["file-input"].listeners.change?.();
+      await settle();
+    },
+    /** A reader pressing Copy link, and what landed on the clipboard. */
+    copyLink: async () => {
+      elements.copy.click();
+      await settle();
+      return copied[copied.length - 1];
+    },
+    /** A reader dragging the zoom on the first chart, which the rest follow. */
+    zoomTo: (start, end) => {
+      const chart = made.filter((one) => !one.disposed)[0];
+      chart.zoom = { start, end };
+      chart.handlers.dataZoom?.({});
+    },
+    /** Let the 150 ms wait after a zoom run out. */
+    settled: () => new Promise((resolve) => { setTimeout(resolve, 200); }),
     settle,
   };
 }

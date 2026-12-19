@@ -29,6 +29,7 @@
     </p>
 
     <p class="problem" id="problem" hidden></p>
+    <p class="pinned" id="pinned" hidden></p>
 
     <div class="controls">
       <div class="group" id="selections" role="group" aria-label="Selections"></div>
@@ -36,6 +37,8 @@
       <button id="swings" type="button" aria-pressed="true">Swings</button>
       <button id="pivots" type="button" aria-pressed="false">Pivots</button>
       <span class="spacer"></span>
+      <button id="copy" type="button" aria-live="polite"
+              title="Copies a link to these series over this period, with the data pinned to the commit it came from, so it shows the same lines however long from now">Copy link</button>
       <button id="reload" type="button">Reload</button>
       <button id="open-file" type="button">Open file</button>
       <input id="file-input" class="hidden" type="file" accept=".csv,text/csv">

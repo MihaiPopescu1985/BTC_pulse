@@ -117,6 +117,62 @@ export function extentOf(payload, names) {
   return { start: share(first), end: share(last) };
 }
 
+/**
+ * The zoom a named period asks for, as the percentages a dataZoom is written
+ * in. With no period named at all it is the extent of what is picked: a link
+ * that says nothing about the days means "wherever the data is", which is the
+ * view the page opens on.
+ *
+ * Once either end is named it is a period and not an extent, so the end that
+ * was not named is the end of the axis rather than the end of the data. A
+ * reader who asked for everything after 2020 asked for everything after 2020.
+ */
+export function windowFor(payload, names, { from = null, to = null } = {}) {
+  if (from === null && to === null) return extentOf(payload, names);
+  const days = payload.dates;
+  if (days.length < 2) return { start: 0, end: 100 };
+  const share = (index) => (index / (days.length - 1)) * 100;
+  const a = from === null ? 0 : share(firstFrom(days, from));
+  const b = to === null ? 100 : share(lastTo(days, to));
+  // A period that falls inside a gap in the days snaps outwards to the days
+  // either side of it, which can cross the two ends over. The gap is what was
+  // asked for, so the gap is what is shown, rather than an inverted window
+  // echarts would read as the whole axis.
+  return { start: Math.min(a, b), end: Math.max(a, b) };
+}
+
+/** The first day at or after `day`, or the last day there is. */
+function firstFrom(days, day) {
+  const found = days.findIndex((one) => one >= day);
+  return found === -1 ? days.length - 1 : found;
+}
+
+/** The last day at or before `day`, or the first day there is. */
+function lastTo(days, day) {
+  for (let index = days.length - 1; index >= 0; index -= 1) {
+    if (days[index] <= day) return index;
+  }
+  return 0;
+}
+
+/**
+ * The days a zoom is showing, which is what a link writes down.
+ *
+ * The inverse of windowFor on the same grid, so a day a link names comes back
+ * as itself. A percentage between two days resolves to the nearer of them: the
+ * axis has no half days on it, and the window is reported as the days it
+ * actually covers.
+ */
+export function daysIn(payload, zoom = {}) {
+  const days = payload.dates;
+  if (days.length === 0) return { from: null, to: null };
+  const at = (percent) => {
+    const index = Math.round(((percent ?? 0) / 100) * (days.length - 1));
+    return days[Math.min(days.length - 1, Math.max(0, index))];
+  };
+  return { from: at(zoom.start ?? 0), to: at(zoom.end ?? 100) };
+}
+
 export function optionBase(payload, window = {}) {
   const base = frame();
   return {

@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  DEFAULT_CHARTS, DEFAULTS, QUERY_LENGTHS, readState, sameState, writeSearch,
+  DEFAULT_CHARTS, DEFAULTS, EXPLORER, EXPLORER_DEFAULTS, QUERY_LENGTHS,
+  readState, sameState, writeSearch,
 } from "../url-state.js";
 
 const KNOWN = ["price", "amounts", "bands", "explore"];
@@ -65,7 +66,16 @@ test("the URL a state produces is stable, so two links can be compared", () => {
 
 test("parameters are always written in the same order, whatever order they arrived in", () => {
   const scrambled = readState("?charts=bands,price&to=2025-12-31&from=2025-01-01", { known: KNOWN });
-  assert.equal(writeSearch(scrambled.state), "?from=2025-01-01&to=2025-12-31&charts=bands%2Cprice");
+  assert.equal(writeSearch(scrambled.state), "?from=2025-01-01&to=2025-12-31&charts=bands,price");
+});
+
+test("a link spells a comma as a comma, and reads one either way", () => {
+  // URLSearchParams escapes it. A link is for reading as well as for
+  // following, and thirteen series spelled with thirteen %2C in them is not
+  // something a reader can check against what is on their screen.
+  assert.equal(writeSearch({ ...base, charts: ["bands", "price"] }), "?charts=bands,price");
+  assert.deepEqual(readState("?charts=bands%2Cprice", { known: KNOWN }).state.charts,
+    ["bands", "price"]);
 });
 
 test("the default view has an empty query rather than a spelled-out one", () => {
@@ -283,4 +293,102 @@ test("the query keys are known, so they are not reported as strays", () => {
 test("two links naming the same query are the same state", () => {
   assert.equal(sameState(readState("?qlen=05").state, readState("?qlen=5").state), true);
   assert.equal(sameState(readState("?qlen=5").state, readState("?qlen=10").state), false);
+});
+
+/* The explorer's own parameters. It shows any of seventy-eight series rather
+ * than three named charts, so what it holds is a list of names, a layout and
+ * two overlays -- and none of the dashboard's. A page's shape is what decides
+ * which parameters exist, so a link written for one page is read as a link
+ * with strays on the other, which is what it is. */
+
+const EXPLORED = { shape: EXPLORER };
+const explorerBase = { ...EXPLORER_DEFAULTS };
+
+test("a bare explorer link leaves it to the page to choose what to draw", () => {
+  const { state, issues } = readState("", EXPLORED);
+  assert.deepEqual(issues, []);
+  assert.deepEqual(state, explorerBase);
+  assert.equal(state.series, null, "null is the page's choice, not nothing");
+});
+
+test("the explorer has its own parameters, and the dashboard's are strays on it", () => {
+  const { issues } = readState("?charts=price&scale=log&qlen=5", EXPLORED);
+  assert.deepEqual(issues, [
+    'unknown parameter "charts"',
+    'unknown parameter "scale"',
+    'unknown parameter "qlen"',
+  ]);
+});
+
+test("the series a link names are read back in the order it names them", () => {
+  const { state } = readState("?series=daily_amount,close", EXPLORED);
+  assert.deepEqual(state.series, ["daily_amount", "close"]);
+});
+
+test("a series name is taken as written, because nothing here knows the table", () => {
+  // The names are worked out in the browser from files this module never
+  // reads, and the table does not exist when the link does. So an unknown name
+  // is not an error here; the page says which ones it could not find.
+  const { state, issues } = readState("?series=not_a_series", EXPLORED);
+  assert.deepEqual(state.series, ["not_a_series"]);
+  assert.deepEqual(issues, []);
+});
+
+test("a series named twice is drawn once, in the place it first appeared", () => {
+  const { state } = readState("?series=close,daily_amount,close", EXPLORED);
+  assert.deepEqual(state.series, ["close", "daily_amount"]);
+});
+
+test("picking nothing is a state a link can say", () => {
+  // Unlike an empty chart list, which would be a dashboard with no charts at
+  // all: an explorer with nothing picked is a page the reader can see.
+  const { state, issues } = readState("?series=", EXPLORED);
+  assert.deepEqual(state.series, []);
+  assert.deepEqual(issues, []);
+  assert.equal(writeSearch({ ...explorerBase, series: [] }, EXPLORED), "?series=");
+});
+
+test("an explorer state round-trips, series order and all", () => {
+  const state = {
+    from: "2020-01-01",
+    to: "2024-12-31",
+    series: ["candles", "ONCHAIN_TX_SMALL"],
+    layout: "stacked",
+    swings: false,
+    pivots: true,
+    data: "a".repeat(7),
+  };
+  const search = writeSearch(state, EXPLORED);
+  assert.deepEqual(readState(search, EXPLORED).state, state);
+  assert.equal(writeSearch(readState(search, EXPLORED).state, EXPLORED), search);
+});
+
+test("the layout is overlaid or stacked, and anything else is said out loud", () => {
+  const { state, issues } = readState("?layout=grid", EXPLORED);
+  assert.equal(state.layout, "overlay");
+  assert.deepEqual(issues, ['layout: "grid" is not overlay or stacked']);
+});
+
+test("the overlays travel as on and off, and only when they are not the default", () => {
+  const { state } = readState("?swings=off&pivots=on", EXPLORED);
+  assert.equal(state.swings, false);
+  assert.equal(state.pivots, true);
+  assert.equal(writeSearch(state, EXPLORED), "?swings=off&pivots=on");
+  assert.equal(writeSearch({ ...explorerBase, swings: true, pivots: false }, EXPLORED), "");
+});
+
+test("an overlay that is neither on nor off keeps its default and is reported", () => {
+  const { state, issues } = readState("?swings=yes", EXPLORED);
+  assert.equal(state.swings, true);
+  assert.deepEqual(issues, ['swings: "yes" is not on or off']);
+});
+
+test("both pages read a day and a commit the same way, because one reader does", () => {
+  const { state, issues } = readState("?from=2020-02-30&data=nope", EXPLORED);
+  assert.equal(state.from, null);
+  assert.equal(state.data, null);
+  assert.deepEqual(issues, [
+    'from: "2020-02-30" is not a day (YYYY-MM-DD)',
+    'data: "nope" is not a commit',
+  ]);
 });
