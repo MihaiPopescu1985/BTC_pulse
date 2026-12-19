@@ -62,3 +62,18 @@ def test_the_results_say_which_data_they_came_from(analysis):
     assert meta["last_day"] == analysis.LAST_DAY
     assert meta["n"] > 0
     assert meta["python"] and meta["libraries"]
+
+
+def test_the_results_say_what_may_be_done_with_them(analysis):
+    """One of the two licence notes, and not a sentence of someone's own.
+
+    The price series is Binance's and we grant nothing on it, so results
+    computed from it cannot be dedicated to the public domain here. Which of
+    the two applies is the analysis's answer, in `price_derived`; this only
+    checks that the file says one of them, exactly.
+    """
+    meta = json.loads(RESULTS.read_text("utf-8"))["meta"]
+    assert meta["license"] in {
+        analysis.ANALYSIS_LICENSE,
+        analysis.PRICE_DERIVED_LICENSE,
+    }

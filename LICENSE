@@ -22,14 +22,17 @@ SOFTWARE.
 
 ---
 
-This license covers the code in this repository: the crawler, datagen, the
-viewer, each article's analysis.py, the tests and the tooling.
+SPDX-License-Identifier: MIT
 
-It does not cover two vendored libraries, which keep their own terms:
+This license covers our code: the crawler, datagen, the viewer, each article's
+analysis.py, the tests and the tooling.
 
-  viewer/lib/echarts.min.js   Apache License 2.0, (c) the Apache Software
-                              Foundation and ECharts contributors
-  viewer/lib/marked.esm.js    MIT License, (c) MarkedJS and Christopher Jeffrey
+It does not cover code that is not ours. Vendored libraries keep their own
+licences and notices, listed in THIRD-PARTY-NOTICES.md with the text of each
+beside the file it belongs to.
 
 It does not cover the datasets, the article text or the articles' results,
-which are in LICENSE-DATA.
+which are dedicated to the public domain under CC0 1.0, in LICENSE-DATA --
+except datasets/daily_price.json. Source: Binance (BTCUSDT, public API). Not
+covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is
+subject to Binance's terms.

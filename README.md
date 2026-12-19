@@ -102,6 +102,9 @@ Each directory's README describes that directory and nothing else.
 
 ## How to cite
 
+Citation is requested, not required. The data is CC0, so it asks nothing of
+you; this is what we would like, not a condition.
+
 Please name the project and the commit. The commit is what makes a figure
 checkable: the datasets grow every day, so "BTC_pulse" alone does not say which
 numbers you read.
@@ -126,19 +129,21 @@ answer can check it. That is the whole reason the data is free.
 
 ## License
 
-| What | License |
-|---|---|
-| All code: `crawler/`, `datagen/`, `viewer/`, each article's `analysis.py`, the tests, the tooling | MIT, in `LICENSE` |
-| `datasets/daily_amounts.json`, `datasets/daily_tx_size.json` | CC BY 4.0, in `LICENSE-DATA` |
-| Article text, `QUESTION.md`, each article's `results.json` | CC BY 4.0, in `LICENSE-DATA` |
-| `datasets/daily_price.json` | **Not covered.** Source: Binance BTCUSDT; subject to Binance's terms |
+| What | SPDX | Where |
+|---|---|---|
+| Our code: `crawler/`, `datagen/`, `viewer/`, each article's `analysis.py`, the tests, the tooling | `MIT` | `LICENSE` |
+| `datasets/daily_amounts.json`, `datasets/daily_tx_size.json` | `CC0-1.0` | `LICENSE-DATA` |
+| Article text, `QUESTION.md`, each article's `results.json` | `CC0-1.0` | `LICENSE-DATA` |
+| `datasets/daily_price.json` | `NOASSERTION` | see below |
+| Vendored libraries | their own | `THIRD-PARTY-NOTICES.md` |
 
-Any use is allowed, including commercial, and only credit is asked.
+What is ours is given away as loosely as the law allows: CC0 is a public-domain
+dedication, so there is no permission to seek and no condition to meet.
 
-The price series is the one exception. It is derived from Binance market data,
-which is not ours to relicense, so it is excluded until the source's terms have
-been established. The on-chain datasets are parsed from a full node's own block
-files and are ours to license.
+The price series is not ours. Source: Binance (BTCUSDT, public API). Not
+covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is
+subject to Binance's terms. It is republished unaltered.
 
-Two vendored libraries keep their own terms: `viewer/lib/echarts.min.js` is
-Apache 2.0 and `viewer/lib/marked.esm.js` is MIT.
+Some articles' `results.json` hold values derived from that price data, such as
+a volatility series or a table of largest moves. Each of those says so in its
+own `meta.license` field.

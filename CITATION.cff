@@ -1,10 +1,11 @@
 cff-version: 1.2.0
 title: "BTC_pulse: daily Bitcoin on-chain and price datasets"
 message: >-
-  Please cite this repository and name the commit you read. The datasets grow
-  every day, so the project name alone does not identify the numbers behind an
-  answer; a 40-character commit does. No commit is recorded in this file on
-  purpose, because a typed one would be stale by the next data sync.
+  Citation is requested, not required: what is ours is CC0 and asks nothing. If
+  you do cite, please name the commit you read. The datasets grow every day, so
+  the project name alone does not identify the numbers behind an answer; a
+  40-character commit does. No commit is recorded in this file on purpose,
+  because a typed one would be stale by the next data sync.
 type: software
 authors:
   - family-names: Popescu
@@ -16,8 +17,10 @@ abstract: >-
   Bitcoin's daily history parsed from a full node's own block files: on-chain
   output totals and transaction counts by value band, per UTC day, published as
   plain JSON at stable URLs and pinnable to a commit. Daily price candles come
-  from Binance and are not covered by the data license. Articles answer one
-  question each, offline, and commit the figures they computed.
+  from Binance. Source: Binance (BTCUSDT, public API). Not covered by
+  BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to
+  Binance's terms. Articles answer one question each, offline, and commit the
+  figures they computed.
 keywords:
   - bitcoin
   - blockchain
@@ -26,4 +29,4 @@ keywords:
   - time series
 license:
   - MIT
-  - CC-BY-4.0
+  - CC0-1.0
