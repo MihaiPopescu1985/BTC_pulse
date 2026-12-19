@@ -8,9 +8,14 @@
 // resolves differently in light and in dark, and a chart built once would
 // otherwise keep the mode it was built in.
 
-import { frame, token } from "./plots.js";
+import { compact, fitted, frame, ramp, token } from "./plots.js";
 
 export const CANDLESTICK_LABEL = "Candlestick (OHLC)";
+
+// How far along the ramp a line may start. Measured against a white panel: the
+// light end of the ramp is the ground, and the first third of it is too close
+// to the ground to read as a mark.
+const LIGHTEST = 0.34;
 
 // The four series that belong on the price scale. Anything else plotted beside
 // a candlestick gets its own axis, or a z-score flattens the price into a line.
@@ -94,12 +99,38 @@ export function numbers(values) {
  * shown eight years of empty plot before the data starts, and the shape they
  * came to look at squeezed into what is left.
  */
+/** The candlestick is four series drawn as one, everywhere it is read. */
+const expand = (names) => names.flatMap((name) => (name === CANDLESTICK_LABEL
+  ? ["open", "high", "low", "close"]
+  : [name]));
+
+/**
+ * Which scale these series can actually be drawn on, and what stopped them.
+ *
+ * A log axis has no zero and no negative. Most of this table does: a z-score
+ * is signed by construction, a return is negative on half the days, and a
+ * count of transactions in a band is zero on the days that band saw none. A
+ * page that honoured "log" regardless would drop those days in silence, which
+ * on a chart looks like data that does not exist.
+ *
+ * So "log" is a preference and this is what becomes of it. The series are read
+ * whole rather than over the window on screen: an axis that changed kind
+ * halfway through a drag would be worse than one that is linear throughout.
+ */
+export function scaleFor(payload, names, want = "log") {
+  if (want !== "log") return { scale: "linear", blocked: [] };
+  const blocked = expand(names).filter((name) => {
+    const values = payload.series[name];
+    return Array.isArray(values)
+      && values.some((value) => value !== null && Number.isFinite(value) && value <= 0);
+  });
+  return { scale: blocked.length === 0 ? "log" : "linear", blocked };
+}
+
 export function extentOf(payload, names) {
   const days = payload.dates.length;
   if (days < 2) return { start: 0, end: 100 };
-  const wanted = names.flatMap((name) => (name === CANDLESTICK_LABEL
-    ? ["open", "high", "low", "close"]
-    : [name]));
+  const wanted = expand(names);
 
   let first = days;
   let last = -1;
@@ -173,7 +204,7 @@ export function daysIn(payload, zoom = {}) {
   return { from: at(zoom.start ?? 0), to: at(zoom.end ?? 100) };
 }
 
-export function optionBase(payload, window = {}) {
+export function optionBase(payload, window = {}, scale = "linear") {
   const base = frame();
   return {
     ...base,
@@ -192,8 +223,14 @@ export function optionBase(payload, window = {}) {
       boundaryGap: true,
     },
     yAxis: {
-      type: "value",
+      type: scale === "log" ? "log" : "value",
+      // Not from a zero: these series are read against each other, and a
+      // common baseline nobody asked for flattens the one with the smaller
+      // range into the axis.
       scale: true,
+      // A log axis fitted to its data lands on numbers like 91478.43, and two
+      // of those either side of a plot are a wall rather than a scale.
+      axisLabel: { formatter: compact },
     },
     dataZoom: [
       { type: "inside", xAxisIndex: [0], filterMode: "filter", ...window },
@@ -209,16 +246,40 @@ export function optionBase(payload, window = {}) {
   };
 }
 
-function rightAxis() {
+function rightAxis(scale = "linear") {
   return {
-    type: "value",
+    type: scale === "log" ? "log" : "value",
     scale: true,
     position: "right",
+    axisLabel: { formatter: compact },
     splitLine: { show: false },
   };
 }
 
-export function lineSeries(name, payload, axisIndex = 0) {
+/**
+ * A colour for each line on one chart: the ramp the value bands already use,
+ * one hue with the lightness changing and never a rainbow.
+ *
+ * It starts a third of the way along rather than at the light end. That end is
+ * the ground -- it is what the dashboard shades the day in progress in -- and
+ * a line drawn in it is invisible against a white panel. A floor rather than a
+ * skipped step, because with twenty series a skipped step is back where it
+ * started.
+ *
+ * The cost was chosen with it: a series changes shade when another joins it,
+ * where a fixed hue per series would have kept it. This page is read one or
+ * two series at a time, the legend names every line, and hovering one dims the
+ * rest; a set of new hues would have been a louder site for it.
+ */
+export function lineColours(count) {
+  // One line is the dark end outright, where the accent sits too: a chart with
+  // a single series on it has no ordering to show, and the ramp's midpoint
+  // would make a lone line look like one of several with the rest missing.
+  if (count <= 1) return [ramp(2, LIGHTEST)[1]];
+  return ramp(count, LIGHTEST);
+}
+
+export function lineSeries(name, payload, axisIndex = 0, colour = undefined) {
   return {
     name,
     type: "line",
@@ -227,7 +288,11 @@ export function lineSeries(name, payload, axisIndex = 0) {
     showSymbol: false,
     smooth: false,
     connectNulls: false,
-    lineStyle: { width: 1.7 },
+    lineStyle: { width: 1.7, color: colour },
+    // The legend takes its mark from the item style, so a line that sets only
+    // its line style is named in echarts' own palette in the one place a
+    // reader goes to find out what a colour means.
+    itemStyle: { color: colour },
     emphasis: { focus: "series" },
   };
 }
@@ -236,22 +301,36 @@ export function hasCandlestick(payload) {
   return ["open", "high", "low", "close"].every((name) => Array.isArray(payload.series[name]));
 }
 
+/**
+ * The same candles the dashboard draws: up days hollow, down days filled, both
+ * outlined in the one accent.
+ *
+ * Red and green are the convention and are not available. There is no red and
+ * no green among the tokens, a chart here may not invent a colour, and a
+ * difference carried by fill rather than by hue survives being colourblind and
+ * being printed. This page had its own pair, and a second pair that disagreed
+ * with it, until the two charts that drew them were the same chart.
+ */
 export function candlestickSeries(payload) {
   const open = numbers(payload.series.open);
   const high = numbers(payload.series.high);
   const low = numbers(payload.series.low);
   const close = numbers(payload.series.close);
+  const edge = token("--accent");
   return {
     name: CANDLESTICK_LABEL,
     type: "candlestick",
     // ECharts wants [open, close, low, high].
     data: payload.dates.map((_, index) => [open[index], close[index], low[index], high[index]]),
     itemStyle: {
-      color: "#2ecc71",
-      color0: "#ff5c6c",
-      borderColor: "#2ecc71",
-      borderColor0: "#ff5c6c",
+      color: token("--panel"), color0: edge,
+      borderColor: edge, borderColor0: edge, borderWidth: 1,
     },
+    // Eighteen years of daily candles at once are narrower than a pixel each.
+    // Batched rather than refused: zoomed out they read as the range the price
+    // held, and a reader who wants candles zooms in.
+    large: true,
+    largeThreshold: 600,
     emphasis: { focus: "series" },
   };
 }
@@ -288,9 +367,15 @@ export function swingSeries(payload, swings, showPivots = false) {
     }
   }
 
+  // One colour for both, and the ink rather than the accent: the candles under
+  // them are the accent, and a zigzag drawn over its own data has to be
+  // readable as something laid on top. Which way a leg goes is in its slope,
+  // not in a hue -- and the pivots, which are points and have no slope, carry
+  // their direction in the symbol.
+  const colour = token("--ink");
   const style = {
-    up: { colour: "#7ff0a5", name: "Swings up", symbol: "circle", pivotName: "Up pivots" },
-    down: { colour: "#ff8a96", name: "Swings down", symbol: "diamond", pivotName: "Down pivots" },
+    up: { name: "Swings up", symbol: "circle", pivotName: "Up pivots" },
+    down: { name: "Swings down", symbol: "diamond", pivotName: "Down pivots" },
   };
 
   const series = [];
@@ -303,7 +388,12 @@ export function swingSeries(payload, swings, showPivots = false) {
       data: segments[direction],
       showSymbol: false,
       connectNulls: false,
-      lineStyle: { width: 1.6, color: style[direction].colour, opacity: 0.95 },
+      lineStyle: { width: 1.6, color: colour, opacity: 0.95 },
+      // The legend draws its mark from the item style, not the line style, so
+      // without this the two swing entries came out in echarts' own green and
+      // orange -- two colours from outside the tokens, in the one place a
+      // reader goes to find out what a colour means.
+      itemStyle: { color: colour },
       emphasis: { focus: "series" },
       z: 8,
     });
@@ -317,7 +407,7 @@ export function swingSeries(payload, swings, showPivots = false) {
       data: pivots[direction],
       symbol: style[direction].symbol,
       symbolSize: 5,
-      itemStyle: { color: style[direction].colour, opacity: 0.95 },
+      itemStyle: { color: colour, opacity: 0.95 },
       tooltip: { show: false },
       z: 9,
     });
@@ -326,23 +416,64 @@ export function swingSeries(payload, swings, showPivots = false) {
 }
 
 /** Everything the user picked, on one chart. */
-export function overlayOption(selected, payload, { swings = null, showPivots = false, window } = {}) {
-  const option = optionBase(payload, window ?? extentOf(payload, selected));
+/**
+ * What axes a chart of these series comes to, before one is built.
+ *
+ * A second axis appears only once something that is not a price shares a chart
+ * with the candles, and the two sides can then take different scales: a price
+ * is positive and a z-score is not, so one answer for the whole chart would
+ * drag the price onto a linear axis to accommodate something drawn against the
+ * other edge. Exported because the panel's own sentence has to name the scale,
+ * and the sentence and the chart have to agree.
+ */
+export function axesFor(selected, payload, want = "log") {
   const withCandles = selected.includes(CANDLESTICK_LABEL) && hasCandlestick(payload);
+  const lines = selected.filter((name) => name !== CANDLESTICK_LABEL);
+  const split = withCandles && lines.some((name) => !PRICE_SCALE.has(name));
+  if (!split) return { left: scaleFor(payload, selected, want), right: null, candles: withCandles };
+  return {
+    left: scaleFor(payload, [CANDLESTICK_LABEL, ...lines.filter((name) => PRICE_SCALE.has(name))], want),
+    right: scaleFor(payload, lines.filter((name) => !PRICE_SCALE.has(name)), want),
+    candles: withCandles,
+  };
+}
+
+/**
+ * Both ends of the axis given the data on screen and six per cent.
+ *
+ * A log axis left to itself rounds out to whole powers of ten. The dashboard
+ * fits only its candles, on the grounds that a line is a shape either way --
+ * which holds when the line is the only one on the chart and spans decades. It
+ * does not hold here: five moving averages of one price, drawn between ten
+ * thousand and a hundred thousand, sat in the top fifth of the panel with four
+ * fifths of it empty, and the question this page exists to answer is whether
+ * two series move together.
+ *
+ * On a linear axis it is what `scale: true` already does, with the room
+ * written down rather than left to echarts.
+ */
+const fitFor = (axes) => fitted(axes.left.scale);
+
+/** Everything the user picked, on one chart. */
+export function overlayOption(selected, payload,
+  { swings = null, showPivots = false, window, scale = "linear" } = {}) {
+  const axes = axesFor(selected, payload, scale);
+  const option = optionBase(payload, window ?? extentOf(payload, selected), axes.left.scale);
+  Object.assign(option.yAxis, fitFor(axes));
+  const withCandles = axes.candles;
   const lineNames = selected.filter((name) => name !== CANDLESTICK_LABEL);
 
   option.series = [];
   if (withCandles) option.series.push(candlestickSeries(payload));
 
-  // A second axis only once something that is not a price shares the chart.
-  const needsSecondAxis = withCandles && lineNames.some((name) => !PRICE_SCALE.has(name));
-  if (needsSecondAxis) option.yAxis = [option.yAxis, rightAxis()];
+  if (axes.right) option.yAxis = [option.yAxis, rightAxis(axes.right.scale)];
 
-  for (const name of lineNames) {
+  const colours = lineColours(lineNames.length);
+  lineNames.forEach((name, index) => {
     option.series.push(
-      lineSeries(name, payload, needsSecondAxis && !PRICE_SCALE.has(name) ? 1 : 0),
+      lineSeries(name, payload, axes.right && !PRICE_SCALE.has(name) ? 1 : 0, colours[index]),
     );
-  }
+  });
 
   if (withCandles && swings) {
     option.series.push(...swingSeries(payload, swings, showPivots));
@@ -351,11 +482,16 @@ export function overlayOption(selected, payload, { swings = null, showPivots = f
 }
 
 /** One chart per picked series, each on its own scale. */
-export function singleSeriesOption(name, payload, { swings = null, showPivots = false, window } = {}) {
-  const option = optionBase(payload, window ?? extentOf(payload, [name]));
+export function singleSeriesOption(name, payload,
+  { swings = null, showPivots = false, window, scale = "linear" } = {}) {
+  const axes = axesFor([name], payload, scale);
+  const option = optionBase(payload, window ?? extentOf(payload, [name]), axes.left.scale);
+  Object.assign(option.yAxis, fitFor(axes));
   option.legend = { show: false };
-  const isCandles = name === CANDLESTICK_LABEL && hasCandlestick(payload);
-  option.series = isCandles ? [candlestickSeries(payload)] : [lineSeries(name, payload)];
+  const isCandles = axes.candles;
+  option.series = isCandles
+    ? [candlestickSeries(payload)]
+    : [lineSeries(name, payload, 0, lineColours(1)[0])];
   if (isCandles && swings) {
     option.series.push(...swingSeries(payload, swings, showPivots));
   }

@@ -312,10 +312,12 @@ test("a bare explorer link leaves it to the page to choose what to draw", () => 
 });
 
 test("the explorer has its own parameters, and the dashboard's are strays on it", () => {
-  const { issues } = readState("?charts=price&scale=log&qlen=5", EXPLORED);
+  // The scale is on both, and means something slightly different on each: here
+  // it is what the reader would like, and a chart of a signed series cannot
+  // honour it.
+  const { issues } = readState("?charts=price&qlen=5&scale=log", EXPLORED);
   assert.deepEqual(issues, [
     'unknown parameter "charts"',
-    'unknown parameter "scale"',
     'unknown parameter "qlen"',
   ]);
 });
@@ -357,6 +359,7 @@ test("an explorer state round-trips, series order and all", () => {
     swings: false,
     pivots: true,
     data: "a".repeat(7),
+    scale: "linear",
   };
   const search = writeSearch(state, EXPLORED);
   assert.deepEqual(readState(search, EXPLORED).state, state);

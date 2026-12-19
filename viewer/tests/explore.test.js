@@ -351,3 +351,33 @@ test("a panel says which period it is showing, when a link named one", async () 
   });
   assert.match(period.panels()[0].sub, /this view is 2024-03-01 to 2024-04-01/);
 });
+
+test("the scale is the reader's preference, and the panel says what became of it", async () => {
+  const price = await mountExplorer({ search: "?series=close" });
+  assert.match(price.panels()[0].sub, /one value per UTC day, log scale\./);
+
+  // The same preference, a series that cannot honour it, and the name of the
+  // series that could not. A price that only ever rises has no negative return
+  // in it, so this is the sample that turns.
+  const signed = await mountExplorer({ search: "?series=r1", data: sampleThatTurns() });
+  assert.match(signed.panels()[0].sub, /linear scale, r1 reaching zero or below\./);
+});
+
+test("the scale travels in the link, and the button says which one is on", async () => {
+  const page = await mountExplorer({ search: "?series=close&scale=linear" });
+  assert.equal(page.elements.scale.textContent, "Linear scale");
+  assert.equal(page.elements.scale.getAttribute("aria-pressed"), "false");
+  assert.match(page.panels()[0].sub, /linear scale\./);
+
+  page.elements.scale.click();
+  assert.equal(page.elements.scale.textContent, "Log scale");
+  assert.equal(page.url(), "?series=close");
+  assert.match(page.panels()[0].sub, /log scale\./);
+});
+
+test("the table holds only the days that have finished, and says so", async () => {
+  // Every rolling feature here would otherwise be worked out from a part of a
+  // day, which is not the same measure as the ones beside it.
+  const page = await mountExplorer();
+  assert.match(page.text("picker-sub"), /Only days that have finished/);
+});

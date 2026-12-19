@@ -13,9 +13,15 @@ export const grouped = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0
 
 /** A number short enough for an axis label: 1.2k, 3.4M, 5.6B. */
 export function compact(value) {
-  if (value >= 1e9) return `${+(value / 1e9).toFixed(1)}B`;
-  if (value >= 1e6) return `${+(value / 1e6).toFixed(1)}M`;
-  if (value >= 1e3) return `${+(value / 1e3).toFixed(1)}k`;
+  // Shortened by magnitude and then given its sign back. The dashboard draws
+  // prices and counts and never asked; the explorer draws returns and
+  // z-scores, and a negative that skipped the shortening printed in full
+  // beside its shortened neighbours.
+  const size = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
+  if (size >= 1e9) return `${sign}${+(size / 1e9).toFixed(1)}B`;
+  if (size >= 1e6) return `${sign}${+(size / 1e6).toFixed(1)}M`;
+  if (size >= 1e3) return `${sign}${+(size / 1e3).toFixed(1)}k`;
   return String(+value.toFixed(2));
 }
 
@@ -41,12 +47,17 @@ export function token(name) {
 const channels = (colour) => (colour.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
 
 /** `count` colours spread along the token ramp, for the stacked bands. */
-export function ramp(count) {
+export function ramp(count, floor = 0) {
   const lo = channels(token("--ramp-lo"));
   const hi = channels(token("--ramp-hi"));
+  const mix = (t) => `rgb(${lo.map((c, i) => Math.round(c + (hi[i] - c) * t)).join(",")})`;
   return Array.from({ length: count }, (unused, index) => {
     const t = count === 1 ? 0 : index / (count - 1);
-    return `rgb(${lo.map((c, i) => Math.round(c + (hi[i] - c) * t)).join(",")})`;
+    // `floor` keeps the first step off the light end, whatever the count. The
+    // bands take the whole ramp, their lightest being a band that is nearly
+    // always the smallest; lines drawn over a white panel cannot, because the
+    // light end of this ramp is the colour the day in progress is shaded in.
+    return mix(floor + t * (1 - floor));
   });
 }
 

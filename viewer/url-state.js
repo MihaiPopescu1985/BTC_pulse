@@ -77,6 +77,11 @@ export const EXPLORER_DEFAULTS = Object.freeze({
   swings: true,
   pivots: false,
   data: null,
+  // Log, as everywhere else on this site, and for the same reason: a price and
+  // a daily amount both span orders of magnitude. Unlike everywhere else it is
+  // only what the reader would like. A series that touches zero cannot be
+  // drawn on a log axis, and most of this table touches zero.
+  scale: "log",
 });
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -90,7 +95,10 @@ export const DASHBOARD = Object.freeze({
 });
 
 export const EXPLORER = Object.freeze({
-  keys: Object.freeze(["from", "to", "series", "layout", "swings", "pivots", "data"]),
+  // Appended rather than slotted in, the same as the dashboard's search
+  // parameters were: a link written before the scale existed still serialises
+  // to exactly the string it did then.
+  keys: Object.freeze(["from", "to", "series", "layout", "swings", "pivots", "data", "scale"]),
   defaults: EXPLORER_DEFAULTS,
 });
 

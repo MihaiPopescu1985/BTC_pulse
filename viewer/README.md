@@ -97,6 +97,14 @@ not exist when the link does. So a name is taken as written and the page says
 which ones it could not find. `candles` is the candlestick, which is not a
 series in the table at all but four of them drawn as one.
 
+The scale is in that link too, and means something slightly different here
+than on the dashboard: there it is an instruction, because three charts of
+prices and counts can all take a log axis. Here it is a preference. A log axis
+has no zero and most of this table reaches one -- a z-score is signed by
+construction, a return is negative half the time, a band count is zero on the
+days that band saw nothing -- so each chart does what it can with it and its
+subtitle names what it did and which series stopped it.
+
 `pin.js` is the other half: "Copy link" pins a link to the commit the data came
 from, by asking GitHub for it at the moment of the click and not before, and a
 page opened from such a link says so in a banner and offers the way back to the

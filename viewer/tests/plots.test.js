@@ -9,6 +9,13 @@ test("an axis label is short enough to be one", () => {
   assert.equal(compact(1234), "1.2k");
   assert.equal(compact(45_600_000), "45.6M");
   assert.equal(compact(2_300_000_000), "2.3B");
+  // Shortened by magnitude and given its sign back. The dashboard draws
+  // prices and counts and never asked; the explorer draws returns and
+  // z-scores, and a negative that skipped the shortening printed in full
+  // beside its shortened neighbours.
+  assert.equal(compact(-1234), "-1.2k");
+  assert.equal(compact(-45_600_000), "-45.6M");
+  assert.equal(compact(-0.5), "-0.5");
 });
 
 test("the chart library already on the page is not fetched again", async () => {

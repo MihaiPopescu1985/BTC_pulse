@@ -45,8 +45,38 @@ charts when the theme changes: watch `data-theme` with a MutationObserver and
   two at a time, by switching the rest off.
 - Unordered categories (if we ever need them) get a fixed hue order defined
   once in the tokens. A series keeps its colour when filters change.
+  **The explorer asked for this and was answered the other way**, 2026-12-19:
+  its overlaid lines take the ramp, with a floor so that no line starts at the
+  light end, which is the ground the running day is shaded in. The cost is that
+  a series changes shade when another joins it. Six new hues would have bought
+  that stability at the price of a louder site, and this page is read one or
+  two series at a time, with a legend naming every line and a hover that dims
+  the rest.
 - Grid and axis lines are `--line`. Axis labels are `--muted`.
 - The tooltip uses a `--panel` background, a `--line` border and `--ink` text.
+
+## What an explorer may do that a dashboard may not
+
+The dashboard answers fixed questions, so every rule above is an instruction
+there. The explorer lets a reader put any series against any other, and some
+rules bend:
+
+- **Rule 4, one y-axis per chart.** Its overlay is the point of the page: a
+  reader picks two series to see whether they move together. A second axis
+  appears only when something that is not a price joins the candles, and the
+  two sides may then take different scales. Everything else shares one axis,
+  and a reader who wants them apart presses Stack, which is rule 4 on demand.
+  Two series of different magnitudes on one axis still flatten the smaller one;
+  the page does not stop that, and it is the next question here.
+- **The scale is a preference, not an instruction.** A log axis has no zero and
+  most of that table reaches one: a z-score is signed by construction, a return
+  is negative half the time, a band count is zero on the days that band saw
+  nothing. So "log" is what the reader would like, each chart does what it can
+  with it, and the subtitle names what it did and which series stopped it.
+- **Every chart there is fitted, lines included.** A log axis left alone rounds
+  out to whole powers of ten. The dashboard fits only its candles, a line being
+  a shape either way -- which holds for one line spanning decades and not for
+  five moving averages of one price, which sat in the top fifth of the panel.
 
 ## Shared time axis and zoom
 

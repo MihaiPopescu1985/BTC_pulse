@@ -13,6 +13,7 @@
 // rather than arranging its own.
 
 import {
+  axesFor,
   CANDLESTICK_LABEL,
   daysIn,
   hasCandlestick,
@@ -49,6 +50,9 @@ const state = {
   source: "",
   picked: new Set(),
   layout: asked.state.layout,
+  // What the reader would like the value axes to be. Whether a chart can
+  // honour it is the chart's own question: most of this table touches zero.
+  scale: asked.state.scale,
   swings_on: asked.state.swings,
   pivots: asked.state.pivots,
   charts: [],
@@ -68,7 +72,7 @@ const IDS = [
   "theme", "problem", "pinned", "selections", "layout", "swings", "pivots",
   "filter", "series", "select-all", "select-visible", "select-none",
   "picker-sub", "panels", "reload", "open-file", "file-input", "picked-count",
-  "copy",
+  "copy", "scale",
 ];
 
 function grab() {
@@ -240,6 +244,29 @@ const andList = (names) => (names.length <= 3
   ? names.join(", ")
   : `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`);
 
+/**
+ * Which scale a chart of these series came to, for the sentence under its
+ * heading.
+ *
+ * The scale is a preference here rather than an instruction, so the subtitle
+ * has to say what happened to it: a reader looking at a linear axis they did
+ * not ask for is owed the name of the series that could not be drawn on a log
+ * one. Worked out from the same function the chart is built with, or the
+ * sentence and the chart could disagree.
+ */
+function scaleSays(names) {
+  const axes = axesFor(names, state.table, state.scale);
+  const side = (axis) => (axis.scale === "log" ? "log scale" : "linear scale");
+  const because = (axis) => (axis.scale === "log" || axis.blocked.length === 0
+    ? ""
+    : `, ${andList(axis.blocked)} reaching zero or below`);
+  if (axes.right) {
+    return `${side(axes.left)} on the left and ${side(axes.right)} on the right`
+      + `${because(axes.right)}${because(axes.left)}.`;
+  }
+  return `${side(axes.left)}${because(axes.left)}.`;
+}
+
 function render() {
   clearCharts();
   if (state.table === null) return;
@@ -262,6 +289,7 @@ function render() {
   const options = {
     swings,
     showPivots: state.pivots,
+    scale: state.scale,
     window: windowFor(state.table, picked, state),
   };
   // What the axis covers, which is the whole table, and not what the view
@@ -280,14 +308,18 @@ function render() {
     draw([{
       element: panel(
         "Overlaid",
-        `${picked.length} series on one pair of axes. ${axis}`,
+        `${picked.length} series, one value per UTC day, ${scaleSays(picked)} ${axis}`,
         `${andList(picked)}, drawn together against the date`,
       ),
       option: overlayOption(picked, state.table, options),
     }]);
   } else {
     draw(picked.map((name) => ({
-      element: panel(name, axis, `${name} against the date`),
+      element: panel(
+        name,
+        `One value per UTC day, ${scaleSays([name])} ${axis}`,
+        `${name} against the date`,
+      ),
       option: singleSeriesOption(name, state.table, options),
     })));
   }
@@ -411,7 +443,9 @@ async function load() {
     const groups = table.groups.map((group) => `${group.name} ${group.series.length}`).join(", ");
     useTable(table, {
       swings: swingsOf(published.price),
-      source: `${Object.keys(table.series).length} series from the published datasets — ${groups}.`,
+      source: `${Object.keys(table.series).length} series from the published datasets — ${groups}.`
+        + " Only days that have finished: every rolling feature here would"
+        + " otherwise be worked out from a part of a day.",
     });
     showPinned(el.pinned, published.source, published.coverage.through);
     // Only the first time: a reader who presses Reload wants the data again,
@@ -463,14 +497,20 @@ function buildSelections() {
   }));
 }
 
-function toggle(button, read, write) {
+function toggle(button, read, write, label = null) {
+  const show = () => {
+    button.setAttribute("aria-pressed", String(read()));
+    // A switch that names the state it is in, for the one control whose two
+    // states are both things rather than a thing and its absence.
+    if (label) button.textContent = label(read());
+  };
   button.addEventListener("click", () => {
     write(!read());
-    button.setAttribute("aria-pressed", String(read()));
+    show();
     render();
     writeUrl();
   });
-  button.setAttribute("aria-pressed", String(read()));
+  show();
 }
 
 function wire() {
@@ -500,6 +540,12 @@ function wire() {
   toggle(el.layout, () => state.layout === "stacked", (on) => {
     state.layout = on ? "stacked" : "overlay";
   });
+  toggle(
+    el.scale,
+    () => state.scale === "log",
+    (on) => { state.scale = on ? "log" : "linear"; },
+    (on) => (on ? "Log scale" : "Linear scale"),
+  );
   toggle(el.swings, () => state.swings_on, (on) => { state.swings_on = on; });
   toggle(el.pivots, () => state.pivots, (on) => { state.pivots = on; });
 

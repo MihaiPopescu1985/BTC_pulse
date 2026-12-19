@@ -2,18 +2,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  axesFor,
   CANDLESTICK_LABEL,
   candlestickSeries,
   daysIn,
   hasCandlestick,
+  lineColours,
   numbers,
   optionBase,
   overlayOption,
   pulseTheme,
+  scaleFor,
   singleSeriesOption,
   swingSeries,
   windowFor,
 } from "../charts.js";
+import { ramp } from "../plots.js";
 
 const PAYLOAD = {
   dates: ["2024-01-01", "2024-01-02", "2024-01-03"],
@@ -276,4 +280,172 @@ test("a window between two days is reported as the nearer of them", () => {
 
 test("a window nothing has said anything about is the whole axis", () => {
   assert.deepEqual(daysIn(RUN, {}), { from: "2024-01-01", to: "2024-01-11" });
+});
+
+/* The scale. On the dashboard it is an instruction: three charts of prices and
+ * counts, all of them positive, and log or linear is a reader's choice. Here
+ * it is a preference, because a log axis has no zero and most of this table
+ * reaches one. */
+
+const SIGNED = {
+  dates: ["2024-01-01", "2024-01-02", "2024-01-03"],
+  series: {
+    open: [10, 11, 12],
+    high: [12, 13, 14],
+    low: [9, 10, 11],
+    close: [11, 12, 13],
+    ONCHAIN_VOL_Z: [0.5, -0.2, 1.1],
+    empty_band: [4, 0, 2],
+  },
+};
+
+test("a series that stays above zero may be drawn on a log axis", () => {
+  assert.deepEqual(scaleFor(SIGNED, ["close"], "log"), { scale: "log", blocked: [] });
+});
+
+test("a series that reaches zero or below cannot, and says which it was", () => {
+  assert.deepEqual(scaleFor(SIGNED, ["close", "ONCHAIN_VOL_Z"], "log"),
+    { scale: "linear", blocked: ["ONCHAIN_VOL_Z"] });
+  // Zero as well as negative: a log axis has no room for either, and a count
+  // of transactions in a band is zero on the days that band saw none.
+  assert.deepEqual(scaleFor(SIGNED, ["empty_band"], "log").scale, "linear");
+});
+
+test("asking for linear asks nothing of the data", () => {
+  assert.deepEqual(scaleFor(SIGNED, ["ONCHAIN_VOL_Z"], "linear"), { scale: "linear", blocked: [] });
+});
+
+test("the candlestick is read as the four series it is drawn from", () => {
+  const withZero = { ...SIGNED, series: { ...SIGNED.series, low: [0, 10, 11] } };
+  assert.deepEqual(scaleFor(withZero, [CANDLESTICK_LABEL], "log"), { scale: "linear", blocked: ["low"] });
+});
+
+test("the two sides of a chart take their own scales", () => {
+  // Otherwise one signed series drawn against the right-hand edge drags the
+  // price onto a linear axis it had no reason to be on.
+  const axes = axesFor([CANDLESTICK_LABEL, "ONCHAIN_VOL_Z"], SIGNED, "log");
+  assert.equal(axes.left.scale, "log");
+  assert.equal(axes.right.scale, "linear");
+  assert.deepEqual(axes.right.blocked, ["ONCHAIN_VOL_Z"]);
+
+  const option = overlayOption([CANDLESTICK_LABEL, "ONCHAIN_VOL_Z"], SIGNED, { scale: "log" });
+  assert.equal(option.yAxis[0].type, "log");
+  assert.equal(option.yAxis[1].type, "value");
+});
+
+test("one axis is one scale, and a line beside a price shares it", () => {
+  // Nothing splits until something that is not a price joins the candles.
+  const axes = axesFor([CANDLESTICK_LABEL, "close"], SIGNED, "log");
+  assert.equal(axes.right, null);
+  assert.equal(overlayOption([CANDLESTICK_LABEL, "close"], SIGNED, { scale: "log" }).yAxis.type, "log");
+});
+
+test("every chart here is fitted to its data, lines as well as candles", () => {
+  // A log axis left alone rounds out to whole powers of ten. The dashboard
+  // fits only its candles, a line being a shape either way -- which holds for
+  // one line spanning decades and not for five moving averages of one price,
+  // which sat in the top fifth of the panel.
+  for (const name of [CANDLESTICK_LABEL, "ONCHAIN_VOL_Z"]) {
+    const option = singleSeriesOption(name, SIGNED, { scale: "log" });
+    assert.equal(typeof option.yAxis.min, "function", name);
+    assert.equal(typeof option.yAxis.max, "function", name);
+  }
+  // Fitted to what is on screen, so it follows the zoom: echarts hands these
+  // the extent of the data still visible.
+  const { min, max } = singleSeriesOption("close", SIGNED, { scale: "linear" }).yAxis;
+  assert.equal(min({ min: 0, max: 100 }), -6);
+  assert.equal(max({ min: 0, max: 100 }), 106);
+});
+
+test("no mark on this page carries a colour of its own", () => {
+  // Red and green are the convention and are not available: there is no red
+  // and no green among the tokens, and a chart may not invent a colour.
+  const option = inMode("dark", () => overlayOption([CANDLESTICK_LABEL], SIGNED, { swings: SWINGS }));
+  const colours = JSON.stringify(option.series);
+  assert.equal(/#[0-9a-f]{3,6}/i.test(colours), false, colours);
+  const [candles] = option.series;
+  assert.equal(candles.itemStyle.color, "dark:var(--panel)", "an up day is hollow");
+  assert.equal(candles.itemStyle.color0, "dark:var(--accent)", "a down day is filled");
+  assert.equal(candles.itemStyle.borderColor, "dark:var(--accent)", "both are outlined in it");
+});
+
+test("the legend's mark for a swing is the colour the swing is drawn in", () => {
+  // The legend takes its mark from the item style and not the line style, so
+  // a series that sets only the line comes out in echarts' own palette.
+  const option = inMode("light", () => overlayOption([CANDLESTICK_LABEL], SIGNED, { swings: SWINGS }));
+  for (const series of option.series.filter((one) => one.name.startsWith("Swings"))) {
+    assert.equal(series.itemStyle.color, series.lineStyle.color);
+  }
+});
+
+test("the value axis shortens its numbers, on both sides of a chart", () => {
+  // A log axis fitted to its data lands on numbers like 91478.43, and two of
+  // those either side of a plot are a wall rather than a scale.
+  const option = overlayOption([CANDLESTICK_LABEL, "ONCHAIN_VOL_Z"], SIGNED, { scale: "log" });
+  assert.equal(option.yAxis[0].axisLabel.formatter(91478.43), "91.5k");
+  assert.equal(option.yAxis[1].axisLabel.formatter(-1250), "-1.3k");
+});
+
+test("the lines are coloured from the ramp, and never from echarts' palette", () => {
+  // The one rule the design skill does not bend: a colour comes from the
+  // tokens. A line that sets none is drawn in the library's own blue, green
+  // and orange, which is a palette nobody here chose.
+  const built = [
+    inMode("light", () => overlayOption(["close", "ONCHAIN_VOL_Z"], SIGNED, {})),
+    // The stacked layout builds one chart per series through its own function,
+    // which is a second place to forget.
+    inMode("light", () => singleSeriesOption("close", SIGNED, {})),
+  ];
+  for (const option of built) {
+    for (const series of option.series) {
+      assert.ok(series.lineStyle.color, `${series.name} has no colour`);
+      assert.equal(series.itemStyle.color, series.lineStyle.color, `${series.name}'s legend mark`);
+    }
+  }
+});
+
+/* The ramp has to interpolate for real here, so these two tokens answer with
+ * colours rather than with their own names. The light end of the ramp and the
+ * dark end of it, as the tokens hold them. */
+const RAMP = { "--ramp-lo": "rgb(196, 211, 223)", "--ramp-hi": "rgb(34, 57, 77)" };
+
+function onRamp(build) {
+  const before = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = (node) => {
+    const wanted = (node.style?.color ?? "").replace(/^var\(|\)$/g, "");
+    return { color: RAMP[wanted] ?? "rgb(0, 0, 0)", fontFamily: "Manrope" };
+  };
+  try {
+    return build();
+  } finally {
+    globalThis.getComputedStyle = before;
+  }
+}
+
+/** How far along the ramp a colour sits, 0 at the light end and 1 at the dark. */
+function along(colour) {
+  const read = (text) => text.match(/\d+/g).map(Number);
+  const [lo, hi, here] = [RAMP["--ramp-lo"], RAMP["--ramp-hi"], colour].map(read);
+  return (here[0] - lo[0]) / (hi[0] - lo[0]);
+}
+
+test("a line never starts at the light end of the ramp, however many there are", () => {
+  // That end is the ground: it is what the dashboard shades the day in
+  // progress in, and a line drawn in it is invisible against a white panel.
+  // A floor rather than a skipped step, because with twenty series a skipped
+  // step is back where it started.
+  for (const count of [1, 2, 5, 20]) {
+    const colours = onRamp(() => lineColours(count));
+    assert.equal(colours.length, count);
+    assert.equal(new Set(colours).size, count, `${count} are not all distinct`);
+    assert.ok(along(colours[0]) >= 0.3, `${count} lines start at ${along(colours[0])}`);
+    assert.ok(along(colours[count - 1]) > 0.99, "and the last reaches the dark end");
+  }
+});
+
+test("the value bands still take the whole ramp, including its light end", () => {
+  // Their lightest is the smallest band, which is nearly always the one at the
+  // top of the chart; the floor is for lines drawn over a panel.
+  const bands = onRamp(() => ramp(8));
+  assert.ok(along(bands[0]) < 0.01, `the bands start at ${along(bands[0])}`);
 });
