@@ -615,6 +615,11 @@ export async function mountExplorer({
       await settle();
       return copied[copied.length - 1];
     },
+    /** The browser window changing width, which the page hears about. */
+    resizeTo: (width) => {
+      globalThis.innerWidth = width;
+      listeners.resize?.();
+    },
     /** A reader dragging the zoom on the first chart, which the rest follow. */
     zoomTo: (start, end) => {
       const chart = made.filter((one) => !one.disposed)[0];

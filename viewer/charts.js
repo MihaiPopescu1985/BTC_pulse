@@ -203,7 +203,10 @@ export function daysIn(payload, zoom = {}) {
   return { from: at(zoom.start ?? 0), to: at(zoom.end ?? 100) };
 }
 
-export function optionBase(payload, window = {}, scale = "linear") {
+/** Below this the plot is narrow enough that a generous margin is a cost. */
+export const NARROW = 640;
+
+export function optionBase(payload, { window = {}, scale = "linear", narrow = false } = {}) {
   const base = frame();
   return {
     ...base,
@@ -220,7 +223,18 @@ export function optionBase(payload, window = {}, scale = "linear") {
     // A cross rather than the site's line: this is the page for reading a
     // value off a series, and the other axis is what you are reading it at.
     tooltip: { ...base.tooltip, axisPointer: { type: "cross" } },
-    grid: { left: 56, right: 28, top: 40, bottom: 64 },
+    // The theme's containLabel means these are the room *outside* the axis
+    // labels, not the room the labels are drawn in: 56 on the left reserved 56
+    // empty pixels and then let the label claim its own width on top, so the
+    // plot began 93px in while the panel's heading began at nothing. 8 leaves
+    // a hair of air and gives the other 48 to the plot.
+    //
+    // The right is room for the last day of a series, which is the one a
+    // reader came for and which was being drawn against the edge of the panel.
+    // A narrow screen keeps what it had: forty-eight pixels there is an eighth
+    // of the whole plot, and sixteen is too few to hold the last date label,
+    // which is centred on its tick and hangs half its width past it.
+    grid: { left: 8, right: narrow ? 28 : 48, top: 40, bottom: 64 },
     xAxis: {
       type: "category",
       data: payload.dates,
@@ -453,9 +467,11 @@ const fitFor = (axes) => fitted(axes.left.scale);
 
 /** Everything the user picked, on one chart. */
 export function overlayOption(selected, payload,
-  { swings = null, showPivots = false, window, scale = "linear" } = {}) {
+  { swings = null, showPivots = false, window, scale = "linear", narrow = false } = {}) {
   const axes = axesFor(selected, payload, scale);
-  const option = optionBase(payload, window ?? extentOf(payload, selected), axes.left.scale);
+  const option = optionBase(payload, {
+    window: window ?? extentOf(payload, selected), scale: axes.left.scale, narrow,
+  });
   Object.assign(option.yAxis, fitFor(axes));
   const withCandles = axes.candles;
   const lineNames = selected.filter((name) => name !== CANDLESTICK_LABEL);
@@ -480,9 +496,11 @@ export function overlayOption(selected, payload,
 
 /** One chart per picked series, each on its own scale. */
 export function singleSeriesOption(name, payload,
-  { swings = null, showPivots = false, window, scale = "linear" } = {}) {
+  { swings = null, showPivots = false, window, scale = "linear", narrow = false } = {}) {
   const axes = axesFor([name], payload, scale);
-  const option = optionBase(payload, window ?? extentOf(payload, [name]), axes.left.scale);
+  const option = optionBase(payload, {
+    window: window ?? extentOf(payload, [name]), scale: axes.left.scale, narrow,
+  });
   Object.assign(option.yAxis, fitFor(axes));
   option.legend = { show: false };
   const isCandles = axes.candles;

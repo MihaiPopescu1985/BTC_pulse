@@ -409,3 +409,15 @@ test("the picker folds, and the page opens with it folded", () => {
   // The count sits in the summary, which is the line that stays visible.
   assert.match(html, /<summary>[\s\S]*id="picked-count"[\s\S]*<\/summary>/);
 });
+
+test("the charts are told how wide the page is, and told again when it changes", async () => {
+  // The grid is in the option, not in the canvas, so resizing alone would
+  // leave a chart with the margins of the width the page was opened at.
+  const page = await mountExplorer();
+  assert.equal(page.drawn()[0].option.grid.right, 48);
+
+  const before = page.drawn()[0];
+  page.resizeTo(400);
+  assert.equal(before.disposed, true, "the chart was not rebuilt");
+  assert.equal(page.drawn()[0].option.grid.right, 28);
+});

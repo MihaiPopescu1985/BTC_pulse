@@ -460,3 +460,24 @@ test("no chart carries echarts' own toolbar", () => {
   // The legend takes the room back.
   assert.equal(option.legend.left, 8);
 });
+
+test("the axis labels claim their own room instead of being given it twice", () => {
+  // containLabel means these are the room outside the labels, not the room the
+  // labels are drawn in. 56 on the left reserved 56 empty pixels and then let
+  // the label take its width on top, so the plot began 93px in while the
+  // panel's heading began at nothing.
+  assert.equal(optionBase(PAYLOAD).grid.left, 8);
+});
+
+test("a wide chart leaves room after its last day, and a narrow one does not", () => {
+  // The last day of a series is the one a reader came for and it was drawn
+  // against the edge of the panel. The forty-eight pixels that fixes at 1280
+  // are an eighth of the whole plot at 400, which costs more than it buys.
+  assert.equal(optionBase(PAYLOAD, { narrow: false }).grid.right, 48);
+  // Narrow keeps what it had: sixteen clipped the last date label, which is
+  // centred on its tick and hangs half its width past it.
+  assert.equal(optionBase(PAYLOAD, { narrow: true }).grid.right, 28);
+  // And it reaches the charts through the builders the page actually calls.
+  assert.equal(overlayOption(["close"], SIGNED, { narrow: true }).grid.right, 28);
+  assert.equal(singleSeriesOption("close", SIGNED, { narrow: true }).grid.right, 28);
+});

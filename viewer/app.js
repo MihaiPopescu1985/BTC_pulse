@@ -16,6 +16,7 @@ import {
   axesFor,
   CANDLESTICK_LABEL,
   daysIn,
+  NARROW,
   hasCandlestick,
   overlayOption,
   pulseTheme,
@@ -243,6 +244,8 @@ function draw(targets) {
   if (state.charts.length > 1) echarts.connect(THEME);
 }
 
+const isNarrow = () => (globalThis.innerWidth ?? NARROW * 2) < NARROW;
+
 const andList = (names) => (names.length <= 3
   ? names.join(", ")
   : `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`);
@@ -293,6 +296,10 @@ function render() {
     swings,
     showPivots: state.pivots,
     scale: state.scale,
+    // How much room a chart may spend on its margins is the page's business,
+    // the page being the thing that knows how wide it is. The dashboard's
+    // bands chart has asked the same question since it had a legend to wrap.
+    narrow: isNarrow(),
     window: windowFor(state.table, picked, state),
   };
   // What the axis covers, which is the whole table, and not what the view
@@ -560,7 +567,16 @@ function wire() {
     el["file-input"].value = "";
   });
 
+  let wasNarrow = isNarrow();
   globalThis.addEventListener("resize", () => {
+    // Crossing the narrow mark changes the grid, which is in the option and
+    // not in the canvas: resizing alone would leave the margins of the width
+    // the page was opened at.
+    if (isNarrow() !== wasNarrow) {
+      wasNarrow = isNarrow();
+      render();
+      return;
+    }
     for (const chart of state.charts) chart.resize();
   });
 }
