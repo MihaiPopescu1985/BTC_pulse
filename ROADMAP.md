@@ -263,7 +263,7 @@ before anything is changed on its behalf, and measure again afterwards.
 | 10.4 | Files that describe themselves, starting with the header row inside `daily_tx_size.json` | TODO | The first element of that array is the column names, so every reader has to know to skip it before the numbers make sense. A new version sits beside the old one until the viewer has moved over, and `datagen` stays the only writer |
 | 10.5 | A front door: a root page, `llms.txt` and a 404 | DONE 2026-12-19 | The root was a 404 and the site began a directory down, which is where two of 10.1's six runs lost their footing. Now `/index.html` says what the project is, lists each dataset with its live and pinned addresses and its terms, and says how the data is checked against a node; `/llms.txt` says the same for a machine; `/404.html` points home and links absolutely, being served for any path at any depth. The dataset list is written in the markup rather than rendered, which is the whole lesson of 10.1: a list a script draws is invisible to a reader that does not run scripts, and that was the original fault wearing new clothes. Only the day counts are read at runtime, from the files, because a typed count is wrong by tomorrow |
 | 10.6 | A machine-readable index of the articles: question, short answer, link to the results, data commit | DONE 2026-12-19 | `articles/index.json` already existed and already had to exist, because `articles.html` ships an empty list and fills it in JavaScript -- a reader that does not run scripts sees a page about nothing, which is the fault 10.1 measured. It now carries each article's question, its one-line answer, the dataset commit it holds at, and the path to its `results.json`. **The figures are not copied into it.** AGENTS.md allows only that article's page to read its results, and an index holding the numbers would be a second copy free to drift from the file the analysis wrote; the cost is one more fetch for a reader, and the gain is that a figure still lives in exactly one place. Question and answer are header lines in `article.md`, beside the title and the date, and every repetition in the index is held to the header by a test. Both are optional: an article that measures nothing asks no question and reports no finding |
-| 10.7 | The spike again, read against 10.1 | TODO | Whatever still trips an agent up becomes the next list. Needs a harness that strips this project's context from the test agent, which 10.1's did not: see below |
+| 10.7 | The spike again, read against 10.1 | DONE 2026-12-19 | Six runs, same three starting points, **the same four questions and the same sealed answers** -- every value in 10.1's key was recomputed against the current datasets first and every one was identical, so only the site differs. Six for six again on the answers; what changed is the cost. In 10.1 every run reached a definition by reading `datagen/src/*.py`, and one needed three hops through `dashboard.js` and `data.js` to learn a dataset URL. Here **no run opened a Python file and five of six opened no JavaScript**: definitions came from `catalog.json`, addresses from `llms.txt`, article figures from `results.json`. The root 404, the URLs-only-in-a-script problem and the re-derived halving day are all gone, and the runs said so unprompted. The harness flaw was not fixed -- there is no `claude` CLI here to start a session from a neutral directory -- so it was **matched** instead: both spikes ran under the same injection, which makes the before/after readable and leaves the absolute cold-start question open. See below |
 | 10.8 | Each figure says which convention produced it | DONE 2026-12-19 | Opened by 10.1, and its premise was wrong: it read the viewer and an article as contradicting each other over volatility. They do not. The viewer publishes a daily figure, the article an annualised one, they differ by the root of 365, and each formula is right for its own question -- so the denominators and the article were left alone. What was actually wrong was one sentence: `units.js` labelled six estimators "a standard deviation of log returns", which one of them is. Parkinson and Garman-Klass never read a return, and the semi-volatilities leave half the days out. Now three phrases in plain terms -- close to close, from the day's high-low range, one direction only -- and a `/day` beside every figure, because the scale is the thing a reader needs to see that 0.035 here and 0.67 in an article agree. The three share one axis: `axesFor` grouped by unit, so the split would have grown a second y-axis over a difference in wording |
 | 10.9 | The project says what it publishes, where a search looks | WIP | Also opened by 10.1. Eight web searches across two runs found nothing; the repository is described as "BTC statistics analysis", which names neither Bitcoin data nor a dataset; a second Pages-enabled repository on the same account competes for the name; and `README.md`'s dataset table is stale by a week of days. **Correction, 2026-12-19:** 10.1 recorded that a search engine fabricated a URL on the sibling repository. It did not. `bitcoin-charts/_posts/2024-01-15-welcome-to-btc-pulse.md` exists, its `_config.yml` has `permalink: /blog/:year/:month/:day/:title/` under `baseurl: /bitcoin-charts`, which generates precisely the address returned, and the summary quoted its first line word for word. The page 404s because that site stopped being served. So search is not inventing us, it is holding a dead predecessor that is also called BTC Pulse and also publishes `daily_amounts`, `daily_price` and `daily_tx_sizes`. What search knows of this project is a 404. The repository half is done in 10.5: the README now opens in the words a search would use and its stale dataset table is a link. What is left is not ours to change from here -- the description, the topics and what becomes of the sibling site are settings on GitHub, proposed in the hand-over for the maintainer to apply |
 | 10.10 | What Binance's terms allow for the price series | DONE 2026-12-19 | Opened by 10.2 and closed by deciding not to need the answer. It could not be closed by reading: the only retrievable licence text is the Vision Dataset Terms, v1.0 of 2026-08-26, which put `data.binance.vision` under CC BY-NC-SA 4.0 and exclude commercial use, and which never name the REST API our candles come from. The Product Terms that would govern it answer an automated client with a page and no terms in it, and 202 with nought bytes to `curl`. Settled by the maintainer reading the ADGM terms in a browser and looking for an alternative source: none is both free and permissively licensed, Coin Metrics and Binance Vision are non-commercial, and a CC0 copy on Kaggle cannot grant rights its uploader never held. So the series stays Binance's, republished unaltered under one fixed sentence used everywhere it appears, and BTC_pulse grants nothing on it |
@@ -369,6 +369,65 @@ record the commit it was written at (a typed commit is stale at the next sync,
 and the pinned URL template is the answer), "main chain" is used without saying
 how reorgs are handled, and nothing states which band a zero-value transaction
 falls into.
+
+
+### What 10.7 found
+
+**The answers were never the problem.** Six for six in 10.1, six for six here.
+What the phase bought is that nobody had to read the code to get them.
+
+**A convention published where nothing points at it.** Four of six runs went
+hunting for the volatility window, the `ddof` and the annualisation factor. It
+is stated plainly at `articles/are-daily-returns-random/QUESTION.md:92` --
+`pandas.Series.rolling(30).std()`, `ddof=1`, times the root of 365 -- and that
+file is fetchable. But no published file links it: not `llms.txt`, not
+`articles/index.json`, not `catalog.json`. So one run guessed the path from
+injected prior knowledge and said that without it its "no Python source" answer
+would have been "yes"; two found it by listing the directory through the GitHub
+API; and two never found it and reverse-engineered the convention arithmetically
+instead, from `annualised_sd / daily_sd` = 19.105 = the root of 365.
+
+**10.8 fixed this for people and not for agents.** The estimator and the scale
+now sit in `viewer/features/units.js`, and `series.js:106` has said
+"Population standard deviation, matching ddof=0" all along -- both JavaScript.
+Two runs grepped the served `explore.html` and `index.html` for "volatil",
+"annualis", "365", "252" and "deviation" and got zero lines, because the pages
+are shells. The one run that read JavaScript did it only to find this, and
+reported the detour cost four fetches and told it nothing `QUESTION.md` had not
+said better. It did come back with something, though: it noticed from
+`series.js` that the viewer uses `ddof=0` over 20 days unannualised while the
+article uses `ddof=1` over 30 annualised -- exactly the comparison 10.8 exists
+to make possible, found by reading source rather than prose.
+
+**An article ate a part-day, and the pin held anyway.** Two runs independently
+reported the live price file disagreeing with the article's committed figures.
+Checked locally against the pinned commit: of 3,406 shared days **exactly one
+row differs** -- `2026-12-13`, close 47,790.11 to 47,601.21 and volume 11,586
+to 15,637. That was the dataset's last day when the analysis ran, which the
+catalogue warns may still be in progress. The pinned bytes never moved, so the
+promise held and both runs resolved it correctly. The finding underneath is
+that the article's own last observation was a part-day: the viewer refuses to
+plot the unfinished day and `catalog.py` refuses to nominate it, but
+`analysis.py`'s `until()` only checks that the day is present, not that it is
+finished.
+
+**Search still cannot find us, and the redirect is now the only way in.** Nine
+queries across the two name-only runs, including the name in quotes, returned
+nothing of ours; one engine said it "couldn't find any source for a project
+called BTC_pulse". Both runs got in through the `bitcoin-charts` redirect stub,
+which is indexed where the new site is not and carries the string `BTC_pulse`
+in its own markup. `https://mihaipopescu1985.github.io/` is a 404. Both runs
+said prior knowledge of the old repository was what made them trust that hit --
+**the one place in the spike where contamination changed an outcome and not
+just a route.** 10.9.
+
+### What 10.7 opened
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 10.11 | The conventions are readable without running a script | TODO | A figure's window, estimator and scale are in `units.js`, `series.js` and an unlinked `QUESTION.md`. Published as data, or linked from `llms.txt` and `articles/index.json`, they would be readable by the audience the phase is for. Linking the question note is one line and most of the value |
+| 10.12 | An analysis refuses a day that is still being written | TODO | `until()` checks a day is present, not that it is finished. Here it cost 7e-7 on one figure; an analysis run at 00:30 UTC would take a thirty-minute day as a whole one. The viewer and the catalogue both already refuse it |
+| 10.13 | The day's transaction count is published, not inferred | TODO | Every run summed the eight bands to answer a question about a share. The sum is right -- one run checked it against four of the catalogue's own notable-day counts -- but it is an inference, and the catalogue quotes totals in its notes that it publishes nowhere as a field |
 
 
 ## Later / ideas (not planned yet)
