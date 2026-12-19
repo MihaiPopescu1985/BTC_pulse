@@ -255,3 +255,38 @@ def test_a_note_never_claims_a_fall_the_figure_contradicts():
                     f"{entry['file']} {note['day']} calls it a rise at "
                     f"{times} of the usual level: {text!r}"
                 )
+
+
+def test_the_bands_cover_every_transaction_without_overlapping():
+    """The catalogue licenses a sum, so the sum has to be licensed.
+
+    Every agent in spike 10.7 had to divide by a day's transaction count, and
+    none is published: each summed the eight bands and said, correctly, that
+    this was an inference rather than a read. The catalogue now states that
+    the bands are exhaustive, which turns the inference into a read -- and a
+    stated claim about the bounds is one that can be checked against them.
+    """
+    catalogue = catalog.load(DATASETS / "catalog.json")
+    entry = next(one for one in catalogue["datasets"]
+                 if one["file"] == daily_tx_size.DAILY_TX_SIZE_JSON.name)
+
+    assert "exhaustive" in entry["shape"], "the catalogue no longer claims it"
+
+    bounds = []
+    for field in entry["fields"]:
+        if field["unit"] != "transactions":
+            continue
+        low = re.search(r"at least ([\d,]+) satoshi", field["what"])
+        high = re.search(r"under ([\d,]+) satoshi", field["what"])
+        assert low, f"{field['name']}: no lower bound in {field['what']!r}"
+        bounds.append((
+            int(low.group(1).replace(",", "")),
+            int(high.group(1).replace(",", "")) if high else None,
+        ))
+
+    assert len(bounds) == 8, f"{len(bounds)} bands described, not 8"
+    assert bounds[0][0] == 0, f"the first band starts at {bounds[0][0]}, not 0"
+    assert bounds[-1][1] is None, "the last band is bounded above"
+    for (_, upper), (lower, _) in zip(bounds, bounds[1:]):
+        assert upper is not None, "a band in the middle is unbounded above"
+        assert upper == lower, f"a gap or an overlap between {upper} and {lower}"

@@ -33,7 +33,16 @@ HERE = Path(__file__).resolve().parent
 DATASET_COMMIT = "0000000000000000000000000000000000000000"
 LAST_DAY = "0000-00-00"
 
-# --- loader v1 (copied from articles/_template) ------------------------------
+# --- loader v2 (copied from articles/_template) ------------------------------
+#
+# v2 refuses the dataset's own last day. That day may still be in progress, so
+# its close is provisional and its totals are low -- the published datasets say
+# so themselves, the viewer will not plot it and the catalogue will not nominate
+# it. An analysis had no such guard: `until` checked that the day was there, not
+# that it was over, and an article pinned its final observation to a day the
+# data had not finished writing. The cost that time was a seventh digit; an
+# analysis run half an hour after midnight would take a thirty-minute day for a
+# whole one.
 # A published dataset is read at the pinned commit, over the network, so the
 # analysis does not depend on the working tree it happens to sit beside. The
 # checks are the ones that would otherwise be found out in the numbers rather
@@ -88,12 +97,22 @@ def positive(rows: list[dict], field: str = "close", day: str = DAY_FIELD) -> No
 
 
 def until(rows: list[dict], last_day: str, day: str = DAY_FIELD) -> list[dict]:
-    """The rows up to and including the last complete day, and no further."""
+    """The rows up to and including `last_day`, which must be a finished day.
+
+    Refuses the dataset's own final row: a day the data has not moved past is
+    a day that may still be in progress, and a figure resting on it is
+    provisional whatever the commit says.
+    """
     kept = [row for row in rows if row[day] <= last_day]
     if not kept:
         raise DataProblem(f"no rows at or before {last_day}")
     if kept[-1][day] != last_day:
         raise DataProblem(f"{last_day} is not in the data; it ends at {kept[-1][day]}")
+    if rows[-1][day] == last_day:
+        raise DataProblem(
+            f"{last_day} is the last day in this dataset, which may still be "
+            "in progress; pick a day the data has moved past"
+        )
     return kept
 
 

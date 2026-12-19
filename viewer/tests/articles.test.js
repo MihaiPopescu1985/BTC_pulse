@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { needsResults } from "../article-charts.js";
 import { findBlocks as findMethodBlocks, readMethodSpec, sliceFunction } from "../article-method.js";
 import { checkCitations, findCitations, readResults } from "../article-results.js";
-import { ArticleError, articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, readIndex, resultsPath } from "../articles.js";
+import { ArticleError, articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, questionNotePath, readIndex, resultsPath } from "../articles.js";
 
 const SHA = "1d757a8206342e15116049ee8c24834ed0a04729";
 
@@ -253,6 +253,35 @@ test("the index links results exactly when the article has them", () => {
       assert.equal(listed.results, undefined,
         `${slug} has no results, but the index links some`);
     }
+  }
+});
+
+// Spike 10.7: four of six agents hunted for the convention behind a volatility
+// figure. It is a sentence in QUESTION.md, the file was fetchable the whole
+// time, and nothing linked it -- so two of them never found it. The link is
+// the fix; this is what keeps it.
+test("the index links the question note exactly when there is one", () => {
+  for (const slug of PUBLISHED) {
+    const listed = readIndex(INDEX).find((one) => one.slug === slug);
+    const there = existsSync(new URL(`${slug}/QUESTION.md`, ROOT));
+    if (there) {
+      assert.equal(listed.question_note, questionNotePath(slug),
+        `${slug} has a question note the index does not link`);
+    } else {
+      assert.equal(listed.question_note, undefined,
+        `${slug} has no question note, but the index links one`);
+    }
+  }
+});
+
+// An article that measured something pre-registered what would count as an
+// answer. Both files exist together or neither does.
+test("an article with results has a question note", () => {
+  for (const slug of PUBLISHED) {
+    const listed = readIndex(INDEX).find((one) => one.slug === slug);
+    if (listed.results === undefined) continue;
+    assert.ok(listed.question_note,
+      `${slug} committed results and links no question note`);
   }
 });
 

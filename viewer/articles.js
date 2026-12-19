@@ -140,7 +140,7 @@ export function readIndex(payload, where = "articles/index.json") {
     if (!DAY.test(entry.date)) throw new ArticleError(`${at}: "${entry.date}" is not a day.`);
     // Optional, and checked when present rather than when convenient: an
     // empty string here would list an article as having answered nothing.
-    for (const key of ["question", "answer", "results", "data"]) {
+    for (const key of ["question", "answer", "results", "question_note", "data"]) {
       if (entry[key] === undefined) continue;
       if (typeof entry[key] !== "string" || entry[key] === "") {
         throw new ArticleError(`${at} has an empty "${key}".`);
@@ -154,10 +154,18 @@ export function readIndex(payload, where = "articles/index.json") {
         `${at}: results are at ${resultsPath(entry.slug)}, not ${entry.results}.`,
       );
     }
+    if (entry.question_note !== undefined
+      && entry.question_note !== questionNotePath(entry.slug)) {
+      throw new ArticleError(
+        `${at}: the question note is at ${questionNotePath(entry.slug)},`
+        + ` not ${entry.question_note}.`,
+      );
+    }
     return {
       slug: entry.slug, title: entry.title, date: entry.date, summary: entry.summary,
       question: entry.question, answer: entry.answer,
-      results: entry.results, data: entry.data,
+      results: entry.results, question_note: entry.question_note,
+      data: entry.data,
     };
   });
   // Newest first, and by slug within a day so the order never depends on the
@@ -179,6 +187,26 @@ export function readIndex(payload, where = "articles/index.json") {
 export function resultsPath(slug) {
   if (!isSlug(slug)) throw new ArticleError(`"${slug}" is not a slug.`);
   return `articles/${slug}/results.json`;
+}
+
+/**
+ * Where one article's question note is, from the root of the repository.
+ *
+ * Linked because spike 10.7 measured what it costs not to be. Four of six
+ * agents went looking for the convention behind a volatility figure -- the
+ * window, the denominator, the annualisation -- which `QUESTION.md` states in
+ * a sentence. The file was fetchable the whole time and nothing pointed at it,
+ * so two of them never found it and worked the convention out backwards from
+ * two committed numbers instead. A note that pre-registers what would count as
+ * an answer is worth as much to a reader checking the answer as to the author
+ * who wrote it down.
+ *
+ * Optional, like the results: an article that measures nothing asks no
+ * question, so it has no note to link.
+ */
+export function questionNotePath(slug) {
+  if (!isSlug(slug)) throw new ArticleError(`"${slug}" is not a slug.`);
+  return `articles/${slug}/QUESTION.md`;
 }
 
 /** Where one article is read. */

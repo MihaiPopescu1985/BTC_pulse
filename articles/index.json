@@ -7,7 +7,8 @@
     "question": "Are Bitcoin's daily returns random -- in the shape of their distribution, in their direction, and in their size?",
     "answer": "No, and not in one way. The distribution is nothing like a bell curve, the direction is barely readable and too small to act on, and the size carries memory that persists for weeks.",
     "data": "1d757a8206342e15116049ee8c24834ed0a04729",
-    "results": "articles/are-daily-returns-random/results.json"
+    "results": "articles/are-daily-returns-random/results.json",
+    "question_note": "articles/are-daily-returns-random/QUESTION.md"
   },
   {
     "slug": "how-to-check-a-number",

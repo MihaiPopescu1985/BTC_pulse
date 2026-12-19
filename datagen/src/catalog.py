@@ -274,7 +274,11 @@ def _tx_size_entry(buckets: dict[str, list[int]]) -> dict[str, Any]:
         "shape": (
             "A JSON array whose first element is the header row and whose "
             "remaining elements are one row per day: the day, then one count "
-            "per band in header order."
+            "per band in header order. The bands are exhaustive and do not "
+            "overlap -- each one begins where the last ended, the first at "
+            "zero and the last unbounded above -- so a row's eight counts add "
+            "up to every main-chain transaction of that day. That total is "
+            "not published as a column: add the row."
         ),
         "fields": (
             [{"name": "date", "unit": "date", "what": "the UTC day, YYYY-MM-DD"}]

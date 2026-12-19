@@ -44,7 +44,10 @@ commits the figures its analysis produced in a `results.json` beside its text.
 
 [index.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/index.json)
 is the same list as a file: per article its question, its one-line answer, the
-dataset commit it holds at, and the path to its results. The figures are not
+dataset commit it holds at, the path to its results, and the path to its
+question note. The note is where an article pre-registers what would have
+counted as an answer, and where the convention behind a figure is stated in
+words -- the window, the denominator, the annualisation. The figures are not
 copied into it -- they live in the `results.json` it points at, which is the
 only file that may state them.
 
