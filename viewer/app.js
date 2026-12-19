@@ -21,6 +21,7 @@ import {
   overlayOption,
   pulseTheme,
   singleSeriesOption,
+  unitsFor,
   windowFor,
 } from "./charts.js";
 import { DataError, loadPublished } from "./data.js";
@@ -277,7 +278,7 @@ function scaleSays(names) {
  * looking at before how it has been stretched.
  */
 function unitsSay(names) {
-  const clause = unitsClause(names, state.table?.units ?? {});
+  const clause = unitsClause(names, unitsFor(state.table));
   return clause === "" ? "" : `${clause}, `;
 }
 

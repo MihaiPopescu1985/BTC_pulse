@@ -383,6 +383,20 @@ test("a chart says what its series are in, and says it once per unit", async () 
   assert.match(mixed.panels()[0].sub, /USDT per BTC and BTC, /);
 });
 
+test("the candlestick says what it is in, like any other series", async () => {
+  // It is four of the table's series drawn as one, under a name no dataset
+  // holds, so it is the one series that can reach a chart with nothing filed
+  // against its name.
+  const page = await mountExplorer({ search: "?series=candles" });
+  assert.match(page.panels()[0].sub, /one value per UTC day, USDT per BTC, /);
+  assert.doesNotMatch(page.panels()[0].sub, /not recorded/);
+
+  // And beside a moving average, which is the chart anybody actually draws.
+  const both = await mountExplorer({ search: "?series=candles,sma_30" });
+  assert.doesNotMatch(both.panels()[0].sub, /not recorded/);
+  assert.match(both.panels()[0].sub, /USDT per BTC, /);
+});
+
 test("a stacked chart says it for each series on its own", async () => {
   const page = await mountExplorer({ search: "?series=close,daily_amount&layout=stacked" });
   const subs = page.panels().map((one) => one.sub);

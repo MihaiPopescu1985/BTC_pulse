@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { unitSuffix } from "../features/units.js";
 
 import {
   axesFor,
@@ -14,6 +15,7 @@ import {
   pulseTheme,
   scaleFor,
   seriesTooltip,
+  unitsFor,
   singleSeriesOption,
   swingSeries,
   windowFor,
@@ -527,6 +529,31 @@ test("a candlestick spells out its four numbers, each in the same unit", () => {
     data: [1, 40000, 41000, 39500, 41500],
   }], { Candles: "usdt" });
   for (const word of ["open", "high", "low", "close"]) assert.match(html, new RegExp(word));
+  assert.equal(html.match(/USDT/g).length, 4, "a candle has four numbers and four units");
+});
+
+test("the candlestick borrows the unit of the close it is drawn from", () => {
+  const units = unitsFor(UNIT_PAYLOAD);
+  assert.equal(units[CANDLESTICK_LABEL], "usdt");
+  assert.equal(unitSuffix(CANDLESTICK_LABEL, units), "USDT");
+  // Everything else is left exactly as the table had it.
+  assert.equal(units.volume, "btc");
+
+  // A payload with no close has nothing to borrow, and says nothing rather
+  // than guessing.
+  assert.equal(unitsFor({ units: { volume: "btc" } })[CANDLESTICK_LABEL], undefined);
+  assert.deepEqual(unitsFor({}), {});
+  assert.deepEqual(unitsFor(null), {});
+
+  // Through a built option, which is the path the page actually takes: the
+  // chart carries the table, and the table is where the candlestick's name is
+  // the one thing missing.
+  const html = optionBase(UNIT_PAYLOAD, {}).tooltip.formatter([{
+    axisValueLabel: "2024-01-02",
+    seriesName: CANDLESTICK_LABEL,
+    seriesType: "candlestick",
+    data: [1, 40000, 41000, 39500, 41500],
+  }]);
   assert.equal(html.match(/USDT/g).length, 4, "a candle has four numbers and four units");
 });
 

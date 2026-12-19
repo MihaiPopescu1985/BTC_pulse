@@ -105,6 +105,21 @@ const expand = (names) => names.flatMap((name) => (name === CANDLESTICK_LABEL
   : [name]));
 
 /**
+ * The table's units, with the candlestick's own name among them.
+ *
+ * It is drawn as one series under a name no dataset holds, so the units table
+ * has nothing filed under it: the subtitle called it a series whose unit
+ * nobody had recorded, and its tooltip printed four bare numbers. It is in
+ * whatever the close is in, the close being one of the four.
+ */
+export function unitsFor(payload) {
+  const units = payload?.units ?? {};
+  return units.close === undefined
+    ? units
+    : { ...units, [CANDLESTICK_LABEL]: units.close };
+}
+
+/**
  * Which scale these series can actually be drawn on, and what stopped them.
  *
  * A log axis has no zero and no negative. Most of this table does: a z-score
@@ -267,7 +282,7 @@ export function optionBase(payload, { window = {}, scale = "linear", narrow = fa
     tooltip: {
       ...base.tooltip,
       axisPointer: { type: "cross" },
-      formatter: (params) => seriesTooltip(params, payload.units ?? {}),
+      formatter: (params) => seriesTooltip(params, unitsFor(payload)),
     },
     // The theme's containLabel means these are the room *outside* the axis
     // labels, not the room the labels are drawn in: 56 on the left reserved 56
