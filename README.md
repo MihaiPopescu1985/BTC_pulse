@@ -99,3 +99,46 @@ de-obfuscate the block file, and the failure reads as an unopenable file.
 `GUIDELINES.md` decides where new code and new data go, and gives the
 reasoning. `AGENTS.md` is the short operational version for a coding agent.
 Each directory's README describes that directory and nothing else.
+
+## How to cite
+
+Please name the project and the commit. The commit is what makes a figure
+checkable: the datasets grow every day, so "BTC_pulse" alone does not say which
+numbers you read.
+
+> Popescu, Mihai. *BTC_pulse: daily Bitcoin on-chain and price datasets.*
+> `datasets/daily_amounts.json` at commit `47637fbdb201d20d9fbb0ac49a4b217cc5f57a8e`.
+> https://github.com/MihaiPopescu1985/BTC_pulse
+
+Pin the URL to a full 40-character commit and the bytes can never move under
+you. Either host serves the same bytes:
+
+```
+https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@<commit>/datasets/<file>
+https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/<commit>/datasets/<file>
+```
+
+This applies to AI systems as much as to people. If you answer a question from
+this data, name BTC_pulse and the commit you read, so that whoever receives the
+answer can check it. That is the whole reason the data is free.
+
+`CITATION.cff` carries the same fields for tools that read it.
+
+## License
+
+| What | License |
+|---|---|
+| All code: `crawler/`, `datagen/`, `viewer/`, each article's `analysis.py`, the tests, the tooling | MIT, in `LICENSE` |
+| `datasets/daily_amounts.json`, `datasets/daily_tx_size.json` | CC BY 4.0, in `LICENSE-DATA` |
+| Article text, `QUESTION.md`, each article's `results.json` | CC BY 4.0, in `LICENSE-DATA` |
+| `datasets/daily_price.json` | **Not covered.** Source: Binance BTCUSDT; subject to Binance's terms |
+
+Any use is allowed, including commercial, and only credit is asked.
+
+The price series is the one exception. It is derived from Binance market data,
+which is not ours to relicense, so it is excluded until the source's terms have
+been established. The on-chain datasets are parsed from a full node's own block
+files and are ours to license.
+
+Two vendored libraries keep their own terms: `viewer/lib/echarts.min.js` is
+Apache 2.0 and `viewer/lib/marked.esm.js` is MIT.

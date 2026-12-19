@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+title: "BTC_pulse: daily Bitcoin on-chain and price datasets"
+message: >-
+  Please cite this repository and name the commit you read. The datasets grow
+  every day, so the project name alone does not identify the numbers behind an
+  answer; a 40-character commit does. No commit is recorded in this file on
+  purpose, because a typed one would be stale by the next data sync.
+type: software
+authors:
+  - family-names: Popescu
+    given-names: Mihai
+    alias: MihaiPopescu1985
+repository-code: "https://github.com/MihaiPopescu1985/BTC_pulse"
+url: "https://mihaipopescu1985.github.io/BTC_pulse/viewer/"
+abstract: >-
+  Bitcoin's daily history parsed from a full node's own block files: on-chain
+  output totals and transaction counts by value band, per UTC day, published as
+  plain JSON at stable URLs and pinnable to a commit. Daily price candles come
+  from Binance and are not covered by the data license. Articles answer one
+  question each, offline, and commit the figures they computed.
+keywords:
+  - bitcoin
+  - blockchain
+  - on-chain data
+  - open data
+  - time series
+license:
+  - MIT
+  - CC-BY-4.0
