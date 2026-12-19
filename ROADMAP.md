@@ -257,13 +257,69 @@ before anything is changed on its behalf, and measure again afterwards.
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 10.1 | Baseline spike: a fresh agent, given only the site URL -- and, separately, only the project's name -- answers real questions | TODO | Four questions, with the answer key computed here first and withheld from the agent: three read the datasets, one reads an article, so that *quotable* is measured apart from *readable*. Three starting points -- the site root, the repository, the name alone -- each run twice, because agents vary. Transcripts stay local and uncommitted; what lands in this row is the verdict, the summary table, and the three costliest stumbles, each tied to the step below that would fix it |
+| 10.1 | Baseline spike: a fresh agent, given only the site URL -- and, separately, only the project's name -- answers real questions | DONE 2026-12-19 | **Works under conditions.** Six runs, three starting points twice each; four questions with the answers computed and sealed first. All six found the data and answered all four correctly, each stating its volatility window and its ddof, each citing a commit, none falling back on an outside price or chain source. The conditions are what it cost them to get there, and the sequel is below the table. The stumble this phase was named for did not happen: not one run tripped on the header row inside `daily_tx_size.json`, which reorders 10.4 downwards |
 | 10.2 | Terms for the code and for the data, and whether the price source allows redistribution | TODO | `LICENSE.txt` reserves all rights and grants no permission to use, copy or distribute. That is the opposite of what every other step in this phase assumes: an agent that reads it correctly has to refuse the data. Code and data want separate terms. The price source's own terms are a question to report, not one to decide here |
 | 10.3 | A catalogue of the data: `datasets/catalog.json`, a page that reads it, and a schema per dataset | TODO | Per dataset: what it means, its units, its timezone, the days it covers, the script that writes it, how it is checked against the node, its terms, and both URLs, live and pinned. Written by `datagen`, which stays the only writer of `datasets/` |
 | 10.4 | Files that describe themselves, starting with the header row inside `daily_tx_size.json` | TODO | The first element of that array is the column names, so every reader has to know to skip it before the numbers make sense. A new version sits beside the old one until the viewer has moved over, and `datagen` stays the only writer |
 | 10.5 | `llms.txt` at the site root | TODO | What the project is, and where the data, the catalogue, the articles and the methods are. The root has no page of its own today -- the viewer is served from `/viewer/` -- which 10.1 will measure the cost of |
 | 10.6 | A machine-readable index of the articles: question, short answer, key figures, data commit | TODO | The figures come from each article's `results.json` and are never retyped, which is the rule the article text already follows |
-| 10.7 | The spike again, read against 10.1 | TODO | Whatever still trips an agent up becomes the next list |
+| 10.7 | The spike again, read against 10.1 | TODO | Whatever still trips an agent up becomes the next list. Needs a harness that strips this project's context from the test agent, which 10.1's did not: see below |
+| 10.8 | Each figure says which convention produced it | TODO | Opened by 10.1. `viewer/features/series.js` computes a population standard deviation over a 20-day window and scales it by the root of the window; an article's `analysis.py` uses a sample standard deviation over 30 days and annualises by the root of 365. Both are right and they are different quantities, and nothing anywhere says so. Two runs read the viewer first and one wrote that had it stopped there it would have answered wrongly |
+| 10.9 | The project says what it publishes, where a search looks | TODO | Also opened by 10.1. Eight web searches across two runs found nothing; the repository is described as "BTC statistics analysis", which names neither Bitcoin data nor a dataset; a second Pages-enabled repository on the same account competes for the name; and `README.md`'s dataset table is stale by a week of days. One search engine filled the gap by fabricating a URL on the sibling repository, with invented contents |
+
+### What 10.1 found
+
+Six subagents with no instruction but a starting point and the four questions,
+run 2026-12-19 against `47637fb`, scored against answers computed beforehand and
+kept out of their reach.
+
+| Run | Started from | Found the data | Answers | Cited | Calls |
+|---|---|---|---|---|---|
+| A1 | the site root | after a 404, by reading three JavaScript files | 4/4 | `47637fb`, Pages bytes sha256-matched to it | ~18 |
+| A2 | the site root | the same way | 4/4 | `4603b8d`, the commit that wrote the data | ~20 |
+| B1 | the repository | one call: the recursive tree, no dead ends | 4/4 | `47637fb` and `1d757a8` | ~24 |
+| B2 | the repository | the same, after a 404 under `datagen/` | 4/4 | `47637fb` | ~26 |
+| C1 | the name alone | GitHub's repo search, 16th of 19 | 4/4 | `47637fb` | ~16 |
+| C2 | the name alone | GitHub's repo search with `in:name`, 3rd of 41 | 4/4 | `47637fb` and `1d757a8` | ~21 |
+
+**The three that cost the most.**
+
+**One, the front door is shut.** `https://mihaipopescu1985.github.io/BTC_pulse/`
+is a 404; the site begins one directory down. Both runs that were handed it
+recovered by guessing paths. A2: *"The entire brief hangs off a URL that does
+not resolve. Nothing at the 404 page hints at this."* -- **10.5**
+
+**Two, a dataset's URL is a fact about our JavaScript.** From the site, the only
+route to the data was `index.html`, then `dashboard.js`, then `data.js`, where
+the three paths finally appear as string literals. Three source files to learn
+a URL, and nothing on the rendered page names one. -- **10.3**, **10.5**
+
+**Three, every reader re-derives our verification.** 2024-04-20 holds 385,320
+BTC against 811,798 the day before, and all six runs stopped to decide whether
+that was a truncated day, several building tables of transaction counts beside
+amounts to clear it. The answer -- a record count of tiny transactions on the
+day Runes launched -- is a property of the chain, and we make each reader find
+it alone. A2 read our own warning back to us: we say *"a hand-rolled parser is
+how a contaminated dataset once passed through with 5 usable values out of 6534
+and exit code 0"*, and then leave a reader outside with no other option. --
+**10.3**
+
+**What 10.6 costs today.** Every run reported that `article.md` holds no
+numbers, only `#numbers.*` placeholders, so the prose alone answers nothing and
+each run had to join text to `results.json` by key. That mechanism is why the
+figures are trustworthy and it is not in question; the missing piece is a
+machine-readable face for it.
+
+**What the spike cannot claim.** Five of six runs disclosed, unprompted, that
+the harness put `AGENTS.md`, the memory index and the current commit into their
+context before their first turn. A2: *"they told me before I looked that
+datasets live in `datasets/` at the repo root."* No run was a true cold start,
+and configuration C is the most damaged by it, since knowing the owner's name
+is most of finding the repository. Its result survives on its own evidence --
+eight searches returned nothing, and the API search needs only the name that was
+in the prompt -- but it reads *search does not find us*, not *search cannot*.
+10.7 needs a cleaner harness.
+
 
 ## Later / ideas (not planned yet)
 
