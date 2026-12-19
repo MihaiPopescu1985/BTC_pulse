@@ -14,7 +14,16 @@
 // and " ratio" after it would be a unit invented to fill the space; the phrase
 // under the heading is where it gets explained.
 
-/** @typedef {{short: string, phrase: string}} Unit */
+/**
+ * `axis` is what the number is in, when that is broader than the entry itself.
+ * Three volatilities are three estimators of one quantity: they differ in what
+ * they read, so they need different phrases, and they are all a daily move on
+ * one scale, so they belong on one axis. Without this a chart would answer a
+ * difference in wording by growing a second y-axis, which is the opposite of
+ * what the wording was for. Entries that leave it out are their own axis.
+ *
+ * @typedef {{short: string, phrase: string, axis?: string}} Unit
+ */
 
 /** @type {Record<string, Unit>} */
 export const UNITS = {
@@ -32,9 +41,42 @@ export const UNITS = {
     short: "",
     phrase: "the day-on-day change in a daily log return",
   },
+  // Six series carry a volatility, and all six estimate one thing: how big a
+  // day's move is at the moment. They differ in what they read, which each
+  // feature's own name says -- Parkinson and Garman-Klass are the established
+  // names for reading the day's range, EWMA for weighting recent days more,
+  // semi for counting one direction only.
+  //
+  // What the name cannot say is the scale, so the unit says it: these are per
+  // day. That is worth a `short` even though a log return is dimensionless,
+  // because "/day" is not a unit invented to fill the space -- an article on
+  // this site quotes an annualised volatility, larger by the root of 365, and
+  // a reader meeting 0.035 on a chart and 0.67 in an article has no way to
+  // see that they agree unless both say which they are.
+  //
+  // Three keys rather than one. A single phrase used to call all six "a
+  // standard deviation of log returns", which only one of them is: Parkinson
+  // and Garman-Klass never look at a return, and the semi-volatilities leave
+  // half the days out. Three estimators that differ in what they measure are
+  // three answers to "in what?", which is the deduplication above working
+  // rather than failing.
+  // No comma inside these three. `unitsClause` joins phrases with commas, and
+  // a chart may well draw one of each, so a comma within a phrase reads as the
+  // boundary between two.
   volatility: {
-    short: "",
-    phrase: "daily volatility, a standard deviation of log returns",
+    axis: "volatility",
+    short: "/day",
+    phrase: "daily volatility measured close to close",
+  },
+  range_volatility: {
+    axis: "volatility",
+    short: "/day",
+    phrase: "daily volatility measured from the day's high-low range",
+  },
+  semi_volatility: {
+    axis: "volatility",
+    short: "/day",
+    phrase: "daily volatility of moves in one direction only",
   },
   share: { short: "", phrase: "a share from 0 to 1" },
   signed_share: { short: "", phrase: "a share from \u22121 to 1" },
@@ -55,6 +97,16 @@ export const UNITS = {
 export function unitOf(name, units) {
   const key = units?.[name];
   return key && key in UNITS ? UNITS[key] : null;
+}
+
+/**
+ * The axis a series belongs on: its own unit, unless that unit names a broader
+ * one. Undeclared series share one axis, which `axesFor` relies on.
+ */
+export function axisOf(name, units) {
+  const key = units?.[name];
+  if (!key || !(key in UNITS)) return "";
+  return UNITS[key].axis ?? key;
 }
 
 /** What goes beside the number, which is nothing at all for most of them. */

@@ -9,7 +9,7 @@
 // otherwise keep the mode it was built in.
 
 import { compact, fitted, frame, precise, ramp, token } from "./plots.js";
-import { unitSuffix } from "./features/units.js";
+import { axisOf, unitSuffix } from "./features/units.js";
 
 export const CANDLESTICK_LABEL = "Candlestick (OHLC)";
 
@@ -518,9 +518,12 @@ export function axesFor(selected, payload, want = "log") {
   // drawing a second axis -- worse than the single axis it had before, and
   // for a reason a reader cannot see. The subtitle says the records are
   // short; the chart does not also rearrange itself over it.
+  // Grouped by axis rather than by unit: see `axisOf`. Two series described
+  // differently can still be in the same thing, and a second y-axis grown
+  // over a difference in wording is a second y-axis for no reason.
   const groups = [];
   for (const name of selected) {
-    const unit = units[name] ?? "";
+    const unit = axisOf(name, units);
     const group = groups.find((one) => one.unit === unit);
     if (group) group.names.push(name);
     else groups.push({ unit, names: [name] });

@@ -157,11 +157,11 @@ export const UNITS = {
   ER_200: "share",
 
   vol_20: "volatility",
-  parkinson_vol: "volatility",
-  garman_klass_vol: "volatility",
+  parkinson_vol: "range_volatility",
+  garman_klass_vol: "range_volatility",
   ewma_vol: "volatility",
-  upside_semi_vol: "volatility",
-  downside_semi_vol: "volatility",
+  upside_semi_vol: "semi_volatility",
+  downside_semi_vol: "semi_volatility",
 
   true_range: "usdt",
   atr: "usdt",
