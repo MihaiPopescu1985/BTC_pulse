@@ -2,17 +2,23 @@
 // anything tries to plot them. A bad file should be reported by name here
 // rather than produce an empty chart somewhere further on.
 
-export const DATASETS = {
-  price: "../datasets/daily_price.json",
-  amounts: "../datasets/daily_amounts.json",
-  txSize: "../datasets/daily_tx_size.json",
-};
-
-const FILES = {
+/** The published files, by name. The one place the names are written.
+ *
+ * Paths are built from these rather than spelled out, because the names are
+ * needed from two depths: a viewer page sits in `viewer/` and reaches up,
+ * while the site's front door sits at the root and reaches down. Two literal
+ * path maps would be two places for a renamed file to be missed.
+ */
+export const DATASET_FILES = {
   price: "daily_price.json",
   amounts: "daily_amounts.json",
   txSize: "daily_tx_size.json",
 };
+
+/** Those files as a viewer page reaches them. */
+export const DATASETS = Object.fromEntries(
+  Object.entries(DATASET_FILES).map(([key, file]) => [key, `../datasets/${file}`]),
+);
 
 /** Where a pinned copy of the datasets can be read from, best first.
  *
@@ -45,7 +51,7 @@ export function sourcesFor(commit) {
     host: host.name,
     commit,
     paths: Object.fromEntries(
-      Object.entries(FILES).map(([key, file]) => [key, host.url(commit, file)]),
+      Object.entries(DATASET_FILES).map(([key, file]) => [key, host.url(commit, file)]),
     ),
   }));
 }

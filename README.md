@@ -1,12 +1,18 @@
 # BTC_pulse
 
-Bitcoin's daily history, assembled from a full node's own block files and drawn
-in a browser. The on-chain numbers are parsed out of `blk*.dat` on a local
-drive rather than taken from an explorer's API; the price candles come from
-Binance, which is the one thing the block files cannot tell you.
+**Free Bitcoin on-chain datasets, parsed from a full node and published daily
+as plain JSON at stable URLs.** No account, no key, no rate limit. Every file
+can be pinned to a commit, so a figure quoted today stays checkable. The
+on-chain numbers are parsed out of `blk*.dat` on a local drive rather than
+taken from an explorer's API, and are verified by recomputing them straight
+from a running node; the price candles come from Binance, which is the one
+thing the block files cannot tell you.
 
-The charts are published at
-<https://mihaipopescu1985.github.io/BTC_pulse/viewer/>.
+The front door, which lists the datasets and their addresses, is at
+<https://mihaipopescu1985.github.io/BTC_pulse/>. The charts are at
+<https://mihaipopescu1985.github.io/BTC_pulse/viewer/>, and
+[`llms.txt`](https://mihaipopescu1985.github.io/BTC_pulse/llms.txt) is the same
+thing for a machine.
 
 ## The chain
 
@@ -30,11 +36,11 @@ and `testkit/` are tooling. Nothing in the chain depends on either.
 
 ## What is published
 
-| File | Days | Starts | What it holds |
-|---|---|---|---|
-| `datasets/daily_amounts.json` | 6547 | 2009-01-03 | every transaction output, summed per day |
-| `datasets/daily_tx_size.json` | 6547 | 2009-01-03 | transactions per day across eight value bands |
-| `datasets/daily_price.json` | 3405 | 2017-08-17 | daily OHLCV, from where Binance's BTCUSDT history begins |
+Three files, described with their live and pinned addresses and their coverage
+on [the front door](https://mihaipopescu1985.github.io/BTC_pulse/), which reads
+the day counts out of the files themselves. They are not repeated here: a typed
+count is wrong by the next sync, and this table held 6547 days for a week after
+there were 6555.
 
 These are committed deliberately: Pages serves the repository, so a dataset
 that is not committed is a chart that does not load. Nothing else here is data.

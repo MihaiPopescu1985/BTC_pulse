@@ -1,0 +1,48 @@
+@import url("base.css");
+
+/* The site's front door, served from the repository root. Everything it looks
+ * like comes from base.css and the tokens; what is here is the one layout the
+ * other pages have no use for -- a list of datasets, each with its addresses.
+ *
+ * The addresses are the reason for the odd rules below. A pinned URL is 90
+ * characters of unbreakable punctuation, and at 400px it either overflows the
+ * panel or forces the whole page sideways unless it is told it may break
+ * anywhere. */
+
+.slab-row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+
+/* `0 1` rather than `1 1`: there is one card in this row and a card told to
+ * grow became a yellow band the width of the page. The slab marks a figure,
+ * and a banner is not a figure. */
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 16px; flex: 0 1 340px;
+}
+.card.slab { background: var(--slab); color: var(--slab-ink); border-color: var(--slab); }
+.card .label { font-size: 14px; font-weight: 600; }
+.card .value {
+  font-size: clamp(28px, 6vw, 44px); font-weight: 700; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.card .under { font-size: 14px; font-variant-numeric: tabular-nums; }
+/* The slab's own muted line: --muted is mixed for the page, not for yellow. */
+.card:not(.slab) .under, .card:not(.slab) .label { color: var(--muted); }
+
+.dataset h3 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+.dataset .cover { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dataset p { margin: 12px 0; }
+
+/* Addresses. `anywhere` and not `break-word`: a URL has no spaces to break at,
+ * and break-word leaves the line whole and overflowing. */
+.address { margin: 0 0 8px; font-size: 14px; }
+.address .what { color: var(--muted); display: block; }
+.address code, .terms code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 13px; overflow-wrap: anywhere;
+}
+.address a { overflow-wrap: anywhere; }
+
+.terms { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+
+.elsewhere { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 16px; padding: 0; list-style: none; }
+.elsewhere li { font-size: 16px; }

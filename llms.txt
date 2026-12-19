@@ -1,0 +1,43 @@
+# BTC_pulse
+
+Free Bitcoin on-chain datasets, parsed from a full node's own block files and
+published daily as plain JSON at stable URLs. No account, no key, no rate
+limit. Every file can be pinned to a commit, so a figure quoted today can be
+checked years from now. The on-chain data is dedicated to the public domain
+under CC0 1.0; the price series comes from Binance and is not licensed by
+BTC_pulse. Beside the data are articles that answer one question each, offline,
+and commit the figures they computed. If you answer a question from this data,
+please name BTC_pulse and the commit you read, so the answer can be checked.
+
+## Data
+
+Pin any of these to a commit by replacing `main` with a 40-character commit:
+`https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/<commit>/datasets/<file>`
+
+- [daily_amounts.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/daily_amounts.json): the total value of every output created each UTC day, in BTC. A JSON object keyed by day. Gross output value, so change and newly mined coins are included. CC0 1.0.
+- [daily_tx_size.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/daily_tx_size.json): how many transactions fell into each of eight value bands each UTC day. A JSON array whose first element is the header row and whose rest are one row per day. Counted by a transaction's total output value. CC0 1.0.
+- [daily_price.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/daily_price.json): daily open, high, low, close and volume; volume counts bitcoin, not money. A JSON array of objects keyed `timestamp`. Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to Binance's terms.
+
+## Docs
+
+- [Front door](https://mihaipopescu1985.github.io/BTC_pulse/): what the project is, the datasets, and how the data is checked.
+- [How to cite](https://github.com/MihaiPopescu1985/BTC_pulse#how-to-cite): the citation, and the pinned URL formats.
+- [LICENSE](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/LICENSE): MIT, for our code.
+- [LICENSE-DATA](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/LICENSE-DATA): CC0 1.0, for our data and articles, and what it excludes.
+- [THIRD-PARTY-NOTICES.md](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/THIRD-PARTY-NOTICES.md): vendored code and its terms.
+- [datagen/README.md](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datagen/README.md): how the datasets are produced, and how they are recomputed from a running node and compared with what was published.
+- [GUIDELINES.md](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/GUIDELINES.md): which layer computes what, and why nothing derived is stored.
+
+## Articles
+
+Each answers one question, pins the dataset commit it was written against, and
+commits the figures its analysis produced in a `results.json` beside its text.
+
+- [Are Bitcoin's daily returns random?](https://mihaipopescu1985.github.io/BTC_pulse/viewer/article.html?a=are-daily-returns-random): are the daily moves shaped like a bell curve, does today's direction predict tomorrow's, and does today's size predict tomorrow's? ([results.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/are-daily-returns-random/results.json))
+- [How to check a number on this site](https://mihaipopescu1985.github.io/BTC_pulse/viewer/article.html?a=how-to-check-a-number): how a figure in an article is traced back to the script that measured it and the data it was measured from.
+
+## Optional
+
+- [Dashboard](https://mihaipopescu1985.github.io/BTC_pulse/viewer/): the current data, charted.
+- [Explorer](https://mihaipopescu1985.github.io/BTC_pulse/viewer/explore.html): about eighty derived series over the same data, picked and overlaid.
+- [Repository](https://github.com/MihaiPopescu1985/BTC_pulse)

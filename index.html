@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BTC Pulse — free Bitcoin on-chain datasets, parsed from a full node</title>
+  <meta name="description" content="Free Bitcoin on-chain datasets, parsed from a full node's own block files and published daily as plain JSON at stable URLs. Verifiable, pinnable to a commit, no account needed.">
+  <link rel="stylesheet" href="viewer/home.css">
+  <script src="viewer/theme-boot.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="site">
+      <a class="name" href="index.html" aria-current="page">BTC Pulse</a>
+      <nav>
+        <a href="viewer/index.html">Dashboard</a>
+        <a href="viewer/articles.html">Articles</a>
+        <a href="viewer/explore.html">Explorer</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
+    <h1>BTC Pulse</h1>
+    <p class="lede">
+      Free Bitcoin on-chain datasets, parsed from a full node's own block files
+      and published daily as plain JSON at stable URLs. No account, no key, no
+      rate limit. Every file can be pinned to a commit, so a figure you quote
+      today can be checked years from now. Beside them are articles that answer
+      one question each from the same data, showing their working.
+    </p>
+
+    <div class="slab-row">
+      <div class="card slab">
+        <div class="label">Days of on-chain history</div>
+        <div class="value" id="days">—</div>
+        <div class="under" id="days-under"></div>
+      </div>
+    </div>
+
+    <h2>The data</h2>
+    <p class="note">
+      Read from the files themselves each time this page is opened, so the
+      coverage below cannot fall behind what is published.
+    </p>
+
+    <div class="panel dataset">
+      <h3>On-chain amounts</h3>
+      <div class="cover" id="cover-amounts">reading…</div>
+      <p>
+        The total value of every output created each UTC day, in BTC. Gross
+        output value: change and newly mined coins are included, so it is not a
+        measure of what changed hands.
+      </p>
+      <p class="address">
+        <span class="what">Live</span>
+        <a href="datasets/daily_amounts.json"><code>datasets/daily_amounts.json</code></a>
+      </p>
+      <p class="address">
+        <span class="what">Pinned to a commit</span>
+        <code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@&lt;commit&gt;/datasets/daily_amounts.json</code>
+      </p>
+      <p class="terms">CC0 1.0. Use it for anything; citation is requested, not required.</p>
+    </div>
+
+    <div class="panel dataset">
+      <h3>Transactions by value band</h3>
+      <div class="cover" id="cover-txSize">reading…</div>
+      <p>
+        How many transactions fell into each of eight value bands each UTC day.
+        A transaction is counted once, under the band its total output value
+        falls into, on the day of the block holding it.
+      </p>
+      <p class="address">
+        <span class="what">Live</span>
+        <a href="datasets/daily_tx_size.json"><code>datasets/daily_tx_size.json</code></a>
+      </p>
+      <p class="address">
+        <span class="what">Pinned to a commit</span>
+        <code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@&lt;commit&gt;/datasets/daily_tx_size.json</code>
+      </p>
+      <p class="terms">CC0 1.0. Use it for anything; citation is requested, not required.</p>
+    </div>
+
+    <div class="panel dataset">
+      <h3>Daily price</h3>
+      <div class="cover" id="cover-price">reading…</div>
+      <p>
+        Daily open, high, low, close and volume. Volume counts bitcoin, not
+        money. This is the one file the block files cannot provide.
+      </p>
+      <p class="address">
+        <span class="what">Live</span>
+        <a href="datasets/daily_price.json"><code>datasets/daily_price.json</code></a>
+      </p>
+      <p class="address">
+        <span class="what">Pinned to a commit</span>
+        <code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@&lt;commit&gt;/datasets/daily_price.json</code>
+      </p>
+      <p class="terms">
+        Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's
+        licenses; no rights are granted by BTC_pulse; use is subject to
+        Binance's terms.
+      </p>
+    </div>
+
+    <h2>How the data is checked</h2>
+    <p>
+      The on-chain numbers are parsed out of <code>blk*.dat</code> on a local
+      drive, not taken from an explorer's API, so nothing between the chain and
+      the file can quietly disagree with it. The same totals are then recomputed
+      straight from a running Bitcoin node and compared against what was
+      published, for days from different eras of the chain, and they match to
+      the satoshi.
+    </p>
+    <p>
+      Every derived figure anywhere on this site is produced by a script in this
+      repository that anyone can run again. Nothing is stored between the data
+      and the chart: the dashboard computes what it draws, every time it draws
+      it.
+    </p>
+
+    <h2>Elsewhere</h2>
+    <ul class="elsewhere">
+      <li><a href="viewer/index.html">Dashboard</a></li>
+      <li><a href="viewer/articles.html">Articles</a></li>
+      <li><a href="viewer/explore.html">Explorer</a></li>
+      <li><a href="README.md#how-to-cite">How to cite</a></li>
+      <li><a href="llms.txt">llms.txt</a></li>
+      <li><a href="https://github.com/MihaiPopescu1985/BTC_pulse">Repository</a></li>
+    </ul>
+
+    <footer>
+      Code under MIT. Our data, article text and article results under CC0 1.0.
+      The price series is Binance's and is not licensed by BTC_pulse.
+    </footer>
+  </div>
+
+  <script type="module" src="viewer/home.js"></script>
+</body>
+</html>
