@@ -62,12 +62,25 @@ there. The explorer lets a reader put any series against any other, and some
 rules bend:
 
 - **Rule 4, one y-axis per chart.** Its overlay is the point of the page: a
-  reader picks two series to see whether they move together. A second axis
-  appears only when something that is not a price joins the candles, and the
-  two sides may then take different scales. Everything else shares one axis,
-  and a reader who wants them apart presses Stack, which is rule 4 on demand.
-  Two series of different magnitudes on one axis still flatten the smaller one;
-  the page does not stop that, and it is the next question here.
+  reader picks two series to see whether they move together. **The unit decides
+  which axis a series goes on, and nothing else** (2026-12-19). Series in one
+  unit are comparable and share a scale; series in different units are not, and
+  an axis shared between them means nothing. One unit is one axis, two units
+  are two, and a third cannot be separated by a chart with two sides -- those
+  are drawn together and the subtitle says so and names Stack, which is rule 4
+  on demand.
+  This replaced a list of four names, `open high low close`, which was wrong
+  both ways at once: a moving average of the close is in the close's unit and
+  was pushed to a second axis scaled on its own, so the line a reader draws to
+  see where the price sits against it sat wherever its own range put it; and a
+  price beside an on-chain amount shared one axis, drawing bitcoin against a
+  dollar scale. The candlestick is in whatever its close is in.
+  A series whose unit is not recorded shares one group with the others like it
+  rather than claiming an axis: a gap in the records is not a reason to
+  rearrange a chart, and the subtitle already says the records are short.
+  Two series of the same unit but different magnitudes still flatten the
+  smaller one. That is what is left of this question, and a rebased index is
+  the candidate answer.
 - **The scale is a preference, not an instruction.** A log axis has no zero and
   most of that table reaches one: a z-score is signed by construction, a return
   is negative half the time, a band count is zero on the days that band saw

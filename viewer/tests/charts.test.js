@@ -30,6 +30,14 @@ const PAYLOAD = {
     low: [9, 10, 11],
     close: [11, 12, 13],
     ONCHAIN_VOL_Z: [0.5, -0.2, 1.1],
+    sma_2: [10.5, 11.5, 12.5],
+    daily_amount: [900, 1100, 1000],
+  },
+  // What the real table carries, and what the axes are now decided by.
+  units: {
+    open: "usdt", high: "usdt", low: "usdt", close: "usdt", sma_2: "usdt",
+    ONCHAIN_VOL_Z: "sd",
+    daily_amount: "btc",
   },
 };
 
@@ -75,10 +83,51 @@ test("prices share the candlestick's axis rather than getting a second one", () 
   assert.equal(seriesNamed(option, "close").yAxisIndex, 0);
 });
 
-test("without the candlestick there is one axis however many series are picked", () => {
-  const option = overlayOption(["close", "ONCHAIN_VOL_Z"], PAYLOAD);
-  assert.ok(!Array.isArray(option.yAxis));
+test("a moving average sits against the candles it is an average of", () => {
+  // The whole reason anybody draws one. The old rule listed four names, and
+  // sma_2 was not among them, so it went to a second axis scaled on its own
+  // and sat wherever its own range put it.
+  const option = overlayOption([CANDLESTICK_LABEL, "sma_2"], PAYLOAD);
+  assert.ok(!Array.isArray(option.yAxis), "an average of the close is in the close's unit");
+  assert.equal(seriesNamed(option, "sma_2").yAxisIndex, 0);
+});
+
+test("series in one unit share one axis, however many of them there are", () => {
+  const option = overlayOption(["close", "sma_2"], PAYLOAD);
+  assert.ok(!Array.isArray(option.yAxis), "two prices do not need two scales");
   assert.equal(option.series.length, 2);
+});
+
+test("two units are two axes, candlestick or no candlestick", () => {
+  // The old rule split only when the candles were drawn, so a z-score beside
+  // a price shared the price's scale and was drawn flat against it.
+  const option = overlayOption(["close", "ONCHAIN_VOL_Z"], PAYLOAD);
+  assert.ok(Array.isArray(option.yAxis));
+  assert.equal(option.yAxis.length, 2);
+  assert.equal(seriesNamed(option, "close").yAxisIndex, 0);
+  assert.equal(seriesNamed(option, "ONCHAIN_VOL_Z").yAxisIndex, 1);
+  assert.equal(option.yAxis[1].position, "right");
+});
+
+test("the left axis is the unit that was picked first", () => {
+  const option = overlayOption(["ONCHAIN_VOL_Z", "close"], PAYLOAD);
+  assert.equal(seriesNamed(option, "ONCHAIN_VOL_Z").yAxisIndex, 0);
+  assert.equal(seriesNamed(option, "close").yAxisIndex, 1);
+});
+
+test("three units cannot be held apart by two sides, so they share one", () => {
+  // Drawn rather than refused, and the sentence under the chart is where the
+  // reader is told that stacking gives each series its own.
+  const option = overlayOption(["close", "ONCHAIN_VOL_Z", "daily_amount"], PAYLOAD);
+  assert.ok(!Array.isArray(option.yAxis));
+  assert.equal(axesFor(["close", "ONCHAIN_VOL_Z", "daily_amount"], PAYLOAD).units, 3);
+});
+
+test("a payload that declares no units keeps the one axis it had", () => {
+  // A gap in the records is not a reason to rearrange the chart over it.
+  const bare = { dates: PAYLOAD.dates, series: PAYLOAD.series };
+  const option = overlayOption(["close", "ONCHAIN_VOL_Z"], bare);
+  assert.ok(!Array.isArray(option.yAxis));
 });
 
 test("asking for the candlestick on a payload that has no OHLC draws nothing for it", () => {
@@ -298,6 +347,11 @@ const SIGNED = {
     close: [11, 12, 13],
     ONCHAIN_VOL_Z: [0.5, -0.2, 1.1],
     empty_band: [4, 0, 2],
+  },
+  units: {
+    open: "usdt", high: "usdt", low: "usdt", close: "usdt",
+    ONCHAIN_VOL_Z: "sd",
+    empty_band: "transactions",
   },
 };
 

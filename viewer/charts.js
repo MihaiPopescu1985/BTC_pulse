@@ -20,8 +20,6 @@ const LIGHTEST = 0.34;
 
 // The four series that belong on the price scale. Anything else plotted beside
 // a candlestick gets its own axis, or a z-score flattens the price into a line.
-const PRICE_SCALE = new Set(["open", "high", "low", "close"]);
-
 /**
  * The site's colours as an ECharts theme.
  *
@@ -487,26 +485,62 @@ export function swingSeries(payload, swings, showPivots = false) {
   return series;
 }
 
-/** Everything the user picked, on one chart. */
 /**
  * What axes a chart of these series comes to, before one is built.
  *
- * A second axis appears only once something that is not a price shares a chart
- * with the candles, and the two sides can then take different scales: a price
- * is positive and a z-score is not, so one answer for the whole chart would
- * drag the price onto a linear axis to accommodate something drawn against the
- * other edge. Exported because the panel's own sentence has to name the scale,
+ * **The unit decides, and nothing else.** Series in the same unit are
+ * comparable and belong against one scale; series in different units are not,
+ * and an axis shared between them means nothing. This used to be a list of
+ * four names -- open, high, low, close -- and it was wrong in both directions
+ * at once. A moving average of the close is in the same USDT as the close and
+ * was pushed to a second axis, scaled on its own, so the average a reader
+ * draws to see where the price sits relative to it sat wherever its own range
+ * put it. A price and an on-chain amount are in different things and shared
+ * one, so bitcoin moved was drawn against a dollar scale.
+ *
+ * Two sides is all there is, so three units cannot be separated. The chart
+ * draws them together rather than refusing, and the sentence under it says
+ * what the axis cannot: stacking gives each series its own.
+ *
+ * The two sides take their scales separately, a price being positive where a
+ * z-score is not. Exported because the panel's sentence has to name the scale,
  * and the sentence and the chart have to agree.
  */
 export function axesFor(selected, payload, want = "log") {
+  const units = unitsFor(payload);
   const withCandles = selected.includes(CANDLESTICK_LABEL) && hasCandlestick(payload);
-  const lines = selected.filter((name) => name !== CANDLESTICK_LABEL);
-  const split = withCandles && lines.some((name) => !PRICE_SCALE.has(name));
-  if (!split) return { left: scaleFor(payload, selected, want), right: null, candles: withCandles };
+
+  // In the order drawn, so the first unit picked is the one on the left.
+  //
+  // Everything undeclared shares one group rather than each taking its own.
+  // Grouping by a unit nobody wrote down would split two series that are in
+  // the same thing, and the page would answer a gap in its own records by
+  // drawing a second axis -- worse than the single axis it had before, and
+  // for a reason a reader cannot see. The subtitle says the records are
+  // short; the chart does not also rearrange itself over it.
+  const groups = [];
+  for (const name of selected) {
+    const unit = units[name] ?? "";
+    const group = groups.find((one) => one.unit === unit);
+    if (group) group.names.push(name);
+    else groups.push({ unit, names: [name] });
+  }
+
+  const side = (names) => ({ ...scaleFor(payload, names, want), names });
+  if (groups.length === 2) {
+    return {
+      left: side(groups[0].names),
+      right: side(groups[1].names),
+      candles: withCandles,
+      units: groups.length,
+    };
+  }
   return {
-    left: scaleFor(payload, [CANDLESTICK_LABEL, ...lines.filter((name) => PRICE_SCALE.has(name))], want),
-    right: scaleFor(payload, lines.filter((name) => !PRICE_SCALE.has(name)), want),
+    left: side(selected),
+    right: null,
     candles: withCandles,
+    // Three or more, which two sides cannot hold apart.
+    units: groups.length,
   };
 }
 
@@ -527,6 +561,7 @@ export function axesFor(selected, payload, want = "log") {
 const fitFor = (axes) => fitted(axes.left.scale);
 
 /** Everything the user picked, on one chart. */
+/** Everything the user picked, on one chart. */
 export function overlayOption(selected, payload,
   { swings = null, showPivots = false, window, scale = "linear", narrow = false } = {}) {
   const axes = axesFor(selected, payload, scale);
@@ -545,7 +580,7 @@ export function overlayOption(selected, payload,
   const colours = lineColours(lineNames.length);
   lineNames.forEach((name, index) => {
     option.series.push(
-      lineSeries(name, payload, axes.right && !PRICE_SCALE.has(name) ? 1 : 0, colours[index]),
+      lineSeries(name, payload, axes.right?.names.includes(name) ? 1 : 0, colours[index]),
     );
   });
 

@@ -282,6 +282,26 @@ function unitsSay(names) {
   return clause === "" ? "" : `${clause}, `;
 }
 
+/**
+ * What the chart could not do about those units, when there were too many.
+ *
+ * A chart has two sides, so two units can each have a scale of their own and
+ * three cannot. Rather than refuse, the chart draws them together and this
+ * says so, and names the one control that does what the axis cannot. Said
+ * only when it is true: on one or two units the chart has already separated
+ * them and there is nothing to warn about.
+ *
+ * Overlaid only, which needs no guard here: a stacked chart is one series per
+ * panel and builds its sentence without this.
+ */
+function crowdingSays(names) {
+  const { units } = axesFor(names, state.table, state.scale);
+  return units > 2
+    ? ` These ${units} units share one axis, which cannot hold them apart:`
+      + " Stack draws each series on its own."
+    : "";
+}
+
 function render() {
   clearCharts();
   if (state.table === null) return;
@@ -327,7 +347,8 @@ function render() {
     draw([{
       element: panel(
         "Overlaid",
-        `${picked.length} series, one value per UTC day, ${unitsSay(picked)}${scaleSays(picked)} ${axis}`,
+        `${picked.length} series, one value per UTC day, ${unitsSay(picked)}${scaleSays(picked)}`
+        + `${crowdingSays(picked)} ${axis}`,
         `${andList(picked)}, drawn together against the date`,
       ),
       option: overlayOption(picked, state.table, options),

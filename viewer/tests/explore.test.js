@@ -383,6 +383,41 @@ test("a chart says what its series are in, and says it once per unit", async () 
   assert.match(mixed.panels()[0].sub, /USDT per BTC and BTC, /);
 });
 
+test("a z-score beside a price gets its own axis, not the price's", async () => {
+  // The old rule split only when the candles were drawn, so this was a line
+  // along the bottom of a chart scaled for dollars.
+  const page = await mountExplorer({ search: "?series=close,ONCHAIN_VOL_Z" });
+  const option = page.drawn()[0].option;
+  assert.equal(option.yAxis.length, 2);
+  assert.equal(option.series.find((one) => one.name === "close").yAxisIndex, 0);
+  assert.equal(option.series.find((one) => one.name === "ONCHAIN_VOL_Z").yAxisIndex, 1);
+});
+
+test("a moving average is drawn against the price it averages", async () => {
+  // Five averages of the close and the close itself are one unit and one
+  // axis, which is the page's default view.
+  const page = await mountExplorer({ search: "?series=close,sma_5,sma_10,sma_20,sma_30" });
+  const option = page.drawn()[0].option;
+  assert.ok(!Array.isArray(option.yAxis), "one unit wants one scale");
+  for (const series of option.series) assert.ok(!series.yAxisIndex);
+});
+
+test("more units than a chart has sides is said, and Stack is named", async () => {
+  const page = await mountExplorer({ search: "?series=close,daily_amount,ONCHAIN_VOL_Z" });
+  assert.match(page.panels()[0].sub, /These 3 units share one axis/);
+  assert.match(page.panels()[0].sub, /Stack draws each series on its own/);
+
+  // Two of them is not a crowd: the chart has already separated those.
+  const two = await mountExplorer({ search: "?series=close,daily_amount" });
+  assert.doesNotMatch(two.panels()[0].sub, /share one axis/);
+
+  // And stacking is the answer, so a stacked chart does not go on offering it.
+  const stacked = await mountExplorer({
+    search: "?series=close,daily_amount,ONCHAIN_VOL_Z&layout=stacked",
+  });
+  assert.doesNotMatch(stacked.panels()[0].sub, /share one axis/);
+});
+
 test("the candlestick says what it is in, like any other series", async () => {
   // It is four of the table's series drawn as one, under a name no dataset
   // holds, so it is the one series that can reach a chart with nothing filed
