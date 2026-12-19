@@ -79,17 +79,57 @@ export function numbers(values) {
   return values.map((value) => (Number.isFinite(value) ? value : null));
 }
 
-export function optionBase(title, payload) {
+/**
+ * The shape every chart on this page has: what is drawn is the caller's.
+ *
+ * It carries no title. Each chart sits in a panel whose heading says what it
+ * is, and a title inside the plot repeated that heading an inch below itself.
+ */
+/**
+ * The stretch of the axis the named series actually occupy, as the percentages
+ * a zoom is written in.
+ *
+ * One table of everything means one axis, and the axis runs from the first
+ * on-chain day in 2009. A reader who picks a price series would otherwise be
+ * shown eight years of empty plot before the data starts, and the shape they
+ * came to look at squeezed into what is left.
+ */
+export function extentOf(payload, names) {
+  const days = payload.dates.length;
+  if (days < 2) return { start: 0, end: 100 };
+  const wanted = names.flatMap((name) => (name === CANDLESTICK_LABEL
+    ? ["open", "high", "low", "close"]
+    : [name]));
+
+  let first = days;
+  let last = -1;
+  for (const name of wanted) {
+    const values = payload.series[name];
+    if (!Array.isArray(values)) continue;
+    for (let index = 0; index < values.length; index += 1) {
+      if (values[index] === null || !Number.isFinite(values[index])) continue;
+      if (index < first) first = index;
+      if (index > last) last = index;
+    }
+  }
+  if (last < first) return { start: 0, end: 100 };
+  const share = (index) => (index / (days - 1)) * 100;
+  return { start: share(first), end: share(last) };
+}
+
+export function optionBase(payload, window = {}) {
   const base = frame();
   return {
     ...base,
     backgroundColor: "transparent",
-    title: { text: title, left: 14, top: 10, textStyle: { fontSize: 13, fontWeight: 700 } },
-    legend: { top: 10, right: 16 },
+    // Scrolling rather than wrapping: a reader can pick twenty series, and a
+    // legend that grows downwards eats the plot it is labelling. At 400px
+    // even five wrapped onto the axis labels.
+    legend: { type: "scroll", top: 6, left: 104, right: 16 },
     // A cross rather than the site's line: this is the page for reading a
     // value off a series, and the other axis is what you are reading it at.
     tooltip: { ...base.tooltip, axisPointer: { type: "cross" } },
-    grid: { left: 56, right: 28, top: 56, bottom: 76 },
+    grid: { left: 56, right: 28, top: 40, bottom: 64 },
     xAxis: {
       type: "category",
       data: payload.dates,
@@ -100,12 +140,14 @@ export function optionBase(title, payload) {
       scale: true,
     },
     dataZoom: [
-      { type: "inside", xAxisIndex: [0], filterMode: "filter" },
-      { type: "slider", xAxisIndex: [0], filterMode: "filter", bottom: 22, height: 28 },
+      { type: "inside", xAxisIndex: [0], filterMode: "filter", ...window },
+      { type: "slider", xAxisIndex: [0], filterMode: "filter", bottom: 12, height: 26, ...window },
     ],
+    // Top left, where the title used to be: along the bottom it sat on the
+    // zoom slider, and the slider is the one a reader reaches for.
     toolbox: {
-      right: 16,
-      bottom: 18,
+      left: 8,
+      top: 4,
       feature: { dataZoom: { yAxisIndex: "none" }, restore: {}, saveAsImage: {} },
     },
   };
@@ -228,8 +270,8 @@ export function swingSeries(payload, swings, showPivots = false) {
 }
 
 /** Everything the user picked, on one chart. */
-export function overlayOption(selected, payload, { swings = null, showPivots = false } = {}) {
-  const option = optionBase("Overlay", payload);
+export function overlayOption(selected, payload, { swings = null, showPivots = false, window } = {}) {
+  const option = optionBase(payload, window ?? extentOf(payload, selected));
   const withCandles = selected.includes(CANDLESTICK_LABEL) && hasCandlestick(payload);
   const lineNames = selected.filter((name) => name !== CANDLESTICK_LABEL);
 
@@ -253,8 +295,8 @@ export function overlayOption(selected, payload, { swings = null, showPivots = f
 }
 
 /** One chart per picked series, each on its own scale. */
-export function singleSeriesOption(name, payload, { swings = null, showPivots = false } = {}) {
-  const option = optionBase(name, payload);
+export function singleSeriesOption(name, payload, { swings = null, showPivots = false, window } = {}) {
+  const option = optionBase(payload, window ?? extentOf(payload, [name]));
   option.legend = { show: false };
   const isCandles = name === CANDLESTICK_LABEL && hasCandlestick(payload);
   option.series = isCandles ? [candlestickSeries(payload)] : [lineSeries(name, payload)];

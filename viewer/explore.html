@@ -8,6 +8,7 @@
   <script src="theme-boot.js"></script>
 </head>
 <body>
+  <div class="page">
     <header class="site">
       <a class="name" href="index.html">BTC Pulse</a>
       <nav>
@@ -19,70 +20,47 @@
       <button id="theme" type="button" aria-pressed="false">Dark</button>
     </header>
 
-  <div id="app">
-    <aside id="sidebar">
-      <div class="subtle" id="sidebarDescription"></div>
+    <h1>Explorer</h1>
+    <p class="lede">
+      Every series the published datasets yield, on one date axis, so that any
+      of them can be drawn against any other. Nothing here is stored or
+      precomputed: the series are worked out in your browser from the same
+      files you can download.
+    </p>
 
-      <div class="section">
-        <div class="section-title">View</div>
-        <div class="tab-group views" id="viewTabs"></div>
+    <p class="problem" id="problem" hidden></p>
+
+    <div class="controls">
+      <div class="group" id="selections" role="group" aria-label="Selections"></div>
+      <button id="layout" type="button" aria-pressed="false">Stack</button>
+      <button id="swings" type="button" aria-pressed="true">Swings</button>
+      <button id="pivots" type="button" aria-pressed="false">Pivots</button>
+      <span class="spacer"></span>
+      <button id="reload" type="button">Reload</button>
+      <button id="open-file" type="button">Open file</button>
+      <input id="file-input" class="hidden" type="file" accept=".csv,text/csv">
+    </div>
+
+    <section class="panel" id="panel-picker">
+      <h2>Series</h2>
+      <div class="sub" id="picker-sub">Reading the published datasets&hellip;</div>
+
+      <div class="controls window">
+        <span class="pair">
+          <label for="filter">Filter</label>
+          <input id="filter" type="search" placeholder="close, band, z&hellip;">
+        </span>
+        <button id="select-all" type="button">All</button>
+        <button id="select-visible" type="button">Listed</button>
+        <button id="select-none" type="button">None</button>
+        <span class="spacer"></span>
+        <span class="note" id="picked-count"></span>
       </div>
 
-      <div class="section">
-        <div class="button-row">
-          <button id="reload" type="button">Reload</button>
-          <button id="openFile" type="button">Open file</button>
-        </div>
-        <input id="fileInput" class="hidden" type="file" accept=".csv,text/csv" />
-      </div>
+      <select id="series" multiple size="12" aria-label="Series to draw"></select>
+    </section>
 
-      <div id="explorerPanel" class="hidden">
-        <div class="section">
-          <label for="searchInput">Filter series</label>
-          <input id="searchInput" type="text" placeholder="Search series..." />
-        </div>
-
-        <div class="section">
-          <label for="seriesSelect">Series</label>
-          <select id="seriesSelect" multiple></select>
-          <div class="button-row-3">
-            <button id="selectAll" type="button">All</button>
-            <button id="selectVisible" type="button">Visible</button>
-            <button id="clearSelection" type="button">Clear</button>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="section-title">Layout</div>
-          <div class="radio-group" id="layoutRow">
-            <label><input type="radio" name="layout" value="overlay" checked /> Overlay</label>
-            <label><input type="radio" name="layout" value="stacked" /> Stacked vertically</label>
-          </div>
-        </div>
-
-        <div class="section hidden" id="swingRow">
-          <div class="section-title">Swing overlay</div>
-          <div class="radio-group">
-            <label><input id="showSwings" type="checkbox" checked /> Show swings</label>
-            <label><input id="showPivots" type="checkbox" /> Show pivot markers</label>
-          </div>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="note" id="summary">Nothing loaded</div>
-      </div>
-    </aside>
-
-    <main id="main">
-      <div id="topbar">
-        <h2 id="mainTitle"></h2>
-        <div id="status">Loading…</div>
-      </div>
-      <div id="chartArea">
-        <div id="charts"></div>
-      </div>
-    </main>
+    <div id="panels"></div>
   </div>
 
   <script src="lib/echarts.min.js"></script>

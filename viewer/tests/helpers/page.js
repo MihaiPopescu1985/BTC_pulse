@@ -58,10 +58,11 @@ const element = (id) => ({
   hidden: true,
   type: "",
   disabled: false,
+  selected: false,
   value: "",
   clientWidth: 900,
   clientHeight: 300,
-  appendChild() {},
+  appendChild(kid) { this.children.push(kid); return kid; },
   append(...kids) { this.children.push(...kids); },
   replaceChildren(...kids) { this.children = [...kids]; },
   // Everything written into this element, strings and children alike: a
@@ -449,10 +450,130 @@ export function headerOf(page) {
   return found[0].replace(/ aria-current="page"/g, "").replace(/\s+/g, " ");
 }
 
-/** The dashboard's own index.html, so the stub's id list cannot drift from it. */
-export function idsInPage() {
-  const html = sourceOf("index.html");
+/** Every id a page's markup declares, so a stub's list cannot drift from it. */
+export function idsInPage(page = "index.html") {
+  const html = sourceOf(page);
   return [...html.matchAll(/id="([^"]+)"/g)].map((found) => found[1]).sort();
 }
 
 export { IDS };
+
+let explorers = 0;
+
+/**
+ * The explorer, mounted the same way as the dashboard.
+ *
+ * Its ids come from its own markup rather than a list kept here, because the
+ * page builds most of what it shows and a list would be a second place to
+ * forget. What the page draws into is made at runtime, so the panels a test
+ * reads are the ones it built, in the order it built them.
+ */
+export async function mountExplorer({
+  data = sampleData(),
+  modified = null,
+  without = null,
+} = {}) {
+  const elements = Object.fromEntries(idsInPage("explore.html").map((id) => [id, element(id)]));
+  const made = [];
+  const listeners = {};
+
+  globalThis.document = {
+    body: element("body"),
+    documentElement: element("html"),
+    createElement: () => element(""),
+    getElementById: (id) => elements[id] ?? null,
+    querySelector: () => element("page"),
+  };
+  globalThis.getComputedStyle = () => ({
+    color: "rgb(10,20,30)", fontFamily: "Manrope", getPropertyValue: () => "0",
+  });
+  globalThis.innerWidth = 1280;
+  globalThis.location = { search: "", pathname: "/viewer/", origin: "http://127.0.0.1:8000" };
+  globalThis.addEventListener = (name, fn) => { listeners[name] = fn; };
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+  globalThis.localStorage = { getItem: () => null, setItem() {} };
+
+  globalThis.echarts = {
+    themes: [],
+    registerTheme(name, theme) { this.themes.push({ name, theme }); },
+    init: () => { const chart = fakeChart(); made.push(chart); return chart; },
+    connect() {},
+    disconnect() {},
+  };
+
+  const bodies = {
+    "daily_price.json": data.price,
+    "daily_amounts.json": data.amounts,
+    "daily_tx_size.json": data.txSize,
+  };
+  // A host with one of the three missing, which is what a half-finished sync
+  // looks like from here.
+  if (without) delete bodies[without];
+  const asked = [];
+  globalThis.fetch = async (path) => {
+    const where = String(path);
+    asked.push(where);
+    const body = bodies[where.split("/").pop()];
+    return body === undefined
+      ? { ok: false, status: 404, statusText: "Not Found" }
+      : {
+        ok: true,
+        status: 200,
+        json: async () => body,
+        headers: { get: (name) => (name === "last-modified" ? modified : null) },
+      };
+  };
+
+  explorers += 1;
+  await import(`../../app.js?mount=${explorers}`);
+  // The page loads its datasets without being asked to wait for it.
+  const settle = async () => {
+    for (let turn = 0; turn < 20; turn += 1) {
+      await new Promise((resolve) => { setTimeout(resolve, 0); });
+    }
+  };
+  await settle();
+
+  /** The series the list is showing, without the group written after each. */
+  const listed = () => elements.series.children.map((option) => option.value);
+
+  return {
+    elements,
+    /** Every chart ever built, including the ones a redraw threw away. */
+    charts: made,
+    /** The charts on the page now, which is what a reader is looking at. */
+    drawn: () => made.filter((chart) => !chart.disposed),
+    themes: () => globalThis.echarts.themes,
+    asked: () => [...asked],
+    text: (id) => elements[id].textContent,
+    listed,
+    /** The panels the page built, as a reader reads them. */
+    panels: () => elements.panels.children.map((section) => ({
+      heading: section.children[0]?.textContent ?? "",
+      sub: section.children[1]?.textContent ?? "",
+      label: section.children[2]?.attrs["aria-label"] ?? "",
+    })),
+    /** One of the named selections, pressed. */
+    selection: (label) => {
+      const found = elements.selections.children.find((one) => one.textContent === label);
+      if (!found) {
+        throw new Error(`no "${label}" among ${elements.selections.children.map((c) => c.textContent)}`);
+      }
+      found.click();
+      return found;
+    },
+    /** A reader choosing names in the list, which replaces what was chosen. */
+    choose: (...names) => {
+      for (const option of elements.series.children) {
+        option.selected = names.includes(option.value);
+      }
+      elements.series.listeners.change?.();
+    },
+    /** A reader typing in the filter. */
+    filter: (text) => {
+      elements.filter.value = text;
+      elements.filter.listeners.input?.();
+    },
+    settle,
+  };
+}

@@ -32,19 +32,31 @@ is why the same files work under `/viewer/` locally and under
 `/BTC_pulse/viewer/` on Pages: `../datasets/` resolves next to the page in
 both.
 
-## Views
+## One table, and selections over it
 
-A view is a module in `views/`. It says what it is, loads what it needs, and
-either builds one chart or declares itself an explorer and lets the series be
-picked by hand.
+The explorer held five views, one per subject, each loading its own files and
+building its own chart. A view boundary is a boundary a chart cannot cross: a
+price feature and an on-chain amount were never in the same payload, so they
+could not be drawn against each other, which is the one thing the page is for.
 
-| View | Reads | Shows |
-|---|---|---|
-| `price.js` | `datasets/daily_price.json` | candlesticks, moving averages over the close, volume below |
-| `amounts.js` | `datasets/daily_amounts.json` | every output of every transaction, summed per day |
-| `bands.js` | `datasets/daily_tx_size.json` | transactions per day by value band, stacked |
-| `explore.js` | `datasets/daily_price.json` | 52 descriptive features computed here, searchable, with the swing overlay |
-| `onchain.js` | the amounts and band datasets | the published numbers plus the concentration and z-score features |
+So there is one table. `features/table.js` merges the three datasets and
+everything computed from them onto one date axis -- 78 series, on the union of
+the days rather than on the assumption that the files agree about which days
+exist -- and keeps which file each series came out of, because that is the only
+grouping that is true before anybody measures how they relate.
+
+What the views were are named selections over that table:
+
+| Selection | Draws |
+|---|---|
+| Price | the close under its moving averages |
+| Candles | open, high, low and close, with the swing overlay on them |
+| Amounts | every output of every transaction, summed per day |
+| Value bands | transactions per day in each of eight value bands |
+| On-chain shape | what the published counts say about how a day was distributed |
+
+A selection is a starting point, not a boundary: pressing one replaces what is
+picked, and then anything else in the table can be added to it.
 
 To add one: write the module, then name it in the `VIEWS` list in `app.js`.
 Nothing else needs to change -- the tab row, the chrome and the series panel are
@@ -76,13 +88,16 @@ The features live in `features/`:
 | Module | What it works out |
 |---|---|
 | `series.js` | the rolling primitives: windowed mean, population spread, slope, extremes, exponential mean |
-| `price.js` | 52 descriptive features from the daily OHLCV |
+| `price.js` | 56 descriptive features from the daily OHLCV |
 | `swings.js` | swings, by a ZigZag whose reversal threshold moves with volatility |
 | `onchain.js` | concentration and z-score measures from the two on-chain datasets |
+| `table.js` | all of them merged onto one date axis, with the named selections |
 
 They were checked against an independent implementation, day by day and column
 by column: all 52 price features, all 13 on-chain features, and all 593 swings
-agreed to the last digit the comparison could see.
+agreed to the last digit the comparison could see. The four moving averages
+came later, when the view that drew them was folded into the features, and
+were not part of that comparison.
 
 ## Articles
 
@@ -185,7 +200,8 @@ articles.html     the list of articles
 article.html      one article, named by ?a=<slug>
 explore.html      the explorer: any series against any other
 
-base.css          what every page is made of; imports tokens.css
+base.css          what every page is made of: the frame, the type, the header,
+                  controls, panels; imports tokens.css
 tokens.css        the only place a colour is written
 dashboard.css     key figures, controls, chart panels, the search's table
 articles.css      the full-width column, the list, a figure, the video facade
@@ -214,11 +230,10 @@ theme-boot.js     that choice, applied before the first paint
 dashboard.js      the dashboard page
 articles-page.js  the list page
 article-page.js   one article page
+app.js            the explorer page
 
-features/         the explorer's computations
-views/            the explorer's views
+features/         the explorer's computations, and the table they merge into
 charts.js         the pieces the explorer assembles charts from
-app.js            the explorer
 lib/              ECharts 5.4.3 and marked 18.4.1, vendored
 tests/
 ```

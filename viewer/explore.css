@@ -1,171 +1,39 @@
 @import url("base.css");
 
-/* The explorer: a column of controls beside the charts they govern.
+/* What the explorer has and the other pages do not: a list of every series to
+ * pick from, and charts whose height is the reader's business rather than the
+ * page's.
  *
- * It is the one page that fills the window rather than the reading column,
- * because picking series is a thing you do while watching the chart change,
- * and a picker that scrolls away from its own result is no use. So the shell
- * is the viewport and the two halves scroll separately.
- *
- * It has no colours of its own. It had: a dark-only palette that redefined
- * --bg, --panel, --muted and --accent at :root with values the rest of the
- * site does not use, which is why this page looked like a different product
- * while sharing a header with the others. */
+ * It had a stylesheet of its own once, dark-only, which redefined --bg,
+ * --panel, --muted and --accent at :root with values the rest of the site does
+ * not use. Nothing was broken by that: the page simply looked like a different
+ * product while sharing a header with the others. */
 
-body {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  overflow: hidden;
-}
-
-/* No page frame to sit in, so the header carries the site's padding itself and
-   a rule divides it from the shell below. */
-.site {
-  flex: 0 0 auto;
-  margin: 0;
-  padding: max(16px, 3vw);
-  border-bottom: 1px solid var(--line);
-}
-
-#app {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-}
-
-#sidebar {
-  border-right: 1px solid var(--line);
-  padding: 16px;
-  overflow: auto;
-}
-
-#main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-/* Controls -------------------------------------------------------------- */
-
-.subtle { color: var(--muted); font-size: 14px; }
-
-.section { margin-top: 24px; }
-.section:first-child { margin-top: 0; }
-
-.section label,
-.section-title {
-  display: block;
-  font-size: 12px; font-weight: 700;
-  letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-
-#sidebar button { width: 100%; }
-
-input[type="text"],
-select {
+/* A list long enough to read a group off, short enough that the chart it
+   governs is still on the screen under it. */
+#series {
   width: 100%;
-  padding: 12px;
-  background: var(--panel); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 8px;
-  font: 400 16px var(--font);
-}
-input[type="text"] { min-height: 44px; }
-input[type="text"]:focus-visible,
-select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-select { height: 380px; padding: 8px; }
-
-.button-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.button-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-
-.radio-group,
-.tab-group {
-  display: grid; gap: 8px;
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line); border-radius: 12px;
+  min-height: 44px;
+  height: clamp(220px, 34vh, 340px);
+  padding: 8px;
+  font-variant-numeric: normal;
+  font-weight: 400;
 }
 
-.radio-group label {
-  display: flex; align-items: center; gap: 8px;
-  /* A row you can hit with a thumb, not just the box at its left edge. */
-  min-height: 44px; margin: 0;
-  font: 400 16px var(--font); text-transform: none; letter-spacing: normal;
-  color: var(--ink); cursor: pointer;
-}
+/* The names are the dataset's own, and some of them are long. Wrapping them
+   would make one series look like two in a list, so the list scrolls instead. */
+#series option { padding: 4px 8px; white-space: nowrap; }
 
-/* The tab row grows with the number of views, so it wraps rather than
-   squeezing each button past readability. */
-.tab-group.views { grid-template-columns: 1fr 1fr; padding: 8px; }
+#filter { font-weight: 400; }
 
-.tab-button { border-color: transparent; background: transparent; color: var(--muted); }
-.tab-button.active {
-  color: var(--ink);
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-/* Charts ---------------------------------------------------------------- */
-
-#topbar {
-  flex: 0 0 auto;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-#status {
-  color: var(--muted); font-size: 14px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-
-#chartArea { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; }
-#charts { display: grid; gap: 16px; }
-
-.chart-card {
-  background: var(--panel);
-  border: 1px solid var(--line); border-radius: 12px;
-  overflow: hidden;
-}
-
-.chart-header {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px; font-weight: 600;
-}
-
-.chart { width: 100%; height: 520px; }
-.chart.stacked { height: 320px; }
-
-.empty {
-  display: grid; place-items: center;
-  min-height: 380px; padding: 24px;
-  background: var(--panel);
-  border: 1px dashed var(--line); border-radius: 12px;
-  color: var(--muted); text-align: center;
-}
+/* Taller than the dashboard's: this is the page where a reader is comparing
+   the shape of one series against another, not reading a figure off it. */
+.plot { height: clamp(260px, 42vw, 420px); }
 
 .hidden { display: none !important; }
 
-/* Narrow ---------------------------------------------------------------- */
-
-/* Side by side stops being side by side: the controls go above the charts and
-   the window scrolls as one, because neither half has room to scroll inside
-   itself any more. */
-@media (max-width: 900px) {
-  body { height: auto; overflow: auto; }
-  #app { grid-template-columns: minmax(0, 1fr); }
-  #sidebar { border-right: none; border-bottom: 1px solid var(--line); }
-  #chartArea { overflow: visible; }
-  select { height: 220px; }
-  .chart { height: 380px; }
-}
-
-@media (max-width: 420px) {
-  .button-row, .button-row-3, .tab-group.views { grid-template-columns: 1fr; }
+@media (max-width: 460px) {
+  /* The filter takes the row to itself; the three buttons share the next. */
+  .controls.window .pair { flex: 1 0 100%; }
+  .controls.window .pair input { flex: 1; }
 }

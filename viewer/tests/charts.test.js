@@ -12,7 +12,6 @@ import {
   singleSeriesOption,
   swingSeries,
 } from "../charts.js";
-import { movingAverage } from "../views/price.js";
 
 const PAYLOAD = {
   dates: ["2024-01-01", "2024-01-02", "2024-01-03"],
@@ -126,28 +125,14 @@ test("the overlay leaves swings out when none were handed to it", () => {
 });
 
 test("one chart per series hides the legend and plots exactly one thing", () => {
+  // No legend and no title: with one series in it, both would say the series
+  // name, and the panel's own heading says it already.
   const option = singleSeriesOption("close", PAYLOAD);
   assert.equal(option.legend.show, false);
   assert.equal(option.series.length, 1);
-  assert.equal(option.title.text, "close");
+  assert.equal(option.title, undefined);
 });
 
-test("a moving average is empty until its window is full", () => {
-  const average = movingAverage([1, 2, 3, 4], 3);
-  assert.deepEqual(average, [null, null, 2, 3]);
-});
-
-test("the running sum gives the same answer as summing each window", () => {
-  // The running sum is an optimisation; this is what it has to agree with.
-  const values = Array.from({ length: 200 }, (_, index) => Math.sin(index) * 1000 + index);
-  const window = 20;
-  const got = movingAverage(values, window);
-  for (let index = window - 1; index < values.length; index += 1) {
-    const slice = values.slice(index - window + 1, index + 1);
-    const expected = slice.reduce((total, value) => total + value, 0) / window;
-    assert.ok(Math.abs(got[index] - expected) < 1e-9, `differs at ${index}`);
-  }
-});
 
 /** The same build with the tokens answering differently, which is what a
  *  reader pressing the switch does to the page under a chart. */
@@ -195,10 +180,11 @@ test("the chart chrome is the page's colours, read when it is built", () => {
  * to ECharts' defaults in the places it forgot, which are drawn for a white
  * page and are what made the dark one look broken. */
 test("the option carries the chart's shape, and none of its colours", () => {
-  const option = inMode("light", () => optionBase("Title", PAYLOAD));
+  const option = inMode("light", () => optionBase(PAYLOAD));
   const written = JSON.stringify([option.xAxis, option.yAxis, option.dataZoom, option.toolbox]);
   assert.doesNotMatch(written, /light:/, "a colour was written into the option");
   assert.equal(option.xAxis.type, "category");
+  assert.equal(option.title, undefined, "a title under the panel's own heading");
   assert.equal(option.dataZoom[1].type, "slider");
 });
 
@@ -218,7 +204,7 @@ test("the tooltip is the site's, with the explorer's own pointer", () => {
   // Reading a value off a series is what this page is for, so the pointer
   // crosses both axes. Everything else about the tooltip comes from the shared
   // frame, so it cannot drift from the tooltip on the dashboard.
-  const option = inMode("light", () => optionBase("Title", PAYLOAD));
+  const option = inMode("light", () => optionBase(PAYLOAD));
   assert.equal(option.tooltip.axisPointer.type, "cross");
   assert.equal(option.tooltip.backgroundColor, "light:var(--panel)");
   assert.equal(option.tooltip.borderColor, "light:var(--line)");

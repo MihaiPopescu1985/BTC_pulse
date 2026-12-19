@@ -9,7 +9,6 @@ import {
   percentChange,
   rollingZScore,
 } from "../features/onchain.js";
-import { merge } from "../views/onchain.js";
 
 // A synthetic walk, long enough that every window has somewhere to fill.
 function walk(count = 900) {
@@ -253,24 +252,4 @@ test("a change from zero is a gap rather than an infinity", () => {
   assert.deepEqual(percentChange([0, 5]), [null, null]);
 });
 
-test("the on-chain view lists the published series alongside the computed ones", () => {
-  const derived = computeOnchainFeatures(AMOUNTS, TX_SIZE);
-  const payload = merge(AMOUNTS, TX_SIZE, derived);
-  assert.equal(payload.dates.length, AMOUNTS.length);
-  for (const name of ["daily_amount", ...TX_SIZE.labels, ...ONCHAIN_FEATURES]) {
-    assert.ok(name in payload.series, `${name} is missing`);
-    assert.equal(payload.series[name].length, payload.dates.length);
-  }
-});
 
-test("a day only one file has shows as a gap in the other, not a shift", () => {
-  const amounts = [
-    { date: "2024-01-01", amount: 5 },
-    { date: "2024-01-02", amount: 6 },
-  ];
-  const txSize = { labels: ["band"], rows: [{ date: "2024-01-02", counts: [7] }] };
-  const payload = merge(amounts, txSize, computeOnchainFeatures(amounts, txSize));
-  assert.deepEqual(payload.dates, ["2024-01-01", "2024-01-02"]);
-  assert.deepEqual(payload.series.band, [null, 7]);
-  assert.deepEqual(payload.series.daily_amount, [5, 6]);
-});

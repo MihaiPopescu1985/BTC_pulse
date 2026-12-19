@@ -1,7 +1,8 @@
 @import url("base.css");
 
-/* What the dashboard has and the other pages do not: the key figures, the
- * control row, and the chart panels. */
+/* What the dashboard has and the other pages do not: the key figures and the
+ * table of matching windows. The control row and the chart panels moved to
+ * base.css when the explorer came to use them too. */
 
 /* Key figures ---------------------------------------------------------- */
 
@@ -25,41 +26,10 @@
 .card.slab { background: var(--slab); border-color: var(--slab); color: var(--slab-ink); }
 .card.slab .label, .card.slab .under { color: var(--slab-ink); }
 
-/* Controls -------------------------------------------------------------- */
-
-.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
-.controls .group { display: flex; flex-wrap: wrap; gap: 8px; }
-.controls .spacer { flex: 1; }
-
-/* Charts ---------------------------------------------------------------- */
-
-.panel {
-  background: var(--panel); border: 1px solid var(--line);
-  border-radius: 12px; padding: 16px; margin-bottom: 16px;
-}
-.panel .sub { font-size: 14px; color: var(--muted); margin: 4px 0 12px; }
-.plot { width: 100%; height: clamp(220px, 32vw, 300px); }
-.plot.stacked { height: clamp(300px, 34vw, 320px); }
-
 /* The similarity search ------------------------------------------------- */
 
 /* Its own panel rather than a chart: the charts share one time axis and zoom
  * together, and a table of earlier windows has no time axis to share. */
-.controls.window { margin: 0 0 12px; }
-.controls.window label { font-size: 14px; color: var(--muted); }
-/* A label and its control wrap together or not at all: at 400px the row
- * broke between them and left the word sitting on the line above. */
-.controls.window .pair { display: flex; gap: 8px; align-items: center; }
-input[type="date"], select {
-  min-height: 44px; padding: 0 12px;
-  font: 600 16px var(--font); font-variant-numeric: tabular-nums;
-  background: var(--panel); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 8px;
-}
-input[type="date"]:focus-visible, select:focus-visible {
-  outline: 3px solid var(--accent); outline-offset: 2px;
-}
-
 .matches { width: 100%; border-collapse: collapse; font-size: 15px; }
 .matches th, .matches td {
   text-align: right; padding: 8px 0 8px 16px;
@@ -70,11 +40,6 @@ input[type="date"]:focus-visible, select:focus-visible {
 /* Tabular figures so one distance can be read against the one below it. */
 .matches td { font-variant-numeric: tabular-nums; }
 .matches tbody:empty { display: none; }
-
-.panel .note {
-  font-size: 14px; color: var(--muted);
-  max-width: 78ch; margin: 12px 0 0;
-}
 
 /* At 400px the three columns do not fit beside a date wide enough to read, so
  * the window keeps its own line and the two numbers share the next one. */
