@@ -229,6 +229,42 @@ taken.
 | 9.18 | Two series of one unit, magnitudes apart | TODO | What is left of 9.8 once the axis was fixed, and the part its row originally asked for. Series in one unit correctly share one scale now, and that is exactly when the smaller is flattened: `close` at 47,000 beside `daily_amount` was two units and is two axes, but `volume` at 795 beside `close` is one unit and one axis, and the volume is a line along the bottom. A second axis would be wrong -- they are in the same thing -- so the answer is a different chart rather than a different axis: every picked series rebased to 100 at the first day of the window, which is a share of a starting point and not a price, and would need the subtitle and the unit to say so. Measure whether it earns its place before building it; Stack already answers the question honestly |
 | 9.6 | Are any of these the same story? | TODO | A draft article rather than a page change, because it is a measured claim: the series correlated pairwise and clustered, offline, numpy and scipy pinned, `results.json` committed. `TS_20`, `LR_20`, `ER_20` and `RVR_20` are four normalisations of one 20-day window, so there is something to find. Independent of the rest, and its answer is what should decide how 9.1's picker groups them |
 
+## Phase 10 — Data for agents
+
+Bitcoin data is expensive for an AI agent to get. Parsing the chain or querying
+a node is out of reach for most of them, and the sources that would answer
+instead want an account, a key, SQL or a payment. What this project already
+publishes is the combination none of those offer together: free and with no
+account, plain files at stable URLs, pinned to commits, parsed from our own node
+and checked against it, every derived figure produced by a script anyone can
+rerun. This phase is about making that findable, readable and citable by a
+reader who is not a person.
+
+Humans stay an audience rather than becoming a side effect of one. The articles
+and the dashboard are how a project like this gets found at all, and a person
+checking a figure against a chart is how a wrong answer gets caught.
+
+There is one piece of evidence that it can work, and it is the reason the phase
+opens with a measurement. An agent on a restricted network, able to reach
+`raw.githubusercontent.com` and nothing else useful, fetched the three datasets,
+checked them and charted them in seconds. It also stumbled twice: on the header
+row that sits inside the data of `daily_tx_size.json`, which had to be inspected
+before the file could be trusted, and on there being no description anywhere of
+what each file means.
+
+So, riskiest first, as everywhere else here: measure how an agent fares today,
+before anything is changed on its behalf, and measure again afterwards.
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 10.1 | Baseline spike: a fresh agent, given only the site URL -- and, separately, only the project's name -- answers real questions | TODO | Four questions, with the answer key computed here first and withheld from the agent: three read the datasets, one reads an article, so that *quotable* is measured apart from *readable*. Three starting points -- the site root, the repository, the name alone -- each run twice, because agents vary. Transcripts stay local and uncommitted; what lands in this row is the verdict, the summary table, and the three costliest stumbles, each tied to the step below that would fix it |
+| 10.2 | Terms for the code and for the data, and whether the price source allows redistribution | TODO | `LICENSE.txt` reserves all rights and grants no permission to use, copy or distribute. That is the opposite of what every other step in this phase assumes: an agent that reads it correctly has to refuse the data. Code and data want separate terms. The price source's own terms are a question to report, not one to decide here |
+| 10.3 | A catalogue of the data: `datasets/catalog.json`, a page that reads it, and a schema per dataset | TODO | Per dataset: what it means, its units, its timezone, the days it covers, the script that writes it, how it is checked against the node, its terms, and both URLs, live and pinned. Written by `datagen`, which stays the only writer of `datasets/` |
+| 10.4 | Files that describe themselves, starting with the header row inside `daily_tx_size.json` | TODO | The first element of that array is the column names, so every reader has to know to skip it before the numbers make sense. A new version sits beside the old one until the viewer has moved over, and `datagen` stays the only writer |
+| 10.5 | `llms.txt` at the site root | TODO | What the project is, and where the data, the catalogue, the articles and the methods are. The root has no page of its own today -- the viewer is served from `/viewer/` -- which 10.1 will measure the cost of |
+| 10.6 | A machine-readable index of the articles: question, short answer, key figures, data commit | TODO | The figures come from each article's `results.json` and are never retyped, which is the rule the article text already follows |
+| 10.7 | The spike again, read against 10.1 | TODO | Whatever still trips an agent up becomes the next list |
+
 ## Later / ideas (not planned yet)
 
 | Idea | Status | Notes |
@@ -242,6 +278,7 @@ taken.
 | Reaching a draft from the site: the index carries every article with its status, and `articles.html?drafts=1` shows the unpublished ones | IDEA | Considered on 2026-12-16 and deliberately not done. A static host cannot list a directory, so the index is the only place the site learns an article exists, and it holds the published ones by design -- which leaves a draft reachable only at `article.html?a=<slug>`. That is accepted for now: the cost is two bookmarks. Reconsider if the Phase 7 drafts make it tedious |
 | The width of a figure in an article | IDEA | It sits in the 66ch reading column, so the eight-band legend scrolls rather than fitting. Good enough for now (2026-12-15); the alternative the design rules allow is breaking out to the page width, which needs a width that does not use `vw` if it is not to add a scrollbar |
 | Article: the transactions got small — the 0-0.001 BTC band went from 2.5% of transactions on 2017-08-17 to 59.7% on 2026-12-12, while the price went from $4,285 to $47,625 | IDEA | Found while writing the 1.4 spike. A share moves because its numerator or its denominator moved, and saying which needs the amounts series beside the bands |
+| An MCP server or an API over the datasets | PARKED | Only if 10.7 shows that agents actually arrive. A static host cannot run one; a package that reads the files from GitHub could run on the agent's own side |
 
 ## Decisions
 
@@ -268,3 +305,4 @@ Record decisions here with the date, so the reasoning is not lost.
 | 2026-12-16 | A result that has to stay current is promoted into `datagen` as a dataset; articles stay frozen at the commit they were written against. A published article is a claim about a particular day, so a result that goes stale is the point rather than the hazard -- and a number that must be right today has no business being frozen beside prose. |
 | 2026-12-17 | An article that measures nothing may be published without an analysis or results. The publishing shape was written for an article that answers a question with data; an article explaining how the site works answers none, and a `QUESTION.md` for it would presuppose the analysis it does not have. The exemption is narrowed by the prose rather than by the subject -- one measured figure means an analysis produced it -- because the risk it opens is an explanation that quotes a number it never computed. |
 | 2026-12-17 | Before launch the repository is not a public record: a draft or an unread page is removed or rewritten outright, with no correction note. The freezing rule exists so that a reader's record is never silently altered, so its force comes from being rare and from attaching to work somebody actually read. Dressing a pre-launch change of direction as an erratum states an event that did not happen -- nothing was corrected, a stale draft was carried along by a folder move -- and spends the mechanism before there is anything to spend it on, so the next note, on a figure that really was wrong, reads as boilerplate. The discipline attaches at launch, not at commit; `how-to-check-a-number` was rewritten under this, and the pilot stands as it is |
+| 2026-12-19 | The data is the product, and it has two audiences: people and AI agents. BTC_pulse aims to be where an agent goes for Bitcoin data it can find, understand, trust and use -- free, no account, plain files at stable URLs, pinned to commits, verified against our own node, every derived figure reproducible. People are not demoted by this: the articles and the dashboard are how the project is found, and a reader checking a figure is how a wrong answer is caught. |
