@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { FEATURES, SMA, computeFeatures } from "../features/price.js";
 import { FEATURES as ONCHAIN_FEATURES } from "../features/onchain.js";
 import { SELECTIONS, mergeTables, selectionFor, tableFrom, tablesFrom } from "../features/table.js";
+import { UNITS, unitSuffix, unitsClause } from "../features/units.js";
 
 // The same synthetic walk the feature tests use: long enough that every window
 // has somewhere to fill.
@@ -152,4 +153,86 @@ test("the moving averages are features now, and are the mean of the window", () 
   // Empty until the window has filled, like every other feature here.
   assert.equal(series.sma_30[28], null);
   assert.ok(series.sma_30[29] !== null);
+});
+
+// ------------------------------------------------------------------- units
+
+test("every series in the table says what it is in", () => {
+  // The one that matters over time. A feature added without a unit draws a
+  // chart that prints 91.5k and leaves the reader to guess, and nothing else
+  // here would notice: the series computes, merges and draws perfectly well.
+  const undeclared = Object.keys(TABLE.series).filter((name) => !(name in TABLE.units));
+  assert.deepEqual(undeclared, [], `series with no unit: ${undeclared.join(", ")}`);
+  const unknown = Object.entries(TABLE.units)
+    .filter(([, key]) => !(key in UNITS))
+    .map(([name, key]) => `${name}: ${key}`);
+  assert.deepEqual(unknown, [], `units nothing defines: ${unknown.join(", ")}`);
+});
+
+test("a unit is read off the formula, not off the name", () => {
+  // The pairs that differ by a division, which is the reason this is written
+  // down rather than guessed from a suffix.
+  assert.equal(TABLE.units.atr, "usdt");
+  assert.equal(TABLE.units.atr_pct, "fraction_of_price");
+  assert.equal(TABLE.units.candle_range, "usdt");
+  assert.equal(TABLE.units.body_to_range_ratio, "signed_share");
+  assert.equal(TABLE.units.volume, "btc");
+  assert.equal(TABLE.units.volume_log1p, "log_btc");
+  assert.equal(TABLE.units.volume_z, "sd");
+
+  // The bands are named for a value in BTC and counted in transactions, so
+  // the label and the unit disagree on purpose.
+  for (const label of BANDS.labels) assert.equal(TABLE.units[label], "transactions");
+  assert.equal(TABLE.units.daily_amount, "btc");
+});
+
+test("the price is in the token the pair quotes, not in dollars", () => {
+  // The dataset is Binance's BTCUSDT. Calling it US dollars is a claim the
+  // data does not support, and USDT has not always held its peg.
+  for (const name of ["open", "high", "low", "close", ...SMA]) {
+    assert.equal(TABLE.units[name], "usdt", name);
+  }
+  assert.equal(UNITS.usdt.short, "USDT");
+  assert.match(UNITS.usdt.phrase, /USDT/);
+});
+
+test("merging keeps a unit with the series it belongs to", () => {
+  const merged = mergeTables([
+    { name: "a", dates: ["2024-01-01"], series: { one: [1] }, units: { one: "btc" } },
+    { name: "b", dates: ["2024-01-01"], series: { two: [2] }, units: { two: "days" } },
+    // A table that declares none: its series still merge, and say nothing.
+    { name: "c", dates: ["2024-01-01"], series: { three: [3] } },
+  ]);
+  assert.deepEqual(merged.units, { one: "btc", two: "days" });
+  assert.ok("three" in merged.series);
+});
+
+test("a subtitle names each unit once, in the order the series are drawn", () => {
+  assert.equal(unitsClause(["close", "sma_5", "sma_10"], TABLE.units), "USDT per BTC");
+  assert.equal(unitsClause(["close", "volume"], TABLE.units), "USDT per BTC and BTC");
+  assert.equal(
+    unitsClause(["volume", "close", "run_length_up"], TABLE.units),
+    "BTC, USDT per BTC and days",
+  );
+  assert.equal(unitsClause([], TABLE.units), "");
+});
+
+test("a series with no unit makes the sentence say so", () => {
+  // Rather than naming two units for a chart drawing three series, which
+  // reads as though it had named them all.
+  assert.equal(unitsClause(["close", "mystery"], TABLE.units),
+    "USDT per BTC, and some not recorded");
+  assert.equal(unitsClause(["mystery"], TABLE.units), "units not recorded");
+});
+
+test("only a real unit goes beside the number", () => {
+  // A count of standard deviations or a share of a range is in nothing, and a
+  // word after the figure would be a unit invented to fill the space.
+  assert.equal(unitSuffix("close", TABLE.units), "USDT");
+  assert.equal(unitSuffix("volume", TABLE.units), "BTC");
+  assert.equal(unitSuffix("run_length_up", TABLE.units), "days");
+  assert.equal(unitSuffix("ONCHAIN_TX_WHALE", TABLE.units), "tx");
+  assert.equal(unitSuffix("ER_20", TABLE.units), "");
+  assert.equal(unitSuffix("band_pos", TABLE.units), "");
+  assert.equal(unitSuffix("mystery", TABLE.units), "");
 });

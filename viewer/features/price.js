@@ -112,6 +112,91 @@ export const FEATURES = [
   "time_since_local_low",
 ];
 
+/**
+ * What each feature is in, read off the formula above it rather than its name.
+ *
+ * Division is what makes this worth writing down. `atr` is a span of price and
+ * `atr_pct` is that span over the close; `candle_range` is dollars and
+ * `body_to_range_ratio` is one span over another. Nothing in the names says
+ * which, and a chart that prints both on one axis is drawing two different
+ * things.
+ *
+ * The close is in USDT because that is the pair the dataset is built from, and
+ * `volume` is the base asset of that pair, so it counts bitcoin and not money.
+ */
+export const UNITS = {
+  open: "usdt",
+  high: "usdt",
+  low: "usdt",
+  close: "usdt",
+  volume: "btc",
+  ...Object.fromEntries(SMA.map((name) => [name, "usdt"])),
+
+  // Differences of the log close: a log return over one day and over three,
+  // seven and fourteen.
+  r1: "log_return",
+  R_3: "log_return",
+  R_7: "log_return",
+  R_14: "log_return",
+
+  // Each of these divides a move by a spread of the same returns, so the
+  // return cancels and what is left is a count of standard deviations.
+  TS_20: "sd",
+  TS_50: "sd",
+  TS_200: "sd",
+  LR_20: "sd",
+  LR_50: "sd",
+  LR_200: "sd",
+  RVR_20: "sd",
+  RVR_50: "sd",
+  RVR_200: "sd",
+  // Distance travelled over distance covered: both are sums of the same
+  // absolute log moves, so this one lands between 0 and 1.
+  ER_20: "share",
+  ER_50: "share",
+  ER_200: "share",
+
+  vol_20: "volatility",
+  parkinson_vol: "volatility",
+  garman_klass_vol: "volatility",
+  ewma_vol: "volatility",
+  upside_semi_vol: "volatility",
+  downside_semi_vol: "volatility",
+
+  true_range: "usdt",
+  atr: "usdt",
+  atr_pct: "fraction_of_price",
+
+  band_hi: "usdt",
+  band_lo: "usdt",
+  band_w: "fraction_of_price",
+  band_pos: "share",
+  dist_from_mean_vol_units: "sd",
+
+  candle_body: "usdt",
+  candle_range: "usdt",
+  // Signed, the body being close minus open: a down day is below zero.
+  body_to_range_ratio: "signed_share",
+  upper_wick_ratio: "share",
+  lower_wick_ratio: "share",
+  close_in_range: "share",
+
+  volume_log1p: "log_btc",
+  relative_volume_20: "ratio",
+  volume_z: "sd",
+
+  // A mean of ones and zeros over fifty days, so a share of days.
+  switch_rate_50: "share",
+  run_length_up: "days",
+  run_length_down: "days",
+  // A run's returns added up, which is a log return over the length of it.
+  run_magnitude_up: "log_return",
+  run_magnitude_down: "log_return",
+  return_accel: "log_return_change",
+  time_since_local_high: "days",
+  time_since_local_low: "days",
+};
+
 const LN2 = Math.log(2);
 
 const divide = (numerator, denominator) => map2(numerator, denominator, (a, b) => a / b);

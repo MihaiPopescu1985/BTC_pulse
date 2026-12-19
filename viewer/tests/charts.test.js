@@ -13,6 +13,7 @@ import {
   overlayOption,
   pulseTheme,
   scaleFor,
+  seriesTooltip,
   singleSeriesOption,
   swingSeries,
   windowFor,
@@ -480,4 +481,63 @@ test("a wide chart leaves room after its last day, and a narrow one does not", (
   // And it reaches the charts through the builders the page actually calls.
   assert.equal(overlayOption(["close"], SIGNED, { narrow: true }).grid.right, 28);
   assert.equal(singleSeriesOption("close", SIGNED, { narrow: true }).grid.right, 28);
+});
+
+// ------------------------------------------------------- the unit in a tooltip
+
+const UNIT_PAYLOAD = {
+  dates: ["2024-01-01", "2024-01-02"],
+  series: { close: [40000, 41000], volume: [795.15, 1199.9], ER_20: [0.83, 0.71] },
+  units: { close: "usdt", volume: "btc", ER_20: "share" },
+};
+
+test("a tooltip row says what its number is in", () => {
+  const html = seriesTooltip([
+    { axisValueLabel: "2024-01-02", seriesName: "close", value: 41000 },
+    { axisValueLabel: "2024-01-02", seriesName: "volume", value: 1199.9 },
+  ], UNIT_PAYLOAD.units);
+  assert.match(html, /^2024-01-02/);
+  assert.match(html, /close: <strong>41,000 USDT<\/strong>/);
+  assert.match(html, /volume: <strong>1,199\.9 BTC<\/strong>/);
+});
+
+test("a series that is in nothing gets no invented unit", () => {
+  const html = seriesTooltip(
+    [{ axisValueLabel: "2024-01-02", seriesName: "ER_20", value: 0.83 }],
+    UNIT_PAYLOAD.units,
+  );
+  assert.match(html, /ER_20: <strong>0\.83<\/strong>/);
+  assert.doesNotMatch(html, /share|ratio/);
+});
+
+test("a missing day is said rather than drawn as a number", () => {
+  const html = seriesTooltip(
+    [{ axisValueLabel: "2024-01-02", seriesName: "close", value: null }],
+    UNIT_PAYLOAD.units,
+  );
+  assert.match(html, /close: <strong>none<\/strong>/);
+  assert.doesNotMatch(html, /USDT/);
+});
+
+test("a candlestick spells out its four numbers, each in the same unit", () => {
+  const html = seriesTooltip([{
+    axisValueLabel: "2024-01-02",
+    seriesName: "Candles",
+    seriesType: "candlestick",
+    data: [1, 40000, 41000, 39500, 41500],
+  }], { Candles: "usdt" });
+  for (const word of ["open", "high", "low", "close"]) assert.match(html, new RegExp(word));
+  assert.equal(html.match(/USDT/g).length, 4, "a candle has four numbers and four units");
+});
+
+test("the explorer's charts are built with that tooltip", () => {
+  // The option carries it, rather than a page remembering to pass one: any
+  // series can be drawn beside any other here, so two rows of one tooltip are
+  // routinely in different things.
+  const option = overlayOption(["close", "volume"], UNIT_PAYLOAD, {});
+  assert.equal(typeof option.tooltip.formatter, "function");
+  const html = option.tooltip.formatter([
+    { axisValueLabel: "2024-01-02", seriesName: "close", value: 41000 },
+  ]);
+  assert.match(html, /41,000 USDT/);
 });

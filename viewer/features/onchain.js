@@ -31,6 +31,31 @@ export const FEATURES = [
 ];
 
 /**
+ * What each of these is in, read off the computation below.
+ *
+ * The amounts file is bitcoin moved and the bands file is transactions
+ * counted, so the two halves of this table are in different things and only
+ * the derived shares and scores are comparable across them.
+ */
+export const UNITS = {
+  ONCHAIN_AMOUNT_TOTAL: "btc",
+  ONCHAIN_AMOUNT_LOG: "log_btc",
+  ONCHAIN_TX_WHALE: "transactions",
+  ONCHAIN_TX_MID: "transactions",
+  ONCHAIN_TX_SMALL: "transactions",
+  // Large over all of them, so a share; large and medium over small, which is
+  // not bounded and keeps climbing as small transactions thin out.
+  ONCHAIN_WHALE_SHARE: "share",
+  ONCHAIN_DOMINANCE: "ratio",
+  ONCHAIN_VOL_Z: "sd",
+  ONCHAIN_DOM_Z: "sd",
+  ONCHAIN_WHALE_SHARE_Z: "sd",
+  ONCHAIN_AMOUNT_PCT: "change",
+  ONCHAIN_WHALE_TX_PCT: "change",
+  ONCHAIN_DOM_PCT: "change",
+};
+
+/**
  * A z-score over a trailing window that tolerates gaps.
  *
  * Unlike the price features, this one does not need the whole window: on-chain

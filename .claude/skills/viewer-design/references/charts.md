@@ -146,7 +146,26 @@ at 33 ms, which is two frames on a 60 Hz screen and the limit of what a double
 - Every chart has an `h2` title and a subtitle with units, period and scale.
 - The plot container has `role="img"` and an `aria-label` that says what is plotted.
 - Use a legend for 2 or more series. A single series gets no legend; the title names it.
-- The tooltip formats values with units (`$47,470`, `1.04M BTC`, `7.1%`).
+- **The unit goes in the subtitle and the tooltip. The axis stays bare.**
+  Decided 2026-12-19, when the explorer gave every series a unit. An axis label
+  carrying one is wide where there is least room: `100k USDT` at 400px costs
+  the plot more than it tells a reader who has the subtitle above it. The
+  tooltip is where somebody is reading one value, so it is where the unit has
+  to be.
+- **A dimensionless series gets no unit beside its number.** A z-score, a share
+  of a range, a ratio of two prices: a word after the figure there is a unit
+  invented to fill the space. The subtitle says what it means instead.
+- **The price is quoted in USDT, never in dollars.** The dataset is Binance's
+  `BTCUSDT` pair, so the quote is a dollar-pegged token that has not always
+  held its peg. Every page drawing that price says the same thing about it, or
+  the site contradicts itself about one number. `volume` in the same file is
+  the base asset: bitcoin traded, not money.
+- The unit is declared beside the computation that produced it, in
+  `features/units.js` and the `UNITS` tables that use its keys, never guessed
+  from a name: `atr` and `atr_pct` differ by a division.
+- **A tooltip number is not an axis number.** `compact` exists so an axis is not
+  a wall of digits; `precise` exists because a tooltip appears when somebody is
+  checking one day, and `41.5k` is not that value.
 - Axis labels on log axes are compact (`10k`, `1M`).
 - A table view or CSV link for each chart is planned (roadmap phase 2). Do not
   block on it, but do not design it out.

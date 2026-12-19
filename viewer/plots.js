@@ -25,6 +25,21 @@ export function compact(value) {
   return String(+value.toFixed(2));
 }
 
+/**
+ * A number as a reader would check it, for a tooltip rather than an axis.
+ *
+ * `compact` exists because an axis label is a wall of digits otherwise. A
+ * tooltip is the opposite problem: it appears because somebody is reading one
+ * value off one day, and 41.5k is not that value. Eight significant digits
+ * holds a price to the cent and a log return to where it stops mattering,
+ * across series that run from 0.0001 to millions.
+ */
+const PRECISE = new Intl.NumberFormat("en-GB", { maximumSignificantDigits: 8 });
+
+export function precise(value) {
+  return PRECISE.format(value);
+}
+
 // ECharts cannot read a CSS variable, and light-dark() resolves only against a
 // real element, so the tokens are read off a hidden probe at render time.
 //

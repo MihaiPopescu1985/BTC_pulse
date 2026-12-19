@@ -28,6 +28,7 @@ import { installCopyLink, showPinned } from "./pin.js";
 import { grouped } from "./plots.js";
 import { SELECTIONS, selectionFor, tableFrom } from "./features/table.js";
 import { detectSwings } from "./features/swings.js";
+import { unitsClause } from "./features/units.js";
 import { installTheme } from "./theme.js";
 import { EXPLORER, readState, writeSearch } from "./url-state.js";
 
@@ -268,6 +269,18 @@ function scaleSays(names) {
   return `${side(axes.left)}${because(axes.left)}.`;
 }
 
+/**
+ * What these series are in, for the sentence under the heading.
+ *
+ * It comes before the scale because the scale is a property of the drawing and
+ * the unit is a property of the number: a reader wants to know what they are
+ * looking at before how it has been stretched.
+ */
+function unitsSay(names) {
+  const clause = unitsClause(names, state.table?.units ?? {});
+  return clause === "" ? "" : `${clause}, `;
+}
+
 function render() {
   clearCharts();
   if (state.table === null) return;
@@ -313,7 +326,7 @@ function render() {
     draw([{
       element: panel(
         "Overlaid",
-        `${picked.length} series, one value per UTC day, ${scaleSays(picked)} ${axis}`,
+        `${picked.length} series, one value per UTC day, ${unitsSay(picked)}${scaleSays(picked)} ${axis}`,
         `${andList(picked)}, drawn together against the date`,
       ),
       option: overlayOption(picked, state.table, options),
@@ -322,7 +335,7 @@ function render() {
     draw(picked.map((name) => ({
       element: panel(
         name,
-        `One value per UTC day, ${scaleSays([name])} ${axis}`,
+        `One value per UTC day, ${unitsSay([name])}${scaleSays([name])} ${axis}`,
         `${name} against the date`,
       ),
       option: singleSeriesOption(name, state.table, options),

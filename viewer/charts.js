@@ -8,7 +8,8 @@
 // resolves differently in light and in dark, and a chart built once would
 // otherwise keep the mode it was built in.
 
-import { compact, fitted, frame, ramp, token } from "./plots.js";
+import { compact, fitted, frame, precise, ramp, token } from "./plots.js";
+import { unitSuffix } from "./features/units.js";
 
 export const CANDLESTICK_LABEL = "Candlestick (OHLC)";
 
@@ -203,6 +204,42 @@ export function daysIn(payload, zoom = {}) {
   return { from: at(zoom.start ?? 0), to: at(zoom.end ?? 100) };
 }
 
+/**
+ * One row per series under the day, each saying what it is in.
+ *
+ * Only the units that are units: a count of standard deviations or a share of
+ * a range is in nothing, and " ratio" after the figure would be a unit made up
+ * to fill the gap. Those are named in the sentence under the heading instead,
+ * where there is room to say what they mean.
+ *
+ * A candlestick hands over four numbers in one row rather than a value, so it
+ * is spelled out rather than run through the same line as the others.
+ */
+export function seriesTooltip(params, units = {}) {
+  const rows = Array.isArray(params) ? params : [params];
+  if (rows.length === 0) return "";
+  const said = (name, value) => {
+    if (value === null || value === undefined || Number.isNaN(value)) return "none";
+    const suffix = unitSuffix(name, units);
+    return `${precise(value)}${suffix === "" ? "" : ` ${suffix}`}`;
+  };
+  const head = String(rows[0].axisValueLabel ?? rows[0].axisValue ?? "");
+  const lines = rows.map((row) => {
+    const name = row.seriesName;
+    if (row.seriesType === "candlestick" && Array.isArray(row.data)) {
+      // Echarts hands a candlestick row back as [index, open, close, low, high].
+      const [, open, close, low, high] = row.data;
+      return `${name}<br>&nbsp;open <strong>${said(name, open)}</strong>`
+        + ` &nbsp;high <strong>${said(name, high)}</strong>`
+        + `<br>&nbsp;low <strong>${said(name, low)}</strong>`
+        + ` &nbsp;close <strong>${said(name, close)}</strong>`;
+    }
+    const value = Array.isArray(row.value) ? row.value[1] : row.value;
+    return `${name}: <strong>${said(name, value)}</strong>`;
+  });
+  return [head, ...lines].join("<br>");
+}
+
 /** Below this the plot is narrow enough that a generous margin is a cost. */
 export const NARROW = 640;
 
@@ -222,7 +259,16 @@ export function optionBase(payload, { window = {}, scale = "linear", narrow = fa
     legend: { type: "scroll", top: 6, left: 8, right: 16 },
     // A cross rather than the site's line: this is the page for reading a
     // value off a series, and the other axis is what you are reading it at.
-    tooltip: { ...base.tooltip, axisPointer: { type: "cross" } },
+    //
+    // The formatter is here for the unit. Echarts' own prints the number
+    // bare, and bare is the one thing a reader of this page cannot afford:
+    // any series can be drawn beside any other, so two rows of a tooltip are
+    // routinely in different things.
+    tooltip: {
+      ...base.tooltip,
+      axisPointer: { type: "cross" },
+      formatter: (params) => seriesTooltip(params, payload.units ?? {}),
+    },
     // The theme's containLabel means these are the room *outside* the axis
     // labels, not the room the labels are drawn in: 56 on the left reserved 56
     // empty pixels and then let the label claim its own width on top, so the

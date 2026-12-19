@@ -193,11 +193,11 @@ export function figureFor(spec, { published, results = null } = {}, { width = 90
       option: lineChart({
         data: rows.map((row) => [at(row.date), row.close]),
         colour: token("--accent"),
-        format: (value) => `$${compact(value)}`,
-        unit: (value) => `$${grouped.format(value)}`,
+        format: compact,
+        unit: (value) => `${grouped.format(value)} USDT`,
         view, scale: spec.scale, zoom: false,
       }),
-      about: `Daily close in US dollars, ${when} (UTC), ${spec.scale} scale.`,
+      about: `Daily close in USDT, ${when} (UTC), ${spec.scale} scale.`,
       empty: rows.length === 0,
     };
   }

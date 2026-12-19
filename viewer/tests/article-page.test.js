@@ -227,7 +227,7 @@ test("an article chart's label is the sentence printed under it", async () => {
   const html = page.html();
   const [, label] = html.match(/class="plot"[^>]*aria-label="([^"]*)"/);
   const [, under] = html.match(/<p class="sub">([\s\S]*?)<\/p>/);
-  assert.match(label, /Daily close in US dollars/);
+  assert.match(label, /Daily close in USDT/);
   assert.ok(under.startsWith(label), `${under}\ndoes not open with\n${label}`);
   // Only the offer of the same window on the dashboard is the subtitle's own,
   // and it is a link, which is no use read out as part of a label.
@@ -528,7 +528,7 @@ test("a chart block becomes a figure, drawn where the block was", async () => {
 
 test("a figure says what it measures, over which days, on which scale", async () => {
   const page = await mountArticle({ search: "?a=charted", files: withChart(), data: DATA });
-  assert.match(page.html(), /Daily close in US dollars, 2024-01-10 to 2024-02-10 \(UTC\), linear scale\./);
+  assert.match(page.html(), /Daily close in USDT, 2024-01-10 to 2024-02-10 \(UTC\), linear scale\./);
   assert.match(page.html(), /Main-chain transactions per UTC \w+, in eight bands by output value/);
 });
 

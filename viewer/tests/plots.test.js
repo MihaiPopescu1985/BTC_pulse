@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { candleChart, compact, echartsReady, fitted } from "../plots.js";
+import { candleChart, compact, echartsReady, fitted, precise } from "../plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -152,4 +152,19 @@ test("a candle's tooltip says all four of the numbers it is made of", () => {
   for (const [name, value] of [["open", 10], ["high", 13], ["low", 9], ["close", 12]]) {
     assert.match(said, new RegExp(`${name} <strong>\\$${value}</strong>`), name);
   }
+});
+
+test("a tooltip number keeps the precision an axis label throws away", () => {
+  // An axis is a wall of digits without compact; a tooltip appears because
+  // somebody is reading one value off one day, and 41.5k is not that value.
+  assert.equal(compact(41461.9), "41.5k");
+  assert.equal(precise(41461.9), "41,461.9");
+
+  // Across the range this page draws: a price, a count, a share, a return.
+  assert.equal(precise(2299856.857), "2,299,856.9");
+  assert.equal(precise(1199.888264), "1,199.8883");
+  assert.equal(precise(0.8312), "0.8312");
+  assert.equal(precise(0.0234), "0.0234");
+  assert.equal(precise(-0.0234), "-0.0234");
+  assert.equal(precise(0), "0");
 });

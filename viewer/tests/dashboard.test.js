@@ -554,3 +554,25 @@ test("the copied link carries the query window as well as the period", async () 
   assert.match(page.copied[0], /q=2024-12-01/);
   assert.match(page.copied[0], /qlen=3/);
 });
+
+test("the price is quoted in the token the dataset's pair quotes", async () => {
+  // The dataset is Binance's BTCUSDT, so the quote is USDT and not a dollar.
+  // Every page drawing this price has to say the same thing about it, or the
+  // site contradicts itself about one number.
+  const page = await mount();
+  assert.match(page.text("fig-price"), / USDT$/);
+  assert.match(page.text("price-sub"), /in USDT/);
+  assert.doesNotMatch(page.text("fig-price"), /\$/);
+  assert.doesNotMatch(page.text("price-sub"), /dollar/i);
+
+  // The amount beside it is bitcoin, and reads the same way round.
+  assert.match(page.text("fig-amount"), / BTC$/);
+
+  // And the tooltip, which is where a reader checks one day against the
+  // sentence above the chart.
+  const tooltip = page.charts.price.option.tooltip.formatter([
+    { data: [Date.UTC(2024, 0, 10), 40000, 41000, 39500, 41500] },
+  ]);
+  assert.match(tooltip, /USDT/);
+  assert.doesNotMatch(tooltip, /\$/);
+});

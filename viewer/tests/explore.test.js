@@ -338,7 +338,7 @@ test("a panel says which period it is showing, when a link named one", async () 
 
 test("the scale is the reader's preference, and the panel says what became of it", async () => {
   const price = await mountExplorer({ search: "?series=close" });
-  assert.match(price.panels()[0].sub, /one value per UTC day, log scale\./);
+  assert.match(price.panels()[0].sub, /one value per UTC day, USDT per BTC, log scale\./);
 
   // The same preference, a series that cannot honour it, and the name of the
   // series that could not. A price that only ever rises has no negative return
@@ -370,6 +370,24 @@ test("the scale a reader chooses travels in the link they copy", async () => {
   assert.match(page.panels()[0].sub, /linear scale\./);
   assert.equal(page.url(), "?series=close&scale=linear");
   assert.match(await page.copyLink(), /[?&]scale=linear(&|$)/);
+});
+
+test("a chart says what its series are in, and says it once per unit", async () => {
+  // Five moving averages are one answer to "in what?", and the page draws any
+  // series against any other, so a mixed overlay is the ordinary case rather
+  // than the exception.
+  const one = await mountExplorer({ search: "?series=close,sma_5,sma_10" });
+  assert.match(one.panels()[0].sub, /one value per UTC day, USDT per BTC, /);
+
+  const mixed = await mountExplorer({ search: "?series=close,daily_amount" });
+  assert.match(mixed.panels()[0].sub, /USDT per BTC and BTC, /);
+});
+
+test("a stacked chart says it for each series on its own", async () => {
+  const page = await mountExplorer({ search: "?series=close,daily_amount&layout=stacked" });
+  const subs = page.panels().map((one) => one.sub);
+  assert.match(subs[0], /One value per UTC day, USDT per BTC, /);
+  assert.match(subs[1], /One value per UTC day, BTC, /);
 });
 
 test("the table holds only the days that have finished, and says so", async () => {

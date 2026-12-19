@@ -10,8 +10,8 @@
 // returns, so the explorer inherits the host fallback, the pinned commit and
 // the part-day treatment rather than arranging its own.
 
-import { computeOnchainFeatures } from "./onchain.js";
-import { computeFeatures } from "./price.js";
+import { computeOnchainFeatures, UNITS as ONCHAIN_UNITS } from "./onchain.js";
+import { computeFeatures, UNITS as PRICE_UNITS } from "./price.js";
 
 /**
  * Several named tables on one date axis.
@@ -25,8 +25,13 @@ import { computeFeatures } from "./price.js";
  * A name held by two tables is refused. Keeping one of the two silently would
  * make a chart that cannot be read back to what drew it.
  *
- * @param {Array<{name: string, dates: string[], series: Record<string, (number|null)[]>}>} tables
+ * A table's `units` travel with its series: the unit is declared beside the
+ * computation, and merging is the only place the two could come apart.
+ *
+ * @param {Array<{name: string, dates: string[], series: Record<string, (number|null)[]>,
+ *                units?: Record<string, string>}>} tables
  * @returns {{dates: string[], series: Record<string, (number|null)[]>,
+ *            units: Record<string, string>,
  *            groups: Array<{name: string, series: string[]}>}}
  */
 export function mergeTables(tables) {
@@ -36,6 +41,7 @@ export function mergeTables(tables) {
   const position = new Map(dates.map((day, index) => [day, index]));
 
   const series = {};
+  const units = {};
   const groups = [];
   for (const table of tables) {
     const at = table.dates.map((day) => position.get(day));
@@ -47,11 +53,12 @@ export function mergeTables(tables) {
         placed[at[index]] = values[index] ?? null;
       }
       series[name] = placed;
+      if (table.units?.[name]) units[name] = table.units[name];
       held.push(name);
     }
     groups.push({ name: table.name, series: held });
   }
-  return { dates, series, groups };
+  return { dates, series, units, groups };
 }
 
 /** A list of rows into the table shape, under one name. */
@@ -75,14 +82,27 @@ export function tablesFrom(published) {
   });
 
   return [
-    { name: "price", ...computeFeatures(published.price) },
+    { name: "price", ...computeFeatures(published.price), units: PRICE_UNITS },
     {
       name: "amounts",
       dates: chainDates,
       series: { daily_amount: columnOf(published.amounts, (row) => row.amount) },
+      // The published total of transaction outputs, in bitcoin.
+      units: { daily_amount: "btc" },
     },
-    { name: "bands", dates: bandDates, series: bands },
-    { name: "on-chain", ...computeOnchainFeatures(published.amounts, published.bands) },
+    {
+      name: "bands",
+      dates: bandDates,
+      series: bands,
+      // The bands are named for value and counted in transactions: the label
+      // says BTC and the number does not.
+      units: Object.fromEntries(published.bands.labels.map((label) => [label, "transactions"])),
+    },
+    {
+      name: "on-chain",
+      ...computeOnchainFeatures(published.amounts, published.bands),
+      units: ONCHAIN_UNITS,
+    },
   ];
 }
 
@@ -106,7 +126,7 @@ export const SELECTIONS = [
   {
     id: "price",
     label: "Price",
-    about: "The daily close under its moving averages, in US dollars.",
+    about: "The daily close under its moving averages, in USDT.",
     series: ["close", "sma_5", "sma_10", "sma_20", "sma_30"],
   },
   {

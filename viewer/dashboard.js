@@ -16,7 +16,10 @@ import { DEFAULT_CHARTS, QUERY_LENGTHS, readState, writeSearch } from "./url-sta
 const MS_PER_DAY = 86400000;
 const GROUP = "btc";
 
-const money = (value) => `$${grouped.format(value)}`;
+// The pair the price dataset is built from is BTCUSDT, so the quote is the
+// token. It sits after the figure rather than before it, the way the amount
+// card beside it already reads.
+const money = (value) => `${grouped.format(value)} USDT`;
 const longDay = (date) => new Date(at(date)).toLocaleDateString("en-GB",
   { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -128,7 +131,7 @@ const BUILDERS = {
   price: () => candleChart({
     data: withRunning(published.price, running.price)
       .map((row) => [at(row.date), row.open, row.close, row.low, row.high]),
-    unit: (value) => `$${compact(value)}`,
+    unit: (value) => `${compact(value)} USDT`,
     view, scale, running: shaded(running.price),
   }),
   amounts: () => lineChart({
@@ -207,7 +210,7 @@ function stillRunning() {
 
 function describePrice() {
   say("price-sub",
-    `Daily open, high, low and close in US dollars, UTC days, ${scale} scale. `
+    `Daily open, high, low and close in USDT, UTC days, ${scale} scale. `
     + "A hollow candle is a day that closed above its open."
     + stillRunning());
 }
