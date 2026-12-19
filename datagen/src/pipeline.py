@@ -15,6 +15,7 @@ from typing import NamedTuple
 from datagen import (
     amounts_database,
     block_files,
+    catalog,
     daily_amounts,
     daily_price,
     daily_tx_size,
@@ -38,6 +39,7 @@ class Datasets(NamedTuple):
     amount_days: int
     tx_size_days: int
     price_days: int
+    catalogued: int
 
 
 def update_databases(*, verbose: bool = True) -> Databases:
@@ -59,8 +61,12 @@ def publish_datasets(*, verbose: bool = True) -> Datasets:
     The price dataset is fetched last, so a failed request leaves the two
     on-chain datasets published rather than holding them back.
 
+    The catalogue is written after all three, because it reads them: it is a
+    description of what was just published, and describing a file before
+    writing it would describe the one before.
+
     Returns:
-        How many days each dataset ended up with.
+        How many days each dataset ended up with, and how many were described.
     """
     amounts = daily_amounts.publish()
     _say(verbose, f"{len(amounts)} days in {daily_amounts.DEFAULT_PATH}")
@@ -71,8 +77,14 @@ def publish_datasets(*, verbose: bool = True) -> Datasets:
     prices = daily_price.update()
     _say(verbose, f"{len(prices)} days in {daily_price.DEFAULT_PATH}")
 
+    catalogue = catalog.publish()
+    _say(verbose, f"{len(catalogue['datasets'])} datasets described in {catalog.DEFAULT_PATH}")
+
     return Datasets(
-        amount_days=len(amounts), tx_size_days=len(tx_sizes), price_days=len(prices)
+        amount_days=len(amounts),
+        tx_size_days=len(tx_sizes),
+        price_days=len(prices),
+        catalogued=len(catalogue["datasets"]),
     )
 
 

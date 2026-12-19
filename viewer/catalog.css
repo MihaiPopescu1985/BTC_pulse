@@ -1,0 +1,31 @@
+@import url("base.css");
+
+/* The catalogue page: one panel per dataset, each a stack of short sections.
+ * The look is base.css throughout; what is here is the one layout the other
+ * pages have no use for, and the handling of addresses, which are long,
+ * unbreakable and the thing a reader came to copy. */
+
+.dataset h2 { font-size: 20px; margin: 0 0 4px; }
+.dataset .cover { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0 0 12px; }
+
+.entry { margin: 16px 0 0; }
+.entry h3 {
+  font-size: 13px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--muted); margin: 0 0 4px;
+}
+.entry ul { margin: 0; padding-left: 20px; }
+.entry li { margin-bottom: 4px; max-width: 78ch; }
+
+/* A column's unit sits beside its name, quietly: the name is what a reader
+ * looks for and the unit is what they then need. */
+.entry .unit { font-size: 13px; color: var(--muted); margin: 0 6px; }
+
+.address { margin: 0 0 8px; font-size: 14px; }
+.address .what { color: var(--muted); display: block; }
+.address code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 13px; overflow-wrap: anywhere;
+}
+.address a { overflow-wrap: anywhere; }
+
+.terms { font-size: 14px; color: var(--muted); margin: 16px 0 0; }

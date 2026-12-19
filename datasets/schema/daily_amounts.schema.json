@@ -1,0 +1,14 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "On-chain amounts",
+    "description": "The total value of every output created on each UTC day, in BTC. Summed over every transaction in every main-chain block whose header timestamp falls on that day.",
+    "type": "object",
+    "propertyNames": {
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+    },
+    "minProperties": 1
+}

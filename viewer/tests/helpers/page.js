@@ -433,7 +433,9 @@ export async function mountList({ index = [] } = {}) {
 }
 
 /** The names of the pages that carry the site header. */
-export const PAGES = ["index.html", "articles.html", "article.html", "explore.html"];
+export const PAGES = [
+  "index.html", "articles.html", "article.html", "explore.html", "catalog.html",
+];
 
 /** One page's markup, as it is served. */
 export function sourceOf(page) {

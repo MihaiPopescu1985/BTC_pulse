@@ -6,5 +6,7 @@ requests==2.32.5
 # code does not, so it stays usable without pandas.
 pandas==3.0.1
 
-# Tests only.
+# Tests only. jsonschema checks each published dataset against the schema
+# published beside it; nothing that writes a dataset imports it.
 pytest==8.4.2
+jsonschema==4.26.0

@@ -17,7 +17,7 @@ requires-python = ">=3.11"
 dependencies = ["requests>=2.32", "pandas>=2.0"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "jsonschema>=4.0"]
 
 [tool.setuptools]
 # The directory is src/, the import name stays `datagen`. Without this mapping

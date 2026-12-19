@@ -16,6 +16,7 @@
         <a href="viewer/index.html">Dashboard</a>
         <a href="viewer/articles.html">Articles</a>
         <a href="viewer/explore.html">Explorer</a>
+        <a href="viewer/catalog.html">Data</a>
       </nav>
       <span class="spacer"></span>
       <button id="theme" type="button" aria-pressed="false">Dark</button>
@@ -39,70 +40,25 @@
     </div>
 
     <h2>The data</h2>
-    <p class="note">
-      Read from the files themselves each time this page is opened, so the
-      coverage below cannot fall behind what is published.
+    <p>
+      Three files, published daily and described in
+      <a href="viewer/catalog.html">the catalogue</a>: what each one holds,
+      what its columns mean and in what units, how it is checked, what it may
+      be used for, and which days look odd and why.
     </p>
-
-    <div class="panel dataset">
-      <h3>On-chain amounts</h3>
-      <div class="cover" id="cover-amounts">reading…</div>
-      <p>
-        The total value of every output created each UTC day, in BTC. Gross
-        output value: change and newly mined coins are included, so it is not a
-        measure of what changed hands.
-      </p>
-      <p class="address">
-        <span class="what">Live</span>
-        <a href="datasets/daily_amounts.json"><code>datasets/daily_amounts.json</code></a>
-      </p>
-      <p class="address">
-        <span class="what">Pinned to a commit</span>
-        <code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@&lt;commit&gt;/datasets/daily_amounts.json</code>
-      </p>
-      <p class="terms">CC0 1.0. Use it for anything; citation is requested, not required.</p>
-    </div>
-
-    <div class="panel dataset">
-      <h3>Transactions by value band</h3>
-      <div class="cover" id="cover-txSize">reading…</div>
-      <p>
-        How many transactions fell into each of eight value bands each UTC day.
-        A transaction is counted once, under the band its total output value
-        falls into, on the day of the block holding it.
-      </p>
-      <p class="address">
-        <span class="what">Live</span>
-        <a href="datasets/daily_tx_size.json"><code>datasets/daily_tx_size.json</code></a>
-      </p>
-      <p class="address">
-        <span class="what">Pinned to a commit</span>
-        <code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@&lt;commit&gt;/datasets/daily_tx_size.json</code>
-      </p>
-      <p class="terms">CC0 1.0. Use it for anything; citation is requested, not required.</p>
-    </div>
-
-    <div class="panel dataset">
-      <h3>Daily price</h3>
-      <div class="cover" id="cover-price">reading…</div>
-      <p>
-        Daily open, high, low, close and volume. Volume counts bitcoin, not
-        money. This is the one file the block files cannot provide.
-      </p>
-      <p class="address">
-        <span class="what">Live</span>
-        <a href="datasets/daily_price.json"><code>datasets/daily_price.json</code></a>
-      </p>
-      <p class="address">
-        <span class="what">Pinned to a commit</span>
-        <code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@&lt;commit&gt;/datasets/daily_price.json</code>
-      </p>
-      <p class="terms">
-        Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's
-        licenses; no rights are granted by BTC_pulse; use is subject to
-        Binance's terms.
-      </p>
-    </div>
+    <p>
+      The catalogue is a file too. It is written beside the data every time the
+      data is published, so it cannot fall behind it, and anything that would
+      rather read than browse can take it whole:
+      <a href="datasets/catalog.json"><code>datasets/catalog.json</code></a>.
+      <a href="llms.txt"><code>llms.txt</code></a> is the short version.
+    </p>
+    <p class="note">
+      Two of the three are dedicated to the public domain under CC0 1.0. The
+      price series is not ours. Source: Binance (BTCUSDT, public API). Not
+      covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use
+      is subject to Binance's terms.
+    </p>
 
     <h2>How the data is checked</h2>
     <p>
@@ -125,6 +81,7 @@
       <li><a href="viewer/index.html">Dashboard</a></li>
       <li><a href="viewer/articles.html">Articles</a></li>
       <li><a href="viewer/explore.html">Explorer</a></li>
+      <li><a href="viewer/catalog.html">The catalogue</a></li>
       <li><a href="README.md#how-to-cite">How to cite</a></li>
       <li><a href="llms.txt">llms.txt</a></li>
       <li><a href="https://github.com/MihaiPopescu1985/BTC_pulse">Repository</a></li>

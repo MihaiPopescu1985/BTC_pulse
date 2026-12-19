@@ -1,0 +1,86 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Transactions by value band",
+    "description": "How many main-chain transactions of each UTC day fell into each of eight value bands. A transaction is counted once, under the band its total output value falls into.",
+    "type": "array",
+    "minItems": 2,
+    "prefixItems": [
+        {
+            "type": "array",
+            "minItems": 9,
+            "maxItems": 9,
+            "prefixItems": [
+                {
+                    "const": "date"
+                },
+                {
+                    "const": "0-0.001 BTC"
+                },
+                {
+                    "const": "0.001-0.01 BTC"
+                },
+                {
+                    "const": "0.01-0.1 BTC"
+                },
+                {
+                    "const": "0.1-1 BTC"
+                },
+                {
+                    "const": "1-10 BTC"
+                },
+                {
+                    "const": "10-100 BTC"
+                },
+                {
+                    "const": "100-1000 BTC"
+                },
+                {
+                    "const": "1000+ BTC"
+                }
+            ]
+        }
+    ],
+    "items": {
+        "type": "array",
+        "minItems": 9,
+        "maxItems": 9,
+        "prefixItems": [
+            {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            }
+        ]
+    }
+}

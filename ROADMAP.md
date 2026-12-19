@@ -259,7 +259,7 @@ before anything is changed on its behalf, and measure again afterwards.
 |---|---|---|---|
 | 10.1 | Baseline spike: a fresh agent, given only the site URL -- and, separately, only the project's name -- answers real questions | DONE 2026-12-19 | **Works under conditions.** Six runs, three starting points twice each; four questions with the answers computed and sealed first. All six found the data and answered all four correctly, each stating its volatility window and its ddof, each citing a commit, none falling back on an outside price or chain source. The conditions are what it cost them to get there, and the sequel is below the table. The stumble this phase was named for did not happen: not one run tripped on the header row inside `daily_tx_size.json`, which reorders 10.4 downwards |
 | 10.2 | Terms for the code and for the data, and whether the price source allows redistribution | DONE 2026-12-19 | `LICENSE.txt` reserved all rights, which an agent reading it correctly has to obey by refusing the data -- the opposite of what this phase assumes. Replaced by `LICENSE`, MIT, for our code, and `LICENSE-DATA`, **CC0 1.0**, for the on-chain datasets, the article text, each `QUESTION.md` and each `results.json`: what is ours is given away as loosely as the law allows, and citation is requested rather than required. Both legal texts are reproduced in full rather than linked, on 10.1's evidence -- the agent that proved this data usable could reach `raw.githubusercontent.com` and nothing else, and a licence it has to fetch is a licence it cannot read. Third-party code was carved out into `THIRD-PARTY-NOTICES.md`, which the brief's first version did not account for: ECharts 5.4.3 is Apache-2.0 and bundles ZRender 5.4.4 under BSD-3-Clause, marked 18.4.1 is MIT, and the Apache text now sits beside the file because section 4 requires it to travel with the work. No font is vendored at all, against what the design skill says. `datasets/daily_price.json` is labelled, not licensed. The one article that has results -- `are-daily-returns-random`, published, every figure computed from the closes -- took writer v3 by copy and was regenerated under the pre-launch rule of 2026-12-17 rather than corrected: the rerun added one leaf of 7,276 and changed none, so no published figure moved |
-| 10.3 | A catalogue of the data: `datasets/catalog.json`, a page that reads it, and a schema per dataset | TODO | Per dataset: what it means, its units, its timezone, the days it covers, the script that writes it, how it is checked against the node, its terms, and both URLs, live and pinned. Written by `datagen`, which stays the only writer of `datasets/` |
+| 10.3 | A catalogue of the data: `datasets/catalog.json`, a page that reads it, and a schema per dataset | DONE 2026-12-19 | Written by `datagen` after the three datasets, because it describes what was just published. Per dataset: what it means, its shape, every column with its unit, the day boundary, the producing script, the source, how it is checked against a node and what is compared, its licence, both URLs, and the definitions that surprise people -- that the amounts are gross and include change, that a transaction is banded by its total output value, that the header row is inside the array. Coverage is read from the files, never typed. Three JSON Schemas in `datasets/schema/`, built from the same descriptions so a renamed band cannot be described one way and checked another, and a test validates each committed dataset against its own schema. The viewer's `catalog.html` draws the file and writes no sentence of its own, and the front door's dataset list is gone: one description, published beside the data |
 | 10.4 | Files that describe themselves, starting with the header row inside `daily_tx_size.json` | TODO | The first element of that array is the column names, so every reader has to know to skip it before the numbers make sense. A new version sits beside the old one until the viewer has moved over, and `datagen` stays the only writer |
 | 10.5 | A front door: a root page, `llms.txt` and a 404 | DONE 2026-12-19 | The root was a 404 and the site began a directory down, which is where two of 10.1's six runs lost their footing. Now `/index.html` says what the project is, lists each dataset with its live and pinned addresses and its terms, and says how the data is checked against a node; `/llms.txt` says the same for a machine; `/404.html` points home and links absolutely, being served for any path at any depth. The dataset list is written in the markup rather than rendered, which is the whole lesson of 10.1: a list a script draws is invisible to a reader that does not run scripts, and that was the original fault wearing new clothes. Only the day counts are read at runtime, from the files, because a typed count is wrong by tomorrow |
 | 10.6 | A machine-readable index of the articles: question, short answer, key figures, data commit | TODO | The figures come from each article's `results.json` and are never retyped, which is the rule the article text already follows |
@@ -320,6 +320,55 @@ is most of finding the repository. Its result survives on its own evidence --
 eight searches returned nothing, and the API search needs only the name that was
 in the prompt -- but it reads *search does not find us*, not *search cannot*.
 10.7 needs a cleaner harness.
+
+
+### What the notable days cost
+
+The brief that opened 10.3 asked for a list of days a careful reader stops at,
+derived from the data, "starting with 2024-04-20". Those two are not the same
+request, and the data says so.
+
+2024-04-20 is not an outlier. Ranked by how far a day sits from its trailing
+median relative to how much that series usually moves, it comes **301st** of
+6,437 in the amounts; ranked by the collapse in bitcoin per transaction, which
+is the thing that actually looks wrong about it, **171st** of 5,251. Every rule
+tried put 2009 and 2016 ahead of it, correctly: those days moved further.
+
+What makes it stop a reader is not the number, it is the expectation. A reader
+who knows the fourth halving landed that day goes looking for it, finds the
+output value at 0.43 of its usual level, and wants to know whether the file is
+broken. So the catalogue chooses notable days two ways, both written down and
+both reproducible: **every halving inside the coverage**, because those are the
+days people look up, and **the three days furthest from their own trailing
+median** within the era where the chain was big enough for a swing to mean
+something. No cause is attributed to any of them -- the amounts entry says the
+transaction count rose from 393,190 to 631,001 while the value halved, and
+stops, because why that happened is not something this repository measured.
+
+
+### What the catalogue check found
+
+A fresh agent was given one URL and two questions: what `daily_tx_size.json`
+holds, and why 2024-04-20 looks low. It answered both from `catalog.json`, read
+no JavaScript, and needed three fetches -- root page, `llms.txt`, catalogue --
+of which two were navigation. The header row that stopped nobody in 10.1
+stopped nobody here either, but it is now stated rather than inferred.
+
+It also found a real fault, which is the point of asking. The amounts entry
+appended "so the fall in value is not a fall in activity" to every halving,
+including 2012-11-28 at 1.34 times its usual level and 2020-05-11 at 1.27 --
+days whose value rose. A sentence that did not look at the number beside it
+told a reader the opposite of what the figure said, in the one file whose whole
+purpose is to be trusted without reading the code that wrote it. The clause now
+takes the ratio as an argument and is only added where the two directions
+actually disagree; a test reads every published note, parses its ratio, and
+fails if the words and the figure point opposite ways.
+
+Three smaller things it could not find, left as they are: the catalogue does not
+record the commit it was written at (a typed commit is stale at the next sync,
+and the pinned URL template is the answer), "main chain" is used without saying
+how reorgs are handled, and nothing states which band a zero-value transaction
+falls into.
 
 
 ## Later / ideas (not planned yet)

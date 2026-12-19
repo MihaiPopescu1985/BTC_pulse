@@ -36,11 +36,18 @@ and `testkit/` are tooling. Nothing in the chain depends on either.
 
 ## What is published
 
-Three files, described with their live and pinned addresses and their coverage
-on [the front door](https://mihaipopescu1985.github.io/BTC_pulse/), which reads
-the day counts out of the files themselves. They are not repeated here: a typed
-count is wrong by the next sync, and this table held 6547 days for a week after
-there were 6555.
+Three files, described in `datasets/catalog.json`, which `datagen` writes
+beside them every time it publishes: every column with its unit, the day
+boundary, the coverage, how each file is checked against a node, its licence,
+the definitions that surprise readers, and the days that look odd. It is read
+for a person at
+[the catalogue](https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html)
+and for a machine as the file itself, with a JSON Schema per dataset in
+`datasets/schema/`.
+
+Nothing about them is repeated here: a typed count is wrong by the next sync,
+and this section held a table claiming 6547 days for a week after there were
+6555.
 
 These are committed deliberately: Pages serves the repository, so a dataset
 that is not committed is a chart that does not load. Nothing else here is data.

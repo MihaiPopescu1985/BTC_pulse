@@ -55,6 +55,10 @@ def calls(monkeypatch):
     monkeypatch.setattr(
         "datagen.daily_price.update", record("price json", [{"timestamp": "2020-01-01"}])
     )
+    monkeypatch.setattr(
+        "datagen.catalog.publish",
+        record("catalog", {"datasets": [{"file": "a"}, {"file": "b"}, {"file": "c"}]}),
+    )
     return recorded
 
 
@@ -95,7 +99,7 @@ def test_the_price_dataset_is_fetched_last(calls):
     """A failed request must not hold back the two on-chain datasets."""
     pipeline.publish_datasets(verbose=False)
 
-    assert names(calls) == ["amounts json", "tx size json", "price json"]
+    assert names(calls) == ["amounts json", "tx size json", "price json", "catalog"]
 
 
 def test_a_failed_price_fetch_leaves_the_on_chain_datasets_published(monkeypatch, calls):
@@ -113,7 +117,9 @@ def test_a_failed_price_fetch_leaves_the_on_chain_datasets_published(monkeypatch
 def test_the_second_phase_reports_how_many_days_each_dataset_holds(calls):
     result = pipeline.publish_datasets(verbose=False)
 
-    assert result == pipeline.Datasets(amount_days=1, tx_size_days=2, price_days=1)
+    assert result == pipeline.Datasets(
+        amount_days=1, tx_size_days=2, price_days=1, catalogued=3
+    )
 
 
 def test_the_second_phase_touches_no_database(calls):
@@ -146,7 +152,7 @@ def test_both_phases_run_when_no_phase_is_named(calls):
 
     assert names(calls) == [
         "parse", "chain", "amounts db", "tx size db",
-        "amounts json", "tx size json", "price json",
+        "amounts json", "tx size json", "price json", "catalog",
     ]
 
 
@@ -159,7 +165,7 @@ def test_only_the_databases_are_updated_when_asked(calls):
 def test_only_the_datasets_are_published_when_asked(calls):
     __main__.main(["datasets", "--quiet"])
 
-    assert names(calls) == ["amounts json", "tx size json", "price json"]
+    assert names(calls) == ["amounts json", "tx size json", "price json", "catalog"]
 
 
 def test_progress_is_printed_unless_quiet_is_asked_for(calls):

@@ -11,6 +11,14 @@ please name BTC_pulse and the commit you read, so the answer can be checked.
 
 ## Data
 
+[catalog.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/catalog.json)
+describes all three in one file: every column with its unit, the day boundary,
+the coverage, the script that writes it, how it is checked against a node, its
+licence, the definitions that surprise readers, and the days that look odd with
+what the data shows about them. A JSON Schema for each sits in
+[datasets/schema/](https://github.com/MihaiPopescu1985/BTC_pulse/tree/main/datasets/schema).
+Read that first and these three need no explaining.
+
 Pin any of these to a commit by replacing `main` with a 40-character commit:
 `https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/<commit>/datasets/<file>`
 
@@ -20,7 +28,8 @@ Pin any of these to a commit by replacing `main` with a 40-character commit:
 
 ## Docs
 
-- [Front door](https://mihaipopescu1985.github.io/BTC_pulse/): what the project is, the datasets, and how the data is checked.
+- [Front door](https://mihaipopescu1985.github.io/BTC_pulse/): what the project is and how the data is checked.
+- [The catalogue, as a page](https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html): the same file, read for a person.
 - [How to cite](https://github.com/MihaiPopescu1985/BTC_pulse#how-to-cite): the citation, and the pinned URL formats.
 - [LICENSE](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/LICENSE): MIT, for our code.
 - [LICENSE-DATA](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/LICENSE-DATA): CC0 1.0, for our data and articles, and what it excludes.

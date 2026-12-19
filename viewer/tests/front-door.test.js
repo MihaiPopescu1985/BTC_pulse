@@ -26,11 +26,29 @@ test("the front door exists where the host serves it", () => {
 
 /* The point of the whole phase. If an address is only in a script, a reader
  * that fetches the page and does not run it sees a page about nothing, which
- * is what 10.1 measured. */
-test("the datasets are addressable from the markup alone", () => {
+ * is what 10.1 measured.
+ *
+ * The front door no longer lists the three files: the catalogue describes them
+ * properly and two descriptions would drift. So what the markup has to carry
+ * is the way to the catalogue, and the catalogue -- being a file, not a page --
+ * has to name them. One hop, and both ends of it are plain fetches. */
+test("the markup alone leads to the data", () => {
   const html = text("index.html");
+  assert.ok(html.includes("datasets/catalog.json"),
+    "index.html never names the catalogue file");
+  assert.ok(html.includes("viewer/catalog.html"),
+    "index.html never links the catalogue page");
+});
+
+test("the catalogue names every dataset and where to get it", () => {
+  const catalogue = JSON.parse(text("datasets/catalog.json"));
+  const described = catalogue.datasets.map((entry) => entry.file);
   for (const { file } of COVERED) {
-    assert.ok(html.includes(`datasets/${file}`), `index.html never names ${file}`);
+    assert.ok(described.includes(file), `the catalogue never describes ${file}`);
+  }
+  for (const entry of catalogue.datasets) {
+    assert.ok(entry.urls.live.endsWith(entry.file), `${entry.file}: no live URL`);
+    assert.ok(entry.urls.pinned.includes("{commit}"), `${entry.file}: no pinned URL`);
   }
 });
 
@@ -99,9 +117,6 @@ test("the front door states the price terms in the one wording", () => {
  * the page would look finished and be wrong about how much data there is. */
 test("the page has a slot for every figure the module fills", () => {
   const html = text("index.html");
-  for (const { key } of COVERED) {
-    assert.ok(html.includes(`id="cover-${key}"`), `index.html has no slot for ${key}`);
-  }
   assert.ok(html.includes('id="days"'), "index.html has no slot for the key figure");
   assert.ok(html.includes('id="days-under"'), "index.html has no slot under the key figure");
 });
@@ -114,7 +129,8 @@ test("the front door carries the site's header and theme switch", () => {
   assert.match(html, /<button id="theme"/);
   /* One directory up from the viewer, so its links must reach down into it.
    * A copied header would 404 on every entry and look perfectly correct. */
-  for (const page of ["viewer/index.html", "viewer/articles.html", "viewer/explore.html"]) {
+  for (const page of ["viewer/index.html", "viewer/articles.html", "viewer/explore.html",
+    "viewer/catalog.html"]) {
     assert.ok(html.includes(`href="${page}"`), `the header does not link ${page}`);
   }
 });

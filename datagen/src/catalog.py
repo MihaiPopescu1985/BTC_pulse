@@ -1,0 +1,519 @@
+"""Write the catalogue of the published datasets, and a schema for each.
+
+A dataset is a column of numbers until something says what the numbers mean.
+Until now that something was a docstring in this package, which a reader
+holding only the JSON file could not see: spike 10.1 watched six agents work
+out the definitions by reading `datagen/src/*.py`, and every one of them had to
+stop and decide whether a low day was a truncated day before trusting anything.
+The catalogue is those definitions, published beside the data they describe.
+
+**Nothing countable here is typed.** Coverage and every figure in a notable
+day's note is read out of the datasets when this runs, because a count written
+into prose is wrong by the next sync -- which is exactly how `README.md` came
+to claim 6547 days for a week after there were 6555.
+
+What is typed is what the data cannot say about itself: what a column means,
+which script wrote it, how it is checked, and the handful of definitions that
+surprise people. Those live here because this package writes the datasets, and
+a description kept anywhere else would be free to drift from them.
+
+The schemas are written from the same descriptions, so a field that gains a
+unit here gains a check there, rather than the two agreeing only on the day
+somebody remembers to change both.
+"""
+from __future__ import annotations
+
+import json
+import statistics
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from datagen import daily_amounts, daily_price, daily_tx_size
+from datagen.paths import DATASETS_DIR
+from datagen.validation import write_json_file
+
+DEFAULT_PATH = str(DATASETS_DIR / "catalog.json")
+SCHEMA_DIR = DATASETS_DIR / "schema"
+
+REPOSITORY = "MihaiPopescu1985/BTC_pulse"
+LIVE_BASE = "https://mihaipopescu1985.github.io/BTC_pulse/datasets"
+PINNED_TEMPLATE = (
+    f"https://cdn.jsdelivr.net/gh/{REPOSITORY}@{{commit}}/datasets/{{file}}"
+)
+
+CC0 = "CC0-1.0"
+NOT_OURS = "NOASSERTION"
+
+#: The one wording for the price series, which is not ours to license. It is
+#: repeated verbatim in LICENSE, LICENSE-DATA, README.md, CITATION.cff and the
+#: site's front door, and a test holds this copy to those.
+PRICE_TERMS = (
+    "Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's "
+    "licenses; no rights are granted by BTC_pulse; use is subject to Binance's "
+    "terms."
+)
+
+ABOUT = (
+    "Bitcoin's daily history, parsed from a full node's own block files. These "
+    "files hold raw daily values and nothing derived: no moving average, no "
+    "volatility, no z-score. A derived series is defined where it is computed "
+    "-- in the viewer for what the charts draw, and in an article's analysis.py "
+    "for what that article claims -- because the window and the convention are "
+    "part of the figure and travel with it."
+)
+
+#: The days the block subsidy halved, by the block that did it. They are here
+#: because a reader who knows the date goes looking for it, and a day somebody
+#: looks for is a day the catalogue should already have an answer about.
+HALVINGS = {
+    "2012-11-28": "block 210,000, the first halving",
+    "2016-07-09": "block 420,000, the second halving",
+    "2020-05-11": "block 630,000, the third halving",
+    "2024-04-20": "block 840,000, the fourth halving",
+}
+
+#: How many of a dataset's own extreme days to name.
+EXTREMES = 3
+
+#: The trailing window a day is compared with, in days.
+WINDOW = 28
+
+HOW_CHOSEN = (
+    "Two rules, both reproducible, applied to each dataset and then merged in "
+    "date order. First, every day on which the block subsidy halved that falls "
+    "inside the dataset's coverage: a reader who knows the date goes looking "
+    "for it. Second, the "
+    f"{EXTREMES} days whose value sits furthest from the median of the "
+    f"{WINDOW} days before it, measured as the size of the log ratio, counting "
+    "only days whose trailing median is at least the dataset's own all-time "
+    "median -- which leaves out the years when the chain was small enough that "
+    "any day could double it. The final day is never considered, because it "
+    "may still be in progress. No cause is attributed to any day: the notes "
+    "say what the data shows and stop there."
+)
+
+
+def _coverage(days: list[str]) -> dict[str, Any]:
+    """First day, last day and how many -- read, never typed."""
+    return {
+        "first_day": days[0] if days else None,
+        "last_day": days[-1] if days else None,
+        "days": len(days),
+    }
+
+
+def _extreme_days(days: list[str], values: list[float]) -> list[str]:
+    """The days furthest from their own trailing median, busiest era only.
+
+    The last day is excluded: it is the one that may be half a day, and a rule
+    that can nominate it would nominate a different "extreme" every morning.
+    """
+    if len(days) <= WINDOW + 1:
+        return []
+    overall = statistics.median(values)
+    scored: list[tuple[float, str]] = []
+    for index in range(WINDOW, len(days) - 1):
+        window = values[index - WINDOW:index]
+        base = statistics.median(window)
+        value = values[index]
+        if base < overall or base <= 0 or value <= 0:
+            continue
+        ratio = value / base
+        scored.append((abs(_log(ratio)), days[index]))
+    scored.sort(reverse=True)
+    return [day for _, day in scored[:EXTREMES]]
+
+
+def _log(value: float) -> float:
+    from math import log
+
+    return log(value)
+
+
+def _ratio_note(value: float, base: float, unit: str) -> str:
+    """What a day did against its trailing median, in words and figures."""
+    times = value / base if base else float("nan")
+    way = "times the" if times >= 1 else "of the"
+    return (
+        f"{value:,.8g} {unit}, against a median of {base:,.8g} over the {WINDOW} "
+        f"days before it: {times:,.2f} {way} usual level."
+    )
+
+
+def _notable(
+    days: list[str],
+    values: list[float],
+    unit: str,
+    extra: Callable[[str, float], str] | None = None,
+) -> list[dict[str, str]]:
+    """The notable days of one dataset, each with a note read from the data.
+
+    `extra` is given the day and what that day did against its trailing
+    median, so a sentence it adds can agree with the figure it follows. It
+    receives the ratio rather than computing its own: a note that says a value
+    fell, beside a figure saying it rose, is worse than no note.
+    """
+    by_day = dict(zip(days, values))
+    index = {day: position for position, day in enumerate(days)}
+    chosen = {day for day in HALVINGS if day in by_day}
+    chosen.update(_extreme_days(days, values))
+
+    notes = []
+    for day in sorted(chosen):
+        position = index[day]
+        window = values[max(0, position - WINDOW):position]
+        base = statistics.median(window) if window else 0.0
+        times = by_day[day] / base if base else float("nan")
+        why = _ratio_note(by_day[day], base, unit)
+        if day in HALVINGS:
+            why = f"{HALVINGS[day]}. {why}"
+        if extra is not None:
+            said = extra(day, times)
+            if said:
+                why = f"{why} {said}"
+        notes.append({"day": day, "note": why})
+    return notes
+
+
+def _amount_entry(totals: dict[str, float], counts: dict[str, int]) -> dict[str, Any]:
+    days = sorted(totals)
+    values = [float(totals[day]) for day in days]
+
+    # The one thing a reader cannot see from this file alone: how the day's
+    # value moved against how busy the chain was. Both figures, and no
+    # explanation of why, which is not ours to give.
+    #
+    # The reading is only added where the two actually disagree. The same
+    # clause on every halving once claimed a fall in value on two days whose
+    # value rose, which is how a sentence that does not look at its own number
+    # fails.
+    position_of = {day: position for position, day in enumerate(days)}
+
+    def extra(day: str, times: float) -> str:
+        if day not in position_of or day not in counts:
+            return ""
+        position = position_of[day]
+        if position == 0:
+            return ""
+        before = days[position - 1]
+        if before not in counts:
+            return ""
+        said = (
+            f"That day held {counts[day]:,} transactions against "
+            f"{counts[before]:,} the day before"
+        )
+        if times < 1 and counts[day] > counts[before]:
+            return f"{said}, so the fall in value is not a fall in activity."
+        if times > 1 and counts[day] < counts[before]:
+            return f"{said}, so the rise in value is not a rise in activity."
+        return f"{said}."
+
+    return {
+        "file": daily_amounts.DAILY_AMOUNTS_JSON.name,
+        "title": "On-chain amounts",
+        "meaning": (
+            "The total value of every output created on each UTC day, in BTC. "
+            "Summed over every transaction in every main-chain block whose "
+            "header timestamp falls on that day."
+        ),
+        "shape": (
+            "A JSON object mapping a day, spelled YYYY-MM-DD, to that day's "
+            "total as a number."
+        ),
+        "fields": [
+            {"name": "(key)", "unit": "date", "what": "the UTC day, YYYY-MM-DD"},
+            {"name": "(value)", "unit": "BTC", "what": "the day's total output value"},
+        ],
+        "timezone": "UTC",
+        "day_boundary": (
+            "The block header's own timestamp, taken as a UTC day. A block is "
+            "filed by when it says it was mined, not by when a transaction was "
+            "broadcast."
+        ),
+        "coverage": _coverage(days),
+        "produced_by": "datagen/src/daily_amounts.py",
+        "source": "This project's own Bitcoin node, through its block files.",
+        "verification": {
+            "tool": "datagen/src/node_day.py",
+            "compares": (
+                "The same day recomputed from a running node's blocks, with no "
+                "crawler, no block files and no databases taking part, against "
+                "the published total. Compared exactly, in satoshi."
+            ),
+        },
+        "license": CC0,
+        "urls": _urls(daily_amounts.DAILY_AMOUNTS_JSON.name),
+        "surprises": [
+            "Gross output value, not value transferred. Change returning to "
+            "the sender is counted, so the total is larger than what changed "
+            "hands, often by a lot.",
+            "Newly mined coins are counted: a coinbase transaction's outputs "
+            "are outputs.",
+            "A day with no blocks is absent rather than zero. After the "
+            "genesis block on 2009-01-03 the next block came on 2009-01-09, so "
+            "five days are missing and that is correct.",
+            "The last day may still be in progress, and will be lower than it "
+            "will end up.",
+        ],
+        "notable_days": _notable(days, values, "BTC", extra),
+    }
+
+
+def _tx_size_entry(buckets: dict[str, list[int]]) -> dict[str, Any]:
+    days = sorted(buckets)
+    totals = [float(sum(buckets[day])) for day in days]
+    return {
+        "file": daily_tx_size.DAILY_TX_SIZE_JSON.name,
+        "title": "Transactions by value band",
+        "meaning": (
+            "How many main-chain transactions of each UTC day fell into each of "
+            "eight value bands. A transaction is counted once, under the band "
+            "its total output value falls into."
+        ),
+        "shape": (
+            "A JSON array whose first element is the header row and whose "
+            "remaining elements are one row per day: the day, then one count "
+            "per band in header order."
+        ),
+        "fields": (
+            [{"name": "date", "unit": "date", "what": "the UTC day, YYYY-MM-DD"}]
+            + [
+                {
+                    "name": bucket.label,
+                    "unit": "transactions",
+                    "what": (
+                        f"transactions whose total output value is at least "
+                        f"{bucket.lower:,} satoshi"
+                        + (
+                            ""
+                            if bucket.upper is None
+                            else f" and under {bucket.upper:,} satoshi"
+                        )
+                    ),
+                }
+                for bucket in daily_tx_size.BUCKETS
+            ]
+        ),
+        "timezone": "UTC",
+        "day_boundary": (
+            "The block header's own timestamp, taken as a UTC day, the same as "
+            "the amounts."
+        ),
+        "coverage": _coverage(days),
+        "produced_by": "datagen/src/daily_tx_size.py",
+        "source": "This project's own Bitcoin node, through its block files.",
+        "verification": {
+            "tool": "datagen/src/node_day.py",
+            "compares": (
+                "The same day's transactions re-banded from a running node's "
+                "blocks, against the published counts, band by band. The bands "
+                "are taken from this dataset, so a count cannot be checked "
+                "against a band it was not filed under."
+            ),
+        },
+        "license": CC0,
+        "urls": _urls(daily_tx_size.DAILY_TX_SIZE_JSON.name),
+        "surprises": [
+            "The first element of the array is the header, not a day. A reader "
+            "that treats every element as a row gets a row whose counts are "
+            "the words of the header.",
+            "A transaction is banded by its total output value, which is the "
+            "sum of what it created, not what it moved to somebody else.",
+            "Band bounds are in satoshi, the lower included and the upper "
+            "excluded, so 0-0.001 BTC means strictly under 100,000 satoshi.",
+            "Coinbase transactions are counted like any other.",
+            "The last day may still be in progress.",
+        ],
+        "notable_days": _notable(days, totals, "transactions"),
+    }
+
+
+def _price_entry(records: list[dict[str, Any]]) -> dict[str, Any]:
+    days = [str(record["timestamp"])[:10] for record in records]
+    closes = [float(record["close"]) for record in records]
+    return {
+        "file": daily_price.DAILY_PRICE_JSON.name,
+        "title": "Daily price",
+        "meaning": (
+            "One daily candle per UTC day: the open, high, low and close of "
+            "BTCUSDT on Binance, and the volume traded."
+        ),
+        "shape": "A JSON array of objects, one per day, in day order.",
+        "fields": [
+            {"name": "timestamp", "unit": "date", "what": "the UTC day, YYYY-MM-DD"},
+            {"name": "open", "unit": "USDT per BTC", "what": "first trade of the day"},
+            {"name": "high", "unit": "USDT per BTC", "what": "highest trade of the day"},
+            {"name": "low", "unit": "USDT per BTC", "what": "lowest trade of the day"},
+            {"name": "close", "unit": "USDT per BTC", "what": "last trade of the day"},
+            {
+                "name": "volume",
+                "unit": "BTC",
+                "what": "how much bitcoin traded, the kline's base-asset volume",
+            },
+        ],
+        "timezone": "UTC",
+        "day_boundary": "Binance's own 1d kline boundary, which is midnight UTC.",
+        "coverage": _coverage(days),
+        "produced_by": "datagen/src/daily_price.py",
+        "source": (
+            "Binance, symbol BTCUSDT, interval 1d, from the public API. Not "
+            "this project's node: a price is not on the chain."
+        ),
+        "verification": {
+            "tool": None,
+            "compares": (
+                "Nothing here checks this against a node, because a node does "
+                "not know prices. It is republished as Binance served it."
+            ),
+        },
+        "license": NOT_OURS,
+        "license_note": PRICE_TERMS,
+        "urls": _urls(daily_price.DAILY_PRICE_JSON.name),
+        "surprises": [
+            "The quote currency is USDT, not US dollars. The two are close and "
+            "are not the same thing.",
+            "Volume counts bitcoin, not money: it is the kline's base-asset "
+            "volume.",
+            "The history starts where Binance's BTCUSDT market does, in August "
+            "2017, so it is far shorter than the on-chain files beside it.",
+            "This is the one file in this repository that BTC_pulse does not "
+            "license.",
+            "The last day may still be in progress.",
+        ],
+        "notable_days": _notable(days, closes, "USDT per BTC"),
+    }
+
+
+def _urls(file: str) -> dict[str, str]:
+    return {
+        "live": f"{LIVE_BASE}/{file}",
+        "pinned": PINNED_TEMPLATE.format(commit="{commit}", file=file),
+    }
+
+
+def build(
+    *,
+    totals: dict[str, float] | None = None,
+    buckets: dict[str, list[int]] | None = None,
+    records: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """The catalogue, computed from the published datasets.
+
+    The three datasets may be passed in, which is how a test builds a
+    catalogue of its own fixtures without touching the real files.
+    """
+    totals = daily_amounts.load_totals() if totals is None else totals
+    buckets = daily_tx_size.load_buckets() if buckets is None else buckets
+    records = daily_price.load_records() if records is None else records
+    counts = {day: sum(row) for day, row in buckets.items()}
+
+    return {
+        "about": ABOUT,
+        "repository": f"https://github.com/{REPOSITORY}",
+        "pinned_url_template": PINNED_TEMPLATE.format(
+            commit="{commit}", file="{file}"
+        ),
+        "notable_days_how_chosen": HOW_CHOSEN,
+        "datasets": [
+            _amount_entry(totals, counts),
+            _tx_size_entry(buckets),
+            _price_entry(records),
+        ],
+    }
+
+
+def _schema_for(entry: dict[str, Any]) -> dict[str, Any]:
+    """A JSON Schema for one dataset, built from what the catalogue says.
+
+    Built from the entry rather than written beside it so that the two cannot
+    describe different files: the band labels a schema insists on are the
+    labels the catalogue lists, which are the labels the dataset was written
+    with.
+    """
+    day = r"^\d{4}-\d{2}-\d{2}$"
+    base = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": entry["title"],
+        "description": entry["meaning"],
+    }
+    if entry["file"] == "daily_amounts.json":
+        return {
+            **base,
+            "type": "object",
+            "propertyNames": {"pattern": day},
+            "additionalProperties": {"type": "number", "minimum": 0},
+            "minProperties": 1,
+        }
+    if entry["file"] == "daily_tx_size.json":
+        labels = [field["name"] for field in entry["fields"]]
+        counts = len(labels) - 1
+        return {
+            **base,
+            "type": "array",
+            "minItems": 2,
+            "prefixItems": [
+                {
+                    "type": "array",
+                    "minItems": len(labels),
+                    "maxItems": len(labels),
+                    "prefixItems": [{"const": label} for label in labels],
+                },
+            ],
+            "items": {
+                "type": "array",
+                "minItems": len(labels),
+                "maxItems": len(labels),
+                "prefixItems": (
+                    [{"type": "string", "pattern": day}]
+                    + [{"type": "integer", "minimum": 0}] * counts
+                ),
+            },
+        }
+    return {
+        **base,
+        "type": "array",
+        "minItems": 1,
+        "items": {
+            "type": "object",
+            "required": [field["name"] for field in entry["fields"]],
+            "properties": {
+                "timestamp": {"type": "string", "pattern": day},
+                **{
+                    name: {"type": "number", "minimum": 0}
+                    for name in ("open", "high", "low", "close", "volume")
+                },
+            },
+        },
+    }
+
+
+def schemas(catalogue: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """One schema per dataset, by the file name it belongs to."""
+    return {
+        entry["file"].replace(".json", ".schema.json"): _schema_for(entry)
+        for entry in catalogue["datasets"]
+    }
+
+
+def publish(
+    path: str | Path = DEFAULT_PATH,
+    schema_dir: str | Path = SCHEMA_DIR,
+    *,
+    catalogue: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Write the catalogue and the schemas, and return the catalogue."""
+    catalogue = build() if catalogue is None else catalogue
+    write_json_file(path, catalogue)
+
+    directory = Path(schema_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, schema in schemas(catalogue).items():
+        write_json_file(directory / name, schema)
+    return catalogue
+
+
+def load(path: str | Path = DEFAULT_PATH) -> dict[str, Any]:
+    """Read the catalogue back, for anything that checks it."""
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
