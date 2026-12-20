@@ -19,7 +19,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
-import { chartBlocks, needsDatasets, needsResults } from "../viewer/article-charts.js";
+import { RESULT_CHARTS, chartBlocks, needsDatasets, needsResults } from "../viewer/article-charts.js";
 import { methodBlocks, needsSource } from "../viewer/article-method.js";
 import { findCitations, readResults, render as renderResults } from "../viewer/article-results.js";
 import {
@@ -66,6 +66,21 @@ async function pinnedData(commit) {
   return { ...loaded, source: { host: "this repository", commit, modified: null } };
 }
 
+/**
+ * The script that draws, and what it draws from.
+ *
+ * Written after the article rather than in the head: the page is complete
+ * before this is reached, which is the order the page has to work in anyway.
+ * The data is a JSON script block, not an attribute and not a global, so a
+ * reader looking at the source sees exactly what the browser was given.
+ */
+function enrichment(figures) {
+  return `  <script type="application/json" id="figures">${
+    JSON.stringify(figures).replace(/</g, "\\u003c")
+  }</script>\n`
+    + `  <script type="module" src="${VIEWER_FROM_ARTICLE}article-live.js"></script>\n`;
+}
+
 /** One byline part as the markup for it. */
 function partHtml(part) {
   const text = escaped(part.text);
@@ -107,6 +122,19 @@ export async function pageFor(slug, { source, results = null, analysis = null, p
     published, results, commit: meta.data, width: WIDTH, viewer: VIEWER_FROM_ARTICLE,
   });
 
+  // What the browser needs to draw into the boxes the captions belong to, and
+  // nothing else: the page's claim is already written, so this carries no
+  // sentence and no number a reader could not already read.
+  //
+  // Only the figures an article measured for itself are listed. A chart of the
+  // datasets is drawn from rows this page would have to hold -- 474 kB of them
+  // for the one such figure here -- and what it draws is far smaller than what
+  // it reduces, so handing it its own data is a change to the chart code
+  // rather than a line in this one.
+  const drawable = drawn.figures
+    .filter((figure) => RESULT_CHARTS.includes(figure.spec.chart))
+    .map((figure) => ({ id: figure.id, spec: figure.spec }));
+
   let html = rebased(readFileSync(SHELL, "utf8"));
   // The shell's own module builds a page out of a URL parameter. This page is
   // already built, and that module would run here only to decide it had been
@@ -118,7 +146,8 @@ export async function pageFor(slug, { source, results = null, analysis = null, p
   html = fill(html, "byline", bylineOf(meta, { viewer: VIEWER_FROM_ARTICLE }).map(partHtml).join(""));
   html = fill(html, "prose", methodBlocks(drawn.html, { source: analysis }));
   html = fill(html, "footnote", escaped(provenanceOf({ results, published })));
-  return { html, meta, figures: drawn.figures.length };
+  html = html.replace("</body>", `${enrichment(drawable)}</body>`);
+  return { html, meta, figures: drawn.figures.length, drawable: drawable.length };
 }
 
 /** What one article is built from, read off the disk. */
@@ -162,7 +191,8 @@ export async function writeAll({ say = () => {} } = {}) {
     const page = await pageFor(slug, await sourcesOf(slug));
     const where = new URL(`${slug}/index.html`, ARTICLES);
     writeFileSync(where, page.html);
-    say(`${slug}: ${page.meta.status}, ${page.figures} figure(s), ${page.html.length} bytes`);
+    say(`${slug}: ${page.meta.status}, ${page.figures} figure(s), `
+      + `${page.drawable} drawn here, ${page.html.length} bytes`);
     written.push(slug);
   }
   return written;

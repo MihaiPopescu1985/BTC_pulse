@@ -65,6 +65,42 @@ test("the page is not built again in the reader's browser", () => {
   }
 });
 
+// ---- what the page hands the browser ---------------------------------------
+
+const embedded = (slug) => {
+  const found = committed(slug).match(
+    /<script type="application\/json" id="figures">([\s\S]*?)<\/script>/,
+  );
+  assert.ok(found, `${slug} says which figures are drawn`);
+  return JSON.parse(found[1].replace(/\\u003c/g, "<"));
+};
+
+test("every figure the page lists has a box on the page to draw into", () => {
+  for (const slug of slugs()) {
+    for (const figure of embedded(slug)) {
+      assert.match(committed(slug), new RegExp(`id="${figure.id}"`), `${slug}: ${figure.id}`);
+    }
+  }
+});
+
+// The markup carries the claim and the script carries the drawing, so what is
+// handed over is a figure's specification and never a word of its own. A
+// number reachable only after a script has run is not published.
+test("what is handed to the browser is specifications, not sentences", () => {
+  for (const slug of slugs()) {
+    for (const figure of embedded(slug)) {
+      assert.deepEqual(Object.keys(figure).sort(), ["id", "spec"], slug);
+      assert.ok(typeof figure.spec.chart === "string", `${slug}: a chart is named`);
+    }
+  }
+});
+
+test("the page that draws nothing still carries the script that works its switch", () => {
+  for (const slug of slugs()) {
+    assert.match(committed(slug), /article-live\.js/, slug);
+  }
+});
+
 // What a figure shows is named where a reader can read it, drawn or not: the
 // caption is the claim, and the chart is what a browser adds to it.
 test("a figure says what it shows in the markup, not only once drawn", () => {
