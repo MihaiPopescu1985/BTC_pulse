@@ -294,9 +294,17 @@ export function provenanceOf({ results = null, published = null } = {}) {
       : `The figures this article cites were computed offline from the datasets as `
         + `they stood at commit ${results.meta.dataset_commit.slice(0, 7)}, over `
         + `${whole.format(results.meta.n)} days ending ${results.meta.last_day}.`,
-    published === null ? null
-      : `Charts and any figure computed here read the published datasets, which end on `
-        + `${published.coverage.through}. Served by ${published.source.host}.`,
+    // Drawn once, from a snapshot that cannot move again: a page generated
+    // offline says which snapshot, and names no host, because nothing is being
+    // served to a reader looking at it.
+    published !== null && published.source.commit
+      ? `The charts here are drawn from the datasets as they stood at commit `
+        + `${published.source.commit.slice(0, 7)}, which end on ${published.coverage.through}.`
+      : null,
+    published !== null && !published.source.commit
+      ? `Charts and any figure computed here read the published datasets, which end on `
+        + `${published.coverage.through}. Served by ${published.source.host}.`
+      : null,
   ].filter((part) => part !== null).join(" ");
 }
 

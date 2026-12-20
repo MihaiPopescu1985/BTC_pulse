@@ -1,0 +1,173 @@
+// Writes each article's page: `articles/<slug>/index.html`.
+//
+// The page is the article, not a copy of one. It is markup a reader gets
+// without running anything, generated here from the two files it is derived
+// from -- `article.md` and the `results.json` beside it -- and committed, with
+// a test that regenerates it and fails the moment the page and its sources
+// disagree.
+//
+// The figures are drawn from the datasets **as they stood at the article's own
+// commit**, read out of this repository's history rather than off a host. A
+// published article is frozen, and its captions name a date range; a caption
+// that described data still moving would stop being true within the hour, and
+// the test holding the page to its sources would fail every time the sync ran.
+//
+// Nothing here writes a word of its own. Every sentence on the page is composed
+// by the same modules the browser uses, which is the only way the two can be
+// held to saying the same thing.
+
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+
+import { chartBlocks, needsDatasets, needsResults } from "../viewer/article-charts.js";
+import { methodBlocks, needsSource } from "../viewer/article-method.js";
+import { findCitations, readResults, render as renderResults } from "../viewer/article-results.js";
+import {
+  VIEWER_FROM_ARTICLE, bylineOf, escaped, isSlug, parseArticle, pinLinks, provenanceOf,
+} from "../viewer/articles.js";
+import { DATASET_FILES, loadPublished } from "../viewer/data.js";
+import { marked } from "../viewer/lib/marked.esm.js";
+
+const ROOT = new URL("../", import.meta.url);
+const ARTICLES = new URL("articles/", ROOT);
+const SHELL = new URL("viewer/article.html", ROOT);
+
+/** The width a figure is built for. The column is not known until a browser
+ * has one, and nothing written offline depends on it: a caption says what a
+ * figure shows, not how wide it is. */
+const WIDTH = 640;
+
+const git = (...args) => execFileSync("git", args, {
+  cwd: new URL(".", ROOT).pathname, encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
+});
+
+/**
+ * The published datasets as they stood at one commit, read from this
+ * repository rather than fetched.
+ *
+ * The clock is that commit's own date, because the page has to drop the day
+ * that was still being written when the snapshot was taken -- the same day the
+ * author's browser dropped -- and a clock of "now" would quietly add a day to
+ * the page every time it was generated.
+ */
+async function pinnedData(commit) {
+  const at = (file) => git("show", `${commit}:datasets/${file}`);
+  const bodies = Object.fromEntries(
+    Object.values(DATASET_FILES).map((file) => [file, JSON.parse(at(file))]),
+  );
+  const when = git("show", "--no-patch", "--format=%cI", commit).trim();
+  const loaded = await loadPublished({
+    clock: new Date(when),
+    read: async (path) => ({ json: bodies[path.split("/").pop()], modified: null }),
+  });
+  // Said plainly, because the loader's own answer -- whichever host it would
+  // have asked -- is not where this came from, and a page must not be built on
+  // a claim about serving that nothing served.
+  return { ...loaded, source: { host: "this repository", commit, modified: null } };
+}
+
+/** One byline part as the markup for it. */
+function partHtml(part) {
+  const text = escaped(part.text);
+  if (part.kind === "text") return text;
+  if (part.kind === "link") return `<a href="${escaped(part.href)}">${text}</a>`;
+  return `<${part.kind}>${text}</${part.kind}>`;
+}
+
+/** An empty element in the shell, with something in it. */
+function fill(html, id, inner) {
+  const slot = new RegExp(`(<([a-z0-9]+)([^>]*\\bid="${id}"[^>]*)>)[\\s\\S]*?(</\\2>)`);
+  if (!slot.test(html)) throw new Error(`the shell has no element with id="${id}"`);
+  return html.replace(slot, (whole, open, tag, attrs, close) => `${open}${inner}${close}`);
+}
+
+/**
+ * Every relative address in the shell, as it is reached from an article's
+ * folder. A link or an asset written as a bare name means "beside this page",
+ * and beside the shell is the viewer; beside the page being written is not.
+ */
+function rebased(html) {
+  return html.replace(/\b(href|src)="([^"]*)"/g, (whole, what, where) => (
+    /^(?:[a-z]+:|\/|#|\.)/.test(where) ? whole : `${what}="${VIEWER_FROM_ARTICLE}${where}"`
+  ));
+}
+
+/** One article's page. */
+export async function pageFor(slug, { source, results = null, analysis = null, published = null }) {
+  const { meta, body } = parseArticle(source, `${slug}/article.md`);
+  if (meta.video) {
+    // The facade is a button and the markup behind it; a document cannot hold
+    // the press. Refused rather than dropped, so the first article with a
+    // video says so here instead of publishing without it.
+    throw new Error(`${slug} names a video, which this generator cannot write yet`);
+  }
+  const cited = results === null ? body : renderResults(body, results);
+  const written = pinLinks(marked.parse(cited), meta.data, { viewer: VIEWER_FROM_ARTICLE });
+  const drawn = chartBlocks(written, {
+    published, results, commit: meta.data, width: WIDTH, viewer: VIEWER_FROM_ARTICLE,
+  });
+
+  let html = rebased(readFileSync(SHELL, "utf8"));
+  // The shell's own module builds a page out of a URL parameter. This page is
+  // already built, and that module would run here only to decide it had been
+  // handed no article and write "Not found" over one. What enriches a document
+  // is not what assembles a page.
+  html = html.replace(/\n?\s*<script type="module"[^>]*><\/script>/g, "");
+  html = html.replace("<title>BTC Pulse</title>", `<title>${escaped(meta.title)} — BTC Pulse</title>`);
+  html = fill(html, "title", escaped(meta.title));
+  html = fill(html, "byline", bylineOf(meta, { viewer: VIEWER_FROM_ARTICLE }).map(partHtml).join(""));
+  html = fill(html, "prose", methodBlocks(drawn.html, { source: analysis }));
+  html = fill(html, "footnote", escaped(provenanceOf({ results, published })));
+  return { html, meta, figures: drawn.figures.length };
+}
+
+/** What one article is built from, read off the disk. */
+export async function sourcesOf(slug) {
+  const beside = (name) => {
+    try {
+      return readFileSync(new URL(`${slug}/${name}`, ARTICLES), "utf8");
+    } catch (thrown) {
+      if (thrown.code === "ENOENT") return null;
+      throw thrown;
+    }
+  };
+  const source = beside("article.md");
+  if (source === null) throw new Error(`${slug} has no article.md`);
+  const { meta, body } = parseArticle(source, `${slug}/article.md`);
+
+  // Asked for on the same terms the browser asks for them, so that an article
+  // which cites nothing is built from nothing it does not cite.
+  const wantsResults = findCitations(body).length > 0 || needsResults(body);
+  const raw = wantsResults ? beside("results.json") : null;
+  return {
+    source,
+    results: raw === null ? null : readResults(JSON.parse(raw), `${slug}/results.json`),
+    analysis: needsSource(body) ? beside("analysis.py") : null,
+    published: needsDatasets(body) ? await pinnedData(meta.data) : null,
+  };
+}
+
+/** The article folders, in the order a listing would show them. */
+export function slugs() {
+  return readdirSync(ARTICLES, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("_") && isSlug(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** Every article's page, written. */
+export async function writeAll({ say = () => {} } = {}) {
+  const written = [];
+  for (const slug of slugs()) {
+    const page = await pageFor(slug, await sourcesOf(slug));
+    const where = new URL(`${slug}/index.html`, ARTICLES);
+    writeFileSync(where, page.html);
+    say(`${slug}: ${page.meta.status}, ${page.figures} figure(s), ${page.html.length} bytes`);
+    written.push(slug);
+  }
+  return written;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await writeAll({ say: (line) => console.log(line) });
+}

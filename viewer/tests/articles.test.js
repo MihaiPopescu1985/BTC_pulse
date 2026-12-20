@@ -389,7 +389,8 @@ test("a draft says so before it says anything else", () => {
 });
 
 const MEASURED = { meta: { dataset_commit: SHA, n: 4321, last_day: "2026-12-14" } };
-const LIVE = { coverage: { through: "2026-12-19" }, source: { host: "jsDelivr" } };
+const LIVE = { coverage: { through: "2026-12-19" }, source: { host: "jsDelivr", commit: null } };
+const FROZEN = { coverage: { through: "2026-12-16" }, source: { host: "this repository", commit: SHA } };
 
 test("the provenance names a measurement only when one was made", () => {
   const offline = provenanceOf({ results: MEASURED });
@@ -482,4 +483,15 @@ test("the byline's link to the data as it stood travels the same way", () => {
     resolved(IN_FOLDER, link({ viewer: VIEWER_FROM_ARTICLE })),
     "/BTC_pulse/viewer/index.html",
   );
+});
+
+// A page generated offline draws a snapshot that cannot move again, so it says
+// which snapshot and names no host: nothing is being served to the reader
+// looking at it, and "served by" would be a claim about a fetch that will
+// never happen.
+test("a page drawn from a pinned snapshot says so, and names no host", () => {
+  const frozen = provenanceOf({ published: FROZEN });
+  assert.match(frozen, /as they stood at commit 1d757a8, which end on 2026-12-16\./);
+  assert.doesNotMatch(frozen, /Served by/);
+  assert.doesNotMatch(frozen, /read the published datasets/);
 });
