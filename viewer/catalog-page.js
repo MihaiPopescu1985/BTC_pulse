@@ -12,10 +12,18 @@
 import { fetchJson } from "./data.js";
 import { installTheme } from "./theme.js";
 
-installTheme(document.getElementById("theme"));
-
-const where = document.getElementById("datasets");
-const problem = document.getElementById("problem");
+/** The fragment that addresses one dataset's panel: `daily_price.json` becomes
+ * `daily_price`.
+ *
+ * Taken from the file name rather than invented, so a dataset's address on
+ * this page is the name it already has everywhere else -- and so the retired
+ * site's `daily_price.html` can redirect to the entry for the file it used to
+ * draw, rather than to the top of the catalogue. An invented slug would be a
+ * second name for a thing that has one.
+ */
+export function anchorFor(file) {
+  return file.replace(/\.json$/, "");
+}
 
 /** A heading and a block under it, which is most of this page. */
 function section(title, node) {
@@ -78,6 +86,7 @@ function fields(entry) {
 function draw(entry) {
   const panel = document.createElement("div");
   panel.className = "panel dataset";
+  panel.id = anchorFor(entry.file);
 
   const title = document.createElement("h2");
   title.textContent = entry.title;
@@ -128,13 +137,31 @@ function draw(entry) {
   return panel;
 }
 
-try {
-  const catalogue = await fetchJson("../datasets/catalog.json");
-  document.getElementById("about").textContent = catalogue.about;
-  document.getElementById("how-chosen").textContent = catalogue.notable_days_how_chosen;
-  for (const entry of catalogue.datasets) where.append(draw(entry));
-} catch (failure) {
-  problem.hidden = false;
-  problem.textContent = `The catalogue could not be read: ${failure.message} `
-    + "Refreshing the page tries again.";
+// In a browser this runs; imported under `node --test` there is no document,
+// so the module loads cleanly and `anchorFor` above is tested directly. The
+// drawing below is wiring, and is checked by opening the page.
+if (typeof document !== "undefined") {
+  installTheme(document.getElementById("theme"));
+  const where = document.getElementById("datasets");
+  const problem = document.getElementById("problem");
+
+  try {
+    const catalogue = await fetchJson("../datasets/catalog.json");
+    document.getElementById("about").textContent = catalogue.about;
+    document.getElementById("how-chosen").textContent = catalogue.notable_days_how_chosen;
+    for (const entry of catalogue.datasets) where.append(draw(entry));
+
+    // The panels do not exist when the browser first reads the fragment, so a
+    // link to one would land at the top of the page and look broken. This is
+    // the one place that has to be done by hand on a page drawn after load,
+    // and it is done straight after the append rather than on a later frame:
+    // `scrollIntoView` forces the layout it needs, so there is nothing to
+    // wait for. Measured both ways, to the same pixel.
+    const wanted = location.hash.slice(1);
+    if (wanted) document.getElementById(wanted)?.scrollIntoView();
+  } catch (failure) {
+    problem.hidden = false;
+    problem.textContent = `The catalogue could not be read: ${failure.message} `
+      + "Refreshing the page tries again.";
+  }
 }
