@@ -5,6 +5,10 @@
  * pages have no use for, and the handling of addresses, which are long,
  * unbreakable and the thing a reader came to copy. */
 
+/* A panel is a link target, so it keeps a little room above it: landing with
+   the heading flush against the top of the window reads as a page that failed
+   to scroll rather than one that arrived. */
+.dataset { scroll-margin-top: 16px; }
 .dataset h2 { font-size: 20px; margin: 0 0 4px; }
 .dataset .cover { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0 0 12px; }
 
