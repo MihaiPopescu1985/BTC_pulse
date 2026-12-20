@@ -209,6 +209,23 @@ export function questionNotePath(slug) {
   return `articles/${slug}/QUESTION.md`;
 }
 
+/**
+ * Where the viewer's own pages are, from a page in an article's folder.
+ *
+ * A link is not a fetch. A dataset's address could be resolved absolutely,
+ * against the module asking for it, because it is only ever used while a
+ * browser is running. A link is written into a file that is committed and then
+ * served from two different roots -- `/BTC_pulse/` on Pages, `/` from a local
+ * server -- so an absolute one would be wrong in one of the two. It stays
+ * relative, and so the page holding it has to say where it is.
+ *
+ * The default everywhere is "", a page in `viewer/` beside the dashboard.
+ * Getting this wrong from an article's folder is worse than a broken link:
+ * `index.html` there is the article itself, so the reader is handed their own
+ * page back with a query it ignores, and nothing anywhere says no.
+ */
+export const VIEWER_FROM_ARTICLE = "../../viewer/";
+
 const longDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB",
   { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -226,7 +243,7 @@ const whole = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
  *
  * @returns {Array<{kind: string, text: string, href?: string}>}
  */
-export function bylineOf(meta) {
+export function bylineOf(meta, { viewer = "" } = {}) {
   const parts = [];
   // A draft is kept out of the list, not out of the repository, so its URL
   // works and gets shared. Saying so here is the difference between an
@@ -244,7 +261,7 @@ export function bylineOf(meta) {
       { kind: "text", text: ". " },
       {
         kind: "link",
-        href: `index.html?data=${meta.data}`,
+        href: `${viewer}index.html?data=${meta.data}`,
         text: "See the charts as they were",
       },
       { kind: "text", text: "." },
@@ -302,14 +319,19 @@ export function articleUrl(slug) {
  * else is a link, not a view of our data, and an article that pins its own
  * `data=` has said what it means and is left alone.
  */
-export function pinnedHref(href, commit) {
-  if (!SHA.test(String(commit))) return href;
+export function pinnedHref(href, commit, { viewer = "" } = {}) {
   const [path, query = ""] = String(href).split("?");
+  // Only a link into this viewer's own dashboard is touched. A link anywhere
+  // else is a link, not a view of our data.
   if (path !== "index.html" && path !== "./index.html") return href;
+  const where = `${viewer}index.html`;
   const params = new URLSearchParams(query);
-  if (params.has("data")) return href;
-  params.set("data", commit);
-  return `${path}?${params}`;
+  // An article that pinned its own `data=` has said what it means, and a
+  // commit that is not one pins nothing -- but either way the link still has
+  // to arrive at the dashboard rather than wherever `index.html` is from here.
+  if (SHA.test(String(commit)) && !params.has("data")) params.set("data", commit);
+  const search = params.toString();
+  return search === "" ? where : `${where}?${search}`;
 }
 
 const ENTITY = { "&amp;": "&", "&#39;": "'", "&quot;": '"', "&lt;": "<", "&gt;": ">" };
@@ -334,10 +356,10 @@ export function escaped(text) {
  * parameter called `amp;b`. So it is decoded, pinned, and escaped again, and
  * a link that did not change keeps the exact bytes it arrived with.
  */
-export function pinLinks(html, commit) {
+export function pinLinks(html, commit, { viewer = "" } = {}) {
   return String(html).replace(/href="([^"]*)"/g, (whole, href) => {
     const plain = decoded(href);
-    const pinned = pinnedHref(plain, commit);
+    const pinned = pinnedHref(plain, commit, { viewer });
     return pinned === plain ? whole : `href="${pinned.replace(/&/g, "&amp;")}"`;
   });
 }

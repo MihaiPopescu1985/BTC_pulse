@@ -204,3 +204,14 @@ test("asking for the drawing is what needs a browser", () => {
     "the drawing is expected to need a browser; if this stopped being true, "
     + "the laziness in article-charts.js is no longer load-bearing");
 });
+
+// A figure's way back to the dashboard is a link like any other, so it has the
+// same arithmetic to get right from an article's own folder.
+test("a figure's way to the dashboard is found from the article's folder", () => {
+  const spec = { chart: "price", from: "2024-01-01", to: "2024-06-01", scale: "log" };
+  const href = dashboardLink(spec, null, { viewer: "../../viewer/" });
+  const where = new URL(href, "https://example.test/BTC_pulse/articles/a-slug/index.html");
+  assert.equal(where.pathname, "/BTC_pulse/viewer/index.html");
+  assert.equal(where.searchParams.get("charts"), "price");
+  assert.equal(where.searchParams.get("from"), "2024-01-01");
+});

@@ -340,8 +340,8 @@ function resultFigure(spec, results, { width }) {
 }
 
 /** Where on the dashboard the same window can be moved about. */
-export function dashboardLink(spec, commit) {
-  return `index.html${writeSearch({
+export function dashboardLink(spec, commit, { viewer = "" } = {}) {
+  return `${viewer}index.html${writeSearch({
     from: spec.from, to: spec.to, charts: [spec.chart],
     scale: spec.chart === "bands" ? null : spec.scale, data: commit,
   })}`;
@@ -355,7 +355,9 @@ export function dashboardLink(spec, commit) {
  * the page writes it in a single assignment, and nothing here touches the
  * document.
  */
-export function chartBlocks(html, { published, results = null, commit = null, width = 900 } = {}) {
+export function chartBlocks(html, {
+  published, results = null, commit = null, width = 900, viewer = "",
+} = {}) {
   const sources = { published, results };
   const figures = [];
   let seen = 0;
@@ -395,7 +397,7 @@ export function chartBlocks(html, { published, results = null, commit = null, wi
     // dashboard that shows the same thing, so it is not offered one.
     const link = RESULT_CHARTS.includes(spec.chart)
       ? ""
-      : ` <a href="${escaped(dashboardLink(spec, commit))}">See it on the dashboard</a>.`;
+      : ` <a href="${escaped(dashboardLink(spec, commit, { viewer }))}">See it on the dashboard</a>.`;
     return `<figure class="${kind}">`
       + `<div class="plot" id="${id}" role="img" aria-label="${escaped(built.about)}"></div>`
       + `<p class="sub">${escaped(built.about)}${link}</p>`

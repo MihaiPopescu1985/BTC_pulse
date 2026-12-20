@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { needsResults } from "../article-charts.js";
 import { findBlocks as findMethodBlocks, readMethodSpec, sliceFunction } from "../article-method.js";
 import { checkCitations, findCitations, readResults } from "../article-results.js";
-import { ArticleError, articleUrl, bylineOf, isSlug, parseArticle, pinLinks, pinnedHref, provenanceOf, questionNotePath, readIndex, resultsPath } from "../articles.js";
+import { ArticleError, VIEWER_FROM_ARTICLE, articleUrl, bylineOf, isSlug, parseArticle, pinLinks, pinnedHref, provenanceOf, questionNotePath, readIndex, resultsPath } from "../articles.js";
 
 const SHA = "1d757a8206342e15116049ee8c24834ed0a04729";
 
@@ -416,4 +416,70 @@ test("an article may lean on both, and then both are named", () => {
 test("and an article standing on neither says nothing at all", () => {
   assert.equal(provenanceOf(), "");
   assert.equal(provenanceOf({ results: null, published: null }), "");
+});
+
+// ---- links written from a page that is not in viewer/ ----------------------
+//
+// Resolved the way a browser resolves them, against the page they were written
+// into, because what is being checked is arithmetic about directories and a
+// string comparison would only restate the arithmetic. The site root is in
+// here too: on Pages the viewer sits under `/BTC_pulse/`, which is why none of
+// these links can be absolute.
+
+const resolved = (page, href) => new URL(href, `https://example.test/BTC_pulse/${page}`).pathname;
+const IN_VIEWER = "viewer/article.html";
+const IN_FOLDER = "articles/a-slug/index.html";
+
+test("a prose link reaches the dashboard from the viewer and from an article's folder", () => {
+  const written = "index.html?from=2017-08-17&charts=bands";
+  assert.equal(
+    resolved(IN_VIEWER, pinnedHref(written, SHA)),
+    "/BTC_pulse/viewer/index.html",
+  );
+  assert.equal(
+    resolved(IN_FOLDER, pinnedHref(written, SHA, { viewer: VIEWER_FROM_ARTICLE })),
+    "/BTC_pulse/viewer/index.html",
+  );
+});
+
+// The failure this guards is not a broken link. `index.html` from an article's
+// own folder is that article, so a reader following "see it on the dashboard"
+// would be handed the page they were already on, with a query it ignores, and
+// nothing would report anything.
+test("and does not quietly point back at the article it was written in", () => {
+  const href = pinnedHref("index.html?charts=price", SHA, { viewer: VIEWER_FROM_ARTICLE });
+  assert.notEqual(resolved(IN_FOLDER, href), `/BTC_pulse/${IN_FOLDER}`);
+});
+
+test("a link that already names its own commit is still sent to the dashboard", () => {
+  const own = `index.html?charts=price&data=${"a".repeat(40)}`;
+  const href = pinnedHref(own, SHA, { viewer: VIEWER_FROM_ARTICLE });
+  assert.equal(resolved(IN_FOLDER, href), "/BTC_pulse/viewer/index.html");
+  // What the article pinned is what it meant; this does not overrule it.
+  assert.match(href, new RegExp(`data=${"a".repeat(40)}`));
+});
+
+test("a link out of the site is not rebased, from any depth", () => {
+  for (const href of ["https://example.com/x", "../datasets/catalog.json", "#section"]) {
+    assert.equal(pinnedHref(href, SHA, { viewer: VIEWER_FROM_ARTICLE }), href);
+  }
+});
+
+test("every dashboard link in rendered prose is rebased at once", () => {
+  const html = '<p><a href="index.html?charts=bands">one</a> and '
+    + '<a href="index.html?charts=price">two</a> and <a href="https://x.test/">out</a></p>';
+  const pinned = pinLinks(html, SHA, { viewer: VIEWER_FROM_ARTICLE });
+  const hrefs = [...pinned.matchAll(/href="([^"]*)"/g)].map((found) => found[1]);
+  assert.equal(hrefs.filter((href) => href.startsWith(VIEWER_FROM_ARTICLE)).length, 2);
+  assert.equal(hrefs[2], "https://x.test/");
+});
+
+test("the byline's link to the data as it stood travels the same way", () => {
+  const { meta } = parseArticle(article(HEADER));
+  const link = (options) => bylineOf(meta, options).find((part) => part.kind === "link").href;
+  assert.equal(resolved(IN_VIEWER, link()), "/BTC_pulse/viewer/index.html");
+  assert.equal(
+    resolved(IN_FOLDER, link({ viewer: VIEWER_FROM_ARTICLE })),
+    "/BTC_pulse/viewer/index.html",
+  );
 });
