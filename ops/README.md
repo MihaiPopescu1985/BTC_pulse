@@ -80,9 +80,31 @@ git -C /mnt/data/mihai/BTC_pulse-sync remote set-url origin git@github.com:Mihai
 
 Then, hourly:
 
-```cron
-17 * * * * BTC_PULSE_SSH_KEY=/home/mihai/.ssh/btc_pulse_sync /mnt/data/mihai/Documents/BTC_pulse/ops/sync.sh /mnt/data/mihai/BTC_pulse-sync
+```bash
+install -m 755 ops/launcher.sh ~/.local/bin/btc-pulse-sync
 ```
+
+```cron
+59 * * * * /home/mihai/.local/bin/btc-pulse-sync
+```
+
+**Cron runs the launcher, never this script directly**, and the copy it runs
+sits outside every working tree. `ops/launcher.sh` says why in full; the short
+version is that `ops/sync.sh` lives in a checkout people work in, so a merge or
+a reset can replace it under the job -- which happened twice on 2026-12-20, the
+second time costing four hours -- and that a script too damaged to parse is
+also too damaged to reach its own logging, so the failure is silent. The
+launcher opens the log before anything can fail, refuses a script that does not
+parse, and records which. It also runs the script through `bash` rather than
+executing it, so a lost execute bit is one fewer way to break the job.
+
+It takes the paths and the key from its own defaults, which is why the cron
+line no longer carries them, and passes arguments through: `btc-pulse-sync
+--check` walks the whole chain and prints to the terminal instead of the log.
+
+**Reinstall it when `ops/launcher.sh` changes.** Nothing does that for you, and
+nothing should -- a job that updates itself from a checkout is the failure the
+launcher exists to prevent. It is built to change almost never.
 
 The key is named because **cron has no ssh-agent**. A desktop session can push
 with a key a keyring is holding and a name ssh would never try on its own; cron
@@ -90,16 +112,20 @@ has neither, and fails with `Permission denied (publickey)`. Naming it in
 `~/.ssh/config` under `Host github.com` works equally well -- the point is that
 something must name it, and the job should not depend on who is logged in.
 
-Seventeen past rather than on the hour: nothing else here cares, and a job that
-starts when every other cron on the machine starts is a job that competes for
-the same disk.
+One to the hour rather than on it: a parse of a day already parsed takes about
+a minute, so the commit lands around `:00`, and a job that starts when every
+other cron on the machine starts is a job that competes for the same disk.
 
-That path is the **work** clone, on `dev`. Once `ops/` is on `main`, prefer the
-sync tree's own copy -- `/mnt/data/mihai/BTC_pulse-sync/ops/sync.sh` -- so the
-script and the branch it publishes travel together, rather than cron running a
-file on the branch somebody is editing.
+The launcher still points at the work clone's `ops/sync.sh`, which is a
+deliberate choice over the two alternatives. The sync tree's own copy would be
+governed by `main` and untouchable by development, but then a bad commit on
+`main` breaks the job with no way to repair it except another push -- and
+`main` has demonstrated it can carry a broken script. A second frozen copy of
+the script would drift from the repository in silence. Pointing at the work
+clone keeps one script, repairable in place, and moves the thing that must not
+break -- the reporting -- out of its reach.
 
-Which is safe only because of the brace around this script's body, and that is
+A script read from a checkout is safe only because of the brace around this script's body, and that is
 worth knowing before anybody removes it. The sync fast-forwards its checkout,
 and `git` rewrites a file **in place, keeping the inode** -- measured, not
 assumed. Bash reads a script in pieces as it runs, so a file replaced that way
@@ -112,8 +138,12 @@ the file and never running. Tools that replace by rename -- `sed -i`, for one
 -- cannot do this, which is why it is easy to believe the problem is
 theoretical.
 
-The log is `~/.local/state/btc-pulse-sync.log` unless a second argument says
-otherwise. Cron sends no mail, so the log is where a failed run is found.
+The log is `~/.local/state/btc-pulse-sync.log` unless an argument says
+otherwise. Cron sends no mail, so the log is where a failed run is found -- and
+every run now opens with the launcher's `cron fired`, written before any test
+can fail. **The absence of that line is the signal that cron did not fire at
+all**, which nothing could distinguish before: a job that never started and a
+job that died before reaching its logging left exactly the same empty log.
 
 ### What it does not do
 
