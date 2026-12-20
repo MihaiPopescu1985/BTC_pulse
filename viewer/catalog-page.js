@@ -9,7 +9,7 @@
 // The front door links here rather than listing the datasets itself, for the
 // same reason.
 
-import { fetchJson } from "./data.js";
+import { datasetUrl, fetchJson } from "./data.js";
 import { installTheme } from "./theme.js";
 
 /** The fragment that addresses one dataset's panel: `daily_price.json` becomes
@@ -146,7 +146,7 @@ if (typeof document !== "undefined") {
   const problem = document.getElementById("problem");
 
   try {
-    const catalogue = await fetchJson("../datasets/catalog.json");
+    const catalogue = await fetchJson(datasetUrl("catalog.json"));
     document.getElementById("about").textContent = catalogue.about;
     document.getElementById("how-chosen").textContent = catalogue.notable_days_how_chosen;
     for (const entry of catalogue.datasets) where.append(draw(entry));
