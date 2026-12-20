@@ -168,3 +168,28 @@ test("a tooltip number keeps the precision an axis label throws away", () => {
   assert.equal(precise(-0.0234), "-0.0234");
   assert.equal(precise(0), "0");
 });
+
+/* The default source is the one thing here that cannot be passed in, so it is
+ * the one that can be wrong without anybody noticing: a script tag's `src` is
+ * relative to the document, and this used to default to a bare "lib/..." that
+ * only resolved from a page inside `viewer/`. The 11.2a spike hit it from one
+ * directory up, and an article's page is about to live in a folder of its own.
+ */
+test("the chart library is found from a page at any depth", async () => {
+  delete globalThis.echarts;
+  const tags = [];
+  globalThis.document = {
+    createElement: () => {
+      const tag = { listeners: {}, addEventListener(name, fn) { this.listeners[name] = fn; } };
+      tags.push(tag);
+      return tag;
+    },
+    body: { appendChild() {} },
+  };
+  echartsReady();
+
+  const src = tags[0].src;
+  assert.ok(!src.startsWith("lib/"), `${src} is relative to the page, so it moves with the page`);
+  assert.match(src, /^[a-z]+:\/\//, `${src} should be absolute`);
+  assert.match(src, /\/viewer\/lib\/echarts\.min\.js$/, `${src} should name the vendored copy`);
+});

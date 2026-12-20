@@ -310,7 +310,15 @@ export function bandsChart({ labels, buckets, view, scale = "log", zoom = true, 
  * a megabyte fetched for an article with no chart in it is a megabyte nobody
  * asked for.
  */
-export function echartsReady(src = "lib/echarts.min.js") {
+// Resolved against this module, not against the page. A script tag's `src` is
+// relative to the *document*, so the bare "lib/echarts.min.js" this used to
+// default to was right only for a page served out of `viewer/` and a 404 from
+// any other depth -- found by the 11.2a spike, on a page one directory up.
+// An article's page is about to live in its own folder, so the depth this
+// quietly depended on is the thing that is changing.
+const ECHARTS = new URL("lib/echarts.min.js", import.meta.url).href;
+
+export function echartsReady(src = ECHARTS) {
   if (globalThis.echarts) return Promise.resolve(globalThis.echarts);
   return new Promise((resolve, reject) => {
     const tag = document.createElement("script");
