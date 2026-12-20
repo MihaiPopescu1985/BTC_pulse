@@ -11,10 +11,13 @@ its output may be committed. `README.md` describes the project itself.
   appear on the dashboard becomes a dataset there, with the tests that implies.
   A computation that answers one article's question does not: it belongs to
   that article, in its own `analysis.py`.
-- **Derived data is never committed, with one exception: an article's
-  results.** Not a CSV, not a cache, not a copy for convenience. The viewer
-  computes what it draws, every time it draws it. What the exception allows,
-  and what it costs, is `## Articles` below.
+- **Derived data is never committed. Documents are.** Not a CSV, not a cache,
+  not a copy for convenience -- a tool computes what it draws, every time it
+  draws it. But a page that states something rather than answering a question
+  the reader is still forming is a document: it is generated offline, committed
+  and held to its sources by a test. An article's `results.json` is the oldest
+  case; its page and the catalogue's are the same bargain. `GUIDELINES.md`
+  draws the line, and `## Articles` below says what it costs.
 - **The viewer has no build step.** Plain ES modules, so the same file runs in
   the browser and under `node --test`. Nothing to install, nothing to compile,
   no bundler to add.

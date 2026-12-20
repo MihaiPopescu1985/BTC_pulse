@@ -38,7 +38,14 @@ thing that moves.
    range** and zooms together (`echarts.connect`). The URL holds that range.
    A figure inside an article is the exception and does not zoom at all: its
    period belongs to the sentence beside it, and it links to the dashboard,
-   where moving the period is the point.
+   where moving the period is the point. So it must show the whole of what its
+   caption names -- and if the data will not fit one view, the answer is
+   aggregating it, splitting it in two or encoding it differently, never a
+   scrollbar. A caption that has stopped being true is worse than a chart that
+   is hard to read.
+   Hover may enrich a figure and may never be the only place a fact appears:
+   an article's page is also read by people and machines that never hover, and
+   a number only a tooltip holds is a number this project has not published.
 6. **No smoothing, no 3D, no gradients, no shadows, no emoji, no animation**
    beyond ECharts' own hover. Raw daily data is what we publish.
 7. **Units in every chart subtitle**: what is summed, per what period, which
