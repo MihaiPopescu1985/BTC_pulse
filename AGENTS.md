@@ -126,6 +126,20 @@ rule and not a habit.
 **One thing writes to `main` by itself**, and it is not a person and not you:
 `ops/sync.sh` runs hourly from a checkout of its own and publishes `datasets/`.
 It touches no other path. So `main` moves under `dev` all the time, and `dev`
-should be rebased or merged from it often enough that a phase's pull request is
-about the phase. Nothing else about that job is your concern unless it has
-failed; `ops/README.md` says where its log is.
+takes those commits in often enough that a phase's pull request is about the
+phase and not about a month of data:
+
+```bash
+git merge origin/main              # during the work; dev keeps its own commits
+git merge --ff-only origin/main    # after a pull request lands; dev is level again
+```
+
+Merged, never rebased, and `dev` is never deleted and recreated. A rebase
+rewrites commits that are already pushed; a squash merge does the same from the
+other end, and either one stops `dev` being an ancestor of `main`, after which
+every catch-up replays changes that are already there. Only `datasets/catalog.json`
+can conflict, because it is the one file both the sync and a code commit write;
+`ops/README.md` says how to resolve it, which is never by hand.
+
+Nothing else about that job is your concern unless it has failed; `ops/README.md`
+says where its log is.
