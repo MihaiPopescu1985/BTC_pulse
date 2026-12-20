@@ -11,6 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { readChartSpec } from "../article-charts.js";
 import { pageFor, slugs, sourcesOf } from "../../publish/articles.mjs";
 import { headerOf } from "./helpers/page.js";
 
@@ -89,10 +90,45 @@ test("every figure the page lists has a box on the page to draw into", () => {
 test("what is handed to the browser is specifications, not sentences", () => {
   for (const slug of slugs()) {
     for (const figure of embedded(slug)) {
-      assert.deepEqual(Object.keys(figure).sort(), ["id", "spec"], slug);
+      // A box to draw in, what to draw, and -- where the page carries it --
+      // the data to draw. Nothing that reads as a sentence.
+      for (const key of Object.keys(figure)) {
+        assert.ok(["id", "spec", "series"].includes(key), `${slug}: ${key} is handed over too`);
+      }
       assert.ok(typeof figure.spec.chart === "string", `${slug}: a chart is named`);
+      const carried = JSON.stringify(figure);
+      assert.doesNotMatch(carried, /[a-z]{3,} [a-z]{3,} [a-z]{3,} [a-z]{3,}/,
+        `${slug}: ${figure.id} carries what reads as prose`);
     }
   }
+});
+
+// Written out and read back is a round trip, and a value may not survive it:
+// a window nobody asked for is `from: null` in the page's own hands and means
+// the same as not saying it, but read again it is a `from` that is not a day,
+// and the page refuses the figure and draws none of the article's others.
+test("every specification the page carries can be read back", () => {
+  for (const slug of slugs()) {
+    for (const figure of embedded(slug)) {
+      assert.doesNotThrow(
+        () => readChartSpec(JSON.stringify(figure.spec), figure.id),
+        `${slug}: ${figure.id} carries ${JSON.stringify(figure.spec)}`,
+      );
+    }
+  }
+});
+
+// A chart of the datasets reduces far more than it shows. The page carries
+// what is shown, so the evidence under a caption is in the page holding it.
+test("a chart of the datasets carries the data it draws", () => {
+  const [figure] = embedded("how-to-check-a-number");
+  assert.ok(figure.series, "the figure carries its own series");
+  assert.equal(figure.series.chart, "bands");
+  assert.ok(figure.series.buckets.length > 0, "and the buckets it draws");
+  assert.equal(figure.series.labels.length, 8);
+  // Reduced, not copied: the rows behind this are two orders of magnitude more.
+  assert.ok(JSON.stringify(figure.series).length < 64 * 1024,
+    `the series is ${JSON.stringify(figure.series).length} bytes`);
 });
 
 test("the page that draws nothing still carries the script that works its switch", () => {

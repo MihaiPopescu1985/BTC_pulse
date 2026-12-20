@@ -189,64 +189,113 @@ const PERIOD = { day: "day", week: "week", month: "month" };
  */
 export function figureFor(spec, { published, results = null } = {}, { width = 900 } = {}) {
   if (RESULT_CHARTS.includes(spec.chart)) return resultFigure(spec, results, { width });
+  return datasetFigure(spec, datasetSeries(spec, published), { width });
+}
+
+/**
+ * What a chart of the datasets draws, apart from the drawing of it.
+ *
+ * A figure reduces far more than it shows: eight bands over seventeen years
+ * are 6552 rows on the way in and a few hundred buckets on the way out. A page
+ * that must carry its own evidence carries what is shown, so the reduction has
+ * to be a step with a name rather than something that happens inside the
+ * drawing.
+ *
+ * The window is resolved here too, which is what lets the result be carried on
+ * its own: `from` and `to` stop depending on a series this page may no longer
+ * hold the whole of.
+ *
+ * @returns {object} plain JSON -- no dates, no functions, nothing resolved
+ *   against a document
+ */
+export function datasetSeries(spec, published) {
   const first = spec.chart === "price" ? published.price[0].date : published.bands.rows[0].date;
   const from = spec.from ?? first;
   const to = spec.to ?? published.coverage.through;
-  const view = { from: at(from), to: at(to), width };
-  const when = `${from} to ${to}`;
   const inWindow = (row) => row.date >= from && row.date <= to;
 
   if (spec.chart === "price") {
-    const rows = published.price.filter(inWindow);
     return {
-      get option() {
-        return lineChart({
-        data: rows.map((row) => [at(row.date), row.close]),
-        colour: token("--accent"),
-        format: compact,
-        unit: (value) => `${grouped.format(value)} USDT`,
-        view, scale: spec.scale, zoom: false,
-        });
-      },
-      about: `Daily close in USDT, ${when} (UTC), ${spec.scale} scale.`,
-      empty: rows.length === 0,
+      chart: "price",
+      from,
+      to,
+      points: published.price.filter(inWindow).map((row) => [row.date, row.close]),
     };
   }
   if (spec.chart === "amounts") {
-    const rows = published.amounts
-      .filter((row) => inWindow(row) && (spec.scale === "linear" || row.amount > 0));
+    return {
+      chart: "amounts",
+      from,
+      to,
+      points: published.amounts
+        .filter((row) => inWindow(row) && (spec.scale === "linear" || row.amount > 0))
+        .map((row) => [row.date, row.amount]),
+    };
+  }
+  // The bands hold the window, bucketed, and never the whole history: spike
+  // 1.3 measured the all-days version at 193 ms a frame. Which period that is
+  // depends on how long the window is and on nothing else, so it is decided
+  // here and carried, rather than worked out again wherever this is drawn.
+  const detail = pickDetail((at(to) - at(from)) / MS_PER_DAY);
+  return {
+    chart: "bands",
+    from,
+    to,
+    detail,
+    labels: published.bands.labels,
+    buckets: bucketCounts(published.bands.rows.filter(inWindow), detail),
+  };
+}
+
+/** That data, drawn, and the line saying what it is. */
+export function datasetFigure(spec, series, { width = 900 } = {}) {
+  const { from, to } = series;
+  const view = { from: at(from), to: at(to), width };
+  const when = `${from} to ${to}`;
+
+  if (series.chart === "price") {
     return {
       get option() {
         return lineChart({
-        data: rows.map((row) => [at(row.date), row.amount]),
-        colour: token("--ink"),
-        format: compact,
-        unit: (value) => `${compact(value)} BTC`,
-        view, scale: spec.scale, zoom: false,
+          data: series.points.map(([date, close]) => [at(date), close]),
+          colour: token("--accent"),
+          format: compact,
+          unit: (value) => `${grouped.format(value)} USDT`,
+          view, scale: spec.scale, zoom: false,
+        });
+      },
+      about: `Daily close in USDT, ${when} (UTC), ${spec.scale} scale.`,
+      empty: series.points.length === 0,
+    };
+  }
+  if (series.chart === "amounts") {
+    return {
+      get option() {
+        return lineChart({
+          data: series.points.map(([date, amount]) => [at(date), amount]),
+          colour: token("--ink"),
+          format: compact,
+          unit: (value) => `${compact(value)} BTC`,
+          view, scale: spec.scale, zoom: false,
         });
       },
       about: `Value of transaction outputs summed per UTC day, in BTC, ${when}, `
         + `${spec.scale} scale.`,
-      empty: rows.length === 0,
+      empty: series.points.length === 0,
     };
   }
-  // The bands hold the window, bucketed, and never the whole history: spike
-  // 1.3 measured the all-days version at 193 ms a frame.
-  const detail = pickDetail((view.to - view.from) / MS_PER_DAY);
-  const rows = published.bands.rows.filter(inWindow);
-  const buckets = bucketCounts(rows, detail);
   return {
     get option() {
       return bandsChart({
-        labels: published.bands.labels, buckets, view, scale: spec.scale, zoom: false,
+        labels: series.labels, buckets: series.buckets, view, scale: spec.scale, zoom: false,
       });
     },
     // The period is part of the measure, not decoration: these are counts, so
     // the same data bucketed by week and by month gives different numbers.
-    about: `Main-chain transactions per UTC ${PERIOD[detail]}, in eight bands by output `
+    about: `Main-chain transactions per UTC ${PERIOD[series.detail]}, in eight bands by output `
       + `value, ${when}, ${spec.scale} scale. `
-      + `${grouped.format(pointsFor(buckets, published.bands.labels.length))} points.`,
-    empty: rows.length === 0,
+      + `${grouped.format(pointsFor(series.buckets, series.labels.length))} points.`,
+    empty: series.buckets.length === 0,
   };
 }
 

@@ -8,7 +8,9 @@
 // So this module assembles nothing. If it fails to load, or a reader runs no
 // scripts at all, the article is still the article.
 
-import { RESULT_CHARTS, figureFor, readChartSpec } from "./article-charts.js";
+import {
+  RESULT_CHARTS, datasetFigure, figureFor, readChartSpec,
+} from "./article-charts.js";
 import { readResults } from "./article-results.js";
 import { fetchJson } from "./data.js";
 import { echartsReady } from "./plots.js";
@@ -26,14 +28,16 @@ function embedded(id) {
 }
 
 const written = embedded("figures") ?? [];
-// A chart of the datasets is drawn from rows this page does not carry, and
-// asking for a source that is not here would throw and leave the whole article
-// undrawn -- every other figure with it. A figure this page has nothing to
-// draw from keeps its caption, which is where its claim was all along.
+// A figure draws from what the page carries beside it, or from the results
+// beside the page. One with neither would throw and leave the whole article
+// undrawn -- every other figure with it -- so it is left alone instead, and
+// keeps the caption that was carrying its claim all along.
 const figures = written
-  .filter((figure) => RESULT_CHARTS.includes(figure.spec?.chart))
+  .filter((figure) => figure.series !== undefined
+    || RESULT_CHARTS.includes(figure.spec?.chart))
   .map((figure) => ({
     id: figure.id,
+    series: figure.series ?? null,
     // Checked rather than trusted, the same as in the browser's own path. This
     // page came out of this repository, and so did every article, and the
     // check still costs nothing and says which figure was wrong when one is.
@@ -43,9 +47,11 @@ const figures = written
 if (figures.length > 0) {
   // Beside the page, because the page is in the article's folder: an article's
   // own results, read by that article's own page and by nothing else.
-  const results = readResults(
-    await fetchJson(new URL("results.json", location.href).href), "results.json",
-  );
+  // Fetched only by a page with a figure that needs them, the way the datasets
+  // were: a file nobody asked for is a file nobody should wait on.
+  const results = figures.some((figure) => figure.series === null)
+    ? readResults(await fetchJson(new URL("results.json", location.href).href), "results.json")
+    : null;
 
   const column = document.getElementById("prose");
   const widthNow = () => column?.clientWidth || 640;
@@ -57,12 +63,15 @@ if (figures.length > 0) {
     // A figure the page does not hold is not an error worth stopping for: the
     // rest of the article draws, and the caption of this one is still there.
     if (box === null) continue;
-    live.push({ spec: figure.spec, chart: echarts.init(box) });
+    live.push({ ...figure, chart: echarts.init(box) });
   }
 
   const draw = (width) => {
-    for (const { chart, spec } of live) {
-      chart.setOption(figureFor(spec, { results }, { width }).option, true);
+    for (const { chart, spec, series } of live) {
+      const figure = series === null
+        ? figureFor(spec, { results }, { width })
+        : datasetFigure(spec, series, { width });
+      chart.setOption(figure.option, true);
       chart.resize();
     }
   };

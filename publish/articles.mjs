@@ -19,7 +19,9 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
-import { RESULT_CHARTS, chartBlocks, needsDatasets, needsResults } from "../viewer/article-charts.js";
+import {
+  RESULT_CHARTS, chartBlocks, datasetSeries, needsDatasets, needsResults,
+} from "../viewer/article-charts.js";
 import { methodBlocks, needsSource } from "../viewer/article-method.js";
 import { findCitations, readResults, render as renderResults } from "../viewer/article-results.js";
 import {
@@ -81,6 +83,20 @@ function enrichment(figures) {
     + `  <script type="module" src="${VIEWER_FROM_ARTICLE}article-live.js"></script>\n`;
 }
 
+/**
+ * A specification with only the keys it actually states.
+ *
+ * A window nobody asked for comes back from the reader as `from: null`, which
+ * means the same as not saying it -- but written out and read again it is a
+ * `from` whose value is not a day, and the page refuses it. What is carried is
+ * what was said.
+ */
+function stated(spec) {
+  return Object.fromEntries(
+    Object.entries(spec).filter(([, value]) => value !== null && value !== undefined),
+  );
+}
+
 /** One byline part as the markup for it. */
 function partHtml(part) {
   const text = escaped(part.text);
@@ -126,14 +142,22 @@ export async function pageFor(slug, { source, results = null, analysis = null, p
   // nothing else: the page's claim is already written, so this carries no
   // sentence and no number a reader could not already read.
   //
-  // Only the figures an article measured for itself are listed. A chart of the
-  // datasets is drawn from rows this page would have to hold -- 474 kB of them
-  // for the one such figure here -- and what it draws is far smaller than what
-  // it reduces, so handing it its own data is a change to the chart code
-  // rather than a line in this one.
-  const drawable = drawn.figures
-    .filter((figure) => RESULT_CHARTS.includes(figure.spec.chart))
-    .map((figure) => ({ id: figure.id, spec: figure.spec }));
+  // A chart of the datasets carries the data it draws. It is reduced first --
+  // the one such figure here reads 474 kB of rows and draws a few hundred
+  // buckets of them -- so the page holds what is shown rather than what it was
+  // computed from, and a reader is never sent elsewhere for the evidence under
+  // a caption.
+  //
+  // A chart of the article's own measurements carries none: those sit in the
+  // `results.json` beside this page, which is already one file and already the
+  // one thing allowed to read them.
+  const drawable = drawn.figures.map((figure) => ({
+    id: figure.id,
+    spec: stated(figure.spec),
+    ...(RESULT_CHARTS.includes(figure.spec.chart)
+      ? {}
+      : { series: datasetSeries(figure.spec, published) }),
+  }));
 
   let html = rebased(readFileSync(SHELL, "utf8"));
   // The shell's own module builds a page out of a URL parameter. This page is
