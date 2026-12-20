@@ -458,9 +458,9 @@ nothing.
 | # | Step | Status | Notes |
 |---|---|---|---|
 | 11.1 | The old site's dataset pages redirect instead of 404ing | TODO | `bitcoin-charts/index` and the blog posts redirect and return 200, but `daily_amounts.html`, `daily_price.html` and `daily_tx_sizes.html` return **404 with a redirect body**: a browser follows it, a crawler records a dead link. Measured 2026-12-20. Since the stub is the only search route in, this is the cheapest repair available and it comes first. Files are prepared here; the other repository is the maintainer's to apply |
-| 11.2 | Spike: static article HTML from the viewer's own modules | TODO | Can an offline script under Node produce an article's full text from `articles.js`, `article-results.js`, `article-method.js` and `article-charts.js`, so that one implementation serves both the page and the crawler? A second renderer in Python would be two implementations of the citation grammar, free to drift -- the thing this project keeps refusing. Checked 2026-12-20: all four modules are DOM-free and export pure functions, so the premise holds. Delete the spike code after; if it fails, report and stop rather than fall back to Python |
-| 11.3 | Published articles are also served as plain HTML | TODO | Only if 11.2 works. One offline command writes `articles/<slug>/index.html` for published articles only, with a title, a meta description taken from the article's own header, Open Graph tags, and the viewer's own tokens at 400px and in both modes. Every `#numbers.*` citation resolved, every `method` block closed by default, every `chart` block a caption plus a link to the interactive figure and, if practical, the values as a table -- real content for a crawler, a fallback for a person. A test reruns the generator and fails on any difference, the same pattern as the article results test, so a page cannot drift from its article. **The canonical URL is a decision to be taken before it is written**, not during |
-| 11.4 | The catalogue without JavaScript | TODO | Held deliberately behind 11.3, because it is not the same problem. An article's static HTML derives from frozen sources and can never go stale; the catalogue's derives from `catalog.json`, which the hourly sync rewrites because the coverage moved. A committed static catalogue therefore drifts within the hour, 11.3's drift test fails after every sync, and `ops/sync.sh` cannot regenerate it because it stops when anything outside `datasets/` has changed. Three ways out -- the sync generates it, the page omits the figures that move, or the catalogue stays script-rendered and the datasets carry their own descriptions -- and no reason yet to prefer one |
+| 11.2 | Spike: static article HTML from the viewer's own modules | DONE 2026-12-20 | **Works under conditions.** An offline script under Node ran the four steps `article-page.js` runs -- `render` from `article-results.js`, `marked.parse`, `pinLinks`, `chartBlocks`, `methodBlocks` -- and produced both published articles whole. Checked against the pages a browser renders: **one differing run of words in each, and the same cause both times**, with every one of the pilot's 91 citations resolved to the text the page shows. The output already carries what a crawler needs: the full prose, five `<details class="method">` closed by default, a `<figure>` per chart with its caption as text and an `aria-label`, the pinned *See it on the dashboard* link where the chart is of the datasets, and **no `<script>` at all**. No second renderer is needed and the citation grammar stays in one place. The three conditions are below |
+| 11.3 | Published articles are also served as plain HTML | TODO | Only if 11.2 works. One offline command writes `articles/<slug>/index.html` for published articles only, with a title, a meta description taken from the article's own header, Open Graph tags, and the viewer's own tokens at 400px and in both modes. Every `#numbers.*` citation resolved, every `method` block closed by default, every `chart` block a caption plus a link to the interactive figure and, if practical, the values as a table -- real content for a crawler, a fallback for a person. A test reruns the generator and fails on any difference, the same pattern as the article results test, so a page cannot drift from its article. **The canonical URL is a decision to be taken before it is written**, not during, and 11.2 adds two more that are not: whether the datasets a chart reads are pinned to the article's own commit, and where the provenance sentence lives now that two things need it |
+| 11.4 | The catalogue without JavaScript | TODO | Held deliberately behind 11.3, because it is not the same problem. An article's static HTML derives from frozen sources and can never go stale; the catalogue's derives from `catalog.json`, which the hourly sync rewrites because the coverage moved. A committed static catalogue therefore drifts within the hour, 11.3's drift test fails after every sync, and `ops/sync.sh` cannot regenerate it because it stops when anything outside `datasets/` has changed. Three ways out -- the sync generates it, the page omits the figures that move, or the catalogue stays script-rendered and the datasets carry their own descriptions -- and no reason yet to prefer one. **11.2 found the same hazard in the articles**: a chart of the datasets captions itself with their coverage, which moves hourly, so whatever is decided here decides that too |
 | 11.5 | The account root is not a 404 | TODO | `https://mihaipopescu1985.github.io/` returns 404: trimming the URL, which is the first thing a person or a crawler does, lands nowhere. It is also the only place a `robots.txt` can live, since engines read it from the host root and ignore one under `/BTC_pulse/` -- which needs a repository named `MihaiPopescu1985.github.io`, and none exists under either spelling (checked 2026-12-19 and again 2026-12-20). Note what this does and does not buy: the absence of `robots.txt` already allows every crawler, GPTBot, ClaudeBot, PerplexityBot and Google-Extended included, so the file grants nothing new. What it adds is a `Sitemap:` line and an explicit allow, and the root page adds a second route in. Files prepared here; the repository is the maintainer's to create |
 | 11.6 | `sitemap.xml` | TODO | Written by the same generator: the root, the catalogue, each published article's canonical URL and `llms.txt`, with `lastmod` from git or the data and never typed. Drafts are not listed. Submitted directly in Search Console and Bing, so it does not depend on 11.5 |
 | 11.7 | schema.org `Dataset` markup | TODO | One JSON-LD block per dataset, generated from `catalog.json` and never typed, for Google Dataset Search: name, description, licence in the exact terms of 10.2 -- the price dataset granting nothing and naming Binance -- creator, `temporalCoverage` from the catalogue's first and last day, `distribution` with both URLs and the encoding, `isAccessibleForFree`, keywords, `url`, and `sameAs` once Hugging Face and Zenodo records exist. Validated against a validator if one is reachable, otherwise against the `Dataset` definition, saying which |
@@ -468,6 +468,41 @@ nothing.
 | 11.9 | Curated lists | TODO | Prepare the entry text in each list's own format for `awesome-public-datasets` and one or two maintained Bitcoin lists, checking that each is still maintained. The pull requests are the maintainer's to open |
 | 11.10 | How we know if we are found | TODO | Without tracking: the site sets no cookies and makes no third-party requests, and that does not change. Search Console and Bing impressions once registered, GitHub's traffic page, Hugging Face downloads and Zenodo views, and configuration C of the agent spike -- the project's name alone -- rerun about monthly with dated results. Record today's baseline, which for configuration C is 10.7's: nine queries, nothing found |
 
+
+### What 11.2 found
+
+Three conditions, none of them a reason to stop, and each one a decision 11.3
+has to take rather than discover.
+
+**The modules are not all DOM-free.** `article-charts.js` is, but it calls
+`figureFor`, which reaches `plots.js` to read the design tokens -- and CSS
+`var()` with `light-dark()` resolves only against a live element. A static page
+draws no canvas and never uses those colours, but they are built into the same
+object the caption comes back in, so the generator has to answer. Twenty lines
+that read `viewer/tokens.css` and take the light value did it, which is honest
+rather than inventing colours. The alternative is separating what a figure
+*says* from what it is *drawn in*, which is a change to shared code and a
+larger job than this spike.
+
+**One sentence of an article's prose is not in the modules.** The note that
+says which commit the figures were computed from is composed in
+`article-page.js` itself. That is the single differing run in both
+comparisons, and it is also the sentence a reader most needs. It should be
+lifted into a pure function the page and the generator both call, rather than
+typed a second time -- the same reason the renderer is reused at all.
+
+**A dataset chart's caption is not frozen, and the article is.** The page loads
+the datasets live, so the caption of the one chart in `how-to-check-a-number`
+reads "2009-01-03 to 2026-12-19" -- a date that moves every hour as the sync
+publishes. A committed static page would therefore drift within the hour and
+fail its own drift test, which is 11.4's problem arriving in the articles as
+well as the catalogue. The article's own dashboard link already names the
+commit it was written against; pinning the loader to that commit makes the page
+as frozen as the article is.
+
+What the spike did not produce is the table of a chart's values. The numbers
+are in the built option, so they are reachable, but lifting them out is new
+code rather than reuse, and it is 11.3's to decide.
 
 ## Later / ideas (not planned yet)
 
