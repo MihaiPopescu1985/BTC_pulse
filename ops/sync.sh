@@ -1,3 +1,38 @@
+#!/usr/bin/env bash
+#
+# Bring the datasets up to date and publish them on `main`, unattended.
+#
+# Meant for cron, hourly. A full parse takes hours, so most ticks find a run
+# already going and do nothing; that is the normal case, not a failure.
+#
+#   ops/sync.sh [--check] <worktree> [log]
+#
+# `--check` runs every guard and stops before the parse, printing to the
+# terminal instead of the log. A setup that is wrong -- the wrong venv, a drive
+# unmounted, a key that cannot push -- is worth finding in a second rather than
+# six hours in, or at three in the morning in a log nobody is reading.
+#
+# The worktree is a checkout kept permanently on `main`, separate from the one
+# the maintainer works in. Separate because the two would otherwise fight: an
+# hourly job that checks out a branch in a tree somebody is editing will
+# eventually stash work in the middle of an edit.
+#
+# It publishes nothing but `datasets/`. If anything else in the tree has
+# changed, the run stops rather than guess what the change was for.
+
+set -euo pipefail
+
+# Read whole before run. This script fast-forwards a checkout, and that
+# checkout may be the one holding this file. Bash reads a script in pieces as
+# it goes, so a file replaced underneath it resumes at a byte offset into a
+# different version -- half of one script and half of another, which fails in
+# ways nobody will diagnose at four in the morning. Wrapping the body in a
+# compound command makes the parser take all of it before the first line runs.
+{
+
+CHECK=no
+if [ "${1:-}" = "--check" ]; then CHECK=yes; shift; fi
+
 WORKTREE="${1:?usage: ops/sync.sh [--check] <worktree> [log]}"
 LOG="${2:-${XDG_STATE_HOME:-$HOME/.local/state}/btc-pulse-sync.log}"
 LOCK="${XDG_RUNTIME_DIR:-/tmp}/btc-pulse-sync.lock"
@@ -13,7 +48,45 @@ BRANCH="sync"
 # A wedged run must not hold the lock for ever, or every later tick is a
 # no-op and the sync quietly stops. Long enough for a full parse from cold.
 DEADLINE="20h"
-@@ -82,7 +90,7 @@ ROOT="$("$PYTHON" -c 'from datagen.paths import REPO_ROOT; print(REPO_ROOT)')"
+
+if [ "$CHECK" = no ]; then
+  mkdir -p "$(dirname "$LOG")"
+  exec >>"$LOG" 2>&1
+fi
+
+say() { printf '%s  %s\n' "$(date -Is)" "$*"; }
+stop() { say "STOP: $*"; exit 1; }
+
+# One run at a time. `flock -n` returns immediately rather than queueing a
+# backlog of hourly ticks behind a parse that is still going.
+exec 9>"$LOCK"
+if ! flock -n 9; then
+  say "a sync is already running; this tick does nothing"
+  exit 0
+fi
+
+say "--- sync starting in $WORKTREE"
+
+[ -d "$WORKTREE/.git" ] || [ -f "$WORKTREE/.git" ] || stop "$WORKTREE is not a git worktree"
+cd "$WORKTREE"
+
+# Cron has no ssh-agent. A key the maintainer's desktop session can offer --
+# because a keyring is holding it -- is not a key this job can offer, and a key
+# under a name of its own is one ssh will not try unless something names it.
+# Told which key to use, the job stops depending on either.
+KEY="${BTC_PULSE_SSH_KEY:-}"
+if [ -n "$KEY" ]; then
+  [ -r "$KEY" ] || stop "BTC_PULSE_SSH_KEY=$KEY cannot be read"
+  export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes"
+fi
+
+PYTHON="$WORKTREE/.venv/bin/python"
+[ -x "$PYTHON" ] || stop "no venv at $WORKTREE/.venv -- see ops/README.md"
+
+# datagen is installed editable, so the interpreter decides which checkout it
+# writes to. If this venv is pinned to another one, the sync would publish
+# into the maintainer's tree and this worktree would commit nothing.
+ROOT="$("$PYTHON" -c 'from datagen.paths import REPO_ROOT; print(REPO_ROOT)')"
 [ "$ROOT" = "$WORKTREE" ] || stop "this venv writes to $ROOT, not $WORKTREE"
 
 HERE="$(git rev-parse --abbrev-ref HEAD)"
@@ -21,12 +94,20 @@ HERE="$(git rev-parse --abbrev-ref HEAD)"
 
 # The drives the parse reads. Unmounted, datagen would either fail halfway or
 # find nothing to do and report success; neither is worth a commit.
-@@ -98,18 +106,32 @@ STRAY="$(git status --porcelain -- . ':(exclude)datasets' | head -5)"
+for drive in \
+  "$("$PYTHON" -c 'from datagen.paths import DEFAULT_BLOCKS_DIR as d; print(d)')" \
+  "$("$PYTHON" -c 'from datagen.paths import DEFAULT_DATABASE_DIR as d; print(d)')"
+do
+  [ -d "$drive" ] || stop "$drive is not mounted"
+done
+
+# Anything outside datasets/ is somebody's work, not the sync's.
+STRAY="$(git status --porcelain -- . ':(exclude)datasets' | head -5)"
 [ -z "$STRAY" ] || stop "the tree has changes outside datasets/:
 $STRAY"
 
 git fetch --quiet origin "$PUBLISH" \
-|| stop "cannot reach origin -- network, or credentials this job cannot see: $(git remote get-url origin)"
+  || stop "cannot reach origin -- network, or credentials this job cannot see: $(git remote get-url origin)"
 
 # A run that committed and then failed to push leaves a commit the reset below
 # would throw away. The datasets in it are regenerable, so losing it costs
@@ -44,19 +125,50 @@ fi
 git reset --quiet --hard "origin/$PUBLISH"
 
 if [ "$CHECK" = yes ]; then
-# Tested without the agent, because cron has none. The first version of this
-# check inherited a desktop keyring, reported that a push would be accepted,
-# and the first cron run then failed on `Permission denied (publickey)`. A
-# check is worth having only if it fails where the real thing fails.
+  # Tested without the agent, because cron has none. The first version of this
+  # check inherited a desktop keyring, reported that a push would be accepted,
+  # and the first cron run then failed on `Permission denied (publickey)`. A
+  # check is worth having only if it fails where the real thing fails.
   if env -u SSH_AUTH_SOCK git push --quiet --dry-run origin "HEAD:$PUBLISH" 2>/dev/null; then
-say "a push would be accepted with no ssh-agent, which is how cron will run it"
+    say "a push would be accepted with no ssh-agent, which is how cron will run it"
   elif git push --quiet --dry-run origin "HEAD:$PUBLISH" 2>/dev/null; then
-stop "a push works only through your ssh-agent, and cron has none.
- Either put the key in the cron line:
-   BTC_PULSE_SSH_KEY=$HOME/.ssh/<key> $0 $WORKTREE
-@@ -148,7 +170,7 @@ git commit --quiet --message "chore: data sync through $LAST" \
---message "Written by ops/sync.sh on a schedule. Only datasets/ is touched." \
-|| stop "nothing staged after all"
+    stop "a push works only through your ssh-agent, and cron has none.
+  Either put the key in the cron line:
+    BTC_PULSE_SSH_KEY=$HOME/.ssh/<key> $0 $WORKTREE
+  or name it in ~/.ssh/config:
+    Host github.com
+      IdentityFile ~/.ssh/<key>
+      IdentitiesOnly yes"
+  else
+    stop "cannot push at all: no usable credentials for $(git remote get-url origin)"
+  fi
+  say "every check passed; the parse was not run"
+  exit 0
+fi
+
+say "running the sync"
+timeout "$DEADLINE" "$PYTHON" -m datagen || stop "the sync failed or ran past $DEADLINE"
+
+if [ -z "$(git status --porcelain -- datasets)" ]; then
+  say "the datasets did not change; nothing to publish"
+  exit 0
+fi
+
+# The datasets are the product, so they are tested before they are published
+# rather than after somebody notices. Seconds, against a parse of hours.
+say "checking the datasets"
+"$PYTHON" -m pytest datagen -q >/dev/null || stop "datagen's tests fail; publishing nothing"
+
+LAST="$("$PYTHON" -c '
+import json
+from datagen.paths import DATASETS_DIR
+print(json.load(open(DATASETS_DIR / "catalog.json"))["datasets"][0]["coverage"]["last_day"])
+')"
+
+git add -- datasets
+git commit --quiet --message "chore: data sync through $LAST" \
+  --message "Written by ops/sync.sh on a schedule. Only datasets/ is touched." \
+  || stop "nothing staged after all"
 
 git push --quiet origin "HEAD:$PUBLISH" || stop "the commit is made but the push failed"
 say "published $(git rev-parse --short HEAD): data through $LAST"
