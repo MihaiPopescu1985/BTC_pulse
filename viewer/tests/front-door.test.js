@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { existsSync, readFileSync } from "node:fs";
 
-import { COVERED, coverageOf, coverageSays } from "../home.js";
+import { COVERED, coverageOf, mount } from "../home.js";
 
 /* The site's front door: `/index.html`, `/llms.txt` and `/404.html`, which sit
  * at the repository root because that is what GitHub Pages serves.
@@ -167,12 +167,50 @@ test("the day in progress is not counted", async () => {
   assert.equal(upTo.days, all.days - 1, "the last day was counted as complete");
 });
 
-test("coverage is written the way a person reads a count", () => {
-  assert.equal(
-    coverageSays({ first: "2009-01-03", last: "2026-12-18", days: 6555 }),
-    "6,555 days, 2009-01-03 to 2026-12-18",
-  );
-  assert.equal(coverageSays({ first: null, last: null, days: 0 }), "no complete days yet");
+/* What the tests above do not do is run `mount`, and that is where the page
+ * broke. The figure was chosen inside a loop over per-dataset slots, so when
+ * those slots were removed with the dataset list the loop filled nothing, the
+ * figure stayed at zero, and the front door printed a dash -- live, and past
+ * every test here, because each one tested a part and none assembled them.
+ * So these mount a stub document, which is the smallest thing that would have
+ * caught it. */
+const slots = (...ids) => {
+  const nodes = new Map(ids.map((id) => [id, { textContent: "" }]));
+  return { nodes, getElementById: (id) => nodes.get(id) ?? null };
+};
+
+const fromFiles = async (path) => ({ json: JSON.parse(readFileSync(root(path), "utf8")) });
+
+test("the key figure is filled from the data", async () => {
+  const page = slots("days", "days-under");
+  const seen = await mount(page, { today: "2099-01-01", read: fromFiles });
+
+  assert.ok(seen.days > 0, "no days were counted");
+  assert.equal(page.nodes.get("days").textContent, new Intl.NumberFormat("en-GB").format(seen.days));
+  assert.equal(page.nodes.get("days-under").textContent, `${seen.first} to ${seen.last}`);
+});
+
+/* The regression itself: a page holding the figure and nothing else must
+ * still get the figure. */
+test("the key figure does not depend on any other element", async () => {
+  const page = slots("days");
+  await mount(page, { today: "2099-01-01", read: fromFiles });
+
+  assert.notEqual(page.nodes.get("days").textContent, "\u2014", "the figure was left as a dash");
+  assert.match(page.nodes.get("days").textContent, /^[\d,]+$/, "the figure is not a count");
+});
+
+/* A dash alone cannot be told apart from a count of nothing. */
+test("a front door that cannot read the data says so", async () => {
+  const page = slots("days", "days-under");
+  const refuse = async () => {
+    throw new Error("no");
+  };
+  const seen = await mount(page, { today: "2099-01-01", read: refuse });
+
+  assert.equal(seen.days, 0);
+  assert.equal(page.nodes.get("days").textContent, "\u2014");
+  assert.equal(page.nodes.get("days-under").textContent, "could not be read just now");
 });
 
 /* 404.html is served by the host for any path at any depth, so a relative link

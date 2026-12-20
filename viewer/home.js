@@ -65,39 +65,43 @@ export async function coverageOf(entry, { today = utcDay(), read = fetchDataset 
   return coverage(completeDays(entry.rows(json), today, entry.file));
 }
 
-/** What the page prints under a dataset's name. */
-export function coverageSays({ first, last, days }) {
-  if (days === 0) return "no complete days yet";
-  return `${grouped.format(days)} days, ${first} to ${last}`;
-}
-
 /**
- * Fill in every figure on the page, each dataset on its own.
+ * Fill in the one figure the page cannot state for itself.
  *
- * Separately rather than together, because a front door that fails whole is
- * worse than one that says which file it could not read: the rest of the page
- * is the directions somebody came here for, and they are still true.
+ * It used to show a line of coverage per dataset as well, and the loop that
+ * filled those lines also chose this figure. When the dataset list moved to
+ * the catalogue the slots went with it, the loop found nothing to fill, and
+ * the figure silently became a dash -- on the live site, for as long as it
+ * took somebody to look. So the figure is chosen from the data and written
+ * afterwards: a page's key number must not depend on which other elements
+ * happen to be present.
+ *
+ * Each dataset is still read on its own rather than together, because a front
+ * door that fails whole is worse than one that is short a number: the rest of
+ * the page is the directions somebody came here for, and they are still true.
  */
 export async function mount(document, options = {}) {
   const results = await Promise.allSettled(
     COVERED.map((entry) => coverageOf(entry, options)),
   );
-  let longest = { days: 0 };
-  for (const [index, result] of results.entries()) {
-    const slot = document.getElementById(`cover-${COVERED[index].key}`);
-    if (!slot) continue;
-    if (result.status === "rejected") {
-      slot.textContent = "could not be read just now";
-      continue;
-    }
-    slot.textContent = coverageSays(result.value);
-    if (result.value.days > longest.days) longest = result.value;
-  }
+  const read = results.filter((one) => one.status === "fulfilled").map((one) => one.value);
+  const longest = read.reduce((best, one) => (one.days > best.days ? one : best), {
+    days: 0,
+    first: null,
+    last: null,
+  });
 
   const slab = document.getElementById("days");
-  if (slab) slab.textContent = longest.days === 0 ? "—" : grouped.format(longest.days);
+  if (slab) slab.textContent = longest.days === 0 ? "\u2014" : grouped.format(longest.days);
+
+  // A dash alone cannot be told apart from a count of nothing, and the two
+  // mean very different things on a page whose whole claim is that its
+  // figures can be checked.
   const under = document.getElementById("days-under");
-  if (under) under.textContent = longest.days === 0 ? "" : `${longest.first} to ${longest.last}`;
+  if (under) {
+    if (read.length === 0) under.textContent = "could not be read just now";
+    else under.textContent = longest.days === 0 ? "" : `${longest.first} to ${longest.last}`;
+  }
   return longest;
 }
 
