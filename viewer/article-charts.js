@@ -16,7 +16,16 @@
 //
 // Neither of them zooms. A wheel over an inside zoom is a wheel the page does
 // not scroll with, and a reader scrolling past a figure has not asked to
-// change its period.
+// change its period. The stronger reason arrived later and is in
+// `GUIDELINES.md`: the caption names a span, so a figure that can be moved
+// stops being the one the sentence beside it describes.
+//
+// **What a figure says is separable from what it is drawn in.** `about` is a
+// sentence about the spec and the data; `option` is the drawing, and only the
+// drawing reads the design tokens, which resolve against a live element and so
+// need a browser. `option` is therefore a getter everywhere in this file: ask
+// for the caption and no token is ever read, which is what lets an article's
+// page be written offline by this same code.
 
 import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
@@ -190,13 +199,15 @@ export function figureFor(spec, { published, results = null } = {}, { width = 90
   if (spec.chart === "price") {
     const rows = published.price.filter(inWindow);
     return {
-      option: lineChart({
+      get option() {
+        return lineChart({
         data: rows.map((row) => [at(row.date), row.close]),
         colour: token("--accent"),
         format: compact,
         unit: (value) => `${grouped.format(value)} USDT`,
         view, scale: spec.scale, zoom: false,
-      }),
+        });
+      },
       about: `Daily close in USDT, ${when} (UTC), ${spec.scale} scale.`,
       empty: rows.length === 0,
     };
@@ -205,13 +216,15 @@ export function figureFor(spec, { published, results = null } = {}, { width = 90
     const rows = published.amounts
       .filter((row) => inWindow(row) && (spec.scale === "linear" || row.amount > 0));
     return {
-      option: lineChart({
+      get option() {
+        return lineChart({
         data: rows.map((row) => [at(row.date), row.amount]),
         colour: token("--ink"),
         format: compact,
         unit: (value) => `${compact(value)} BTC`,
         view, scale: spec.scale, zoom: false,
-      }),
+        });
+      },
       about: `Value of transaction outputs summed per UTC day, in BTC, ${when}, `
         + `${spec.scale} scale.`,
       empty: rows.length === 0,
@@ -223,9 +236,11 @@ export function figureFor(spec, { published, results = null } = {}, { width = 90
   const rows = published.bands.rows.filter(inWindow);
   const buckets = bucketCounts(rows, detail);
   return {
-    option: bandsChart({
-      labels: published.bands.labels, buckets, view, scale: spec.scale, zoom: false,
-    }),
+    get option() {
+      return bandsChart({
+        labels: published.bands.labels, buckets, view, scale: spec.scale, zoom: false,
+      });
+    },
     // The period is part of the measure, not decoration: these are counts, so
     // the same data bucketed by week and by month gives different numbers.
     about: `Main-chain transactions per UTC ${PERIOD[detail]}, in eight bands by output `
@@ -266,7 +281,9 @@ function resultFigure(spec, results, { width }) {
     // the sentence under it, where there is room for a clause.
     const said = curves.map((one) => one.said).join(" and ");
     return {
-      option: histogramChart({ edges, density, curves, scale: spec.scale, width }),
+      get option() {
+        return histogramChart({ edges, density, curves, scale: spec.scale, width });
+      },
       about: `Density of daily log returns in ${density.length} bins, over ${over}`
         + `${curves.length > 0 ? `, with ${said} over it` : ""}`
         + `. ${spec.scale === "log" ? "Log" : "Linear"} scale.`,
@@ -283,7 +300,9 @@ function resultFigure(spec, results, { width }) {
     }
     const lags = points.map(([lag]) => lag);
     return {
-      option: acfChart({ points, width }),
+      get option() {
+        return acfChart({ points, width });
+      },
       about: `Autocorrelation of daily ${spec.of.replace("_", " ")} at lags `
         + `${Math.min(...lags)} to ${Math.max(...lags)}, over ${over}. The dashed lines are `
         + "the 95% band: a stem reaching past them is not explained by chance alone.",
@@ -305,13 +324,15 @@ function resultFigure(spec, results, { width }) {
   }
   const view = { from: at(rows[0][0]), to: at(rows[rows.length - 1][0]), width };
   return {
-    option: lineChart({
-      data: rows.map(([day, value]) => [at(day), value * 100]),
+    get option() {
+      return lineChart({
+        data: rows.map(([day, value]) => [at(day), value * 100]),
       colour: token("--accent"),
       format: (value) => `${grouped.format(value)}%`,
       unit: (value) => `${value.toFixed(1)}%`,
-      view, scale: spec.scale, zoom: false,
-    }),
+        view, scale: spec.scale, zoom: false,
+      });
+    },
     about: `Annualised volatility of daily log returns over a ${window}-day window, `
       + `${rows[0][0]} to ${rows[rows.length - 1][0]} (UTC), ${spec.scale} scale.`,
     empty: false,
@@ -356,7 +377,18 @@ export function chartBlocks(html, { published, results = null, commit = null, wi
       return instead(built.why ?? `the datasets hold no ${spec.chart} between `
         + `${spec.from ?? "the first day"} and ${spec.to ?? "the last"}.`);
     }
-    figures.push({ id, spec, option: built.option });
+    // Lazy, like `option` above and for the same reason: a generator writing
+    // this markup offline wants the caption and nothing else, and building the
+    // option is what reaches for the design tokens, which resolve only against
+    // a live element. The page rebuilds from the spec anyway, at the width the
+    // column turned out to have, so nothing eager here was ever used.
+    figures.push({
+      id,
+      spec,
+      get option() {
+        return figureFor(spec, sources, { width }).option;
+      },
+    });
     // A chart with a legend needs the height the legend takes off the plot.
     const kind = spec.chart === "bands" || built.legend ? "figure tall" : "figure";
     // A figure measured offline has no window to move and no chart on the

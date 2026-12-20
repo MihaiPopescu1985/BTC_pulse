@@ -158,3 +158,49 @@ test("a result chart asked for without results says that, rather than throwing",
   assert.equal(built.empty, true);
   assert.match(built.why, /cites no results, and distribution is drawn from them/);
 });
+
+/* What a figure says, and what it is drawn in.
+ *
+ * `about` is a sentence about the spec and the data; `option` is the drawing,
+ * and only the drawing reads the design tokens, which resolve against a live
+ * element. Nothing in this file stubs a document, so these two tests are the
+ * split itself rather than a description of it: the first would throw if a
+ * caption ever started needing a browser, which is what would quietly stop an
+ * article's page from being written offline. */
+
+const RESULTS = {
+  meta: { n: 3406, last_day: "2026-12-13", dataset_commit: "1d757a8" },
+  numbers: { volatility_window_days: 30 },
+  charts: {
+    distribution: { density: [0.1, 0.2, 0.1], edges: [-0.3, -0.1, 0.1, 0.3], normal: [0.1, 0.2, 0.1] },
+    acf_returns: [[1, 0.02], [2, -0.01], [3, 0.004]],
+    volatility_30d: [["2024-01-01", 0.5], ["2024-02-01", 0.6]],
+  },
+};
+
+test("a caption is written without a document", () => {
+  assert.equal(typeof globalThis.document, "undefined", "this file must not stub a document");
+
+  for (const [spec, expected] of [
+    [{ chart: "distribution", scale: "linear" }, /Density of daily log returns in 3 bins/],
+    [{ chart: "acf", of: "returns", scale: "linear" }, /Autocorrelation of daily returns at lags 1 to 3/],
+    [{ chart: "volatility", scale: "linear" }, /over a 30-day window/],
+  ]) {
+    const built = figureFor(spec, { published: null, results: RESULTS });
+    assert.match(built.about, expected, `${spec.chart}: caption`);
+    assert.match(built.about, /3406 days to 2026-12-13|2024-01-01 to 2024-02-01/, `${spec.chart}: span`);
+  }
+});
+
+test("asking for the drawing is what needs a browser", () => {
+  const built = figureFor({ chart: "acf", of: "returns", scale: "linear" },
+    { published: null, results: RESULTS });
+
+  assert.ok(built.about.length > 0, "the caption came for free");
+  // Which browser global it reaches for first is not the point and has already
+  // varied -- `getComputedStyle` here, `document` by another path. That it
+  // reaches for one at all is the point.
+  assert.throws(() => built.option, /(document|getComputedStyle) is not defined/,
+    "the drawing is expected to need a browser; if this stopped being true, "
+    + "the laziness in article-charts.js is no longer load-bearing");
+});
