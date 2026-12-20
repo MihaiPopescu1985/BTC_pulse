@@ -209,6 +209,80 @@ export function questionNotePath(slug) {
   return `articles/${slug}/QUESTION.md`;
 }
 
+const longDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB",
+  { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+const whole = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
+
+/**
+ * What an article says about itself under its title: when it was written,
+ * whether it is finished, and which commit the data stood at.
+ *
+ * Returned as parts rather than as text or as markup, because the two places
+ * that need it need different things -- one appends nodes, the other writes a
+ * string -- and the words are the part that must not differ between them. A
+ * part is `text`, `strong`, `code` or `link`; nothing here knows what any of
+ * those is made of.
+ *
+ * @returns {Array<{kind: string, text: string, href?: string}>}
+ */
+export function bylineOf(meta) {
+  const parts = [];
+  // A draft is kept out of the list, not out of the repository, so its URL
+  // works and gets shared. Saying so here is the difference between an
+  // unfinished article and a wrong one.
+  if (meta.status === "draft") {
+    parts.push({ kind: "strong", text: "Draft." }, { kind: "text", text: " " });
+  }
+  if (meta.data) {
+    parts.push(
+      {
+        kind: "text",
+        text: `${longDay(meta.date)}. Written against the data as it stood at commit `,
+      },
+      { kind: "code", text: meta.data.slice(0, 7) },
+      { kind: "text", text: ". " },
+      {
+        kind: "link",
+        href: `index.html?data=${meta.data}`,
+        text: "See the charts as they were",
+      },
+      { kind: "text", text: "." },
+    );
+  } else {
+    // No commit to name, so no link to the charts as they were. Offering one
+    // anyway would point at today's data and say it was what the author saw.
+    parts.push({
+      kind: "text",
+      text: `${longDay(meta.date)}. Pinned to no dataset commit: `
+        + "nothing here has been computed from data this article named.",
+    });
+  }
+  return parts;
+}
+
+/**
+ * The provenance an article stands on, as the sentence under it.
+ *
+ * Two provenances, and an article may lean on either. A figure it cites was
+ * measured once, offline, against the data named in its results; a figure it
+ * computes is read out of the datasets as they stand. Each is named only where
+ * it is true: an article that reads nothing live should not tell a reader its
+ * figures come from data that is still moving, and one that cites nothing has
+ * no offline measurement to point at.
+ */
+export function provenanceOf({ results = null, published = null } = {}) {
+  return [
+    results === null ? null
+      : `The figures this article cites were computed offline from the datasets as `
+        + `they stood at commit ${results.meta.dataset_commit.slice(0, 7)}, over `
+        + `${whole.format(results.meta.n)} days ending ${results.meta.last_day}.`,
+    published === null ? null
+      : `Charts and any figure computed here read the published datasets, which end on `
+        + `${published.coverage.through}. Served by ${published.source.host}.`,
+  ].filter((part) => part !== null).join(" ");
+}
+
 /** Where one article is read. */
 export function articleUrl(slug) {
   if (!isSlug(slug)) throw new ArticleError(`"${slug}" is not a slug.`);

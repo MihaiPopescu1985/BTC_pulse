@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { needsResults } from "../article-charts.js";
 import { findBlocks as findMethodBlocks, readMethodSpec, sliceFunction } from "../article-method.js";
 import { checkCitations, findCitations, readResults } from "../article-results.js";
-import { ArticleError, articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, questionNotePath, readIndex, resultsPath } from "../articles.js";
+import { ArticleError, articleUrl, bylineOf, isSlug, parseArticle, pinLinks, pinnedHref, provenanceOf, questionNotePath, readIndex, resultsPath } from "../articles.js";
 
 const SHA = "1d757a8206342e15116049ee8c24834ed0a04729";
 
@@ -349,4 +349,71 @@ test("a method block reads the same before and after it is rendered", () => {
   const json = '{"method": "shape"}';
   const html = `<pre><code class="language-method">${json.replace(/"/g, "&quot;")}\n</code></pre>`;
   assert.deepEqual(readMethodSpec(findMethodBlocks(html)[0].source), readMethodSpec(json));
+});
+
+// ---- what an article says about itself --------------------------------------
+//
+// This file stubs no DOM, so every test below is also the claim that these
+// sentences can be written without a browser. A page that is built offline and
+// a page built in the browser have to say the same words, and the only way to
+// be sure of that is for one piece of code to decide them.
+
+const kinds = (parts) => parts.map((part) => part.kind).join(" ");
+const words = (parts) => parts.map((part) => part.text).join("");
+
+test("the byline says when, against which data, and how to go and see it", () => {
+  const { meta } = parseArticle(article(HEADER));
+  const parts = bylineOf(meta);
+  assert.equal(kinds(parts), "text code text link text");
+  assert.match(words(parts), /^15 December 2026\./);
+  const link = parts.find((part) => part.kind === "link");
+  assert.equal(link.href, `index.html?data=${SHA}`);
+  // The reader is shown a commit short enough to read, and the link carries
+  // the whole of it, because a short sha is for eyes and not for fetching.
+  assert.equal(parts.find((part) => part.kind === "code").text, SHA.slice(0, 7));
+});
+
+test("an article pinned to no commit offers no way to see data it never named", () => {
+  const { meta } = parseArticle(article(HEADER.replace(`data: ${SHA}`, "status: draft")
+    .replace("status: published\n", "")));
+  const parts = bylineOf(meta);
+  assert.equal(parts.filter((part) => part.kind === "link").length, 0);
+  assert.match(words(parts), /Pinned to no dataset commit/);
+});
+
+test("a draft says so before it says anything else", () => {
+  const { meta } = parseArticle(article(HEADER.replace("status: published", "status: draft")));
+  const parts = bylineOf(meta);
+  assert.equal(parts[0].kind, "strong");
+  assert.equal(parts[0].text, "Draft.");
+});
+
+const MEASURED = { meta: { dataset_commit: SHA, n: 4321, last_day: "2026-12-14" } };
+const LIVE = { coverage: { through: "2026-12-19" }, source: { host: "jsDelivr" } };
+
+test("the provenance names a measurement only when one was made", () => {
+  const offline = provenanceOf({ results: MEASURED });
+  assert.match(offline, /computed offline/);
+  assert.match(offline, /1d757a8/, "the commit the figures were measured at");
+  assert.match(offline, /4,321 days ending 2026-12-14/);
+  assert.doesNotMatch(offline, /read the published datasets/,
+    "nothing was read live, so the reader is not told it was");
+});
+
+test("and names the live datasets only when the page really reads them", () => {
+  const live = provenanceOf({ published: LIVE });
+  assert.match(live, /end on 2026-12-19\. Served by jsDelivr\./);
+  assert.doesNotMatch(live, /computed offline/);
+});
+
+test("an article may lean on both, and then both are named", () => {
+  const both = provenanceOf({ results: MEASURED, published: LIVE });
+  assert.match(both, /computed offline.*read the published datasets/s);
+});
+
+// An article that cites nothing and reads nothing has no provenance to state,
+// and an empty sentence is what a page writes when there is nothing to say.
+test("and an article standing on neither says nothing at all", () => {
+  assert.equal(provenanceOf(), "");
+  assert.equal(provenanceOf({ results: null, published: null }), "");
 });
