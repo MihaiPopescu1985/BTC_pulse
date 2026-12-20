@@ -22,6 +22,14 @@
 
 set -euo pipefail
 
+# Read whole before run. This script fast-forwards a checkout, and that
+# checkout may be the one holding this file. Bash reads a script in pieces as
+# it goes, so a file replaced underneath it resumes at a byte offset into a
+# different version -- half of one script and half of another, which fails in
+# ways nobody will diagnose at four in the morning. Wrapping the body in a
+# compound command makes the parser take all of it before the first line runs.
+{
+
 CHECK=no
 if [ "${1:-}" = "--check" ]; then CHECK=yes; shift; fi
 
@@ -54,6 +62,16 @@ say "--- sync starting in $WORKTREE"
 [ -d "$WORKTREE/.git" ] || [ -f "$WORKTREE/.git" ] || stop "$WORKTREE is not a git worktree"
 cd "$WORKTREE"
 
+# Cron has no ssh-agent. A key the maintainer's desktop session can offer --
+# because a keyring is holding it -- is not a key this job can offer, and a key
+# under a name of its own is one ssh will not try unless something names it.
+# Told which key to use, the job stops depending on either.
+KEY="${BTC_PULSE_SSH_KEY:-}"
+if [ -n "$KEY" ]; then
+  [ -r "$KEY" ] || stop "BTC_PULSE_SSH_KEY=$KEY cannot be read"
+  export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes"
+fi
+
 PYTHON="$WORKTREE/.venv/bin/python"
 [ -x "$PYTHON" ] || stop "no venv at $WORKTREE/.venv -- see ops/README.md"
 
@@ -80,16 +98,27 @@ STRAY="$(git status --porcelain -- . ':(exclude)datasets' | head -5)"
 [ -z "$STRAY" ] || stop "the tree has changes outside datasets/:
 $STRAY"
 
-git fetch --quiet origin "$BRANCH" || stop "cannot reach origin"
+git fetch --quiet origin "$BRANCH" \
+  || stop "cannot reach origin -- network, or credentials this job cannot see: $(git remote get-url origin)"
 git merge --ff-only "origin/$BRANCH" || stop "$BRANCH has diverged from origin; a person should look"
 
 if [ "$CHECK" = yes ]; then
-  # The one guard a dry run can only ask about: whether the key is there and
-  # the remote will take a write. `--dry-run` sends no objects.
-  if git push --quiet --dry-run origin "$BRANCH"; then
-    say "a push would be accepted"
+  # Tested without the agent, because cron has none. The first version of this
+  # check inherited a desktop keyring, reported that a push would be accepted,
+  # and the first cron run then failed on `Permission denied (publickey)`. A
+  # check is worth having only if it fails where the real thing fails.
+  if env -u SSH_AUTH_SOCK git push --quiet --dry-run origin "$BRANCH" 2>/dev/null; then
+    say "a push would be accepted with no ssh-agent, which is how cron will run it"
+  elif git push --quiet --dry-run origin "$BRANCH" 2>/dev/null; then
+    stop "a push works only through your ssh-agent, and cron has none.
+  Either put the key in the cron line:
+    BTC_PULSE_SSH_KEY=$HOME/.ssh/<key> $0 $WORKTREE
+  or name it in ~/.ssh/config:
+    Host github.com
+      IdentityFile ~/.ssh/<key>
+      IdentitiesOnly yes"
   else
-    stop "cannot push: no usable credentials for $(git remote get-url origin)"
+    stop "cannot push at all: no usable credentials for $(git remote get-url origin)"
   fi
   say "every check passed; the parse was not run"
   exit 0
@@ -121,3 +150,5 @@ git commit --quiet --message "chore: data sync through $LAST" \
 
 git push --quiet origin "$BRANCH" || stop "the commit is made but the push failed"
 say "published $(git rev-parse --short HEAD): data through $LAST"
+}
+exit

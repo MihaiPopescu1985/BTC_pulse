@@ -60,8 +60,9 @@ worktree cannot be moved across filesystems afterwards -- `git worktree move`
 refuses with "Invalid cross-device link" -- so it has to be removed and added
 again, venv and all.
 
-Pushing needs credentials that work with no terminal attached. An SSH key has
-none to expire:
+Pushing needs credentials that work **with no terminal and no session
+attached**. An SSH key has none to expire, and no passphrase, because nothing
+will be there to type one:
 
 ```bash
 ssh-keygen -t ed25519 -C btc-pulse-sync -f ~/.ssh/btc_pulse_sync
@@ -72,12 +73,36 @@ git -C /mnt/data/mihai/BTC_pulse-sync remote set-url origin git@github.com:Mihai
 Then, hourly:
 
 ```cron
-17 * * * * /mnt/data/mihai/Documents/BTC_pulse/ops/sync.sh /mnt/data/mihai/BTC_pulse-sync
+17 * * * * BTC_PULSE_SSH_KEY=/home/mihai/.ssh/btc_pulse_sync /mnt/data/mihai/Documents/BTC_pulse/ops/sync.sh /mnt/data/mihai/BTC_pulse-sync
 ```
+
+The key is named because **cron has no ssh-agent**. A desktop session can push
+with a key a keyring is holding and a name ssh would never try on its own; cron
+has neither, and fails with `Permission denied (publickey)`. Naming it in
+`~/.ssh/config` under `Host github.com` works equally well -- the point is that
+something must name it, and the job should not depend on who is logged in.
 
 Seventeen past rather than on the hour: nothing else here cares, and a job that
 starts when every other cron on the machine starts is a job that competes for
 the same disk.
+
+That path is the **work** clone, on `dev`. Once `ops/` is on `main`, prefer the
+sync tree's own copy -- `/mnt/data/mihai/BTC_pulse-sync/ops/sync.sh` -- so the
+script and the branch it publishes travel together, rather than cron running a
+file on the branch somebody is editing.
+
+Which is safe only because of the brace around this script's body, and that is
+worth knowing before anybody removes it. The sync fast-forwards its checkout,
+and `git` rewrites a file **in place, keeping the inode** -- measured, not
+assumed. Bash reads a script in pieces as it runs, so a file replaced that way
+underneath it resumes at a byte offset into the new version: half of one
+script and half of another. Measured too, with a script that appended a line
+to itself and then executed the line, which had not existed when it started.
+Wrapping the body in a compound command makes the parser take all of it before
+the first line runs, and the same test then showed the appended line reaching
+the file and never running. Tools that replace by rename -- `sed -i`, for one
+-- cannot do this, which is why it is easy to believe the problem is
+theoretical.
 
 The log is `~/.local/state/btc-pulse-sync.log` unless a second argument says
 otherwise. Cron sends no mail, so the log is where a failed run is found.
