@@ -225,8 +225,8 @@
             "day_boundary": "Binance's own 1d kline boundary, which is midnight UTC.",
             "coverage": {
                 "first_day": "2017-08-17",
-                "last_day": "2026-12-20",
-                "days": 3413
+                "last_day": "2026-12-21",
+                "days": 3414
             },
             "produced_by": "datagen/src/daily_price.py",
             "source": "Binance, symbol BTCUSDT, interval 1d, from the public API. Not this project's node: a price is not on the chain.",
