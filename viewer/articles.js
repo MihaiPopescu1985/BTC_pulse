@@ -54,7 +54,18 @@ const REQUIRED = ["title", "date", "status", "summary"];
 // it found without anybody parsing the prose for it. Optional, because an
 // article that measures nothing asks no question and reports no finding --
 // a page explaining how the site works is published on its text alone.
-const OPTIONAL = ["data", "video", "poster", "question", "answer"];
+//
+// `written` and `reviewed` say who made the article and who accepted it, in
+// whatever words are true of it: a model, a person, or just "human". They are
+// free text on purpose. A fixed vocabulary would have to be guessed at now and
+// would be wrong later -- "ai-written" will not say what wrote it in a year --
+// and an article is frozen once published, so a header it cannot carry today
+// is one it can never carry.
+//
+// `reviewed` is optional because an unpublished article has not been accepted
+// by anybody yet, and claiming it had would be the one thing this header is
+// for undone.
+const OPTIONAL = ["data", "video", "poster", "question", "answer", "written", "reviewed"];
 // A draft may be incomplete, or not runnable at all. Publishing is what asks
 // for the full shape, so the two are not the same word with a different tone.
 const STATUS = ["draft", "published"];
@@ -103,6 +114,12 @@ export function parseArticle(text, where = "the article") {
   }
   if (meta.data !== undefined && !SHA.test(meta.data)) {
     throw new ArticleError(`${where}: "${meta.data}" is not a commit.`);
+  }
+  for (const key of ["written", "reviewed"]) {
+    // Present and empty is worse than absent: it reads as an answer.
+    if (meta[key] !== undefined && meta[key] === "") {
+      throw new ArticleError(`${where}: "${key}" is there and says nothing.`);
+    }
   }
   if (meta.video !== undefined && !VIDEO.test(meta.video)) {
     throw new ArticleError(`${where}: "${meta.video}" is not a video id.`);
@@ -251,11 +268,19 @@ export function bylineOf(meta, { viewer = "" } = {}) {
   if (meta.status === "draft") {
     parts.push({ kind: "strong", text: "Draft." }, { kind: "text", text: " " });
   }
+  // Who made it and who accepted it, before what it was made from. A reader
+  // deciding whether to trust a page asks that first, and it costs a clause.
+  const by = [
+    meta.written ? `by ${meta.written}` : null,
+    meta.reviewed ? `reviewed by ${meta.reviewed}` : null,
+  ].filter((one) => one !== null).join(", ");
+  const opening = by === "" ? `${longDay(meta.date)}. ` : `${longDay(meta.date)}, ${by}. `;
+
   if (meta.data) {
     parts.push(
       {
         kind: "text",
-        text: `${longDay(meta.date)}. Written against the data as it stood at commit `,
+        text: `${opening}Written against the data as it stood at commit `,
       },
       { kind: "code", text: meta.data.slice(0, 7) },
       { kind: "text", text: ". " },
@@ -271,7 +296,7 @@ export function bylineOf(meta, { viewer = "" } = {}) {
     // anyway would point at today's data and say it was what the author saw.
     parts.push({
       kind: "text",
-      text: `${longDay(meta.date)}. Pinned to no dataset commit: `
+      text: `${opening}Pinned to no dataset commit: `
         + "nothing here has been computed from data this article named.",
     });
   }

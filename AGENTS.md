@@ -56,6 +56,19 @@ which is the reason for keeping them there. A draft may be incomplete, or not
 runnable at all. Publishing requires the full shape: a standalone `analysis.py`
 that runs at a pinned commit, a `results.json`, and passing tests.
 
+**Who wrote it, and who accepted it.** Two header lines. `written:` names what
+made the article; `reviewed:` names who read it and accepted it for
+publication, which is all that word is taken to mean here -- not that the
+statistics were re-derived by a second party. A published article says both. A
+draft has not been accepted by anybody, so it says only who wrote it, and
+saying otherwise would undo the one thing the header is for.
+
+Both are free text: a model, a person, several, or just "human". A fixed
+vocabulary would have to be guessed at now and be wrong later -- "ai-written"
+will not say what wrote it in a year -- and an article is frozen once
+published, so a header it does not carry at publication is one it can never
+carry.
+
 An inconclusive exploration can still be published. "We looked and found
 nothing" is a story, and so is an article about articles.
 

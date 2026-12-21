@@ -3,6 +3,7 @@ title: How likely is a sharp fall in the next ten days?
 date: 2026-12-16
 status: draft
 summary: A calibrated probability of a meaningful drop within ten days, built with the right precautions and never once scored.
+written: Claude Opus 5
 ---
 
 Each day was given two probabilities: that the price would fall by a meaningful

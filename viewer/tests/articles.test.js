@@ -495,3 +495,61 @@ test("a page drawn from a pinned snapshot says so, and names no host", () => {
   assert.doesNotMatch(frozen, /Served by/);
   assert.doesNotMatch(frozen, /read the published datasets/);
 });
+
+// ---- who made it, and who accepted it ---------------------------------------
+//
+// The disclosure lived only in the git trailers, where a reader of the site
+// would never find it. An article is frozen once published, so a header it
+// does not carry at publication is one it can never carry.
+
+test("the byline says who wrote it and who accepted it", () => {
+  const { meta } = parseArticle(article(
+    `${HEADER}\nwritten: Claude Opus 5\nreviewed: Mihai Popescu`,
+  ));
+  const said = bylineOf(meta).map((part) => part.text).join("");
+  assert.match(said, /^15 December 2026, by Claude Opus 5, reviewed by Mihai Popescu\./);
+});
+
+// An unpublished article has not been accepted by anybody, and a byline saying
+// it had would undo the one thing this header is for.
+test("an article nobody has accepted claims no reviewer", () => {
+  const { meta } = parseArticle(article(`${HEADER}\nwritten: Claude Opus 5`));
+  const said = bylineOf(meta).map((part) => part.text).join("");
+  assert.match(said, /by Claude Opus 5\./);
+  assert.doesNotMatch(said, /reviewed/);
+});
+
+test("and one that says neither reads as it always did", () => {
+  const { meta } = parseArticle(article(HEADER));
+  assert.match(bylineOf(meta).map((part) => part.text).join(""), /^15 December 2026\. /);
+});
+
+// Free text, because a fixed vocabulary would have to be guessed now and be
+// wrong later: "ai-written" does not say what wrote it.
+test("who made it is said in whatever words are true of it", () => {
+  for (const who of ["Claude Opus 5", "human", "Mihai Popescu and Claude Opus 5"]) {
+    const { meta } = parseArticle(article(`${HEADER}\nwritten: ${who}`));
+    assert.equal(meta.written, who);
+  }
+});
+
+// Present and empty is worse than absent: it reads as an answer.
+test("a header that is there and says nothing is refused", () => {
+  for (const key of ["written", "reviewed"]) {
+    assert.throws(
+      () => parseArticle(article(`${HEADER}\n${key}:`)),
+      (thrown) => thrown instanceof ArticleError && thrown.message.includes(key),
+    );
+  }
+});
+
+// The whole point is that the disclosure does not quietly lapse. A published
+// article that names neither would publish anonymously, and nothing but this
+// would notice.
+test("every published article says who wrote it and who accepted it", () => {
+  for (const slug of PUBLISHED) {
+    const { meta } = ARTICLES.get(slug);
+    assert.ok(meta.written, `${slug} does not say who wrote it`);
+    assert.ok(meta.reviewed, `${slug} does not say who accepted it`);
+  }
+});

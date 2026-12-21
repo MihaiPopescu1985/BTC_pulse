@@ -3,6 +3,7 @@ title: Are there regimes in the price?
 date: 2026-12-16
 status: draft
 summary: A four-state hidden Markov model labelled every day quiet, drifting, violent or surging. The labels look convincing, and that is the problem with them.
+written: Claude Opus 5
 ---
 
 A four-state Gaussian hidden Markov model was fitted to six derived price
