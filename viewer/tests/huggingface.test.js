@@ -36,10 +36,7 @@ const at = (name) => {
 };
 const everything = () => {
   built();
-  return [
-    ...readdirSync(into),
-    ...readdirSync(new URL("original/", into)).map((name) => `original/${name}`),
-  ];
+  return readdirSync(into);
 };
 
 const rowsOf = (csv) => csv.trimEnd().split("\n").map((line) => line.split(","));
@@ -70,7 +67,7 @@ test("the card offers CC0 and nothing wider", () => {
  * header row. They are a second shape of the same rows, so the thing worth
  * checking is that they are the same rows. */
 test("the amounts CSV is the published file, read back", () => {
-  const totals = JSON.parse(at("original/daily_amounts.json"));
+  const totals = JSON.parse(at("daily_amounts.json"));
   const [header, ...rows] = rowsOf(at("daily_amounts.csv"));
 
   assert.deepEqual(header, AMOUNT_COLUMNS);
@@ -84,7 +81,7 @@ test("the amounts CSV is the published file, read back", () => {
 });
 
 test("the bands CSV is the published file, read back", () => {
-  const table = JSON.parse(at("original/daily_tx_size.json"));
+  const table = JSON.parse(at("daily_tx_size.json"));
   const rows = rowsOf(at("daily_tx_size.csv"));
 
   assert.equal(rows.length, table.length);
@@ -99,7 +96,7 @@ test("the bands CSV is the published file, read back", () => {
 
 test("the originals are the repository's bytes and not a rewriting of them", () => {
   for (const file of EXPORTED) {
-    assert.equal(at(`original/${file}`), read(`datasets/${file}`),
+    assert.equal(at(file), read(`datasets/${file}`),
       `${file} was changed on its way out`);
   }
 });
