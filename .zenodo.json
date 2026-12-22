@@ -1,0 +1,19 @@
+{
+  "title": "BTC_pulse: daily Bitcoin on-chain and price datasets",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "mit",
+  "creators": [
+    {
+      "name": "Popescu, Mihai"
+    }
+  ],
+  "keywords": [
+    "bitcoin",
+    "blockchain",
+    "on-chain data",
+    "open data",
+    "time series"
+  ],
+  "description": "<p>Bitcoin's daily history parsed from a full node's own block files: on-chain output totals and transaction counts by value band, per UTC day, published as plain JSON at stable URLs and pinnable to a commit. Daily price candles come from Binance. Articles answer one question each, offline, and commit the figures they computed.</p><p>A release is a dated snapshot of a repository whose data grows every day. The datasets in it are the datasets as they stood on that day, and nothing in it will change again, which is what makes a figure taken from it checkable years later.</p><p><strong>Three licence positions, and Zenodo records one.</strong> This record states MIT, which is the licence of the code and the most restrictive of the three, so nothing in the archive is offered on easier terms than it really carries. The project's own data, article text and article results are dedicated to the public domain under CC0 1.0, and may be used accordingly; see LICENSE-DATA in the archive. The daily price series is the exception and is neither: Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to Binance's terms.</p><p>Citation is requested, not required. If you cite the data rather than the release, please name the commit you read: the datasets grow, so the project's name alone does not identify the numbers behind an answer, and a forty-character commit does.</p>"
+}

@@ -38,3 +38,8 @@ extension/node_modules/
 ## rebuilt with `npm install && npm run compile` after a fresh clone.
 extension/out/
 extension/*.tsbuildinfo
+
+# publish
+## the folder prepared for an upload to another host: a snapshot of a commit,
+## rebuilt by `node publish/huggingface.mjs <commit>` whenever it is needed
+publish/build/
