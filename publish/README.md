@@ -207,8 +207,14 @@ Neither published file loads as it stands: `daily_amounts.json` is an object
 keyed by day, and `daily_tx_size.json` is an array whose first element is a
 header row. Both shapes are right for what the viewer does with them and wrong
 for a dataset viewer that wants rows. The CSVs are those same rows in the shape
-that host reads, the originals go along in `original/` byte for byte, and a
-test reads each CSV back and compares it to the file it came from.
+that host reads, the published files go along byte for byte, and a test reads
+each CSV back and compares it to the file it came from.
+
+Everything sits in one flat folder, because that is what an upload by hand
+produces. The first copy put the published files in an `original/` subfolder
+and they arrived flat, which left the card describing a layout that was not
+there -- so the layout went rather than the card, and the CSVs are pinned by
+name in the card's `configs` so that nothing is inferred from it.
 
 That copy is a convenience, not a source. The addresses in `datasets/` are
 where the data is, which is why the card pins its links to the commit here

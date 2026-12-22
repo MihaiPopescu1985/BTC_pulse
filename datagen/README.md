@@ -198,9 +198,9 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `daily_tx_size.py` | the band dataset: read and published, and the band definitions | 36 |
 | `binance_candles.py` | the exchange conversation | 65 |
 | `node_rpc.py` | the node conversation | 47 |
-| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 22 |
+| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 24 |
 | `catalog_page.py` | the catalogue stated as `viewer/catalog.html` | 12 |
-| `structured_data.py` | the same datasets stated again in schema.org, for a reader that indexes | 11 |
+| `structured_data.py` | the same datasets stated again in schema.org, for a reader that indexes | 14 |
 | `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 15 |
 
 Three tools exist to check the generated data against something that did not
@@ -225,7 +225,8 @@ vocabulary a search engine indexes datasets by. Every value is read out of the
 catalogue, so the two cannot come apart.
 
 Two properties that were planned are absent, and both absences are the point
-rather than an omission.
+rather than an omission. Two more were added once the records existed to point
+at, and where they sit is the point there.
 
 **The price series carries no `license`.** It is the one file here that nobody
 may relicense, and `license` is read by a machine as a grant. A property saying
@@ -240,6 +241,22 @@ with `{commit}` in it rather than an address, and `contentUrl` is "the link for
 the download" -- a template there is a download link that 404s. Nothing here
 can fill it in, either: this runs before the commit it is about to be part of,
 which is the same reason the sitemap states no `lastmod` from git.
+
+**The DOI is stated of the catalogue, not of a dataset.** An `identifier` on
+a `Dataset` says that the DOI identifies that dataset. This one does not: it
+identifies a dated snapshot of the whole repository -- code, articles and all
+three files, the price series included -- so it sits on the `DataCatalog` the
+datasets belong to, which is true and still leads a reader to the archive that
+holds them. A reader wanting the exact bytes behind a figure has the pinned
+URL, which is a better answer to that question anyway: the DOI names a day and
+a commit names the bytes.
+
+`sameAs` is the other direction and is stated per dataset, because the host
+serving the copy serves a page for each one. A single link to the pair would
+not say which of the two the block it sits in is about. The price series
+carries none, for the reason it carries no `license`: this project publishes
+it nowhere else because it may not, and the empty list in the catalogue is how
+that is said rather than a missing key.
 
 The markup was checked against the `Dataset` definition and Google's
 documented property tables rather than against a validator: the validators are

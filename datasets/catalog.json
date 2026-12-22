@@ -1,6 +1,7 @@
 {
     "about": "Bitcoin's daily history, parsed from a full node's own block files. These files hold raw daily values and nothing derived: no moving average, no volatility, no z-score. A derived series is defined where it is computed -- in the viewer for what the charts draw, and in an article's analysis.py for what that article claims -- because the window and the convention are part of the figure and travel with it.",
     "repository": "https://github.com/MihaiPopescu1985/BTC_pulse",
+    "archive": "https://doi.org/10.5281/zenodo.25541212",
     "pinned_url_template": "https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/{file}",
     "notable_days_how_chosen": "Two rules, both reproducible, applied to each dataset and then merged in date order. First, every day on which the block subsidy halved that falls inside the dataset's coverage: a reader who knows the date goes looking for it. Second, the 3 days whose value sits furthest from the median of the 28 days before it, measured as the size of the log ratio, counting only days whose trailing median is at least the dataset's own all-time median -- which leaves out the years when the chain was small enough that any day could double it. The final day is never considered, because it may still be in progress. No cause is attributed to any day: the notes say what the data shows and stop there.",
     "datasets": [
@@ -83,6 +84,12 @@
                 {
                     "day": "2024-04-20",
                     "note": "block 840,000, the fourth halving. 385,320.26 BTC, against a median of 887,346.27 over the 28 days before it: 0.43 of the usual level. That day held 631,001 transactions against 393,190 the day before, so the fall in value is not a fall in activity."
+                }
+            ],
+            "mirrors": [
+                {
+                    "host": "Hugging Face",
+                    "url": "https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_amounts"
                 }
             ]
         },
@@ -203,6 +210,12 @@
                     "day": "2024-06-07",
                     "note": "263,982 transactions, against a median of 620,233.5 over the 28 days before it: 0.43 of the usual level."
                 }
+            ],
+            "mirrors": [
+                {
+                    "host": "Hugging Face",
+                    "url": "https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_tx_size"
+                }
             ]
         },
         {
@@ -299,7 +312,8 @@
                     "day": "2024-04-20",
                     "note": "block 840,000, the fourth halving. 64,940.59 USDT per BTC, against a median of 68,691.895 over the 28 days before it: 0.95 of the usual level."
                 }
-            ]
+            ],
+            "mirrors": []
         }
     ]
 }

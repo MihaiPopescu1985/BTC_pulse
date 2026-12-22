@@ -45,6 +45,20 @@ PINNED_TEMPLATE = (
 CC0 = "CC0-1.0"
 NOT_OURS = "NOASSERTION"
 
+#: Where a dated snapshot of the whole repository is archived, as the DOI that
+#: always resolves to the most recent one. Zenodo mints a second DOI for each
+#: release; this file states the first on purpose, for the reason the citation
+#: file gives for recording no commit -- a version named here would be stale at
+#: the next release, and this one never is.
+ARCHIVE_DOI = "10.5281/zenodo.25541212"
+ARCHIVE_URL = f"https://doi.org/{ARCHIVE_DOI}"
+
+#: Where copies of the datasets this project may license are also served. The
+#: config names are the file stems, which is what the export beside them
+#: builds the tables as.
+MIRROR_BASE = "https://huggingface.co/datasets/mihaineken/btc-pulse"
+MIRROR_HOST = "Hugging Face"
+
 #: What each dataset is about, in the words somebody would search for.
 #:
 #: Editorial rather than measured, and the only thing in this file that is:
@@ -421,6 +435,23 @@ def _urls(file: str) -> dict[str, str]:
     }
 
 
+def _mirrors(file: str, license: str) -> list[dict[str, str]]:
+    """Where else this dataset is served, which is nowhere unless it is ours.
+
+    A copy elsewhere is a copy published under a licence, so the series this
+    project grants nothing over has none -- the same fact that keeps it out of
+    the export, said once more where a reader of the catalogue meets it. The
+    list is empty rather than absent, so the absence is a statement a test can
+    hold rather than a key somebody forgot.
+    """
+    if license == NOT_OURS:
+        return []
+    return [{
+        "host": MIRROR_HOST,
+        "url": f"{MIRROR_BASE}/viewer/{file.removesuffix('.json')}",
+    }]
+
+
 def build(
     *,
     totals: dict[str, float] | None = None,
@@ -437,18 +468,26 @@ def build(
     records = daily_price.load_records() if records is None else records
     counts = {day: sum(row) for day, row in buckets.items()}
 
+    datasets = [
+        _amount_entry(totals, counts),
+        _tx_size_entry(buckets),
+        _price_entry(records),
+    ]
+    # Filled from each entry's own licence rather than written beside it, so
+    # that a dataset cannot come to claim a copy elsewhere while saying this
+    # project grants nothing over it.
+    for entry in datasets:
+        entry["mirrors"] = _mirrors(entry["file"], entry["license"])
+
     return {
         "about": ABOUT,
         "repository": f"https://github.com/{REPOSITORY}",
+        "archive": ARCHIVE_URL,
         "pinned_url_template": PINNED_TEMPLATE.format(
             commit="{commit}", file="{file}"
         ),
         "notable_days_how_chosen": HOW_CHOSEN,
-        "datasets": [
-            _amount_entry(totals, counts),
-            _tx_size_entry(buckets),
-            _price_entry(records),
-        ],
+        "datasets": datasets,
     }
 
 

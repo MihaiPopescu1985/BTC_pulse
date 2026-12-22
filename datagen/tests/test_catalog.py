@@ -317,3 +317,44 @@ def test_the_bands_cover_every_transaction_without_overlapping():
     for (_, upper), (lower, _) in zip(bounds, bounds[1:]):
         assert upper is not None, "a band in the middle is unbounded above"
         assert upper == lower, f"a gap or an overlap between {upper} and {lower}"
+
+
+def test_the_archive_doi_is_one_doi_said_in_three_places():
+    """The DOI is read by three different things, so a test holds them level.
+
+    `CITATION.cff` is what a citation tool reads, the README is what a person
+    reads, and the catalogue is what the page's markup is generated from. A
+    DOI that is right in two of them is a citation that leads somewhere else.
+    """
+    assert catalog.ARCHIVE_URL.endswith(catalog.ARCHIVE_DOI)
+    assert catalog.ARCHIVE_DOI.startswith("10.")
+
+    for name in ["CITATION.cff", "README.md"]:
+        text = (REPO_ROOT / name).read_text("utf-8")
+        assert catalog.ARCHIVE_DOI in text, f"{name} does not name the archive"
+
+    assert catalog.load()["archive"] == catalog.ARCHIVE_URL
+
+
+def test_a_copy_elsewhere_exists_only_for_what_this_project_licenses(sample):
+    """A copy on another host is a copy published under a licence.
+
+    The series this project grants nothing over is published nowhere else, and
+    the catalogue says so by listing no copy rather than by omitting the key.
+
+    Checked on a catalogue built now as well as on the committed one: the
+    committed file is rewritten by the hourly sync, so a change to the rule
+    that only showed up there would be a wrong claim published before any test
+    noticed.
+    """
+    for entry in sample["datasets"] + catalog.load()["datasets"]:
+        mirrors = entry["mirrors"]
+        if entry["license"] == catalog.NOT_OURS:
+            assert mirrors == [], f"{entry['file']} is not ours to copy elsewhere"
+            continue
+
+        assert mirrors, f"{entry['file']} names no copy"
+        for mirror in mirrors:
+            assert mirror["host"]
+            assert mirror["url"].startswith(catalog.MIRROR_BASE)
+            assert mirror["url"].endswith(entry["file"].removesuffix(".json"))

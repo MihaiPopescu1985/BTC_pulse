@@ -15,13 +15,21 @@
 // here can be fetched from this repository at that commit and compared byte
 // for byte, and the card says so.
 //
-// Two shapes of the same rows go in the folder. `original/` holds the files
-// exactly as this repository publishes them, which is what a reader comparing
-// against the commit needs. Beside them are CSVs, because neither published
-// file is loadable by Hugging Face as it stands -- one is a JSON object keyed
-// by day and the other an array whose first element is a header row -- and a
-// dataset nobody can preview or `load_dataset` is a dataset nobody uses. The
+// Two shapes of the same rows go in the folder. The published files go as this
+// repository publishes them, which is what a reader comparing against the
+// commit needs. Beside them are CSVs, because neither published file is
+// loadable by Hugging Face as it stands -- one is a JSON object keyed by day
+// and the other an array whose first element is a header row -- and a dataset
+// nobody can preview or `load_dataset` is a dataset nobody uses. The
 // conversion is mechanical and a test reads it back.
+//
+// Every file sits at the top, in one flat folder, because that is what an
+// upload by hand produces: the first one put the published files in an
+// `original/` subfolder and they arrived flat, leaving the card describing a
+// layout that was not there. A folder whose shape only survives if whoever
+// uploads it is careful is a folder with a claim in it that nothing checks.
+// The CSVs are pinned by name in the card's `configs`, so nothing is guessed
+// from the layout and the dataset viewer loads both.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -196,8 +204,9 @@ A snapshot. The datasets grow every day, and the repository is the canonical
 home — this folder is one commit of it, named above so that it can be checked
 rather than trusted.
 
-- \`original/\` holds the files exactly as the repository publishes them, byte
-  for byte. The CSVs beside it are the same rows in a shape this site can load.
+- The \`.json\` files are what the repository publishes, byte for byte, with
+  their schemas beside them. The \`.csv\` files are the same rows in a shape
+  this site can load, and are what the preview above reads.
 - The originals at that commit:
 ${EXPORTED.map((file) => `  - [${file}](${pinned(commit, `datasets/${file}`)})`).join("\n")}
 - What every column means, how each day is checked against a running node, and
@@ -235,7 +244,7 @@ export function build(ref = "HEAD", { into = BUILD } = {}) {
   const catalogue = JSON.parse(fileAt(commit, "datasets/catalog.json"));
   const coverage = coverageOf(bodies);
 
-  mkdirSync(new URL("original/", into), { recursive: true });
+  mkdirSync(into, { recursive: true });
   const written = [];
   const put = (name, body) => {
     writeFileSync(new URL(name, into), body);
@@ -243,8 +252,8 @@ export function build(ref = "HEAD", { into = BUILD } = {}) {
   };
 
   for (const file of EXPORTED) {
-    put(`original/${file}`, bodies[file]);
-    put(`original/${file.replace(/\.json$/, ".schema.json")}`,
+    put(file, bodies[file]);
+    put(file.replace(/\.json$/, ".schema.json"),
       fileAt(commit, `datasets/schema/${file.replace(/\.json$/, ".schema.json")}`));
     put(TABLES[file].csv, TABLES[file].from(bodies[file]));
   }

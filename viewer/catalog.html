@@ -34,6 +34,7 @@
       <p class="note">A JSON object mapping a day, spelled YYYY-MM-DD, to that day's total as a number.</p>
       <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_amounts.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_amounts.json</code></a></p>
       <p class="address"><span class="what">Pinned to a commit</span><code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_amounts.json</code></p>
+      <p class="address"><span class="what">Also on Hugging Face</span><a href="https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_amounts"><code>https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_amounts</code></a></p>
       <div class="entry">
         <h3>Columns</h3>
         <ul>
@@ -122,8 +123,12 @@
         "includedInDataCatalog": {
           "@type": "DataCatalog",
           "name": "BTC_pulse",
-          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html"
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+          "identifier": "https://doi.org/10.5281/zenodo.25541212"
         },
+        "sameAs": [
+          "https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_amounts"
+        ],
         "temporalCoverage": "2009-01-03/2026-12-22",
         "license": "https://creativecommons.org/publicdomain/zero/1.0/"
       }
@@ -137,6 +142,7 @@
       <p class="note">A JSON array whose first element is the header row and whose remaining elements are one row per day: the day, then one count per band in header order. The bands are exhaustive and do not overlap -- each one begins where the last ended, the first at zero and the last unbounded above -- so a row's eight counts add up to every main-chain transaction of that day. That total is not published as a column: add the row.</p>
       <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_tx_size.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_tx_size.json</code></a></p>
       <p class="address"><span class="what">Pinned to a commit</span><code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_tx_size.json</code></p>
+      <p class="address"><span class="what">Also on Hugging Face</span><a href="https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_tx_size"><code>https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_tx_size</code></a></p>
       <div class="entry">
         <h3>Columns</h3>
         <ul>
@@ -276,8 +282,12 @@
         "includedInDataCatalog": {
           "@type": "DataCatalog",
           "name": "BTC_pulse",
-          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html"
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+          "identifier": "https://doi.org/10.5281/zenodo.25541212"
         },
+        "sameAs": [
+          "https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_tx_size"
+        ],
         "temporalCoverage": "2009-01-03/2026-12-22",
         "license": "https://creativecommons.org/publicdomain/zero/1.0/"
       }
@@ -406,7 +416,8 @@
         "includedInDataCatalog": {
           "@type": "DataCatalog",
           "name": "BTC_pulse",
-          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html"
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+          "identifier": "https://doi.org/10.5281/zenodo.25541212"
         },
         "temporalCoverage": "2017-08-17/2026-12-22"
       }
@@ -415,6 +426,10 @@
 
     <h2>How the odd days were chosen</h2>
     <p class="note">Two rules, both reproducible, applied to each dataset and then merged in date order. First, every day on which the block subsidy halved that falls inside the dataset's coverage: a reader who knows the date goes looking for it. Second, the 3 days whose value sits furthest from the median of the 28 days before it, measured as the size of the log ratio, counting only days whose trailing median is at least the dataset's own all-time median -- which leaves out the years when the chain was small enough that any day could double it. The final day is never considered, because it may still be in progress. No cause is attributed to any day: the notes say what the data shows and stop there.</p>
+
+    <h2>Citing a day rather than a file</h2>
+    <p class="note">Every release of this project is archived with a DOI: a dated snapshot of the whole repository, which does not change again and is held somewhere that outlives it. Cite the DOI when you are citing the work, and a commit when you are citing a number -- the DOI names a day, a commit names the bytes. The link below always resolves to the most recent release.</p>
+      <p class="address"><span class="what">Every release</span><a href="https://doi.org/10.5281/zenodo.25541212"><code>https://doi.org/10.5281/zenodo.25541212</code></a></p>
   </div>
 
   <script type="module" src="theme-switch.js"></script>

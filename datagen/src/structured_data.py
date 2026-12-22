@@ -79,7 +79,13 @@ def _variables(entry: dict[str, Any]) -> list[dict[str, str]]:
     ]
 
 
-def dataset_node(entry: dict[str, Any], *, page_url: str, anchor: str) -> dict[str, Any]:
+def dataset_node(
+    entry: dict[str, Any],
+    *,
+    page_url: str,
+    anchor: str,
+    archive: str | None = None,
+) -> dict[str, Any]:
     """One dataset, as schema.org describes a dataset.
 
     `@id` carries the fragment and `url` does not. They are different jobs: the
@@ -87,6 +93,18 @@ def dataset_node(entry: dict[str, Any], *, page_url: str, anchor: str) -> dict[s
     is the page describing them, which is the same page for all three. A
     fragment is also the thing a `rel="canonical"` may never carry, and keeping
     it out of `url` keeps the two readings apart.
+
+    `archive` is a DOI and it is stated of the catalogue, never of a dataset.
+    An `identifier` on a `Dataset` says that the DOI identifies *that dataset*,
+    and this one does not: it identifies a dated snapshot of the whole
+    repository -- code, articles and all three files, the series this project
+    does not license included. Said of the catalogue it is true, and a reader
+    following it arrives at the archive that really holds the data.
+
+    `sameAs` is the other direction and is per dataset, which is why the
+    catalogue names a copy's address one dataset at a time: the host serves a
+    page for each, and a link to the pair would not say which of the two the
+    block it sits in is about.
     """
     coverage = entry["coverage"]
     ours = entry["license"] != catalog.NOT_OURS
@@ -114,6 +132,12 @@ def dataset_node(entry: dict[str, Any], *, page_url: str, anchor: str) -> dict[s
             "url": page_url,
         },
     }
+    if archive is not None:
+        node["includedInDataCatalog"]["identifier"] = archive
+
+    mirrors = [mirror["url"] for mirror in entry["mirrors"]]
+    if mirrors:
+        node["sameAs"] = mirrors
     # A dataset with no days has no temporal extent to state. The prose says
     # "no days yet", which a reader understands; "None/None" is what the same
     # sentence becomes in a vocabulary with no word for not knowing yet.
