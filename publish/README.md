@@ -180,7 +180,12 @@ node publish/huggingface.mjs <commit>        # default: HEAD
 ```
 
 It takes the files with `git show`, so a folder names one commit and nothing
-in it is a working tree that happened to be lying around. The folder is
+in it is a working tree that happened to be lying around. That commit has to
+be on a remote branch, or it refuses: every link in the card is pinned to it,
+and a commit only this checkout has resolves for nobody. Both hosts serve any
+commit GitHub holds, on any branch -- checked, not assumed -- so `dev` is
+enough, being merged and never rebased. If it refuses a commit you know is
+pushed, `git fetch origin` and run it again. The folder is
 gitignored: it is a snapshot that can be rebuilt from the commit it names, so
 committing it would be committing derived data, and a stray copy would also
 stop `ops/sync.sh`, which refuses to run with untracked files about.

@@ -15,8 +15,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { execFileSync } from "node:child_process";
+
 import {
-  AMOUNT_COLUMNS, EXPORTED, WITHHELD, build, card, resolve,
+  AMOUNT_COLUMNS, EXPORTED, WITHHELD, build, card, pinned, pushed, resolve,
 } from "../../publish/huggingface.mjs";
 
 const repo = (path) => new URL(`../../${path}`, import.meta.url);
@@ -154,6 +156,28 @@ test("the Zenodo record agrees with the citation file about who and what", () =>
   const block = cff.match(/^keywords:\n((?: {2}- .+\n)+)/m)[1];
   const keywords = [...block.matchAll(/^ {2}- (.+)$/gm)].map((found) => found[1].trim());
   assert.deepEqual(record.keywords, keywords);
+});
+
+/* Every link in the card is pinned to the commit, so a copy taken at a commit
+ * this checkout has not pushed is a page of dead links on somebody else's
+ * host, where nobody here will see them. */
+test("a commit the world cannot fetch is refused before anything is written", () => {
+  const dangling = execFileSync("git", [
+    "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "not on any branch",
+  ], { cwd: new URL("../../", import.meta.url).pathname, encoding: "utf8" }).trim();
+
+  assert.equal(resolve(dangling), dangling);
+  assert.equal(pushed(dangling), false);
+  // Its own folder: if this guard ever goes, the failure should be this test
+  // and not every later one reading a folder built at the wrong commit.
+  const elsewhere = pathToFileURL(`${mkdtempSync(join(tmpdir(), "btc-hf-"))}/`);
+  assert.throws(() => build(dangling, { into: elsewhere }), /on no remote branch/);
+  assert.deepEqual(readdirSync(elsewhere), [], "it wrote before it refused");
+});
+
+test("and the commit a card is built at is one of them", () => {
+  assert.equal(pushed(built().commit), true);
+  assert.ok(at("README.md").includes(pinned(built().commit, `datasets/${EXPORTED[0]}`)));
 });
 
 test("a card is built from the catalogue, so an unknown dataset is refused", () => {

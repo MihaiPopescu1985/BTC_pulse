@@ -49,6 +49,20 @@ export function resolve(commit) {
   return full;
 }
 
+/** Whether the world can fetch that commit, which is what the card promises.
+ *
+ * Every link in the card is pinned to the commit, and a commit that exists
+ * only in this checkout resolves for nobody. Both hosts serve any commit
+ * GitHub has, on any branch -- checked, rather than assumed -- so being on a
+ * remote branch is the whole bar, and `dev` clears it: it is merged and never
+ * rebased, so a commit on it stays reachable.
+ *
+ * A stale `origin/*` makes this refuse a commit that has in fact been pushed.
+ * That is the safe direction, and the message says the cure. */
+export function pushed(commit) {
+  return git("branch", "--remotes", "--contains", commit).trim() !== "";
+}
+
 /** One file, as this repository published it at that commit. */
 export const fileAt = (commit, path) => git("show", `${commit}:${path}`);
 
@@ -209,6 +223,12 @@ export function build(ref = "HEAD", { into = BUILD } = {}) {
     throw new Error(`${WITHHELD} is not this project's to republish under a licence`);
   }
   const commit = resolve(ref);
+  if (!pushed(commit)) {
+    throw new Error(
+      `${commit} is on no remote branch, so every link in the card would resolve `
+      + "for nobody. Push it, or `git fetch origin` if it is already pushed.",
+    );
+  }
   const bodies = Object.fromEntries(
     EXPORTED.map((file) => [file, fileAt(commit, `datasets/${file}`)]),
   );
