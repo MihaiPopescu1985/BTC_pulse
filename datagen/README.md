@@ -19,7 +19,10 @@ workspace root has the layer rules.
   page that fetched the JSON and drew it said nothing at all to a reader that
   runs no scripts, and a page written anywhere else would be a second
   description, free to drift from the one published with the data. Nothing on
-  it is typed that the catalogue says, and a test regenerates it.
+  it is typed that the catalogue says, and a test regenerates it. The page
+  states each dataset twice, once in prose and once in schema.org for whatever
+  indexes rather than reads; both come from the same catalogue, and the second
+  is below.
 - **The readers for those datasets.** Validated, one module per dataset,
   named after the file it owns: `daily_price.py` reads `daily_price.json`. Everything
   above this layer reads the datasets through these, never by parsing the JSON
@@ -195,6 +198,9 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `daily_tx_size.py` | the band dataset: read and published, and the band definitions | 36 |
 | `binance_candles.py` | the exchange conversation | 65 |
 | `node_rpc.py` | the node conversation | 47 |
+| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 22 |
+| `catalog_page.py` | the catalogue stated as `viewer/catalog.html` | 12 |
+| `structured_data.py` | the same datasets stated again in schema.org, for a reader that indexes | 11 |
 | `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 15 |
 
 Three tools exist to check the generated data against something that did not
@@ -210,3 +216,36 @@ One invariant neither reader can check on its own is covered by a test: the two
 on-chain datasets are built from the same main chain, so they hold exactly the
 same days. That is what a truncated export breaks, and a per-file check cannot
 see it.
+
+## What the schema.org markup leaves out, and why
+
+`structured_data.py` writes a `Dataset` block into each panel of the catalogue
+page: the same dataset the panel describes in prose, said again in the one
+vocabulary a search engine indexes datasets by. Every value is read out of the
+catalogue, so the two cannot come apart.
+
+Two properties that were planned are absent, and both absences are the point
+rather than an omission.
+
+**The price series carries no `license`.** It is the one file here that nobody
+may relicense, and `license` is read by a machine as a grant. A property saying
+"NOASSERTION" does not exist; a property naming Binance's terms would read as
+this project licensing the data under them. So the property is left off and the
+exact wording of the terms is carried in `description` instead, where it is the
+same sentence the prose, `llms.txt` and the front door all carry. A test fails
+if a licence ever appears there.
+
+**A distribution is offered for the live URL only.** The pinned URL is a shape
+with `{commit}` in it rather than an address, and `contentUrl` is "the link for
+the download" -- a template there is a download link that 404s. Nothing here
+can fill it in, either: this runs before the commit it is about to be part of,
+which is the same reason the sitemap states no `lastmod` from git.
+
+The markup was checked against the `Dataset` definition and Google's
+documented property tables rather than against a validator: the validators are
+browser tools with no interface a script may use, and the one way to run them
+is to hand an outside service the page. Every property, every nested type,
+both required fields, the description length, the ISO 8601 intervals and the
+absolute URLs are checked offline by `test_structured_data.py` and by hand; the
+Rich Results Test at <https://search.google.com/test/rich-results> is worth
+running on the live URL once a change has landed, and that is a person's job.
