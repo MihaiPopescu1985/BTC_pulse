@@ -511,63 +511,8 @@ code rather than reuse, and it is 11.3's to decide.
 Found on the live site, not yet fixed. A row leaves here when the fix and a
 test that fails without it are both in.
 
-### The price chart freezes when the tooltip reaches today
-
-**Reported 2026-12-21**, on `https://mihaipopescu1985.github.io/BTC_pulse/viewer/`,
-moving the pointer across the price chart. The chart stops responding; the
-others on the page are fine. The console shows, once per mouse move:
-
-```
-Uncaught TypeError: point.data is not iterable
-    formatter .../viewer/plots.js:227
-    _showTooltipContent .../lib/echarts.min.js
-    ... mousemove
-```
-
-**What line 227 is.** The candlestick tooltip, taking a day apart to write it
-out:
-
-```js
-const [when, open, close, low, high] = point.data;
-```
-
-**The likely cause, from the file and not yet from a reproduction.** Twelve
-lines above it, `candleChart` wraps exactly one point -- the running day, the
-one whose shape is still changing -- so that it can be drawn as a dashed
-outline:
-
-```js
-? { value: point, itemStyle: { borderType: "dashed", ... } }
-```
-
-Every other point stays a plain array. ECharts hands the formatter that data
-item as it was given: for a wrapped point `params.data` is the wrapper object,
-and an object is not iterable, so destructuring it throws. The array is still
-there, under `params.value`.
-
-That fits every part of the report. It is one point out of thousands, which is
-why the chart works until the pointer reaches the right-hand edge. It throws on
-every subsequent mouse move, which is what "frozen" is -- ECharts never
-finishes showing the tooltip, so the chart stops answering. And only
-`candleChart` wraps a point, which is why the other charts were unaffected.
-`params.find((one) => one.seriesType === "candlestick") ?? params[0]` does not
-help: the day being hovered is the day that was wrapped.
-
-**Not confirmed yet.** Nobody has reproduced it, and the running day only
-exists while the sync has written part of today, so a reproduction has to
-build that state rather than wait for it.
-
-**What to do.** Reproduce first, by drawing a candle chart whose last point is
-the running day and calling the formatter with what ECharts would pass. Then
-read the value rather than the item -- `point.value ?? point.data`, or give
-every point the same shape instead of only the odd one -- and keep the fix in
-the formatter, since any point may be wrapped for any reason later.
-
-**Why no test caught it.** Four test files call a tooltip `formatter`, and
-none of them passes a wrapped point: `running` appears in no test of
-`plots.js` or `charts.js`. The formatter is called with the shape the test
-author had in mind, which is the shape that works. A test that fails without
-the fix has to pass the shape ECharts really passes for a styled point.
+Nothing open. The price chart's tooltip freeze, reported 2026-12-21, left on
+2026-12-22; what it was and what it cost is in Decisions below.
 
 ## Later / ideas (not planned yet)
 
@@ -615,6 +560,7 @@ Record decisions here with the date, so the reasoning is not lost.
 | 2026-12-19 | Code under MIT; our on-chain data, article text and results under CC0 1.0, as loose as possible, with citation requested rather than required. The price series stays Binance's: republished unaltered from the public API, labelled with its source, and no license is granted on it by BTC_pulse. No free price source with a legitimately granted permissive license was found; the explicitly licensed ones (Coin Metrics CC BY-NC, Binance Vision CC BY-NC-SA) are non-commercial, and CC0 copies on Kaggle cannot grant rights their uploaders never held. This replaces a CC BY 4.0 row written earlier the same day, under the pre-launch rule of 2026-12-17: it was never read by anybody, so it is rewritten rather than corrected. |
 | 2026-12-20 | `how-to-check-a-number` is rewritten rather than corrected. Pinning an article's charts to the commit it names made three of its sentences false: the chart was described as drawn from the datasets "as they stand while you read" and as something that "will look different next month", and the citations were described as looked up when the page loads, which the generator now does offline. None of that is a figure being wrong, so an erratum would state an event that did not happen -- the pre-launch decision of 2026-12-17 covers exactly this, and this is the second time it has covered this article. The slug is kept, so `llms.txt` and the one existing link still resolve and no address dies. The replacement drops the two-kinds-of-chart section for one kind: every chart in an article is frozen, because an article is a claim about a day, and the dashboard is where data that moves lives. It gains a section on reading the page without running anything, which is a property this phase created and which a test now holds. |
 | 2026-12-21 | An article says who wrote it and who accepted it, in two free-text headers: `written:` and `reviewed:`. Until now the disclosure existed only in the git trailers, where a reader of the site would never look. `reviewed:` means read and accepted for publication by the party named, and nothing stronger -- not that the statistics were re-derived -- and `AGENTS.md` says so, because a word like that drifts upward if left undefined. The values are free text rather than a controlled vocabulary: "ai-written" will not say what wrote it in a year, and "human" is a true answer somebody will want. A published article carries both and a test refuses one that does not, so the disclosure cannot quietly lapse; a draft carries only `written:`, because nobody has accepted it. Done before launch deliberately -- an article freezes at publication, so a header it does not carry then is one it can never carry, and all six existing articles were stamped while that was still free. The two fields are also `author` and `reviewedBy` when 11.7 writes schema.org. |
+| 2026-12-22 | The price chart's tooltip froze the chart, and the fixtures are why no test said so. Reported from the live dashboard on 2026-12-21: the pointer reaching today stopped the price chart responding while the others carried on, `point.data is not iterable` once per mouse move. Reproduced in a browser against the vendored ECharts before anything was changed, which settled two things the file alone could not. ECharts hands a formatter both the item the series was given and the numbers it was given as, and for a plain point they are the same array -- so `data` worked for every day but the one the running day wraps to draw it dashed, where `data` is the wrapper and `value` is still the numbers. And the freeze is real rather than inferred: after the throw the tooltip keeps the content of the last day it drew and stops following the pointer, measured against the same chart with no running day, which updates every time. The fix is one word, `point.value`, which holds however a point comes to be wrapped later. The lesson is in the tests, not the fix: two files handed the formatter a point carrying `data` alone, a shape ECharts never sends, and both went on passing while the live chart froze. A fixture that invents the library's shape tests the test. Both now carry what ECharts carries, one of them through a helper so the next fixture cannot be half a point, and the wrapped day has a test that fails without the fix with the reported error. `charts.js` reads the item the same way but asks whether it is an array first, so a wrapped point there would print a thin line rather than freeze; nothing wraps one, and that wrap is still the only per-point style in the viewer. |
 | 2026-12-19 | Pages that carry content are also served as plain HTML needing no JavaScript, generated offline and committed. A crawler that does not run scripts sees an article page as 115 characters, so the page does not exist for it, and most AI crawlers are such readers. This is not a build step: nothing is built at deploy time and the site is still served exactly as the repository holds it. It follows the 2026-12-16 rule rather than bending it -- offline code writes files, the browser reads files and draws them -- but it does add a second exception to "published raw data, or nothing", which `GUIDELINES.md` gains in the same commit as the generator rather than leaving implied. What makes it safe is the same thing that makes an article's results safe: one writer, one reader, and a test that fails the moment the committed output stops matching its sources. |
 | 2026-12-20 | Pull requests from `dev` to `main` are merged as merge commits, never squashed. A squash rewrites the branch's commits into a new one with a new identity, so `dev` stops being an ancestor of `main`; every later catch-up merge then replays changes that are already present, as conflicts, and deleting and recreating `dev` becomes the only cure -- which is why many projects believe that ceremony is required. With merge commits it is not: after a pull request lands, `git merge --ff-only origin/main` makes `dev` level again, and during ordinary work, when the hourly sync has moved `main` ahead, a plain `git merge origin/main` keeps `dev`'s own commits. `dev` is never deleted. |
 | 2026-12-20 | A document is a file; a tool is a program. The rule that derived data is never committed is about data, and it had been applied to pages as well -- which is what made the articles invisible to anything that does not run JavaScript, and what put three of 11.3's four open questions on the board. A stale number misleads a reader; a stale sentence only needs writing again. So an article and the catalogue are documents: generated offline, committed, held to their sources by a test. The dashboard and the explorer are tools: live, interactive, nothing committed. A page may be both, and then the markup carries the whole claim while a script only enriches it -- a number that appears solely on hover is not published. Written into `GUIDELINES.md` rather than left as a phase decision, because it decides cases this phase will not meet. |

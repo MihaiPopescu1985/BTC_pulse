@@ -224,7 +224,13 @@ export function candleChart({ data, view, scale, unit, zoom = true, running = nu
       ...common(view).tooltip,
       formatter: (params) => {
         const point = params.find((one) => one.seriesType === "candlestick") ?? params[0];
-        const [when, open, close, low, high] = point.data;
+        // The value, not the item. ECharts hands a formatter the item exactly
+        // as the series was given it, so for the running day that is the
+        // wrapper carrying the dashed outline rather than the five numbers,
+        // and destructuring it threw on every move of the pointer. A throw
+        // here leaves the tooltip stuck on the last day it managed to draw, so
+        // the chart stops answering: the value is read whatever the item is.
+        const [when, open, close, low, high] = point.value;
         const line = (name, value) => `${name} <strong>${unit(value)}</strong>`;
         return [
           new Date(when).toISOString().slice(0, 10),

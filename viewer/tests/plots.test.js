@@ -141,17 +141,55 @@ test("the candles follow the scale the reader picked, and fit it", () => {
   assert.equal(typeof linear.yAxis.min, "function");
 });
 
+/**
+ * A hovered point, as ECharts hands it to a formatter: `data` is the item the
+ * series was given, and `value` is the numbers it was given as. They are the
+ * same array for a plain point, which is why a fixture that carried only one
+ * of them went on passing while the running day froze the live chart.
+ */
+const hovered = (item) => ({
+  seriesType: "candlestick",
+  data: item,
+  value: Array.isArray(item) ? item : item.value,
+});
+
+function fourNumbers(said, [when, open, close, low, high]) {
+  assert.match(said, new RegExp(new Date(when).toISOString().slice(0, 10)));
+  for (const [name, value] of [["open", open], ["high", high], ["low", low], ["close", close]]) {
+    assert.match(said, new RegExp(`${name} <strong>\\$${value}</strong>`), name);
+  }
+}
+
 test("a candle's tooltip says all four of the numbers it is made of", () => {
   const option = withTokens(() => candleChart({
     data: CANDLES, view: VIEW, scale: "log", unit: (v) => `$${v}`,
   }));
-  const said = option.tooltip.formatter([
-    { seriesType: "candlestick", data: [0, 10, 12, 9, 13] },
-  ]);
-  assert.match(said, /1970-01-01/);
-  for (const [name, value] of [["open", 10], ["high", 13], ["low", 9], ["close", 12]]) {
-    assert.match(said, new RegExp(`${name} <strong>\\$${value}</strong>`), name);
-  }
+  fourNumbers(option.tooltip.formatter([hovered(CANDLES[0])]), CANDLES[0]);
+});
+
+// The day still running is the one point that is handed over wrapped, so that
+// it can be outlined rather than filled.
+test("the running day's candle carries its outline, and its numbers", () => {
+  const option = withTokens(() => candleChart({
+    data: CANDLES, view: VIEW, scale: "log", unit: (v) => `$${v}`,
+    running: CANDLES[1][0],
+  }));
+  const [finished, today] = option.series[0].data;
+  assert.deepEqual(finished, CANDLES[0], "a finished day is the row itself");
+  assert.deepEqual(today.value, CANDLES[1], "and the running day is that row, wrapped");
+  assert.equal(today.itemStyle.borderType, "dashed");
+});
+
+// The bug of 2026-12-21: the tooltip read the item rather than its value, so
+// hovering the one wrapped day threw, and a formatter that throws leaves the
+// tooltip stuck on the last day it drew -- the whole chart reads as frozen.
+test("and its tooltip answers, where reading the wrapped item threw", () => {
+  const option = withTokens(() => candleChart({
+    data: CANDLES, view: VIEW, scale: "log", unit: (v) => `$${v}`,
+    running: CANDLES[1][0],
+  }));
+  const today = option.series[0].data[1];
+  fourNumbers(option.tooltip.formatter([hovered(today)]), CANDLES[1]);
 });
 
 test("a tooltip number keeps the precision an axis label throws away", () => {
