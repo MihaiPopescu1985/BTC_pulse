@@ -183,3 +183,31 @@ git add datasets
 Take the data from `main`, which owns it, then regenerate the catalogue from
 that data and the merged code. The result is what the next sync would have
 written anyway.
+
+## The file that cannot conflict, which is worse
+
+`viewer/catalog.html` and the data it describes are one statement, written by
+one run. Git merges them as two files. Nothing conflicts, so nothing asks: a
+branch that generated the page while its `datasets/` were behind `main` merges
+cleanly into a tree where the page states one coverage and the data states
+another, and both sides look like the change their author meant.
+
+Measured on 2026-12-22, at the first merge after the page existed. `main` had
+moved 47 sync commits under `dev`; the merge kept dev's page and main's data,
+exactly as asked, and the published page said **6,556 days, to 2026-12-20**
+beside data that ran to **6,558 days and 2026-12-22**. Nothing was wrong with
+the generator -- it had written the page correctly, from the catalogue as it
+stood on the branch where it ran.
+
+This job repairs it on its next completed run, since it regenerates the page
+from the catalogue it has just written. But a run can be hours, and "right
+again within a few hours" is not the promise the page makes.
+
+So after any merge that moves `datasets/`, in either direction:
+
+```bash
+python -m datagen.catalog_page
+```
+
+`viewer/tests/catalog.test.js` fails until that is run, which is how the skew
+above was found rather than noticed.
