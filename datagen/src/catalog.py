@@ -45,6 +45,28 @@ PINNED_TEMPLATE = (
 CC0 = "CC0-1.0"
 NOT_OURS = "NOASSERTION"
 
+#: What each dataset is about, in the words somebody would search for.
+#:
+#: Editorial rather than measured, and the only thing in this file that is:
+#: every other string here describes something the data does, and these
+#: describe what a reader might call it. Per-dataset rather than a shared list
+#: with additions, because a shared list would have to say something true of
+#: all three -- and "on-chain data" is false of the price, which is not on the
+#: chain, while "open data" is false of it too, since it is the one file here
+#: that nobody may relicense.
+AMOUNTS_KEYWORDS = (
+    "bitcoin", "blockchain", "on-chain data", "transaction outputs",
+    "daily totals", "UTC days", "time series", "open data",
+)
+TX_SIZE_KEYWORDS = (
+    "bitcoin", "blockchain", "on-chain data", "transaction counts",
+    "value bands", "daily totals", "UTC days", "time series", "open data",
+)
+PRICE_KEYWORDS = (
+    "bitcoin", "price", "BTCUSDT", "OHLC candles", "daily candles",
+    "Binance", "UTC days", "time series",
+)
+
 #: The one wording for the price series, which is not ours to license. It is
 #: repeated verbatim in LICENSE, LICENSE-DATA, README.md, CITATION.cff and the
 #: site's front door, and a test holds this copy to those.
@@ -221,6 +243,7 @@ def _amount_entry(totals: dict[str, float], counts: dict[str, int]) -> dict[str,
             "A JSON object mapping a day, spelled YYYY-MM-DD, to that day's "
             "total as a number."
         ),
+        "keywords": list(AMOUNTS_KEYWORDS),
         "fields": [
             {"name": "(key)", "unit": "date", "what": "the UTC day, YYYY-MM-DD"},
             {"name": "(value)", "unit": "BTC", "what": "the day's total output value"},
@@ -280,6 +303,7 @@ def _tx_size_entry(buckets: dict[str, list[int]]) -> dict[str, Any]:
             "up to every main-chain transaction of that day. That total is "
             "not published as a column: add the row."
         ),
+        "keywords": list(TX_SIZE_KEYWORDS),
         "fields": (
             [{"name": "date", "unit": "date", "what": "the UTC day, YYYY-MM-DD"}]
             + [
@@ -344,6 +368,7 @@ def _price_entry(records: list[dict[str, Any]]) -> dict[str, Any]:
             "BTCUSDT on Binance, and the volume traded."
         ),
         "shape": "A JSON array of objects, one per day, in day order.",
+        "keywords": list(PRICE_KEYWORDS),
         "fields": [
             {"name": "timestamp", "unit": "date", "what": "the UTC day, YYYY-MM-DD"},
             {"name": "open", "unit": "USDT per BTC", "what": "first trade of the day"},

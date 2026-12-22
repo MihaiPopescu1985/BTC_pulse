@@ -90,6 +90,33 @@ def test_the_price_is_labelled_and_not_licensed(sample):
         assert "license_note" not in entry
 
 
+def test_every_dataset_says_what_it_is_about(sample):
+    """Keywords are what a search is made of, so an empty list is invisible."""
+    for entry in sample["datasets"]:
+        words = entry["keywords"]
+        assert words, f"{entry['file']} is about nothing"
+        assert all(isinstance(word, str) and word for word in words), entry["file"]
+        assert len(set(words)) == len(words), f"{entry['file']} repeats a keyword"
+
+
+def test_no_keyword_claims_what_the_licence_and_the_source_deny(sample):
+    """The two words that would be a false claim rather than a poor one.
+
+    A keyword is read by a search engine as a statement about the dataset. The
+    price is not on the chain and is not ours to give away, so "on-chain data"
+    and "open data" are wrong there in the two ways this project cares about
+    most -- and they are exactly the words that a shared list of keywords,
+    written once for all three, would have put there.
+    """
+    amounts, tx_size, price = sample["datasets"]
+    for entry in (amounts, tx_size):
+        assert "on-chain data" in entry["keywords"], entry["file"]
+        assert "open data" in entry["keywords"], entry["file"]
+    assert "on-chain data" not in price["keywords"]
+    assert "open data" not in price["keywords"]
+    assert "Binance" in price["keywords"]
+
+
 def test_a_halving_inside_the_coverage_is_notable(sample):
     """The day a reader goes looking for is the day the catalogue answers."""
     for entry in sample["datasets"]:
