@@ -140,6 +140,23 @@ answer can check it. That is the whole reason the data is free.
 
 `CITATION.cff` carries the same fields for tools that read it.
 
+### Releases
+
+The data grows every day, so most of this repository is a moving target and a
+commit is how anything in it is pinned. A release is the other way of pinning:
+a dated snapshot of the whole thing -- code, datasets, articles and their
+results as they stood that day -- which does not move again.
+
+Each release is archived by [Zenodo](https://zenodo.org/) and given a DOI, so
+there is a citable, permanent address for the project at a moment in time. Use
+it when you are citing the work; use a commit when you are citing a number. The
+DOI names a day, the commit names the bytes.
+
+`.zenodo.json` carries what Zenodo is told. It states MIT, which is the code's
+licence and the most restrictive of the three here, because an archive may not
+be offered on easier terms than the thing in it really carries; the record's
+description gives all three positions, the price series included.
+
 ## License
 
 | What | SPDX | Where |

@@ -1,11 +1,16 @@
 # publish
 
-Turns documents into the form they are published in. Two programs:
+Turns documents into the form they are published in. Three programs:
 
 | | writes | from |
 |---|---|---|
 | `articles.mjs` | `articles/<slug>/index.html` | `article.md` and the `results.json` beside it |
 | `sitemap.mjs` | `sitemap.xml` | `articles/index.json`, and the pages that are documents |
+| `huggingface.mjs` | `build/huggingface/`, committed nowhere | `datasets/`, at a named commit |
+
+The first two write files this repository keeps. The third writes a folder for
+somebody to upload by hand, and `## A copy on another host` says why that is a
+different kind of job.
 
 ## Why there is a program here at all
 
@@ -162,3 +167,44 @@ No `isBasedOn` naming the datasets. The article names the commit it was written
 against, and the pinned URLs at that commit are real addresses -- but which of
 the three files an analysis actually read is recorded nowhere a generator can
 check, and naming all three would be a claim nothing here could verify.
+
+## A copy on another host
+
+`huggingface.mjs` prepares a folder and uploads nothing. Running it is how the
+copy is made; putting it where people look is somebody's deliberate act, and
+the two are kept apart so that no test run, no merge and no hourly sync can
+ever publish anything outside this repository.
+
+```sh
+node publish/huggingface.mjs <commit>        # default: HEAD
+```
+
+It takes the files with `git show`, so a folder names one commit and nothing
+in it is a working tree that happened to be lying around. The folder is
+gitignored: it is a snapshot that can be rebuilt from the commit it names, so
+committing it would be committing derived data, and a stray copy would also
+stop `ops/sync.sh`, which refuses to run with untracked files about.
+
+### Why the price series does not go
+
+The on-chain datasets are this project's own, computed here from a node's
+block files and dedicated to the public domain. The daily price series is
+Binance's. A card offering `license: cc0-1.0` over a folder containing it
+would be this project granting rights it does not hold -- which is the one
+mistake on another host that cannot be taken back, because by then the folder
+has been indexed, mirrored and downloaded by people reading the licence as a
+promise. So the price is named in the card and left out of the folder, and
+`viewer/tests/huggingface.test.js` fails if it ever appears under any name.
+
+### Why CSVs sit beside the JSON
+
+Neither published file loads as it stands: `daily_amounts.json` is an object
+keyed by day, and `daily_tx_size.json` is an array whose first element is a
+header row. Both shapes are right for what the viewer does with them and wrong
+for a dataset viewer that wants rows. The CSVs are those same rows in the shape
+that host reads, the originals go along in `original/` byte for byte, and a
+test reads each CSV back and compares it to the file it came from.
+
+That copy is a convenience, not a source. The addresses in `datasets/` are
+where the data is, which is why the card pins its links to the commit here
+rather than to the copy.
