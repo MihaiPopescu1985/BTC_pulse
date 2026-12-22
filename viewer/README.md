@@ -230,8 +230,11 @@ Four pages, sharing the tokens, the data layer and one header.
 
 ```
 index.html        the dashboard
-articles.html     the list of articles
-article.html      one article, named by ?a=<slug>
+articles.html     the list of articles, each linking to the folder it lives in
+article.html      one article, named by ?a=<slug>, assembled in the browser.
+                  An article's own address is `articles/<slug>/`, where the
+                  page is written offline and committed; this is the second
+                  address, kept because things already point at it
 explore.html      the explorer: any series against any other
 
 base.css          what every page is made of: the frame, the type, the header,

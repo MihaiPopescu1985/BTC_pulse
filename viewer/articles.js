@@ -333,10 +333,30 @@ export function provenanceOf({ results = null, published = null } = {}) {
   ].filter((part) => part !== null).join(" ");
 }
 
-/** Where one article is read. */
-export function articleUrl(slug) {
+/**
+ * Where the articles are, from a page in `viewer/`.
+ *
+ * The counterpart of `VIEWER_FROM_ARTICLE`, and relative for the same reason:
+ * a link is committed into a file served from two different roots.
+ */
+export const ARTICLES_FROM_VIEWER = "../articles/";
+
+/**
+ * Where one article is read: the folder that holds its working.
+ *
+ * The folder is the address because the page there is the article -- written
+ * offline, prose and figures in the markup -- while `article.html?a=<slug>`
+ * is a shell that assembles the same article in a browser. Both answer, and a
+ * reader cannot tell them apart. A reader that does not run scripts can: the
+ * folder serves 2,532 words of the pilot and the shell serves 20, which is the
+ * whole of what this address decides.
+ *
+ * No `index.html` on the end. The host serves it for the folder, and the
+ * shorter address is the one that goes in a citation.
+ */
+export function articleUrl(slug, { articles = ARTICLES_FROM_VIEWER } = {}) {
   if (!isSlug(slug)) throw new ArticleError(`"${slug}" is not a slug.`);
-  return `article.html?a=${slug}`;
+  return `${articles}${slug}/`;
 }
 
 /**

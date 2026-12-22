@@ -130,7 +130,7 @@ test("a slug is a slug, and nothing that walks out of the directory is one", () 
     assert.equal(isSlug(bad), false, `accepted ${bad}`);
     assert.throws(() => articleUrl(bad), ArticleError);
   }
-  assert.equal(articleUrl("are-returns-random"), "article.html?a=are-returns-random");
+  assert.equal(articleUrl("are-returns-random"), "../articles/are-returns-random/");
 });
 
 test("a link into the dashboard is pinned to the article's data", () => {
@@ -473,6 +473,22 @@ test("every dashboard link in rendered prose is rebased at once", () => {
   const hrefs = [...pinned.matchAll(/href="([^"]*)"/g)].map((found) => found[1]);
   assert.equal(hrefs.filter((href) => href.startsWith(VIEWER_FROM_ARTICLE)).length, 2);
   assert.equal(hrefs[2], "https://x.test/");
+});
+
+// An article's address is the folder that holds its working, and the page the
+// host serves there is the article itself. The shell at `article.html?a=<slug>`
+// still answers -- it is the address `llms.txt` published until now -- but it
+// assembles the article in a browser, so it is not where a reader is sent.
+test("the listing links to the folder the article lives in", () => {
+  assert.equal(
+    resolved("viewer/articles.html", articleUrl("a-slug")),
+    "/BTC_pulse/articles/a-slug/",
+  );
+  // And from a page already inside the articles, should one ever link another.
+  assert.equal(
+    resolved(IN_FOLDER, articleUrl("a-slug", { articles: "../" })),
+    "/BTC_pulse/articles/a-slug/",
+  );
 });
 
 test("the byline's link to the data as it stood travels the same way", () => {
