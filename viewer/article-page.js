@@ -15,7 +15,7 @@ import { chartBlocks, figureFor, needsDatasets, needsResults, readChartSpec } fr
 import { methodBlocks, needsSource } from "./article-method.js";
 import { ASPECTS, mountStage, readAspect } from "./article-stage.js";
 import { findCitations, readResults, render as renderResults } from "./article-results.js";
-import { bylineOf, isSlug, parseArticle, pinLinks, provenanceOf } from "./articles.js";
+import { articleUrl, bylineOf, isSlug, parseArticle, pinLinks, provenanceOf } from "./articles.js";
 import { fetchJson, fetchText, loadPublished } from "./data.js";
 import { echartsReady } from "./plots.js";
 import { installTheme } from "./theme.js";
@@ -45,6 +45,17 @@ if (!isSlug(slug)) {
     ? "This link does not say which article to show."
     : `"${slug}" is not an article.`);
 } else {
+  // Where this article really lives. Said by the script because the markup
+  // cannot say it: one file serves every article, and which one it is about is
+  // in the query. A reader with a browser cannot tell this page from the one
+  // in the article's own folder, and a search engine should not have to guess
+  // which of the two to keep -- it keeps the folder, which is where the
+  // working is. Nothing else here is said by a script rather than written.
+  const canonical = document.createElement("link");
+  canonical.rel = "canonical";
+  canonical.href = articleUrl(slug);
+  document.head.appendChild(canonical);
+
   // `articles/` is a layer of its own, beside `datasets/`, so the path out of
   // the viewer is the same shape as the one `data.js` uses for a dataset.
   const source = await fetchText(`../articles/${slug}/article.md`);

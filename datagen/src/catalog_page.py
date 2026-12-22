@@ -203,6 +203,10 @@ def render(catalogue: dict[str, Any], *, source: str | Path = HEADER_SOURCE) -> 
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
         f"  <title>{_text(TITLE)}</title>",
         f'  <meta name="description" content="{escape(DESCRIPTION, quote=True)}">',
+        # Relative, like every other link committed into a page here: the site
+        # is served from `/` locally and `/BTC_pulse/` on the host, and a
+        # canonical that is wrong in one of them is worse than none.
+        f'  <link rel="canonical" href="{escape(HERE, quote=True)}">',
         '  <link rel="stylesheet" href="catalog.css">',
         '  <script src="theme-boot.js"></script>',
         "</head>",

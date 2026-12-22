@@ -616,3 +616,25 @@ test("a figure follows the theme, because it holds the colours it was drawn with
   const after = page.figures().map((chart) => chart.sets);
   assert.ok(after.every((count, index) => count > drawn[index]), `${drawn} -> ${after}`);
 });
+
+/* This page and `articles/<slug>/` are the same article at two addresses, and
+ * a reader with a browser cannot tell them apart. The folder is the one that
+ * holds the working, so it is the one named here -- and named by the script,
+ * because the markup serves every article and cannot know which it is about.
+ */
+test("the page says where the article it assembled really lives", async () => {
+  const page = await mountArticle({ search: "?a=worked", files: at("worked"), data: DATA });
+  const [link] = page.elements.head.children;
+
+  assert.ok(link, "nothing was written into the head");
+  assert.equal(link.rel, "canonical");
+  assert.equal(link.href, "../articles/worked/");
+  assert.ok(!link.href.includes("?"), "a canonical may not carry a query");
+});
+
+test("and says nothing when it was handed no article to assemble", async () => {
+  const page = await mountArticle({ search: "", files: {}, data: DATA });
+  assert.equal(page.text("title"), "Not found");
+  assert.deepEqual(page.elements.head.children, [],
+    "a page that found no article named one anyway");
+});

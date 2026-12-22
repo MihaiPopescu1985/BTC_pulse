@@ -292,10 +292,14 @@ let articles = 0;
  */
 export async function mountArticle({ search = "", files = {}, data = sampleData() } = {}) {
   const elements = Object.fromEntries(ARTICLE_IDS.map((id) => [id, element(id)]));
+  // The page writes one thing into its own head: where the article it just
+  // assembled really lives.
+  elements.head = element("head");
   // The stage is driven by keys and by the buttons that do the same three
   // moves, so a test has to be able to press one and tap the other.
   const pressed = {};
   globalThis.document = {
+    head: elements.head,
     body: element("body"),
     documentElement: element("html"),
     createElement: () => element(""),
