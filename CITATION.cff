@@ -5,7 +5,10 @@ message: >-
   you do cite, please name the commit you read. The datasets grow every day, so
   the project name alone does not identify the numbers behind an answer; a
   40-character commit does. No commit is recorded in this file on purpose,
-  because a typed one would be stale by the next data sync.
+  because a typed one would be stale by the next data sync. The DOI below is
+  the one that covers every release and always resolves to the newest, for the
+  same reason: each release has a DOI of its own, and naming one here would be
+  stale at the next. Cite the DOI for the work and a commit for a number.
 type: software
 authors:
   - family-names: Popescu
@@ -13,6 +16,7 @@ authors:
     alias: MihaiPopescu1985
 repository-code: "https://github.com/MihaiPopescu1985/BTC_pulse"
 url: "https://mihaipopescu1985.github.io/BTC_pulse/viewer/"
+doi: 10.5281/zenodo.25541212
 abstract: >-
   Bitcoin's daily history parsed from a full node's own block files: on-chain
   output totals and transaction counts by value band, per UTC day, published as

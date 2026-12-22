@@ -42,7 +42,10 @@ def blocks(sample):
     """One node per dataset, keyed by the panel it belongs to."""
     return {
         catalog_page.anchor_for(entry["file"]): structured_data.dataset_node(
-            entry, page_url=PAGE_URL, anchor=catalog_page.anchor_for(entry["file"]),
+            entry,
+            page_url=PAGE_URL,
+            anchor=catalog_page.anchor_for(entry["file"]),
+            archive=sample["archive"],
         )
         for entry in sample["datasets"]
     }
@@ -191,6 +194,49 @@ def test_the_committed_page_states_every_dataset_to_a_machine():
         assert node["@context"] == structured_data.CONTEXT
         assert node["url"] == catalog_page.PAGE_URL
         assert node["distribution"][0]["contentUrl"].startswith(catalog.LIVE_BASE)
+        assert node["includedInDataCatalog"]["identifier"] == catalog.ARCHIVE_URL
+
+
+def test_the_doi_identifies_the_catalogue_and_never_one_dataset(sample, blocks):
+    """A DOI on a `Dataset` would claim it identifies that dataset.
+
+    It does not. It identifies a dated snapshot of the whole repository --
+    code, articles and all three files, the series this project licenses
+    nothing over included. Said of the catalogue the datasets belong to, it is
+    true and still leads a reader to the archive that holds them.
+    """
+    for anchor, node in blocks.items():
+        assert node["includedInDataCatalog"]["identifier"] == sample["archive"]
+        assert "identifier" not in node, f"{anchor} claims the DOI as its own"
+
+
+def test_a_copy_elsewhere_is_claimed_only_where_there_is_one(sample, blocks):
+    """`sameAs` is read as "the same thing, over there".
+
+    The price series is published nowhere else, because this project may not
+    publish it anywhere else, so a block for it carries no such claim -- the
+    same fact that keeps it out of the export, in the vocabulary a machine
+    acts on.
+    """
+    for entry in sample["datasets"]:
+        node = blocks[catalog_page.anchor_for(entry["file"])]
+        mirrors = [mirror["url"] for mirror in entry["mirrors"]]
+        if mirrors:
+            assert node["sameAs"] == mirrors
+        else:
+            assert "sameAs" not in node, f"{entry['file']} is published nowhere else"
+
+    price = blocks[catalog_page.anchor_for("daily_price.json")]
+    assert "sameAs" not in price
+
+
+def test_a_dataset_without_the_archive_states_no_identifier(sample):
+    """The DOI is passed in, so a page that has none says nothing about one."""
+    entry = sample["datasets"][0]
+    node = structured_data.dataset_node(
+        entry, page_url=PAGE_URL, anchor=catalog_page.anchor_for(entry["file"]),
+    )
+    assert "identifier" not in node["includedInDataCatalog"]
 
 
 def test_the_author_is_the_one_the_project_cites():

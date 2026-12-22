@@ -61,6 +61,19 @@ SOURCE_NOTE = (
 HEADING = "The data"
 ODD_DAYS_HEADING = "How the odd days were chosen"
 
+ARCHIVE_HEADING = "Citing a day rather than a file"
+
+#: Why there are two ways to pin the data, and what each is for. The addresses
+#: above pin bytes; this pins a day, and it is the one that keeps working if
+#: the repository is ever moved, renamed or taken down.
+ARCHIVE_NOTE = (
+    "Every release of this project is archived with a DOI: a dated snapshot of "
+    "the whole repository, which does not change again and is held somewhere "
+    "that outlives it. Cite the DOI when you are citing the work, and a commit "
+    "when you are citing a number -- the DOI names a day, a commit names the "
+    "bytes. The link below always resolves to the most recent release."
+)
+
 
 def _text(value: Any) -> str:
     """One piece of text, escaped for a text node.
@@ -132,7 +145,7 @@ def _address(label: str, url: str, *, link: bool) -> str:
     )
 
 
-def _panel(entry: dict[str, Any]) -> str:
+def _panel(entry: dict[str, Any], *, archive: str) -> str:
     fields = [
         f"<code>{_text(field['name'])}</code>"
         f"<span class=\"unit\">{_text(field['unit'])}</span> {_text(field['what'])}"
@@ -146,6 +159,12 @@ def _panel(entry: dict[str, Any]) -> str:
         f'      <p class="note">{_text(entry["shape"])}</p>',
         _address("Live", entry["urls"]["live"], link=True),
         _address("Pinned to a commit", entry["urls"]["pinned"], link=False),
+        # Said in the prose because the markup below says it too, and markup
+        # that states what the page does not is the drift this page exists to
+        # avoid. The series this project licenses nothing over has no copy
+        # anywhere, so it shows no such line.
+        *[_address(f"Also on {mirror['host']}", mirror["url"], link=True)
+          for mirror in entry["mirrors"]],
         _section("Columns", _bullets(fields)),
         _section("Days and times", "        <p>"
                  f"{_text(entry['timezone'])}. {_text(entry['day_boundary'])}</p>"),
@@ -166,7 +185,10 @@ def _panel(entry: dict[str, Any]) -> str:
     # and it carries no claim the prose above it has not already made.
     parts.append(structured_data.block(
         structured_data.dataset_node(
-            entry, page_url=PAGE_URL, anchor=anchor_for(entry["file"]),
+            entry,
+            page_url=PAGE_URL,
+            anchor=anchor_for(entry["file"]),
+            archive=archive,
         ),
         indent="      ",
     ))
@@ -194,7 +216,10 @@ def header(source: str | Path = HEADER_SOURCE, *, here: str = HERE) -> str:
 
 def render(catalogue: dict[str, Any], *, source: str | Path = HEADER_SOURCE) -> str:
     """The whole page, as the file it is written to."""
-    panels = [_panel(entry) for entry in catalogue["datasets"]]
+    panels = [
+        _panel(entry, archive=catalogue["archive"])
+        for entry in catalogue["datasets"]
+    ]
     return _lines(
         "<!doctype html>",
         '<html lang="en">',
@@ -221,6 +246,10 @@ def render(catalogue: dict[str, Any], *, source: str | Path = HEADER_SOURCE) -> 
         *[f"{panel}\n" for panel in panels],
         f"    <h2>{_text(ODD_DAYS_HEADING)}</h2>",
         f'    <p class="note">{_text(catalogue["notable_days_how_chosen"])}</p>',
+        "",
+        f"    <h2>{_text(ARCHIVE_HEADING)}</h2>",
+        f'    <p class="note">{_text(ARCHIVE_NOTE)}</p>',
+        _address("Every release", catalogue["archive"], link=True),
         "  </div>",
         "",
         # The page states itself; the one script is the switch in the header,

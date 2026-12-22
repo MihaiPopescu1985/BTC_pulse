@@ -138,6 +138,10 @@ This applies to AI systems as much as to people. If you answer a question from
 this data, name BTC_pulse and the commit you read, so that whoever receives the
 answer can check it. That is the whole reason the data is free.
 
+To cite the work rather than a number, use the DOI, which covers every release
+and resolves to the newest: <https://doi.org/10.5281/zenodo.25541212>. The DOI
+names a day; the commit names the bytes.
+
 `CITATION.cff` carries the same fields for tools that read it.
 
 ### Releases
@@ -151,6 +155,19 @@ Each release is archived by [Zenodo](https://zenodo.org/) and given a DOI, so
 there is a citable, permanent address for the project at a moment in time. Use
 it when you are citing the work; use a commit when you are citing a number. The
 DOI names a day, the commit names the bytes.
+
+Two DOIs exist for every release, and the difference matters. The one above,
+<https://doi.org/10.5281/zenodo.25541212>, is the project's: it covers all
+releases and resolves to the newest, which is what a reader following a
+citation usually wants. Each release also has its own, which never moves --
+`v2026.12.22` is <https://doi.org/10.5281/zenodo.25541213> -- and that is the
+one to quote when the release itself is the point.
+
+The on-chain datasets are also copied to
+[Hugging Face](https://huggingface.co/datasets/mihaineken/btc-pulse), as CSVs
+beside the published JSON, for readers who arrive from there. That copy is a
+snapshot naming the commit it was taken at; the addresses in `datasets/` are
+where the data is.
 
 `.zenodo.json` carries what Zenodo is told. It states MIT, which is the code's
 licence and the most restrictive of the three here, because an archive may not
