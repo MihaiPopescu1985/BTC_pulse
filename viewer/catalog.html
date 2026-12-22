@@ -23,21 +23,174 @@
     </header>
 
     <h1>The data</h1>
-    <p class="lede" id="about"></p>
-    <p class="note">
-      Everything below is read from
-      <a href="../datasets/catalog.json"><code>datasets/catalog.json</code></a>,
-      which <code>datagen</code> writes beside the data each time it publishes.
-    </p>
+    <p class="lede">Bitcoin's daily history, parsed from a full node's own block files. These files hold raw daily values and nothing derived: no moving average, no volatility, no z-score. A derived series is defined where it is computed -- in the viewer for what the charts draw, and in an article's analysis.py for what that article claims -- because the window and the convention are part of the figure and travel with it.</p>
+    <p class="note">Everything below is written from <a href="../datasets/catalog.json"><code>datasets/catalog.json</code></a>, which <code>datagen</code> writes beside the data each time it publishes, and this page with it.</p>
 
-    <p class="problem" id="problem" hidden></p>
+    <div class="panel dataset" id="daily_amounts">
+      <h2>On-chain amounts</h2>
+      <p class="cover">6,556 days, 2009-01-03 to 2026-12-20</p>
+      <p>The total value of every output created on each UTC day, in BTC. Summed over every transaction in every main-chain block whose header timestamp falls on that day.</p>
+      <p class="note">A JSON object mapping a day, spelled YYYY-MM-DD, to that day's total as a number.</p>
+      <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_amounts.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_amounts.json</code></a></p>
+      <p class="address"><span class="what">Pinned to a commit</span><code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_amounts.json</code></p>
+      <div class="entry">
+        <h3>Columns</h3>
+        <ul>
+          <li><code>(key)</code><span class="unit">date</span> the UTC day, YYYY-MM-DD</li>
+          <li><code>(value)</code><span class="unit">BTC</span> the day's total output value</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days and times</h3>
+        <p>UTC. The block header's own timestamp, taken as a UTC day. A block is filed by when it says it was mined, not by when a transaction was broadcast.</p>
+      </div>
+      <div class="entry">
+        <h3>Where it comes from</h3>
+        <p>This project's own Bitcoin node, through its block files.</p>
+      </div>
+      <div class="entry">
+        <h3>How it is checked</h3>
+        <p>The same day recomputed from a running node's blocks, with no crawler, no block files and no databases taking part, against the published total. Compared exactly, in satoshi. (datagen/src/node_day.py)</p>
+      </div>
+      <div class="entry">
+        <h3>Worth knowing</h3>
+        <ul>
+          <li>Gross output value, not value transferred. Change returning to the sender is counted, so the total is larger than what changed hands, often by a lot.</li>
+          <li>Newly mined coins are counted: a coinbase transaction's outputs are outputs.</li>
+          <li>A day with no blocks is absent rather than zero. After the genesis block on 2009-01-03 the next block came on 2009-01-09, so five days are missing and that is correct.</li>
+          <li>The last day may still be in progress, and will be lower than it will end up.</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days that look odd</h3>
+        <ul>
+          <li><strong>2012-11-28</strong> block 210,000, the first halving. 1,891,268.8 BTC, against a median of 1,411,327.4 over the 28 days before it: 1.34 times the usual level. That day held 37,256 transactions against 27,632 the day before.</li>
+          <li><strong>2016-01-23</strong> 29,768,145 BTC, against a median of 1,460,667.9 over the 28 days before it: 20.38 times the usual level. That day held 190,400 transactions against 213,683 the day before, so the rise in value is not a rise in activity.</li>
+          <li><strong>2016-01-24</strong> 67,354,303 BTC, against a median of 1,460,667.9 over the 28 days before it: 46.11 times the usual level. That day held 201,425 transactions against 190,400 the day before.</li>
+          <li><strong>2016-07-09</strong> block 420,000, the second halving. 1,891,222.9 BTC, against a median of 2,295,274.4 over the 28 days before it: 0.82 of the usual level. That day held 185,405 transactions against 210,701 the day before.</li>
+          <li><strong>2019-08-21</strong> 24,528,670 BTC, against a median of 1,315,637.3 over the 28 days before it: 18.64 times the usual level. That day held 308,808 transactions against 333,304 the day before, so the rise in value is not a rise in activity.</li>
+          <li><strong>2020-05-11</strong> block 630,000, the third halving. 1,165,274.9 BTC, against a median of 919,340.31 over the 28 days before it: 1.27 times the usual level. That day held 305,839 transactions against 286,789 the day before.</li>
+          <li><strong>2024-04-20</strong> block 840,000, the fourth halving. 385,320.26 BTC, against a median of 887,346.27 over the 28 days before it: 0.43 of the usual level. That day held 631,001 transactions against 393,190 the day before, so the fall in value is not a fall in activity.</li>
+        </ul>
+      </div>
+      <p class="terms">CC0-1.0. Use it for anything; citation is requested, not required.</p>
+    </div>
 
-    <div id="datasets"></div>
+    <div class="panel dataset" id="daily_tx_size">
+      <h2>Transactions by value band</h2>
+      <p class="cover">6,556 days, 2009-01-03 to 2026-12-20</p>
+      <p>How many main-chain transactions of each UTC day fell into each of eight value bands. A transaction is counted once, under the band its total output value falls into.</p>
+      <p class="note">A JSON array whose first element is the header row and whose remaining elements are one row per day: the day, then one count per band in header order. The bands are exhaustive and do not overlap -- each one begins where the last ended, the first at zero and the last unbounded above -- so a row's eight counts add up to every main-chain transaction of that day. That total is not published as a column: add the row.</p>
+      <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_tx_size.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_tx_size.json</code></a></p>
+      <p class="address"><span class="what">Pinned to a commit</span><code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_tx_size.json</code></p>
+      <div class="entry">
+        <h3>Columns</h3>
+        <ul>
+          <li><code>date</code><span class="unit">date</span> the UTC day, YYYY-MM-DD</li>
+          <li><code>0-0.001 BTC</code><span class="unit">transactions</span> transactions whose total output value is at least 0 satoshi and under 100,000 satoshi</li>
+          <li><code>0.001-0.01 BTC</code><span class="unit">transactions</span> transactions whose total output value is at least 100,000 satoshi and under 1,000,000 satoshi</li>
+          <li><code>0.01-0.1 BTC</code><span class="unit">transactions</span> transactions whose total output value is at least 1,000,000 satoshi and under 10,000,000 satoshi</li>
+          <li><code>0.1-1 BTC</code><span class="unit">transactions</span> transactions whose total output value is at least 10,000,000 satoshi and under 100,000,000 satoshi</li>
+          <li><code>1-10 BTC</code><span class="unit">transactions</span> transactions whose total output value is at least 100,000,000 satoshi and under 1,000,000,000 satoshi</li>
+          <li><code>10-100 BTC</code><span class="unit">transactions</span> transactions whose total output value is at least 1,000,000,000 satoshi and under 10,000,000,000 satoshi</li>
+          <li><code>100-1000 BTC</code><span class="unit">transactions</span> transactions whose total output value is at least 10,000,000,000 satoshi and under 100,000,000,000 satoshi</li>
+          <li><code>1000+ BTC</code><span class="unit">transactions</span> transactions whose total output value is at least 100,000,000,000 satoshi</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days and times</h3>
+        <p>UTC. The block header's own timestamp, taken as a UTC day, the same as the amounts.</p>
+      </div>
+      <div class="entry">
+        <h3>Where it comes from</h3>
+        <p>This project's own Bitcoin node, through its block files.</p>
+      </div>
+      <div class="entry">
+        <h3>How it is checked</h3>
+        <p>The same day's transactions re-banded from a running node's blocks, against the published counts, band by band. The bands are taken from this dataset, so a count cannot be checked against a band it was not filed under. (datagen/src/node_day.py)</p>
+      </div>
+      <div class="entry">
+        <h3>Worth knowing</h3>
+        <ul>
+          <li>The first element of the array is the header, not a day. A reader that treats every element as a row gets a row whose counts are the words of the header.</li>
+          <li>A transaction is banded by its total output value, which is the sum of what it created, not what it moved to somebody else.</li>
+          <li>Band bounds are in satoshi, the lower included and the upper excluded, so 0-0.001 BTC means strictly under 100,000 satoshi.</li>
+          <li>Coinbase transactions are counted like any other.</li>
+          <li>The last day may still be in progress.</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days that look odd</h3>
+        <ul>
+          <li><strong>2012-11-28</strong> block 210,000, the first halving. 37,256 transactions, against a median of 31,443 over the 28 days before it: 1.18 times the usual level.</li>
+          <li><strong>2016-07-09</strong> block 420,000, the second halving. 185,405 transactions, against a median of 217,663.5 over the 28 days before it: 0.85 of the usual level.</li>
+          <li><strong>2020-05-11</strong> block 630,000, the third halving. 305,839 transactions, against a median of 311,034 over the 28 days before it: 0.98 of the usual level.</li>
+          <li><strong>2023-11-04</strong> 698,917 transactions, against a median of 295,072.5 over the 28 days before it: 2.37 times the usual level.</li>
+          <li><strong>2023-11-05</strong> 673,375 transactions, against a median of 297,835 over the 28 days before it: 2.26 times the usual level.</li>
+          <li><strong>2024-04-20</strong> block 840,000, the fourth halving. 631,001 transactions, against a median of 423,382.5 over the 28 days before it: 1.49 times the usual level.</li>
+          <li><strong>2024-06-07</strong> 263,982 transactions, against a median of 620,233.5 over the 28 days before it: 0.43 of the usual level.</li>
+        </ul>
+      </div>
+      <p class="terms">CC0-1.0. Use it for anything; citation is requested, not required.</p>
+    </div>
+
+    <div class="panel dataset" id="daily_price">
+      <h2>Daily price</h2>
+      <p class="cover">3,413 days, 2017-08-17 to 2026-12-20</p>
+      <p>One daily candle per UTC day: the open, high, low and close of BTCUSDT on Binance, and the volume traded.</p>
+      <p class="note">A JSON array of objects, one per day, in day order.</p>
+      <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_price.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_price.json</code></a></p>
+      <p class="address"><span class="what">Pinned to a commit</span><code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_price.json</code></p>
+      <div class="entry">
+        <h3>Columns</h3>
+        <ul>
+          <li><code>timestamp</code><span class="unit">date</span> the UTC day, YYYY-MM-DD</li>
+          <li><code>open</code><span class="unit">USDT per BTC</span> first trade of the day</li>
+          <li><code>high</code><span class="unit">USDT per BTC</span> highest trade of the day</li>
+          <li><code>low</code><span class="unit">USDT per BTC</span> lowest trade of the day</li>
+          <li><code>close</code><span class="unit">USDT per BTC</span> last trade of the day</li>
+          <li><code>volume</code><span class="unit">BTC</span> how much bitcoin traded, the kline's base-asset volume</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days and times</h3>
+        <p>UTC. Binance's own 1d kline boundary, which is midnight UTC.</p>
+      </div>
+      <div class="entry">
+        <h3>Where it comes from</h3>
+        <p>Binance, symbol BTCUSDT, interval 1d, from the public API. Not this project's node: a price is not on the chain.</p>
+      </div>
+      <div class="entry">
+        <h3>How it is checked</h3>
+        <p>Nothing here checks this against a node, because a node does not know prices. It is republished as Binance served it.</p>
+      </div>
+      <div class="entry">
+        <h3>Worth knowing</h3>
+        <ul>
+          <li>The quote currency is USDT, not US dollars. The two are close and are not the same thing.</li>
+          <li>Volume counts bitcoin, not money: it is the kline's base-asset volume.</li>
+          <li>The history starts where Binance's BTCUSDT market does, in August 2017, so it is far shorter than the on-chain files beside it.</li>
+          <li>This is the one file in this repository that BTC_pulse does not license.</li>
+          <li>The last day may still be in progress.</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days that look odd</h3>
+        <ul>
+          <li><strong>2020-05-11</strong> block 630,000, the third halving. 8,561.52 USDT per BTC, against a median of 7,716.04 over the 28 days before it: 1.11 times the usual level.</li>
+          <li><strong>2021-02-19</strong> 55,906 USDT per BTC, against a median of 37,954.555 over the 28 days before it: 1.47 times the usual level.</li>
+          <li><strong>2021-02-21</strong> 57,408.57 USDT per BTC, against a median of 38,991.315 over the 28 days before it: 1.47 times the usual level.</li>
+          <li><strong>2021-05-23</strong> 34,655.25 USDT per BTC, against a median of 53,778.195 over the 28 days before it: 0.64 of the usual level.</li>
+          <li><strong>2024-04-20</strong> block 840,000, the fourth halving. 64,940.59 USDT per BTC, against a median of 68,691.895 over the 28 days before it: 0.95 of the usual level.</li>
+        </ul>
+      </div>
+      <p class="terms">NOASSERTION. Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to Binance's terms.</p>
+    </div>
 
     <h2>How the odd days were chosen</h2>
-    <p class="note" id="how-chosen"></p>
+    <p class="note">Two rules, both reproducible, applied to each dataset and then merged in date order. First, every day on which the block subsidy halved that falls inside the dataset's coverage: a reader who knows the date goes looking for it. Second, the 3 days whose value sits furthest from the median of the 28 days before it, measured as the size of the log ratio, counting only days whose trailing median is at least the dataset's own all-time median -- which leaves out the years when the chain was small enough that any day could double it. The final day is never considered, because it may still be in progress. No cause is attributed to any day: the notes say what the data shows and stop there.</p>
   </div>
 
-  <script type="module" src="catalog-page.js"></script>
+  <script type="module" src="theme-switch.js"></script>
 </body>
 </html>

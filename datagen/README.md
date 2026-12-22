@@ -12,6 +12,14 @@ workspace root has the layer rules.
   writes them.
 - **The published datasets.** `daily_price.json`, `daily_amounts.json` and
   `daily_tx_size.json`, created and kept up to date.
+- **The catalogue, and the page that states it.** `catalog.json` beside the
+  data, a schema per dataset, and `viewer/catalog.html` -- the one file this
+  layer writes that is not data. It is written here because the catalogue it
+  states moves every hour, with the coverage and the odd days it describes: a
+  page that fetched the JSON and drew it said nothing at all to a reader that
+  runs no scripts, and a page written anywhere else would be a second
+  description, free to drift from the one published with the data. Nothing on
+  it is typed that the catalogue says, and a test regenerates it.
 - **The readers for those datasets.** Validated, one module per dataset,
   named after the file it owns: `daily_price.py` reads `daily_price.json`. Everything
   above this layer reads the datasets through these, never by parsing the JSON

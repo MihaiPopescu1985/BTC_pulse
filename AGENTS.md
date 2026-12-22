@@ -11,6 +11,11 @@ its output may be committed. `README.md` describes the project itself.
   appear on the dashboard becomes a dataset there, with the tests that implies.
   A computation that answers one article's question does not: it belongs to
   that article, in its own `analysis.py`.
+- **Two pages are written by something else.** An article's page is generated
+  into its folder, and `viewer/catalog.html` is written by `datagen` from the
+  catalogue beside the data, on every run. Neither is edited by hand: a test
+  regenerates each and fails on the first differing byte, and the hourly sync
+  publishes the catalogue page with the data it describes.
 - **Derived data is never committed. Documents are.** Not a CSV, not a cache,
   not a copy for convenience -- a tool computes what it draws, every time it
   draws it. But a page that states something rather than answering a question

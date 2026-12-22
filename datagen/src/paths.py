@@ -19,6 +19,19 @@ REPO_ROOT = PROJECT_DIR.parent
 
 DATASETS_DIR = REPO_ROOT / "datasets"
 
+# The one file this package writes that is not data. The catalogue describes
+# data that moves hourly, so the page stating it has to be rewritten hourly
+# too, and the thing that writes the data is the only thing that knows when
+# that happened. Its address is published -- the site's nav, llms.txt and the
+# retired site's redirects all name it -- so the page is written where it is
+# already read from rather than moved somewhere more convenient.
+VIEWER_DIR = REPO_ROOT / "viewer"
+CATALOG_PAGE = VIEWER_DIR / "catalog.html"
+
+# The page the site header is taken from, so that it is shared rather than
+# copied into a sixth place.
+HEADER_SOURCE = VIEWER_DIR / "index.html"
+
 DAILY_PRICE_JSON = DATASETS_DIR / "daily_price.json"
 DAILY_AMOUNTS_JSON = DATASETS_DIR / "daily_amounts.json"
 DAILY_TX_SIZE_JSON = DATASETS_DIR / "daily_tx_size.json"

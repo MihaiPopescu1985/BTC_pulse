@@ -17,8 +17,9 @@
 # hourly job that checks out a branch in a tree somebody is editing will
 # eventually stash work in the middle of an edit.
 #
-# It publishes nothing but `datasets/`. If anything else in the tree has
-# changed, the run stops rather than guess what the change was for.
+# It publishes the datasets and the page that states them, and nothing else.
+# If anything else in the tree has changed, the run stops rather than guess
+# what the change was for.
 
 set -euo pipefail
 
@@ -44,6 +45,12 @@ LOCK="${XDG_RUNTIME_DIR:-/tmp}/btc-pulse-sync.lock"
 # everywhere and costs nothing, because the job never wanted the branch. It
 # wanted the content and the right to publish.
 PUBLISH="main"
+# What this job is allowed to write. The catalogue page is here because
+# `datagen` writes it from the catalogue it has just written: it states a
+# coverage that moves every hour, so publishing the data without it would leave
+# the site describing data that is no longer there. Both the guard below and
+# the commit read this list, so the two cannot come to disagree.
+PUBLISHED=(datasets viewer/catalog.html)
 BRANCH="sync"
 # A wedged run must not hold the lock for ever, or every later tick is a
 # no-op and the sync quietly stops. Long enough for a full parse from cold.
@@ -101,9 +108,11 @@ do
   [ -d "$drive" ] || stop "$drive is not mounted"
 done
 
-# Anything outside datasets/ is somebody's work, not the sync's.
-STRAY="$(git status --porcelain -- . ':(exclude)datasets' | head -5)"
-[ -z "$STRAY" ] || stop "the tree has changes outside datasets/:
+# Anything the sync does not publish is somebody's work, not the sync's.
+ELSEWHERE=()
+for published in "${PUBLISHED[@]}"; do ELSEWHERE+=(":(exclude)$published"); done
+STRAY="$(git status --porcelain -- . "${ELSEWHERE[@]}" | head -5)"
+[ -z "$STRAY" ] || stop "the tree has changes outside ${PUBLISHED[*]}:
 $STRAY"
 
 git fetch --quiet origin "$PUBLISH" \
@@ -149,7 +158,7 @@ fi
 say "running the sync"
 timeout "$DEADLINE" "$PYTHON" -m datagen || stop "the sync failed or ran past $DEADLINE"
 
-if [ -z "$(git status --porcelain -- datasets)" ]; then
+if [ -z "$(git status --porcelain -- "${PUBLISHED[@]}")" ]; then
   say "the datasets did not change; nothing to publish"
   exit 0
 fi
@@ -165,9 +174,10 @@ from datagen.paths import DATASETS_DIR
 print(json.load(open(DATASETS_DIR / "catalog.json"))["datasets"][0]["coverage"]["last_day"])
 ')"
 
-git add -- datasets
+git add -- "${PUBLISHED[@]}"
 git commit --quiet --message "chore: data sync through $LAST" \
-  --message "Written by ops/sync.sh on a schedule. Only datasets/ is touched." \
+  --message "Written by ops/sync.sh on a schedule. It touches the datasets and
+the page that states them, and nothing else." \
   || stop "nothing staged after all"
 
 git push --quiet origin "HEAD:$PUBLISH" || stop "the commit is made but the push failed"

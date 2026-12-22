@@ -11,10 +11,15 @@ will not do.
 
 Brings the datasets up to date and publishes them on `main`.
 
-**It publishes `datasets/` and nothing else.** If any other path in its tree
-has changed, the run stops. The commit it writes stages `datasets` by pathspec
-rather than staging everything, so a stray file cannot ride along even if the
-check were wrong.
+**It publishes the datasets and the page that states them, and nothing else.**
+That is `datasets/` and `viewer/catalog.html`, which `datagen` writes from the
+catalogue it has just written: the page describes a coverage that moves every
+hour, so publishing the data without it would leave the site describing data
+that is no longer there. If any other path in its tree has changed, the run
+stops. One list in the script names what may be published, and both the guard
+and the commit read it; the commit stages those paths by pathspec rather than
+staging everything, so a stray file cannot ride along even if the check were
+wrong.
 
 **It runs in a checkout of its own, on a branch of its own.** A parse takes
 hours and the job fires hourly, so it cannot share a working tree with anybody:
