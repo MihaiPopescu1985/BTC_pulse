@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { needsResults } from "../article-charts.js";
 import { findBlocks as findMethodBlocks, readMethodSpec, sliceFunction } from "../article-method.js";
 import { checkCitations, findCitations, readResults } from "../article-results.js";
-import { ArticleError, articleUrl, isSlug, parseArticle, pinLinks, pinnedHref, questionNotePath, readIndex, resultsPath } from "../articles.js";
+import { ArticleError, VIEWER_FROM_ARTICLE, articleUrl, bylineOf, isSlug, parseArticle, pinLinks, pinnedHref, provenanceOf, questionNotePath, readIndex, resultsPath } from "../articles.js";
 
 const SHA = "1d757a8206342e15116049ee8c24834ed0a04729";
 
@@ -130,7 +130,7 @@ test("a slug is a slug, and nothing that walks out of the directory is one", () 
     assert.equal(isSlug(bad), false, `accepted ${bad}`);
     assert.throws(() => articleUrl(bad), ArticleError);
   }
-  assert.equal(articleUrl("are-returns-random"), "article.html?a=are-returns-random");
+  assert.equal(articleUrl("are-returns-random"), "../articles/are-returns-random/");
 });
 
 test("a link into the dashboard is pinned to the article's data", () => {
@@ -349,4 +349,223 @@ test("a method block reads the same before and after it is rendered", () => {
   const json = '{"method": "shape"}';
   const html = `<pre><code class="language-method">${json.replace(/"/g, "&quot;")}\n</code></pre>`;
   assert.deepEqual(readMethodSpec(findMethodBlocks(html)[0].source), readMethodSpec(json));
+});
+
+// ---- what an article says about itself --------------------------------------
+//
+// This file stubs no DOM, so every test below is also the claim that these
+// sentences can be written without a browser. A page that is built offline and
+// a page built in the browser have to say the same words, and the only way to
+// be sure of that is for one piece of code to decide them.
+
+const kinds = (parts) => parts.map((part) => part.kind).join(" ");
+const words = (parts) => parts.map((part) => part.text).join("");
+
+test("the byline says when, against which data, and how to go and see it", () => {
+  const { meta } = parseArticle(article(HEADER));
+  const parts = bylineOf(meta);
+  assert.equal(kinds(parts), "text code text link text");
+  assert.match(words(parts), /^15 December 2026\./);
+  const link = parts.find((part) => part.kind === "link");
+  assert.equal(link.href, `index.html?data=${SHA}`);
+  // The reader is shown a commit short enough to read, and the link carries
+  // the whole of it, because a short sha is for eyes and not for fetching.
+  assert.equal(parts.find((part) => part.kind === "code").text, SHA.slice(0, 7));
+});
+
+test("an article pinned to no commit offers no way to see data it never named", () => {
+  const { meta } = parseArticle(article(HEADER.replace(`data: ${SHA}`, "status: draft")
+    .replace("status: published\n", "")));
+  const parts = bylineOf(meta);
+  assert.equal(parts.filter((part) => part.kind === "link").length, 0);
+  assert.match(words(parts), /Pinned to no dataset commit/);
+});
+
+test("a draft says so before it says anything else", () => {
+  const { meta } = parseArticle(article(HEADER.replace("status: published", "status: draft")));
+  const parts = bylineOf(meta);
+  assert.equal(parts[0].kind, "strong");
+  assert.equal(parts[0].text, "Draft.");
+});
+
+const MEASURED = { meta: { dataset_commit: SHA, n: 4321, last_day: "2026-12-14" } };
+const LIVE = { coverage: { through: "2026-12-19" }, source: { host: "jsDelivr", commit: null } };
+const FROZEN = { coverage: { through: "2026-12-16" }, source: { host: "this repository", commit: SHA } };
+
+test("the provenance names a measurement only when one was made", () => {
+  const offline = provenanceOf({ results: MEASURED });
+  assert.match(offline, /computed offline/);
+  assert.match(offline, /1d757a8/, "the commit the figures were measured at");
+  assert.match(offline, /4,321 days ending 2026-12-14/);
+  assert.doesNotMatch(offline, /read the published datasets/,
+    "nothing was read live, so the reader is not told it was");
+});
+
+test("and names the live datasets only when the page really reads them", () => {
+  const live = provenanceOf({ published: LIVE });
+  assert.match(live, /end on 2026-12-19\. Served by jsDelivr\./);
+  assert.doesNotMatch(live, /computed offline/);
+});
+
+test("an article may lean on both, and then both are named", () => {
+  const both = provenanceOf({ results: MEASURED, published: LIVE });
+  assert.match(both, /computed offline.*read the published datasets/s);
+});
+
+// An article that cites nothing and reads nothing has no provenance to state,
+// and an empty sentence is what a page writes when there is nothing to say.
+test("and an article standing on neither says nothing at all", () => {
+  assert.equal(provenanceOf(), "");
+  assert.equal(provenanceOf({ results: null, published: null }), "");
+});
+
+// ---- links written from a page that is not in viewer/ ----------------------
+//
+// Resolved the way a browser resolves them, against the page they were written
+// into, because what is being checked is arithmetic about directories and a
+// string comparison would only restate the arithmetic. The site root is in
+// here too: on Pages the viewer sits under `/BTC_pulse/`, which is why none of
+// these links can be absolute.
+
+const resolved = (page, href) => new URL(href, `https://example.test/BTC_pulse/${page}`).pathname;
+const IN_VIEWER = "viewer/article.html";
+const IN_FOLDER = "articles/a-slug/index.html";
+
+test("a prose link reaches the dashboard from the viewer and from an article's folder", () => {
+  const written = "index.html?from=2017-08-17&charts=bands";
+  assert.equal(
+    resolved(IN_VIEWER, pinnedHref(written, SHA)),
+    "/BTC_pulse/viewer/index.html",
+  );
+  assert.equal(
+    resolved(IN_FOLDER, pinnedHref(written, SHA, { viewer: VIEWER_FROM_ARTICLE })),
+    "/BTC_pulse/viewer/index.html",
+  );
+});
+
+// The failure this guards is not a broken link. `index.html` from an article's
+// own folder is that article, so a reader following "see it on the dashboard"
+// would be handed the page they were already on, with a query it ignores, and
+// nothing would report anything.
+test("and does not quietly point back at the article it was written in", () => {
+  const href = pinnedHref("index.html?charts=price", SHA, { viewer: VIEWER_FROM_ARTICLE });
+  assert.notEqual(resolved(IN_FOLDER, href), `/BTC_pulse/${IN_FOLDER}`);
+});
+
+test("a link that already names its own commit is still sent to the dashboard", () => {
+  const own = `index.html?charts=price&data=${"a".repeat(40)}`;
+  const href = pinnedHref(own, SHA, { viewer: VIEWER_FROM_ARTICLE });
+  assert.equal(resolved(IN_FOLDER, href), "/BTC_pulse/viewer/index.html");
+  // What the article pinned is what it meant; this does not overrule it.
+  assert.match(href, new RegExp(`data=${"a".repeat(40)}`));
+});
+
+test("a link out of the site is not rebased, from any depth", () => {
+  for (const href of ["https://example.com/x", "../datasets/catalog.json", "#section"]) {
+    assert.equal(pinnedHref(href, SHA, { viewer: VIEWER_FROM_ARTICLE }), href);
+  }
+});
+
+test("every dashboard link in rendered prose is rebased at once", () => {
+  const html = '<p><a href="index.html?charts=bands">one</a> and '
+    + '<a href="index.html?charts=price">two</a> and <a href="https://x.test/">out</a></p>';
+  const pinned = pinLinks(html, SHA, { viewer: VIEWER_FROM_ARTICLE });
+  const hrefs = [...pinned.matchAll(/href="([^"]*)"/g)].map((found) => found[1]);
+  assert.equal(hrefs.filter((href) => href.startsWith(VIEWER_FROM_ARTICLE)).length, 2);
+  assert.equal(hrefs[2], "https://x.test/");
+});
+
+// An article's address is the folder that holds its working, and the page the
+// host serves there is the article itself. The shell at `article.html?a=<slug>`
+// still answers -- it is the address `llms.txt` published until now -- but it
+// assembles the article in a browser, so it is not where a reader is sent.
+test("the listing links to the folder the article lives in", () => {
+  assert.equal(
+    resolved("viewer/articles.html", articleUrl("a-slug")),
+    "/BTC_pulse/articles/a-slug/",
+  );
+  // And from a page already inside the articles, should one ever link another.
+  assert.equal(
+    resolved(IN_FOLDER, articleUrl("a-slug", { articles: "../" })),
+    "/BTC_pulse/articles/a-slug/",
+  );
+});
+
+test("the byline's link to the data as it stood travels the same way", () => {
+  const { meta } = parseArticle(article(HEADER));
+  const link = (options) => bylineOf(meta, options).find((part) => part.kind === "link").href;
+  assert.equal(resolved(IN_VIEWER, link()), "/BTC_pulse/viewer/index.html");
+  assert.equal(
+    resolved(IN_FOLDER, link({ viewer: VIEWER_FROM_ARTICLE })),
+    "/BTC_pulse/viewer/index.html",
+  );
+});
+
+// A page generated offline draws a snapshot that cannot move again, so it says
+// which snapshot and names no host: nothing is being served to the reader
+// looking at it, and "served by" would be a claim about a fetch that will
+// never happen.
+test("a page drawn from a pinned snapshot says so, and names no host", () => {
+  const frozen = provenanceOf({ published: FROZEN });
+  assert.match(frozen, /as they stood at commit 1d757a8, which end on 2026-12-16\./);
+  assert.doesNotMatch(frozen, /Served by/);
+  assert.doesNotMatch(frozen, /read the published datasets/);
+});
+
+// ---- who made it, and who accepted it ---------------------------------------
+//
+// The disclosure lived only in the git trailers, where a reader of the site
+// would never find it. An article is frozen once published, so a header it
+// does not carry at publication is one it can never carry.
+
+test("the byline says who wrote it and who accepted it", () => {
+  const { meta } = parseArticle(article(
+    `${HEADER}\nwritten: Claude Opus 5\nreviewed: Mihai Popescu`,
+  ));
+  const said = bylineOf(meta).map((part) => part.text).join("");
+  assert.match(said, /^15 December 2026, by Claude Opus 5, reviewed by Mihai Popescu\./);
+});
+
+// An unpublished article has not been accepted by anybody, and a byline saying
+// it had would undo the one thing this header is for.
+test("an article nobody has accepted claims no reviewer", () => {
+  const { meta } = parseArticle(article(`${HEADER}\nwritten: Claude Opus 5`));
+  const said = bylineOf(meta).map((part) => part.text).join("");
+  assert.match(said, /by Claude Opus 5\./);
+  assert.doesNotMatch(said, /reviewed/);
+});
+
+test("and one that says neither reads as it always did", () => {
+  const { meta } = parseArticle(article(HEADER));
+  assert.match(bylineOf(meta).map((part) => part.text).join(""), /^15 December 2026\. /);
+});
+
+// Free text, because a fixed vocabulary would have to be guessed now and be
+// wrong later: "ai-written" does not say what wrote it.
+test("who made it is said in whatever words are true of it", () => {
+  for (const who of ["Claude Opus 5", "human", "Mihai Popescu and Claude Opus 5"]) {
+    const { meta } = parseArticle(article(`${HEADER}\nwritten: ${who}`));
+    assert.equal(meta.written, who);
+  }
+});
+
+// Present and empty is worse than absent: it reads as an answer.
+test("a header that is there and says nothing is refused", () => {
+  for (const key of ["written", "reviewed"]) {
+    assert.throws(
+      () => parseArticle(article(`${HEADER}\n${key}:`)),
+      (thrown) => thrown instanceof ArticleError && thrown.message.includes(key),
+    );
+  }
+});
+
+// The whole point is that the disclosure does not quietly lapse. A published
+// article that names neither would publish anonymously, and nothing but this
+// would notice.
+test("every published article says who wrote it and who accepted it", () => {
+  for (const slug of PUBLISHED) {
+    const { meta } = ARTICLES.get(slug);
+    assert.ok(meta.written, `${slug} does not say who wrote it`);
+    assert.ok(meta.reviewed, `${slug} does not say who accepted it`);
+  }
 });

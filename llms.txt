@@ -41,6 +41,9 @@ Pin any of these to a commit by replacing `main` with a 40-character commit:
 
 Each answers one question, pins the dataset commit it was written against, and
 commits the figures its analysis produced in a `results.json` beside its text.
+Each link below is the folder that holds all of that, and the page served there
+is the article itself: its prose, its figures and its captions are in the
+markup, so nothing has to be run to read it.
 
 [index.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/index.json)
 is the same list as a file: per article its question, its one-line answer, the
@@ -51,8 +54,8 @@ words -- the window, the denominator, the annualisation. The figures are not
 copied into it -- they live in the `results.json` it points at, which is the
 only file that may state them.
 
-- [Are Bitcoin's daily returns random?](https://mihaipopescu1985.github.io/BTC_pulse/viewer/article.html?a=are-daily-returns-random): are the daily moves shaped like a bell curve, does today's direction predict tomorrow's, and does today's size predict tomorrow's? ([results.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/are-daily-returns-random/results.json))
-- [How to check a number on this site](https://mihaipopescu1985.github.io/BTC_pulse/viewer/article.html?a=how-to-check-a-number): how a figure in an article is traced back to the script that measured it and the data it was measured from.
+- [Are Bitcoin's daily returns random?](https://mihaipopescu1985.github.io/BTC_pulse/articles/are-daily-returns-random/): are the daily moves shaped like a bell curve, does today's direction predict tomorrow's, and does today's size predict tomorrow's? ([results.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/are-daily-returns-random/results.json))
+- [How to check a number on this site](https://mihaipopescu1985.github.io/BTC_pulse/articles/how-to-check-a-number/): how a figure in an article is traced back to the script that measured it and the data it was measured from.
 
 ## Optional
 

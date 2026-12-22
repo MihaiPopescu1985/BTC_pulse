@@ -15,7 +15,7 @@ import { chartBlocks, figureFor, needsDatasets, needsResults, readChartSpec } fr
 import { methodBlocks, needsSource } from "./article-method.js";
 import { ASPECTS, mountStage, readAspect } from "./article-stage.js";
 import { findCitations, readResults, render as renderResults } from "./article-results.js";
-import { isSlug, parseArticle, pinLinks } from "./articles.js";
+import { bylineOf, isSlug, parseArticle, pinLinks, provenanceOf } from "./articles.js";
 import { fetchJson, fetchText, loadPublished } from "./data.js";
 import { echartsReady } from "./plots.js";
 import { installTheme } from "./theme.js";
@@ -29,9 +29,6 @@ let themeChanged = () => {};
 installTheme(document.getElementById("theme"), () => themeChanged());
 
 const say = (id, text) => { document.getElementById(id).textContent = text; };
-const whole = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
-const longDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB",
-  { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 function stop(what) {
   const note = document.getElementById("problem");
@@ -80,28 +77,19 @@ if (!isSlug(slug)) {
   document.title = `${meta.title} — BTC Pulse`;
   say("title", meta.title);
 
+  // The words are decided elsewhere; what happens here is that they become
+  // nodes. A part whose kind this page does not know would be dropped
+  // silently, so an unknown kind is a node of its own and reads as one.
   const byline = document.getElementById("byline");
-  // A draft is not listed, but its URL still works and gets shared. Saying so
-  // here is the difference between an unfinished article and a wrong one.
-  if (meta.status === "draft") {
-    const draft = document.createElement("strong");
-    draft.textContent = "Draft.";
-    byline.append(draft, " ");
-  }
-  if (meta.data) {
-    byline.append(`${longDay(meta.date)}. Written against the data as it stood at commit `);
-    const code = document.createElement("code");
-    code.textContent = meta.data.slice(0, 7);
-    byline.append(code, ". ");
-    const asThen = document.createElement("a");
-    asThen.href = `index.html?data=${meta.data}`;
-    asThen.textContent = "See the charts as they were";
-    byline.append(asThen, ".");
-  } else {
-    // No commit to name, so no link to the charts as they were. Offering one
-    // anyway would point at today's data and say it was what the author saw.
-    byline.append(`${longDay(meta.date)}. Pinned to no dataset commit: `
-      + "nothing here has been computed from data this article named.");
+  for (const part of bylineOf(meta)) {
+    if (part.kind === "text") {
+      byline.append(part.text);
+      continue;
+    }
+    const node = document.createElement(part.kind === "link" ? "a" : part.kind);
+    node.textContent = part.text;
+    if (part.href !== undefined) node.href = part.href;
+    byline.append(node);
   }
 
   // 1.7: nothing is fetched from Google until the reader asks for the video.
@@ -252,18 +240,5 @@ if (!isSlug(slug)) {
     });
   }
 
-  // Two provenances, and an article may lean on either. A figure it cites was
-  // measured once, offline, against the data named here; a figure it computes
-  // is read out of the datasets as they stand while the page is open.
-  say("footnote", [
-    results === null ? null
-      : `The figures this article cites were computed offline from the datasets as `
-        + `they stood at commit ${results.meta.dataset_commit.slice(0, 7)}, over `
-        + `${whole.format(results.meta.n)} days ending ${results.meta.last_day}.`,
-    // Named only where it is true. An article that reads nothing live should
-    // not tell a reader that its figures come from data that is still moving.
-    published === null ? null
-      : `Charts and any figure computed here read the published datasets, which end on `
-        + `${published.coverage.through}. Served by ${published.source.host}.`,
-  ].filter((part) => part !== null).join(" "));
+  say("footnote", provenanceOf({ results, published }));
 }

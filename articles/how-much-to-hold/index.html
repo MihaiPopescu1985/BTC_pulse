@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How much should be held on a given day? — BTC Pulse</title>
+  <link rel="stylesheet" href="../../viewer/articles.css">
+  <link rel="stylesheet" href="../../viewer/stage.css">
+  <script src="../../viewer/theme-boot.js"></script>
+  <script>
+    (function () {
+      function show(what) {
+        var problem = document.getElementById("problem");
+        if (!problem) return;
+        problem.hidden = false;
+        problem.textContent = "This article could not be built: " + what;
+      }
+      addEventListener("error", function (event) {
+        show(event.message || ("could not load " + (event.target && event.target.src)));
+      }, true);
+      addEventListener("unhandledrejection", function (event) {
+        show((event.reason && (event.reason.stack || event.reason.message)) || String(event.reason));
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="site">
+      <a class="name" href="../../viewer/index.html">BTC Pulse</a>
+      <nav>
+        <a href="../../viewer/index.html">Dashboard</a>
+        <a href="../../viewer/articles.html">Articles</a>
+        <a href="../../viewer/explore.html">Explorer</a>
+        <a href="../../viewer/catalog.html">Data</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
+    <div class="column">
+      <h1 id="title">How much should be held on a given day?</h1>
+      <p class="byline" id="byline"><strong>Draft.</strong> 16 December 2026, by Claude Opus 5. Pinned to no dataset commit: nothing here has been computed from data this article named.</p>
+
+      <p class="problem" id="problem" hidden></p>
+
+      <div class="video" id="video" hidden></div>
+
+      <article class="prose" id="prose"><p>A policy, not a model: no statistic is estimated anywhere in it. It holds a
+baseline of 0.15, scales up towards 1.0 with the conviction of the regime label
+and down with the probability of a fall, moves at most a tenth per day, and
+reaches zero only through an override that requires four conditions at once. An
+aggressive mode adds a direction and leverage up to 2.0, with deliberately
+asymmetric thresholds — easier to go long than short — and hysteresis so it does
+not flip on a marginal day. It de-risks five times faster than it re-risks. All
+of that is sensibly shaped, and the day-by-day loop uses only yesterday&#39;s state,
+so it cannot cheat with hindsight.</p>
+<p>What it has behind it is nothing. There is no backtest, no comparison with
+holding the baseline or holding everything, no return series and no drawdown —
+the words do not appear in the code. Both of its inputs are unvalidated: the
+regime probabilities come from a model fitted on the whole history including the
+future, and the fall probabilities from a model nobody ever scored. And it has
+seventeen hand-set constants, which is enough to draw any shape over one
+history. So the number it produces looks like an answer and is not one, and
+that is the finding worth keeping — the most confident-looking output in the
+project rests on the least. The code is in <code>archive/</code>; <code>QUESTION.md</code> says what
+would have to be true before any of it means anything, and in what order.</p>
+</article>
+
+      <footer>
+        <p class="note" id="footnote"></p>
+        <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
+        <p class="note" id="present-link" hidden></p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap" hidden>
+    <div class="stage" id="stage" role="img" aria-label=""></div>
+    <div class="stage-chrome" id="stage-chrome">
+      <div class="stage-controls" id="stage-controls" role="group" aria-label="Presentation">
+        <button id="stage-previous" type="button">Back</button>
+        <span class="stage-count" id="stage-count"></span>
+        <button id="stage-next" type="button">Next</button>
+        <button id="stage-leave" type="button">Leave</button>
+      </div>
+      <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
+    </div>
+  </div>
+  <script type="application/json" id="figures">[]</script>
+  <script type="module" src="../../viewer/article-live.js"></script>
+</body>
+</html>

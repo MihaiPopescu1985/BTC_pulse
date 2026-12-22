@@ -3,6 +3,7 @@ title: How much should be held on a given day?
 date: 2026-12-16
 status: draft
 summary: A rule that turns regime labels and fall probabilities into a daily exposure between nought and one. It outputs a number that looks like advice and has nothing behind it.
+written: Claude Opus 5
 ---
 
 A policy, not a model: no statistic is estimated anywhere in it. It holds a

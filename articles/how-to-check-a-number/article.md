@@ -1,9 +1,11 @@
 ---
 title: How to check a number on this site
-date: 2026-12-17
+date: 2026-12-20
 status: published
 summary: Every figure in an article was measured once, by a script you can run yourself, and committed beside the text. Here is how to check one.
-data: dd395c08e29bd7eb5435e36c475a783559b34930
+written: Claude Opus 5
+reviewed: Mihai Popescu
+data: 0f61d8f1a624eb04dfa9c66c2e2a7caed7b9d625
 ---
 
 Take any number in an article here. You can get it yourself, from the raw data,
@@ -26,11 +28,13 @@ An excess kurtosis of `#numbers.excess_kurtosis 2`, where a normal
 distribution has 0.
 ```
 
-The page looks the key up when you load it. If the key is not in the results,
-the sentence shows the failure where the figure should have been, and a test
-refuses to pass. Which is the point: **an article cannot state a figure its own
-analysis did not produce.** A mistyped digit reads exactly as plausibly as a
-correct one and nothing could ever catch it; a mistyped key catches itself.
+The key is looked up when the page is written, not when you open it, and what
+is committed is the sentence with the number already in it. If the key is not
+in the results, the failure is written where the figure should have been and a
+test refuses to pass. Which is the point: **an article cannot state a figure
+its own analysis did not produce.** A mistyped digit reads exactly as plausibly
+as a correct one and nothing could ever catch it; a mistyped key catches
+itself.
 
 The script decides what the figure is. The sentence decides how much of it to
 show — how many decimals, whether to write a percentage or a date — so an
@@ -67,26 +71,40 @@ deliberate — an article is a thing somebody wrote on a date, not a dashboard
 with prose around it — but it means a number here can be a year old, and the
 byline is where you find out.
 
-## Two kinds of chart
+## Every chart here is frozen
 
-A chart in an article is drawn from one of two places, and the footer at the
-bottom of each article says which.
-
-Most are drawn from that article's own `results.json`: frozen, matching the
-figures in the sentences around them, and showing the data as it was when the
-analysis ran. Those carry no link to the dashboard, because there is nothing
-there that shows the same thing.
-
-The rest are drawn from the published datasets as they stand while you read,
-like this one:
+A chart in an article is a figure in the same sense a number is. It is drawn
+from one day's data — the commit named in the byline — and it does not move
+afterwards. Some charts are drawn from the article's own `results.json`, and
+some from the published datasets at that commit, like this one:
 
 ```chart
 {"chart": "bands"}
 ```
 
-That one will look different next month. The link under it opens the same
-window on the dashboard, pinned to the commit this article names, so you can
-see what the author saw and then step forward to now.
+Either way the data it draws is here and not somewhere that moves: carried in
+the page, for a chart of the datasets, or in the `results.json` committed
+beside it. Nothing it draws can quietly become something else between the
+writing of this and your reading of it. A caption that names a date range
+stays true, which is the only way a caption is worth reading.
+
+What that chart cannot do is show you today. The link under it opens the same
+window on the dashboard, where the data is current and you can move about in
+it. That is the division: an article is a claim about a day, and the dashboard
+is the data as it stands.
+
+## Reading an article without running anything
+
+The page you are reading is a file. The prose, every figure, every caption and
+the note at the foot are in the markup as committed — fetch it with `curl` and
+you have the whole article, with no script having run.
+
+A browser adds the drawing of the charts and the switch between light and
+dark. It cannot add a fact: if a number appeared only after a script ran, it
+would not be published, and the rule is checked by a test rather than
+remembered. This matters most for readers
+who are not people. A program summarising this page reads the same article you
+do, which is the only way that summary can be trusted to be about us.
 
 ## Where the data itself comes from
 

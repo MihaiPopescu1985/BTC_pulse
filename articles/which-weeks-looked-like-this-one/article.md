@@ -3,6 +3,7 @@ title: Which earlier weeks looked like this one?
 date: 2026-12-16
 status: draft
 summary: A search for the stretches of days whose candles most resembled a chosen stretch, and what followed them. It runs, it is honest about not being prediction, and its headline number is relative to the question asked.
+written: Claude Opus 5
 ---
 
 Each day is described by the shape of its candle rather than by its price —

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  DATASETS,
   DataError,
   completeDays,
   coverage,
@@ -111,16 +112,20 @@ test("coverage of nothing is nothing, not a crash", () => {
   assert.deepEqual(coverage([]), { first: null, last: null, days: 0 });
 });
 
+/* Keyed off DATASETS rather than off a path typed here. A stub that spells the
+ * address itself is a second copy of it, free to stay right while the module
+ * moves -- which is exactly what happened when the datasets stopped being a
+ * fixed number of directories above the page. */
 const PAYLOADS = {
-  "../datasets/daily_price.json": [
+  [DATASETS.price]: [
     { timestamp: "2026-12-11", open: 1, high: 2, low: 1, close: 2, volume: 1 },
     { timestamp: "2026-12-12", open: 2, high: 3, low: 2, close: 3, volume: 1 },
     { timestamp: "2026-12-13", open: 3, high: 4, low: 3, close: 4, volume: 1 },
   ],
-  "../datasets/daily_amounts.json": {
+  [DATASETS.amounts]: {
     "2026-12-11": 10, "2026-12-12": 20, "2026-12-13": 30,
   },
-  "../datasets/daily_tx_size.json": [
+  [DATASETS.txSize]: [
     ["date", "0-0.001 BTC", "1000+ BTC"],
     ["2026-12-10", 1, 2],
     ["2026-12-11", 3, 4],
@@ -171,7 +176,7 @@ test("loading drops the part-day from every dataset at once", async () => {
 });
 
 test("the day the page may claim is the earliest of the three last days", async () => {
-  const short = { ...PAYLOADS, "../datasets/daily_tx_size.json": [
+  const short = { ...PAYLOADS, [DATASETS.txSize]: [
     ["date", "0-0.001 BTC", "1000+ BTC"], ["2026-12-09", 1, 2], ["2026-12-10", 3, 4],
   ] };
   const loaded = await loadPublished({ clock: CLOCK, read: served(short) });
@@ -181,7 +186,7 @@ test("the day the page may claim is the earliest of the three last days", async 
 });
 
 test("a dataset reaching past today is reported, not silently trimmed", async () => {
-  const ahead = { ...PAYLOADS, "../datasets/daily_amounts.json": {
+  const ahead = { ...PAYLOADS, [DATASETS.amounts]: {
     "2026-12-12": 20, "2026-12-13": 30, "2026-12-14": 40,
   } };
   const loaded = await loadPublished({ clock: CLOCK, read: served(ahead) });
@@ -204,7 +209,12 @@ test("without a commit there is one source, and it is this site", () => {
   assert.deepEqual(rest, []);
   assert.equal(only.host, "this site");
   assert.equal(only.commit, null);
-  assert.equal(only.paths.price, "../datasets/daily_price.json");
+  // Not compared with DATASETS.price, which would only say the module agrees
+  // with itself. What matters is that the address does not depend on where the
+  // page asking for it happens to live.
+  assert.ok(!only.paths.price.startsWith("../"), `${only.paths.price} moves with the page`);
+  assert.match(only.paths.price, /^[a-z]+:\/\//, `${only.paths.price} should be absolute`);
+  assert.match(only.paths.price, /\/datasets\/daily_price\.json$/);
 });
 
 test("a commit gives both hosts, the faster one first", () => {
@@ -224,10 +234,12 @@ test("every source names all three files", () => {
 
 const pinnedRead = (ok) => async (path) => {
   if (!ok(path)) throw new DataError(`${path}: 404 Not Found`);
-  const key = path.includes("daily_price") ? "daily_price"
-    : path.includes("daily_amounts") ? "daily_amounts" : "daily_tx_size";
+  // The pinned path is a host's URL, so the body is found by which file it
+  // names rather than by the whole address.
+  const key = path.includes("daily_price") ? DATASETS.price
+    : path.includes("daily_amounts") ? DATASETS.amounts : DATASETS.txSize;
   // A snapshot host answers with a header of its own, about its own cache.
-  return { json: PAYLOADS[`../datasets/${key}.json`], modified: new Date("2026-12-13T09:00:00Z") };
+  return { json: PAYLOADS[key], modified: new Date("2026-12-13T09:00:00Z") };
 };
 
 test("the newest of the three files is when the datasets were last written", async () => {

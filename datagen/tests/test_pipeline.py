@@ -59,6 +59,9 @@ def calls(monkeypatch):
         "datagen.catalog.publish",
         record("catalog", {"datasets": [{"file": "a"}, {"file": "b"}, {"file": "c"}]}),
     )
+    monkeypatch.setattr(
+        "datagen.catalog_page.publish", record("catalog page", "<!doctype html>")
+    )
     return recorded
 
 
@@ -99,7 +102,9 @@ def test_the_price_dataset_is_fetched_last(calls):
     """A failed request must not hold back the two on-chain datasets."""
     pipeline.publish_datasets(verbose=False)
 
-    assert names(calls) == ["amounts json", "tx size json", "price json", "catalog"]
+    assert names(calls) == [
+        "amounts json", "tx size json", "price json", "catalog", "catalog page",
+    ]
 
 
 def test_a_failed_price_fetch_leaves_the_on_chain_datasets_published(monkeypatch, calls):
@@ -152,7 +157,7 @@ def test_both_phases_run_when_no_phase_is_named(calls):
 
     assert names(calls) == [
         "parse", "chain", "amounts db", "tx size db",
-        "amounts json", "tx size json", "price json", "catalog",
+        "amounts json", "tx size json", "price json", "catalog", "catalog page",
     ]
 
 
@@ -165,7 +170,9 @@ def test_only_the_databases_are_updated_when_asked(calls):
 def test_only_the_datasets_are_published_when_asked(calls):
     __main__.main(["datasets", "--quiet"])
 
-    assert names(calls) == ["amounts json", "tx size json", "price json", "catalog"]
+    assert names(calls) == [
+        "amounts json", "tx size json", "price json", "catalog", "catalog page",
+    ]
 
 
 def test_progress_is_printed_unless_quiet_is_asked_for(calls):

@@ -570,8 +570,11 @@ test("the price is quoted in the token the dataset's pair quotes", async () => {
 
   // And the tooltip, which is where a reader checks one day against the
   // sentence above the chart.
+  // `value` as well as `data`, because that is how ECharts hands a point over:
+  // the item the series was given, and the numbers it was given as.
+  const day = [Date.UTC(2024, 0, 10), 40000, 41000, 39500, 41500];
   const tooltip = page.charts.price.option.tooltip.formatter([
-    { data: [Date.UTC(2024, 0, 10), 40000, 41000, 39500, 41500] },
+    { seriesType: "candlestick", data: day, value: day },
   ]);
   assert.match(tooltip, /USDT/);
   assert.doesNotMatch(tooltip, /\$/);

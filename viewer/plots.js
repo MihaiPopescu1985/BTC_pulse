@@ -224,7 +224,13 @@ export function candleChart({ data, view, scale, unit, zoom = true, running = nu
       ...common(view).tooltip,
       formatter: (params) => {
         const point = params.find((one) => one.seriesType === "candlestick") ?? params[0];
-        const [when, open, close, low, high] = point.data;
+        // The value, not the item. ECharts hands a formatter the item exactly
+        // as the series was given it, so for the running day that is the
+        // wrapper carrying the dashed outline rather than the five numbers,
+        // and destructuring it threw on every move of the pointer. A throw
+        // here leaves the tooltip stuck on the last day it managed to draw, so
+        // the chart stops answering: the value is read whatever the item is.
+        const [when, open, close, low, high] = point.value;
         const line = (name, value) => `${name} <strong>${unit(value)}</strong>`;
         return [
           new Date(when).toISOString().slice(0, 10),
@@ -310,7 +316,15 @@ export function bandsChart({ labels, buckets, view, scale = "log", zoom = true, 
  * a megabyte fetched for an article with no chart in it is a megabyte nobody
  * asked for.
  */
-export function echartsReady(src = "lib/echarts.min.js") {
+// Resolved against this module, not against the page. A script tag's `src` is
+// relative to the *document*, so the bare "lib/echarts.min.js" this used to
+// default to was right only for a page served out of `viewer/` and a 404 from
+// any other depth -- found by the 11.2a spike, on a page one directory up.
+// An article's page is about to live in its own folder, so the depth this
+// quietly depended on is the thing that is changing.
+const ECHARTS = new URL("lib/echarts.min.js", import.meta.url).href;
+
+export function echartsReady(src = ECHARTS) {
   if (globalThis.echarts) return Promise.resolve(globalThis.echarts);
   return new Promise((resolve, reject) => {
     const tag = document.createElement("script");

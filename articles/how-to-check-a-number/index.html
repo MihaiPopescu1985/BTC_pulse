@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to check a number on this site — BTC Pulse</title>
+  <link rel="stylesheet" href="../../viewer/articles.css">
+  <link rel="stylesheet" href="../../viewer/stage.css">
+  <script src="../../viewer/theme-boot.js"></script>
+  <script>
+    (function () {
+      function show(what) {
+        var problem = document.getElementById("problem");
+        if (!problem) return;
+        problem.hidden = false;
+        problem.textContent = "This article could not be built: " + what;
+      }
+      addEventListener("error", function (event) {
+        show(event.message || ("could not load " + (event.target && event.target.src)));
+      }, true);
+      addEventListener("unhandledrejection", function (event) {
+        show((event.reason && (event.reason.stack || event.reason.message)) || String(event.reason));
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="site">
+      <a class="name" href="../../viewer/index.html">BTC Pulse</a>
+      <nav>
+        <a href="../../viewer/index.html">Dashboard</a>
+        <a href="../../viewer/articles.html">Articles</a>
+        <a href="../../viewer/explore.html">Explorer</a>
+        <a href="../../viewer/catalog.html">Data</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
+    <div class="column">
+      <h1 id="title">How to check a number on this site</h1>
+      <p class="byline" id="byline">20 December 2026, by Claude Opus 5, reviewed by Mihai Popescu. Written against the data as it stood at commit <code>0f61d8f</code>. <a href="../../viewer/index.html?data=0f61d8f1a624eb04dfa9c66c2e2a7caed7b9d625">See the charts as they were</a>.</p>
+
+      <p class="problem" id="problem" hidden></p>
+
+      <div class="video" id="video" hidden></div>
+
+      <article class="prose" id="prose"><p>Take any number in an article here. You can get it yourself, from the raw data,
+and check that it is the number we got.</p>
+<p>Not approximately. The same bytes.</p>
+<h2>How a figure gets into an article</h2>
+<p>Each article has a folder, and in it a script called <code>analysis.py</code>. The script
+reads the datasets over the network at a commit it names — a fixed point in
+this repository&#39;s history, not &quot;the data as it stands&quot; — and writes every
+figure it measured into a <code>results.json</code> beside the text. That file is
+committed with the article and never changes again.</p>
+<p>The prose does not then type those figures. It names them:</p>
+<pre><code class="language-text">An excess kurtosis of `#numbers.excess_kurtosis 2`, where a normal
+distribution has 0.
+</code></pre>
+<p>The key is looked up when the page is written, not when you open it, and what
+is committed is the sentence with the number already in it. If the key is not
+in the results, the failure is written where the figure should have been and a
+test refuses to pass. Which is the point: <strong>an article cannot state a figure
+its own analysis did not produce.</strong> A mistyped digit reads exactly as plausibly
+as a correct one and nothing could ever catch it; a mistyped key catches
+itself.</p>
+<p>The script decides what the figure is. The sentence decides how much of it to
+show — how many decimals, whether to write a percentage or a date — so an
+article can round for readability without the rounding becoming the record.</p>
+<h2>Checking one</h2>
+<p>Clone the repository, go to the article&#39;s folder, and run its script:</p>
+<pre><code class="language-sh">python -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -r requirements.txt
+python analysis.py
+</code></pre>
+<p>The pinned versions of numpy, scipy, statsmodels and the rest are in that
+<code>requirements.txt</code>, and the commit the data is read at is at the top of
+<code>analysis.py</code>. Run it and compare the <code>results.json</code> it writes against the one
+committed. They are the same file, byte for byte — the repository&#39;s own tests
+check exactly that, by rerunning every article&#39;s analysis and comparing.</p>
+<p>If they ever differ, something is wrong and we would like to know.</p>
+<h2>What that costs</h2>
+<p>A figure measured once cannot go stale, because it is not a claim about now. It
+is a claim about a particular day&#39;s data, and the article says which day in its
+byline.</p>
+<p>The cost is that it will not improve either. When there is more data, the
+answer does not quietly update: someone has to ask the question again, in a new
+article, which links back to the old one. The old one stays as it was. That is
+deliberate — an article is a thing somebody wrote on a date, not a dashboard
+with prose around it — but it means a number here can be a year old, and the
+byline is where you find out.</p>
+<h2>Every chart here is frozen</h2>
+<p>A chart in an article is a figure in the same sense a number is. It is drawn
+from one day&#39;s data — the commit named in the byline — and it does not move
+afterwards. Some charts are drawn from the article&#39;s own <code>results.json</code>, and
+some from the published datasets at that commit, like this one:</p>
+<figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="Main-chain transactions per UTC month, in eight bands by output value, 2009-01-03 to 2026-12-19, log scale. 1,728 points."></div><p class="sub">Main-chain transactions per UTC month, in eight bands by output value, 2009-01-03 to 2026-12-19, log scale. 1,728 points. <a href="../../viewer/index.html?charts=bands&amp;data=0f61d8f1a624eb04dfa9c66c2e2a7caed7b9d625">See it on the dashboard</a>.</p></figure>
+<p>Either way the data it draws is here and not somewhere that moves: carried in
+the page, for a chart of the datasets, or in the <code>results.json</code> committed
+beside it. Nothing it draws can quietly become something else between the
+writing of this and your reading of it. A caption that names a date range
+stays true, which is the only way a caption is worth reading.</p>
+<p>What that chart cannot do is show you today. The link under it opens the same
+window on the dashboard, where the data is current and you can move about in
+it. That is the division: an article is a claim about a day, and the dashboard
+is the data as it stands.</p>
+<h2>Reading an article without running anything</h2>
+<p>The page you are reading is a file. The prose, every figure, every caption and
+the note at the foot are in the markup as committed — fetch it with <code>curl</code> and
+you have the whole article, with no script having run.</p>
+<p>A browser adds the drawing of the charts and the switch between light and
+dark. It cannot add a fact: if a number appeared only after a script ran, it
+would not be published, and the rule is checked by a test rather than
+remembered. This matters most for readers
+who are not people. A program summarising this page reads the same article you
+do, which is the only way that summary can be trusted to be about us.</p>
+<h2>Where the data itself comes from</h2>
+<p>Three files, and nothing else: the daily close, the total bitcoin in
+transaction outputs per day, and the count of main-chain transactions split
+into eight bands by the value of their outputs.</p>
+<p>They are built by reading Bitcoin Core&#39;s block files directly, not by asking an
+API. Days are UTC days, everywhere, so a reader in Bucharest and a reader in
+Los Angeles are shown the same day. The day still in progress is left out of
+every chart: a part-day is not a small day, it is an incomplete one, and
+plotting it draws a collapse at the right-hand edge that is not in the data.</p>
+<h2>Reading the method, not just the result</h2>
+<p>Articles here fold in the code that produced each section — not retyped into
+the prose, but cut out of the <code>analysis.py</code> that ran, with the file and the
+line numbers in the summary. Open one and you are looking at the function that
+made the number in the paragraph above it.</p>
+<p>Retyping would be worse than useless. Prose showing code that no longer matches
+the analysis reads exactly like prose showing code that does, so a reader would
+have no way to tell, and neither would a test.</p>
+<h2>Seeing the data as the author did</h2>
+<p>Every link from an article into the charts carries the commit the article was
+written against, so it opens the data as the author had it rather than as it
+stands today. The page says so when you arrive, and offers the way back to
+current data in one click. <a href="../../viewer/index.html?charts=price&amp;data=0f61d8f1a624eb04dfa9c66c2e2a7caed7b9d625">The price</a> is beside this
+one, and carries the same commit.</p>
+<p>From the dashboard, <strong>Copy link</strong> gives you the same kind of link for whatever
+you are looking at: the period, the charts, the scale, and the data pinned to
+the commit it came from. It will show the same numbers in a year.</p>
+</article>
+
+      <footer>
+        <p class="note" id="footnote">The charts here are drawn from the datasets as they stood at commit 0f61d8f, which end on 2026-12-19.</p>
+        <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
+        <p class="note" id="present-link" hidden></p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap" hidden>
+    <div class="stage" id="stage" role="img" aria-label=""></div>
+    <div class="stage-chrome" id="stage-chrome">
+      <div class="stage-controls" id="stage-controls" role="group" aria-label="Presentation">
+        <button id="stage-previous" type="button">Back</button>
+        <span class="stage-count" id="stage-count"></span>
+        <button id="stage-next" type="button">Next</button>
+        <button id="stage-leave" type="button">Leave</button>
+      </div>
+      <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
+    </div>
+  </div>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"bands","scale":"log"},"series":{"chart":"bands","from":"2009-01-03","to":"2026-12-19","detail":"month","labels":["0-0.001 BTC","0.001-0.01 BTC","0.01-0.1 BTC","0.1-1 BTC","1-10 BTC","10-100 BTC","100-1000 BTC","1000+ BTC"],"buckets":[{"date":"2009-01-03","counts":[0,0,0,0,2,2558,14,2],"days":24},{"date":"2009-02-01","counts":[0,0,0,0,0,3399,14,4],"days":28},{"date":"2009-03-01","counts":[0,0,0,0,0,3469,13,5],"days":31},{"date":"2009-04-01","counts":[0,0,0,0,0,3448,8,3],"days":30},{"date":"2009-05-01","counts":[0,0,1,0,1,3393,4,2],"days":31},{"date":"2009-06-01","counts":[0,0,0,0,0,2242,0,2],"days":30},{"date":"2009-07-01","counts":[0,0,0,0,0,1927,2,1],"days":31},{"date":"2009-08-01","counts":[0,0,0,0,0,1566,2,2],"days":31},{"date":"2009-09-01","counts":[0,0,0,0,1,2159,6,4],"days":30},{"date":"2009-10-01","counts":[0,0,0,0,0,2126,6,7],"days":31},{"date":"2009-11-01","counts":[0,0,0,0,0,2219,1,12],"days":30},{"date":"2009-12-01","counts":[0,0,0,0,5,4063,8,8],"days":31},{"date":"2010-01-01","counts":[0,0,0,0,4,5025,22,5],"days":31},{"date":"2010-02-01","counts":[0,0,1,0,7,5649,57,37],"days":28},{"date":"2010-03-01","counts":[0,0,0,0,4,5275,85,34],"days":31},{"date":"2010-04-01","counts":[0,0,65,470,1970,6687,340,99],"days":30},{"date":"2010-05-01","counts":[0,0,21,7,62,5651,392,79],"days":31},{"date":"2010-06-01","counts":[0,0,20,22,153,5886,366,231],"days":30},{"date":"2010-07-01","counts":[0,0,3916,841,3769,15041,1877,1044],"days":31},{"date":"2010-08-01","counts":[0,0,344,586,1145,8165,1489,239],"days":31},{"date":"2010-09-01","counts":[0,1,1029,1208,1091,8446,1129,281],"days":30},{"date":"2010-10-01","counts":[0,9,726,1108,986,7799,2539,1219],"days":31},{"date":"2010-11-01","counts":[0,0,36129,3645,3478,17072,2702,382],"days":30},{"date":"2010-12-01","counts":[0,0,1373,890,1519,9051,4052,257],"days":31},{"date":"2011-01-01","counts":[0,0,6225,2613,4463,16906,4423,270],"days":31},{"date":"2011-02-01","counts":[0,0,3689,2928,6011,25476,8497,567],"days":28},{"date":"2011-03-01","counts":[0,0,19964,5810,13120,34311,8906,1111],"days":31},{"date":"2011-04-01","counts":[2,0,5575,7605,14970,37354,7648,782],"days":30},{"date":"2011-05-01","counts":[25,22,8611,14180,32575,62246,18428,549],"days":31},{"date":"2011-06-01","counts":[136,355,16663,34957,78861,125420,56865,4225],"days":30},{"date":"2011-07-01","counts":[157,510,14306,34990,67275,126237,21982,1803],"days":31},{"date":"2011-08-01","counts":[163,377,11866,33285,60189,107964,21251,1205],"days":31},{"date":"2011-09-01","counts":[54,230,8420,24765,46304,94546,17169,3219],"days":30},{"date":"2011-10-01","counts":[48,327,6334,18496,39468,82511,20384,1139],"days":31},{"date":"2011-11-01","counts":[50,390,5362,18154,40387,88115,14358,2196],"days":30},{"date":"2011-12-01","counts":[78,376,5369,19541,43289,84906,16698,2178],"days":31},{"date":"2012-01-01","counts":[81,561,8079,24197,54556,92690,18686,1026],"days":31},{"date":"2012-02-01","counts":[77,530,6779,36033,52427,90578,20008,1930],"days":29},{"date":"2012-03-01","counts":[88,615,7240,25281,53474,90943,21521,4229],"days":31},{"date":"2012-04-01","counts":[502,3044,9878,28996,60373,92679,21874,7851],"days":30},{"date":"2012-05-01","counts":[3235,17605,117099,170839,192402,118903,25476,15061],"days":31},{"date":"2012-06-01","counts":[8953,50579,218740,283354,242813,139230,29041,13714],"days":30},{"date":"2012-07-01","counts":[15706,35358,128449,217222,238003,217570,37950,9740],"days":31},{"date":"2012-08-01","counts":[12416,45392,143673,238835,288524,311998,43286,13311],"days":31},{"date":"2012-09-01","counts":[13643,37778,155031,232722,239181,208994,40611,18085],"days":30},{"date":"2012-10-01","counts":[15347,40812,149405,233264,233645,222672,33426,6668],"days":31},{"date":"2012-11-01","counts":[3735,50652,144173,244326,246913,225548,23059,6485],"days":30},{"date":"2012-12-01","counts":[1839,71495,200905,283570,310172,241318,28787,7486],"days":31},{"date":"2013-01-01","counts":[2495,73720,252661,352867,379843,297446,58217,8210],"days":31},{"date":"2013-02-01","counts":[1916,94221,327275,451701,425290,238388,51507,7252],"days":28},{"date":"2013-03-01","counts":[4853,96310,366469,497744,415605,250764,56561,11002],"days":31},{"date":"2013-04-01","counts":[4526,99039,356709,472807,410671,295463,58580,9351],"days":30},{"date":"2013-05-01","counts":[2770,96504,400762,524591,431709,253518,35271,1803],"days":31},{"date":"2013-06-01","counts":[3983,60241,292714,418553,389930,214116,25132,1200],"days":30},{"date":"2013-07-01","counts":[3210,46838,210700,336660,345360,218936,42968,2204],"days":31},{"date":"2013-08-01","counts":[5542,92935,424716,510833,407028,237570,33888,2168],"days":31},{"date":"2013-09-01","counts":[8223,51759,444055,476045,393825,188556,34012,1492],"days":30},{"date":"2013-10-01","counts":[14191,71181,414235,487144,399755,209556,46865,2320],"days":31},{"date":"2013-11-01","counts":[22205,81686,431567,546905,516782,293779,61021,7163],"days":30},{"date":"2013-12-01","counts":[24214,88805,518406,576859,440873,228315,52643,4988],"days":31},{"date":"2014-01-01","counts":[25621,78178,542438,597064,382203,156833,33044,2132],"days":31},{"date":"2014-02-01","counts":[25935,90626,517769,616581,408139,154608,30890,1710],"days":28},{"date":"2014-03-01","counts":[64848,144461,592730,674538,418496,166513,37658,3222],"days":31},{"date":"2014-04-01","counts":[27563,117293,563555,642018,375405,131527,31372,2169],"days":30},{"date":"2014-05-01","counts":[33081,137118,624953,643606,391828,127401,30766,4836],"days":31},{"date":"2014-06-01","counts":[30950,127307,541095,615876,353689,114390,30977,2889],"days":30},{"date":"2014-07-01","counts":[42692,183102,578580,630373,357031,112985,25789,1720],"days":31},{"date":"2014-08-01","counts":[43083,145412,634911,702142,403800,158732,21212,2930],"days":31},{"date":"2014-09-01","counts":[52244,137848,598436,702784,452498,176051,22758,1977],"days":30},{"date":"2014-10-01","counts":[69986,168190,600169,785390,524092,206027,32798,3560],"days":31},{"date":"2014-11-01","counts":[69624,177117,664637,814032,503080,241907,38316,3846],"days":30},{"date":"2014-12-01","counts":[65307,179493,633223,853726,583560,340052,46865,1732],"days":31},{"date":"2015-01-01","counts":[76155,200783,658555,947741,612312,332252,59372,3821],"days":31},{"date":"2015-02-01","counts":[77792,230982,689739,867811,534198,214368,44764,1823],"days":28},{"date":"2015-03-01","counts":[82589,281097,814099,1009785,582478,224475,53463,2372],"days":31},{"date":"2015-04-01","counts":[78972,270884,792440,1049737,678711,268764,54959,1151],"days":30},{"date":"2015-05-01","counts":[78519,248210,737999,1093449,699091,284670,64818,1292],"days":31},{"date":"2015-06-01","counts":[79843,267395,718206,1219060,832921,302435,89140,1876],"days":30},{"date":"2015-07-01","counts":[493446,273668,772400,1466149,932453,297717,75234,1989],"days":31},{"date":"2015-08-01","counts":[138085,254699,737437,1264169,806177,296145,69500,2890],"days":31},{"date":"2015-09-01","counts":[504848,311388,745784,1265098,942382,310784,65366,2660],"days":30},{"date":"2015-10-01","counts":[152875,331053,848144,1366219,1107890,377597,80442,4633],"days":31},{"date":"2015-11-01","counts":[168846,345355,1035630,1518757,1071281,486698,126015,7328],"days":30},{"date":"2015-12-01","counts":[181497,392069,1247519,1933454,1467918,658455,206568,9944],"days":31},{"date":"2016-01-01","counts":[240076,495244,1382577,2025482,1207869,395283,156632,38462],"days":31},{"date":"2016-02-01","counts":[127886,384737,1382673,2023313,1525244,655525,219764,8956],"days":29},{"date":"2016-03-01","counts":[151770,373702,1457309,1978758,1289066,589865,248323,4128],"days":31},{"date":"2016-04-01","counts":[195826,397522,1645206,2135029,1270948,573469,209792,3920],"days":30},{"date":"2016-05-01","counts":[246809,422689,1667396,2248791,1507346,543084,144616,5044],"days":31},{"date":"2016-06-01","counts":[188860,480323,1854047,2169278,1481063,558346,140704,3369],"days":30},{"date":"2016-07-01","counts":[167551,432426,1698361,1980778,1351875,739436,129942,1965],"days":31},{"date":"2016-08-01","counts":[169490,432182,1768144,2261001,1558346,676570,117163,2486],"days":31},{"date":"2016-09-01","counts":[237771,393218,1791275,2140128,1395095,590388,108775,1613],"days":30},{"date":"2016-10-01","counts":[180465,486182,2253936,2359326,1437925,499778,152062,2895],"days":31},{"date":"2016-11-01","counts":[171221,584587,2644405,2634692,1477692,466412,95020,15544],"days":30},{"date":"2016-12-01","counts":[177903,646282,2763112,2779467,1593396,514531,83767,3923],"days":31},{"date":"2017-01-01","counts":[182640,745565,2767284,2601018,1661085,553807,98702,7259],"days":31},{"date":"2017-02-01","counts":[203281,781143,2600740,2383467,1586669,644374,70953,6725],"days":28},{"date":"2017-03-01","counts":[212868,800817,2690725,2599870,1680270,751581,115871,14165],"days":31},{"date":"2017-04-01","counts":[142908,714399,2722610,2519179,1467214,669108,105185,11037],"days":30},{"date":"2017-05-01","counts":[149755,842259,3004881,3291985,1801934,766020,195319,9042],"days":31},{"date":"2017-06-01","counts":[156320,886342,2482684,2305327,1324611,713894,198366,3841],"days":30},{"date":"2017-07-01","counts":[168195,771653,2208037,1922659,1272832,693430,141425,5528],"days":31},{"date":"2017-08-01","counts":[198278,1005729,2387444,2068142,1364015,635771,100322,5729],"days":31},{"date":"2017-09-01","counts":[215216,945502,2203092,1898507,1304180,664491,109204,5310],"days":30},{"date":"2017-10-01","counts":[404670,1438685,2823478,2213994,1288409,714032,101435,3042],"days":31},{"date":"2017-11-01","counts":[449830,1471137,2896760,2337418,1348367,697302,129836,14606],"days":30},{"date":"2017-12-01","counts":[341132,1559702,3160889,3624866,1591848,773197,135307,3497],"days":31},{"date":"2018-01-01","counts":[268225,1115370,2273249,3292695,1257213,581489,80145,4734],"days":31},{"date":"2018-02-01","counts":[217062,871577,1625060,1479684,835402,280666,43498,3252],"days":28},{"date":"2018-03-01","counts":[232217,1083564,1778772,1434371,825191,289671,48679,2703],"days":31},{"date":"2018-04-01","counts":[238894,1017692,1952457,1325610,893705,278136,43021,3826],"days":30},{"date":"2018-05-01","counts":[289213,1093766,2108953,1369428,925188,299647,48768,3994],"days":31},{"date":"2018-06-01","counts":[272901,1040371,1923973,1287469,928836,250584,42721,5659],"days":30},{"date":"2018-07-01","counts":[293721,1214414,2168908,1429913,976004,272606,35407,2563],"days":31},{"date":"2018-08-01","counts":[299822,1278204,2359633,1485291,1006119,263516,33795,3664],"days":31},{"date":"2018-09-01","counts":[402057,1361820,2358626,1467653,971506,270743,37413,1626],"days":30},{"date":"2018-10-01","counts":[510679,1594922,2522706,1626554,998631,295041,30133,1852],"days":31},{"date":"2018-11-01","counts":[434848,1667846,2751953,1777510,1079434,302604,36792,3389],"days":30},{"date":"2018-12-01","counts":[454544,1765015,2724114,1798718,1054872,348259,46058,4837],"days":31},{"date":"2019-01-01","counts":[459183,2147307,3196739,1938968,958330,457723,62085,1843],"days":31},{"date":"2019-02-01","counts":[526359,2523904,2904083,1922721,881971,424446,82730,2882],"days":28},{"date":"2019-03-01","counts":[405573,1919826,3178752,2303371,1097948,493767,55183,3205],"days":31},{"date":"2019-04-01","counts":[552483,2767122,3706742,2368107,1047521,490360,65595,5092],"days":30},{"date":"2019-05-01","counts":[488701,2747319,3778370,2690032,1223578,518339,56701,2457],"days":31},{"date":"2019-06-01","counts":[503846,2574588,3478624,2311681,1042527,494102,77402,3236],"days":30},{"date":"2019-07-01","counts":[793290,2758892,3218742,2066923,932741,433615,94731,6317],"days":31},{"date":"2019-08-01","counts":[705438,3045783,3141058,1944819,841163,427595,55813,7625],"days":31},{"date":"2019-09-01","counts":[696865,2768046,2984546,1977826,883088,448959,36582,3080],"days":30},{"date":"2019-10-01","counts":[689762,2849889,3001983,1986155,903785,425864,32958,2457],"days":31},{"date":"2019-11-01","counts":[545776,2398195,2981005,1938932,931832,410786,33760,3490],"days":30},{"date":"2019-12-01","counts":[648619,2413448,3058147,2013304,901175,361677,31729,1958],"days":31},{"date":"2020-01-01","counts":[821256,2403521,3076807,1995090,915076,367825,30950,1812],"days":31},{"date":"2020-02-01","counts":[833076,2287174,3000529,1982982,938529,362160,33306,1792],"days":29},{"date":"2020-03-01","counts":[681253,1738476,2882151,2056305,1128425,373012,41619,2962],"days":31},{"date":"2020-04-01","counts":[493622,1834694,2996042,2000863,1063517,279371,31569,2343],"days":30},{"date":"2020-05-01","counts":[362866,1848253,3251729,2202862,1107658,285514,31229,2571],"days":31},{"date":"2020-06-01","counts":[496629,1927720,3226703,2241790,1015160,249177,32858,2403],"days":30},{"date":"2020-07-01","counts":[416169,1969734,3611331,2612513,1204214,305511,35251,3408],"days":31},{"date":"2020-08-01","counts":[459321,2116885,3449599,2256596,1173417,299144,34242,4379],"days":31},{"date":"2020-09-01","counts":[388683,2025856,3347308,2258467,1142980,292967,34797,4273],"days":30},{"date":"2020-10-01","counts":[335142,1999873,3320331,2260476,1051524,280303,33454,3570],"days":31},{"date":"2020-11-01","counts":[456233,2183352,3215252,2031764,960572,260302,33663,4412],"days":30},{"date":"2020-12-01","counts":[527413,2474547,3436934,2028451,968475,258760,33892,4527],"days":31},{"date":"2021-01-01","counts":[744364,2861715,3306202,1909125,952919,254320,41990,4718],"days":31},{"date":"2021-02-01","counts":[694832,2622673,2897037,1631718,846933,234548,37824,4093],"days":28},{"date":"2021-03-01","counts":[859542,2895085,2873933,1609356,845714,215493,39885,3120],"days":31},{"date":"2021-04-01","counts":[708091,2550879,2619158,1423237,774614,221623,47757,4605],"days":30},{"date":"2021-05-01","counts":[623762,2286816,2403142,1396832,788693,239148,45000,8218],"days":31},{"date":"2021-06-01","counts":[440534,1895043,2081653,1206725,668933,184990,29425,5712],"days":30},{"date":"2021-07-01","counts":[480465,2062360,2162078,1217569,672849,188412,28188,4618],"days":31},{"date":"2021-08-01","counts":[714712,2347067,2268674,1222314,680284,188971,25412,5712],"days":31},{"date":"2021-09-01","counts":[781886,2474386,2240801,1176286,688824,202423,38859,8113],"days":30},{"date":"2021-10-01","counts":[1052842,2781856,2376696,1239454,706935,232612,54352,6790],"days":31},{"date":"2021-11-01","counts":[1078833,2776097,2269463,1170516,689831,236399,64308,14468],"days":30},{"date":"2021-12-01","counts":[941139,2657809,2340497,1198245,683143,225588,68602,6986],"days":31},{"date":"2022-01-01","counts":[847411,2498322,2245906,1189419,689331,200149,63115,8666],"days":31},{"date":"2022-02-01","counts":[758927,2240770,2090154,1060100,609227,182955,47735,6260],"days":28},{"date":"2022-03-01","counts":[913601,2627772,2332691,1178172,665872,187667,66746,6914],"days":31},{"date":"2022-04-01","counts":[912297,2616313,2306148,1139969,600556,170632,66091,12695],"days":30},{"date":"2022-05-01","counts":[720102,2453143,2562375,1315765,687497,211960,89220,17862],"days":31},{"date":"2022-06-01","counts":[553310,2179663,2439517,1276361,754783,210108,74552,26528],"days":30},{"date":"2022-07-01","counts":[515248,2190427,2558734,1338307,796676,198291,63455,21578],"days":31},{"date":"2022-08-01","counts":[606107,2248633,2595799,1327923,764422,195910,59373,21341],"days":31},{"date":"2022-09-01","counts":[533671,2163495,2619598,1339849,745981,199674,57470,23852],"days":30},{"date":"2022-10-01","counts":[574923,2232799,2771979,1384487,752317,196088,49192,11348],"days":31},{"date":"2022-11-01","counts":[526560,2077252,2694016,1419083,824859,271621,47724,12822],"days":30},{"date":"2022-12-01","counts":[591847,2060689,2748791,1457893,854022,208404,33124,3395],"days":31},{"date":"2023-01-01","counts":[1041604,2398886,2842892,1414693,820783,192002,46190,1146],"days":31},{"date":"2023-02-01","counts":[1350628,2402845,2525323,1214878,680367,168735,44966,854],"days":28},{"date":"2023-03-01","counts":[1715422,2787008,2842460,1369408,794473,206768,58192,2234],"days":31},{"date":"2023-04-01","counts":[3256583,2737787,2609069,1210530,699173,164160,49012,1289],"days":30},{"date":"2023-05-01","counts":[8487493,2965630,2806862,1186542,643314,169776,38949,1537],"days":31},{"date":"2023-06-01","counts":[4980268,2684577,2427375,1152729,670803,177777,50793,2859],"days":30},{"date":"2023-07-01","counts":[7427007,2475274,2274055,1098347,641564,168688,46119,1653],"days":31},{"date":"2023-08-01","counts":[7680274,2395364,2337920,1136463,651905,171797,38601,1716],"days":31},{"date":"2023-09-01","counts":[8109872,2335265,2285331,1129344,623584,155803,34162,1611],"days":30},{"date":"2023-10-01","counts":[2942329,2628110,2442749,1227150,675914,175305,45702,1878],"days":31},{"date":"2023-11-01","counts":[9293438,2676328,2500409,1125390,634375,147385,38381,1988],"days":30},{"date":"2023-12-01","counts":[8958942,3140853,3339110,1317479,599654,145170,36762,1829],"days":31},{"date":"2024-01-01","counts":[7222968,3124472,2507350,1119125,570460,162293,32953,3392],"days":31},{"date":"2024-02-01","counts":[3947713,2557586,2163315,1120676,593037,151173,32250,2855],"days":29},{"date":"2024-03-01","counts":[4174392,3057515,2392641,1171992,626465,162010,45185,3035],"days":31},{"date":"2024-04-01","counts":[5612315,4062890,3079755,1071839,487223,128190,30379,2491],"days":30},{"date":"2024-05-01","counts":[6756687,6534733,3405262,905238,452682,109553,26886,2747],"days":31},{"date":"2024-06-01","counts":[6968426,6369310,2692493,838415,427910,95213,26006,2459],"days":30},{"date":"2024-07-01","counts":[10667879,5261948,2090243,864809,472964,123650,28266,2501],"days":31},{"date":"2024-08-01","counts":[11600259,3766932,1700384,837880,478063,128284,34195,2112],"days":31},{"date":"2024-09-01","counts":[11031210,3624705,1637641,851492,465984,118999,30025,3223],"days":30},{"date":"2024-10-01","counts":[10368031,6190050,2341948,950928,473541,118332,36363,1960],"days":31},{"date":"2024-11-01","counts":[7160852,4732730,2337785,1135386,531448,160140,45489,2384],"days":30},{"date":"2024-12-01","counts":[5036747,3905396,2068492,1084289,514410,149067,43416,1821],"days":31},{"date":"2025-01-01","counts":[4841354,3271270,1774452,987413,482489,152630,34479,2407],"days":31},{"date":"2025-02-01","counts":[4952925,3354186,1622257,841016,415253,170011,26894,2015],"days":28},{"date":"2025-03-01","counts":[4392002,4067220,1977303,922076,476858,176382,27061,1581],"days":31},{"date":"2025-04-01","counts":[4682907,4151340,2021460,922671,454928,178023,21775,1434],"days":30},{"date":"2025-05-01","counts":[4734197,3755167,1967606,1013488,473975,179968,23733,1598],"days":31},{"date":"2025-06-01","counts":[3793430,3236777,1691481,951881,439524,152094,19085,1711],"days":30},{"date":"2025-07-01","counts":[5492310,4016995,1845352,1009326,437882,158624,22656,1900],"days":31},{"date":"2025-08-01","counts":[6549924,4251481,1766421,940184,416874,157876,18282,1966],"days":31},{"date":"2025-09-01","counts":[8267114,3701122,1755567,889444,406015,153059,22064,1518],"days":30},{"date":"2025-10-01","counts":[6997287,3992708,1863489,948784,466010,200658,25959,2034],"days":31},{"date":"2025-11-01","counts":[5606907,3643097,1854167,983713,505691,250054,21863,2582],"days":30},{"date":"2025-12-01","counts":[7162669,3452191,1943166,961685,468762,233594,17080,2378],"days":31},{"date":"2026-01-01","counts":[5600660,3129660,1829774,883154,427791,223964,20199,1977],"days":31},{"date":"2026-02-01","counts":[6531812,3306664,1722897,861454,441698,231599,22207,2530],"days":28},{"date":"2026-03-01","counts":[7530870,3793142,1913186,871659,408230,186392,21779,2054],"days":31},{"date":"2026-04-01","counts":[9737266,3820201,1828146,862036,375491,156529,23729,2947],"days":30},{"date":"2026-05-01","counts":[12985789,3605848,1973734,877065,378672,163341,19493,2319],"days":31},{"date":"2026-06-01","counts":[10063205,5904427,2076158,898568,424923,154139,25015,3226],"days":30},{"date":"2026-07-01","counts":[11780951,5038329,2054677,912150,419847,123833,31485,3257],"days":31},{"date":"2026-08-01","counts":[10640750,6239689,2338245,987844,455598,130764,37223,4098],"days":31},{"date":"2026-09-01","counts":[11781432,5616134,1997734,886442,430935,127483,34488,4564],"days":30},{"date":"2026-10-01","counts":[14212886,4354245,1899863,930016,457247,133708,28935,4308],"days":31},{"date":"2026-11-01","counts":[10207641,3567749,1736181,943802,514966,158279,39508,4780],"days":30},{"date":"2026-12-01","counts":[5140450,2306238,1265914,711952,399295,119789,32225,3981],"days":19}]}}]</script>
+  <script type="module" src="../../viewer/article-live.js"></script>
+</body>
+</html>

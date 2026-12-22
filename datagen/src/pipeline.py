@@ -16,6 +16,7 @@ from datagen import (
     amounts_database,
     block_files,
     catalog,
+    catalog_page,
     daily_amounts,
     daily_price,
     daily_tx_size,
@@ -63,7 +64,9 @@ def publish_datasets(*, verbose: bool = True) -> Datasets:
 
     The catalogue is written after all three, because it reads them: it is a
     description of what was just published, and describing a file before
-    writing it would describe the one before.
+    writing it would describe the one before. The page stating the catalogue
+    comes last for the same reason, and from the catalogue just written rather
+    than from the file, so the two cannot disagree even for a moment.
 
     Returns:
         How many days each dataset ended up with, and how many were described.
@@ -79,6 +82,9 @@ def publish_datasets(*, verbose: bool = True) -> Datasets:
 
     catalogue = catalog.publish()
     _say(verbose, f"{len(catalogue['datasets'])} datasets described in {catalog.DEFAULT_PATH}")
+
+    catalog_page.publish(catalogue=catalogue)
+    _say(verbose, f"the catalogue stated as a page in {catalog_page.CATALOG_PAGE}")
 
     return Datasets(
         amount_days=len(amounts),

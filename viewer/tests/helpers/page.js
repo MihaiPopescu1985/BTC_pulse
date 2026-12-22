@@ -398,6 +398,74 @@ export async function mountArticle({ search = "", files = {}, data = sampleData(
   };
 }
 
+let enriched = 0;
+
+/**
+ * The enrichment on a generated article page: the page is already written, so
+ * the stub is the markup it would be read out of -- a JSON block of figures
+ * and a box per figure -- and what is being watched is what the module adds.
+ */
+export async function mountLive({
+  figures = [], results = null, width = 900, boxes = null,
+} = {}) {
+  const elements = Object.fromEntries(["theme", "prose", "figures"].map((id) => [id, element(id)]));
+  elements.figures.textContent = JSON.stringify(figures);
+  elements.prose.clientWidth = width;
+  // Named apart from the list, so a test can write the case where the two
+  // disagree -- which is the one worth having a stub for.
+  for (const id of boxes ?? figures.map((figure) => figure.id)) elements[id] = element(id);
+
+  globalThis.document = {
+    body: element("body"),
+    documentElement: element("html"),
+    createElement: () => element(""),
+    getElementById: (id) => elements[id] ?? null,
+    querySelector: () => element("page"),
+    title: "",
+  };
+  globalThis.getComputedStyle = () => ({
+    color: "rgb(10,20,30)", fontFamily: "Manrope", getPropertyValue: () => "0",
+  });
+  globalThis.location = {
+    search: "", pathname: "/articles/a-slug/index.html",
+    origin: "http://127.0.0.1:8000",
+    href: "http://127.0.0.1:8000/articles/a-slug/index.html",
+  };
+  globalThis.innerWidth = 1280;
+  globalThis.addEventListener = () => {};
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+  globalThis.localStorage = { getItem: () => null, setItem() {} };
+  globalThis.ResizeObserver = class { observe() {} };
+
+  const drawn = [];
+  globalThis.echarts = {
+    init: (where) => {
+      const chart = fakeChart();
+      chart.where = where?.id ?? "";
+      drawn.push(chart);
+      return chart;
+    },
+    connect() {},
+  };
+
+  const asked = [];
+  globalThis.fetch = async (path) => {
+    asked.push(String(path));
+    return results === null
+      ? { ok: false, status: 404, statusText: "Not Found" }
+      : { ok: true, status: 200, json: async () => results, text: async () => JSON.stringify(results) };
+  };
+
+  enriched += 1;
+  let failure = null;
+  try {
+    await import(`../../article-live.js?mount=${enriched}`);
+  } catch (thrown) {
+    failure = thrown;
+  }
+  return { elements, failure, asked: () => [...asked], drawn: () => drawn };
+}
+
 let lists = 0;
 
 /** The list page. It reads one file and writes a list; that is all it does. */

@@ -96,7 +96,7 @@ test("every page llms.txt points at on the site is a page of this site", () => {
 test("llms.txt lists exactly the published articles", () => {
   const published = JSON.parse(text("articles/index.json")).map((entry) => entry.slug);
   const llms = text("llms.txt");
-  const listed = [...llms.matchAll(/article\.html\?a=([a-z0-9-]+)/g)].map((found) => found[1]);
+  const listed = [...llms.matchAll(/BTC_pulse\/articles\/([a-z0-9-]+)\//g)].map((found) => found[1]);
   assert.deepEqual([...new Set(listed)].sort(), [...published].sort());
 });
 

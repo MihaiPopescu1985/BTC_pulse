@@ -11,10 +11,19 @@ its output may be committed. `README.md` describes the project itself.
   appear on the dashboard becomes a dataset there, with the tests that implies.
   A computation that answers one article's question does not: it belongs to
   that article, in its own `analysis.py`.
-- **Derived data is never committed, with one exception: an article's
-  results.** Not a CSV, not a cache, not a copy for convenience. The viewer
-  computes what it draws, every time it draws it. What the exception allows,
-  and what it costs, is `## Articles` below.
+- **Three committed files are written by something else.** An article's page is
+  generated into its folder and `sitemap.xml` is written beside it, both by
+  `publish/`; `viewer/catalog.html` is written by `datagen` from the catalogue
+  beside the data, on every run. None of the three is edited by hand: a test
+  regenerates each and fails on the first differing byte, and the hourly sync
+  publishes the catalogue page with the data it describes.
+- **Derived data is never committed. Documents are.** Not a CSV, not a cache,
+  not a copy for convenience -- a tool computes what it draws, every time it
+  draws it. But a page that states something rather than answering a question
+  the reader is still forming is a document: it is generated offline, committed
+  and held to its sources by a test. An article's `results.json` is the oldest
+  case; its page and the catalogue's are the same bargain. `GUIDELINES.md`
+  draws the line, and `## Articles` below says what it costs.
 - **The viewer has no build step.** Plain ES modules, so the same file runs in
   the browser and under `node --test`. Nothing to install, nothing to compile,
   no bundler to add.
@@ -52,6 +61,19 @@ lists only published articles; drafts stay visible in the public repository,
 which is the reason for keeping them there. A draft may be incomplete, or not
 runnable at all. Publishing requires the full shape: a standalone `analysis.py`
 that runs at a pinned commit, a `results.json`, and passing tests.
+
+**Who wrote it, and who accepted it.** Two header lines. `written:` names what
+made the article; `reviewed:` names who read it and accepted it for
+publication, which is all that word is taken to mean here -- not that the
+statistics were re-derived by a second party. A published article says both. A
+draft has not been accepted by anybody, so it says only who wrote it, and
+saying otherwise would undo the one thing the header is for.
+
+Both are free text: a model, a person, several, or just "human". A fixed
+vocabulary would have to be guessed at now and be wrong later -- "ai-written"
+will not say what wrote it in a year -- and an article is frozen once
+published, so a header it does not carry at publication is one it can never
+carry.
 
 An inconclusive exploration can still be published. "We looked and found
 nothing" is a story, and so is an article about articles.

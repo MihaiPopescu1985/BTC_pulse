@@ -226,19 +226,28 @@ to them when the page is built. No sha is ever typed into prose.
 
 ## Layout
 
-Four pages, sharing the tokens, the data layer and one header.
+Five pages, sharing the tokens, the data layer and one header. Two of them
+are documents rather than programs: an article and the catalogue are written
+offline and committed, and what they state is in their markup.
 
 ```
 index.html        the dashboard
-articles.html     the list of articles
-article.html      one article, named by ?a=<slug>
+articles.html     the list of articles, each linking to the folder it lives in
+article.html      one article, named by ?a=<slug>, assembled in the browser.
+                  An article's own address is `articles/<slug>/`, where the
+                  page is written offline and committed; this is the second
+                  address, kept because things already point at it
 explore.html      the explorer: any series against any other
+catalog.html      what each dataset holds. Not written here and not edited
+                  here: `datagen` writes it from the catalogue beside the
+                  data, each time it publishes, and a test regenerates it
 
 base.css          what every page is made of: the frame, the type, the header,
                   controls, panels; imports tokens.css
 tokens.css        the only place a colour is written
 dashboard.css     key figures, controls, chart panels, the search's table
 articles.css      the full-width column, the list, a figure, the video facade
+catalog.css       one panel per dataset, and the long addresses in them
 explore.css       the explorer's own sizes: the picker, the filter, the plot;
                   the one page that fills the window rather than a column
 
@@ -263,6 +272,7 @@ plots.js          what a chart looks like, for every page that draws one
 result-plots.js   the chart kinds an article's own results are drawn as
 theme.js          light and dark, and keeping which one
 theme-boot.js     that choice, applied before the first paint
+theme-switch.js   the switch alone, for a page that is only a document
 
 dashboard.js      the dashboard page
 articles-page.js  the list page

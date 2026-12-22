@@ -54,7 +54,18 @@ const REQUIRED = ["title", "date", "status", "summary"];
 // it found without anybody parsing the prose for it. Optional, because an
 // article that measures nothing asks no question and reports no finding --
 // a page explaining how the site works is published on its text alone.
-const OPTIONAL = ["data", "video", "poster", "question", "answer"];
+//
+// `written` and `reviewed` say who made the article and who accepted it, in
+// whatever words are true of it: a model, a person, or just "human". They are
+// free text on purpose. A fixed vocabulary would have to be guessed at now and
+// would be wrong later -- "ai-written" will not say what wrote it in a year --
+// and an article is frozen once published, so a header it cannot carry today
+// is one it can never carry.
+//
+// `reviewed` is optional because an unpublished article has not been accepted
+// by anybody yet, and claiming it had would be the one thing this header is
+// for undone.
+const OPTIONAL = ["data", "video", "poster", "question", "answer", "written", "reviewed"];
 // A draft may be incomplete, or not runnable at all. Publishing is what asks
 // for the full shape, so the two are not the same word with a different tone.
 const STATUS = ["draft", "published"];
@@ -103,6 +114,12 @@ export function parseArticle(text, where = "the article") {
   }
   if (meta.data !== undefined && !SHA.test(meta.data)) {
     throw new ArticleError(`${where}: "${meta.data}" is not a commit.`);
+  }
+  for (const key of ["written", "reviewed"]) {
+    // Present and empty is worse than absent: it reads as an answer.
+    if (meta[key] !== undefined && meta[key] === "") {
+      throw new ArticleError(`${where}: "${key}" is there and says nothing.`);
+    }
   }
   if (meta.video !== undefined && !VIDEO.test(meta.video)) {
     throw new ArticleError(`${where}: "${meta.video}" is not a video id.`);
@@ -209,10 +226,137 @@ export function questionNotePath(slug) {
   return `articles/${slug}/QUESTION.md`;
 }
 
-/** Where one article is read. */
-export function articleUrl(slug) {
+/**
+ * Where the viewer's own pages are, from a page in an article's folder.
+ *
+ * A link is not a fetch. A dataset's address could be resolved absolutely,
+ * against the module asking for it, because it is only ever used while a
+ * browser is running. A link is written into a file that is committed and then
+ * served from two different roots -- `/BTC_pulse/` on Pages, `/` from a local
+ * server -- so an absolute one would be wrong in one of the two. It stays
+ * relative, and so the page holding it has to say where it is.
+ *
+ * The default everywhere is "", a page in `viewer/` beside the dashboard.
+ * Getting this wrong from an article's folder is worse than a broken link:
+ * `index.html` there is the article itself, so the reader is handed their own
+ * page back with a query it ignores, and nothing anywhere says no.
+ */
+export const VIEWER_FROM_ARTICLE = "../../viewer/";
+
+const longDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB",
+  { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+const whole = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
+
+/**
+ * What an article says about itself under its title: when it was written,
+ * whether it is finished, and which commit the data stood at.
+ *
+ * Returned as parts rather than as text or as markup, because the two places
+ * that need it need different things -- one appends nodes, the other writes a
+ * string -- and the words are the part that must not differ between them. A
+ * part is `text`, `strong`, `code` or `link`; nothing here knows what any of
+ * those is made of.
+ *
+ * @returns {Array<{kind: string, text: string, href?: string}>}
+ */
+export function bylineOf(meta, { viewer = "" } = {}) {
+  const parts = [];
+  // A draft is kept out of the list, not out of the repository, so its URL
+  // works and gets shared. Saying so here is the difference between an
+  // unfinished article and a wrong one.
+  if (meta.status === "draft") {
+    parts.push({ kind: "strong", text: "Draft." }, { kind: "text", text: " " });
+  }
+  // Who made it and who accepted it, before what it was made from. A reader
+  // deciding whether to trust a page asks that first, and it costs a clause.
+  const by = [
+    meta.written ? `by ${meta.written}` : null,
+    meta.reviewed ? `reviewed by ${meta.reviewed}` : null,
+  ].filter((one) => one !== null).join(", ");
+  const opening = by === "" ? `${longDay(meta.date)}. ` : `${longDay(meta.date)}, ${by}. `;
+
+  if (meta.data) {
+    parts.push(
+      {
+        kind: "text",
+        text: `${opening}Written against the data as it stood at commit `,
+      },
+      { kind: "code", text: meta.data.slice(0, 7) },
+      { kind: "text", text: ". " },
+      {
+        kind: "link",
+        href: `${viewer}index.html?data=${meta.data}`,
+        text: "See the charts as they were",
+      },
+      { kind: "text", text: "." },
+    );
+  } else {
+    // No commit to name, so no link to the charts as they were. Offering one
+    // anyway would point at today's data and say it was what the author saw.
+    parts.push({
+      kind: "text",
+      text: `${opening}Pinned to no dataset commit: `
+        + "nothing here has been computed from data this article named.",
+    });
+  }
+  return parts;
+}
+
+/**
+ * The provenance an article stands on, as the sentence under it.
+ *
+ * Two provenances, and an article may lean on either. A figure it cites was
+ * measured once, offline, against the data named in its results; a figure it
+ * computes is read out of the datasets as they stand. Each is named only where
+ * it is true: an article that reads nothing live should not tell a reader its
+ * figures come from data that is still moving, and one that cites nothing has
+ * no offline measurement to point at.
+ */
+export function provenanceOf({ results = null, published = null } = {}) {
+  return [
+    results === null ? null
+      : `The figures this article cites were computed offline from the datasets as `
+        + `they stood at commit ${results.meta.dataset_commit.slice(0, 7)}, over `
+        + `${whole.format(results.meta.n)} days ending ${results.meta.last_day}.`,
+    // Drawn once, from a snapshot that cannot move again: a page generated
+    // offline says which snapshot, and names no host, because nothing is being
+    // served to a reader looking at it.
+    published !== null && published.source.commit
+      ? `The charts here are drawn from the datasets as they stood at commit `
+        + `${published.source.commit.slice(0, 7)}, which end on ${published.coverage.through}.`
+      : null,
+    published !== null && !published.source.commit
+      ? `Charts and any figure computed here read the published datasets, which end on `
+        + `${published.coverage.through}. Served by ${published.source.host}.`
+      : null,
+  ].filter((part) => part !== null).join(" ");
+}
+
+/**
+ * Where the articles are, from a page in `viewer/`.
+ *
+ * The counterpart of `VIEWER_FROM_ARTICLE`, and relative for the same reason:
+ * a link is committed into a file served from two different roots.
+ */
+export const ARTICLES_FROM_VIEWER = "../articles/";
+
+/**
+ * Where one article is read: the folder that holds its working.
+ *
+ * The folder is the address because the page there is the article -- written
+ * offline, prose and figures in the markup -- while `article.html?a=<slug>`
+ * is a shell that assembles the same article in a browser. Both answer, and a
+ * reader cannot tell them apart. A reader that does not run scripts can: the
+ * folder serves 2,532 words of the pilot and the shell serves 20, which is the
+ * whole of what this address decides.
+ *
+ * No `index.html` on the end. The host serves it for the folder, and the
+ * shorter address is the one that goes in a citation.
+ */
+export function articleUrl(slug, { articles = ARTICLES_FROM_VIEWER } = {}) {
   if (!isSlug(slug)) throw new ArticleError(`"${slug}" is not a slug.`);
-  return `article.html?a=${slug}`;
+  return `${articles}${slug}/`;
 }
 
 /**
@@ -228,14 +372,19 @@ export function articleUrl(slug) {
  * else is a link, not a view of our data, and an article that pins its own
  * `data=` has said what it means and is left alone.
  */
-export function pinnedHref(href, commit) {
-  if (!SHA.test(String(commit))) return href;
+export function pinnedHref(href, commit, { viewer = "" } = {}) {
   const [path, query = ""] = String(href).split("?");
+  // Only a link into this viewer's own dashboard is touched. A link anywhere
+  // else is a link, not a view of our data.
   if (path !== "index.html" && path !== "./index.html") return href;
+  const where = `${viewer}index.html`;
   const params = new URLSearchParams(query);
-  if (params.has("data")) return href;
-  params.set("data", commit);
-  return `${path}?${params}`;
+  // An article that pinned its own `data=` has said what it means, and a
+  // commit that is not one pins nothing -- but either way the link still has
+  // to arrive at the dashboard rather than wherever `index.html` is from here.
+  if (SHA.test(String(commit)) && !params.has("data")) params.set("data", commit);
+  const search = params.toString();
+  return search === "" ? where : `${where}?${search}`;
 }
 
 const ENTITY = { "&amp;": "&", "&#39;": "'", "&quot;": '"', "&lt;": "<", "&gt;": ">" };
@@ -260,10 +409,10 @@ export function escaped(text) {
  * parameter called `amp;b`. So it is decoded, pinned, and escaped again, and
  * a link that did not change keeps the exact bytes it arrived with.
  */
-export function pinLinks(html, commit) {
+export function pinLinks(html, commit, { viewer = "" } = {}) {
   return String(html).replace(/href="([^"]*)"/g, (whole, href) => {
     const plain = decoded(href);
-    const pinned = pinnedHref(plain, commit);
+    const pinned = pinnedHref(plain, commit, { viewer });
     return pinned === plain ? whole : `href="${pinned.replace(/&/g, "&amp;")}"`;
   });
 }

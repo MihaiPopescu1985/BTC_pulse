@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Are Bitcoin's daily returns random? — BTC Pulse</title>
+  <link rel="stylesheet" href="../../viewer/articles.css">
+  <link rel="stylesheet" href="../../viewer/stage.css">
+  <script src="../../viewer/theme-boot.js"></script>
+  <script>
+    (function () {
+      function show(what) {
+        var problem = document.getElementById("problem");
+        if (!problem) return;
+        problem.hidden = false;
+        problem.textContent = "This article could not be built: " + what;
+      }
+      addEventListener("error", function (event) {
+        show(event.message || ("could not load " + (event.target && event.target.src)));
+      }, true);
+      addEventListener("unhandledrejection", function (event) {
+        show((event.reason && (event.reason.stack || event.reason.message)) || String(event.reason));
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="site">
+      <a class="name" href="../../viewer/index.html">BTC Pulse</a>
+      <nav>
+        <a href="../../viewer/index.html">Dashboard</a>
+        <a href="../../viewer/articles.html">Articles</a>
+        <a href="../../viewer/explore.html">Explorer</a>
+        <a href="../../viewer/catalog.html">Data</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
+    <div class="column">
+      <h1 id="title">Are Bitcoin's daily returns random?</h1>
+      <p class="byline" id="byline">16 December 2026, by Claude Opus 5, reviewed by Mihai Popescu. Written against the data as it stood at commit <code>1d757a8</code>. <a href="../../viewer/index.html?data=1d757a8206342e15116049ee8c24834ed0a04729">See the charts as they were</a>.</p>
+
+      <p class="problem" id="problem" hidden></p>
+
+      <div class="video" id="video" hidden></div>
+
+      <article class="prose" id="prose"><p>Ask whether Bitcoin&#39;s price is random and you will get an argument, because
+the question is three questions wearing one coat.</p>
+<p>The first is about <strong>shape</strong>: are the daily moves spread the way a bell curve
+says they should be? The second is about <strong>direction</strong>: does today&#39;s move tell
+you which way tomorrow&#39;s will go? The third is about <strong>size</strong>: does today&#39;s
+move tell you how <em>big</em> tomorrow&#39;s will be, whichever way it points?</p>
+<p>People usually mean the second one. It is also the only one of the three where
+the answer is close to yes, random — and the one that matters least, because a
+price can be unpredictable in direction and still carry obvious memory in its
+size. That is most of what follows.</p>
+<p>The figures below come from 3,406 days of daily closes, from
+17 August 2017 to 13 December 2026, which give
+3,405 daily returns. Returns are logarithmic throughout:
+the log of today&#39;s close divided by yesterday&#39;s. The average day gained
+0.07%, and the standard deviation of a day
+was 3.53% — about
+67% a year.</p>
+<h2>Shape: nothing like a bell curve</h2>
+<p>Here is the distribution, with two curves laid over it. One is the normal
+distribution that so much financial arithmetic assumes. The other is a
+Student-t fitted to these returns by maximum likelihood, which is a bell curve
+with the tails loosened.</p>
+<figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="Density of daily log returns in 61 bins, over 3406 days to 2026-12-13 (UTC), with a fitted Student-t and a normal over it. Linear scale."></div><p class="sub">Density of daily log returns in 61 bins, over 3406 days to 2026-12-13 (UTC), with a fitted Student-t and a normal over it. Linear scale.</p></figure>
+<p>The measured density is taller and narrower in the middle than the normal
+curve, which is the visible half of the story. The invisible half is at the
+edges, where the normal curve has already reached zero and the data has not.</p>
+<p>The numbers say the same thing less politely. Excess kurtosis — how much
+weight sits in the tails compared with a bell curve, which scores zero — comes
+to 15.75. Skewness is
+-0.96, so the big days lean towards falls. Jarque–Bera, which
+tests those two together, returns 35,721, with a p-value too
+small for a double to represent: it underflows to 0.</p>
+<p>Counting the extreme days makes it concrete. Against what a normal
+distribution predicts over the same number of days:</p>
+<table>
+<thead>
+<tr>
+<th>Beyond</th>
+<th>Days there were</th>
+<th>Days a bell curve predicts</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>3 standard deviations</td>
+<td>57</td>
+<td>9.2</td>
+</tr>
+<tr>
+<td>4 standard deviations</td>
+<td>20</td>
+<td>0.22</td>
+</tr>
+<tr>
+<td>5 standard deviations</td>
+<td>5</td>
+<td>0.002</td>
+</tr>
+</tbody></table>
+<p>That is 20 days past four standard deviations
+where a bell curve expects 0.22 of one day,
+and 5 past five where it expects
+0.002.</p>
+<details class="method"><summary>shape(), from analysis.py, lines 146 to 161</summary><pre><code class="language-python">def shape(returns: numpy.ndarray) -&gt; dict:
+    &quot;&quot;&quot;How far the distribution is from a normal one.&quot;&quot;&quot;
+    statistic, pvalue = scipy.stats.jarque_bera(returns)
+    return {
+        &quot;n_returns&quot;: int(returns.size),
+        &quot;mean_daily_return&quot;: float(returns.mean()),
+        &quot;daily_sd&quot;: float(returns.std(ddof=1)),
+        &quot;annualised_sd&quot;: float(returns.std(ddof=1) * numpy.sqrt(YEAR)),
+        # The plain sample moments, Fisher's kurtosis: a normal scores 0, not 3.
+        &quot;skewness&quot;: float(scipy.stats.skew(returns)),
+        &quot;excess_kurtosis&quot;: float(scipy.stats.kurtosis(returns, fisher=True)),
+        &quot;jarque_bera&quot;: float(statistic),
+        # With thousands of days this underflows to nought, which is itself the
+        # answer and is recorded as it comes rather than dressed up.
+        &quot;jarque_bera_p&quot;: float(pvalue),
+    }</code></pre></details>
+<details class="method"><summary>tails(), from analysis.py, lines 164 to 176</summary><pre><code class="language-python">def tails(returns: numpy.ndarray) -&gt; dict:
+    &quot;&quot;&quot;Days that moved more than k standard deviations, against a normal's share.
+
+    Counted from the mean, in standard deviations, so the question is about the
+    spread and not about the drift.
+    &quot;&quot;&quot;
+    z = (returns - returns.mean()) / returns.std(ddof=1)
+    counted = {}
+    for k in SIGMAS:
+        expected = 2.0 * scipy.stats.norm.sf(k) * returns.size
+        counted[f&quot;days_beyond_{k}sd&quot;] = int((numpy.abs(z) &gt; k).sum())
+        counted[f&quot;days_beyond_{k}sd_if_normal&quot;] = float(expected)
+    return counted</code></pre></details>
+<h2>The extremes, and how long you would wait for them</h2>
+<p>The worst day in the record is 12 March 2020:
+-39.50%, or -14.26 standard
+deviations.</p>
+<p>That number is worth sitting with. Under a normal distribution a move that far
+out has a probability of 1.9 × 10⁻⁴⁶, which is one
+day in 5.3 × 10⁴⁵ — a wait unimaginably
+longer than the age of the universe, for something that happened on a Thursday.</p>
+<p>Under the fitted Student-t, whose
+2.31 degrees of freedom are themselves the answer to this
+section, the same day has a probability of
+3.2 × 10⁻⁴: one day in about
+3,092. Still a rare day. Not an
+impossible one.</p>
+<p>That last figure is a statement about fit rather than a forecast: the Student-t
+was fitted to a sample that contains 12 March 2020, so it
+has already been told that such a day happened. What it says is that one law
+with loose enough tails can hold both that day and the rest of the record,
+where the bell curve cannot.</p>
+<p>The same distribution on a logarithmic axis, where the tails are visible
+rather than implied:</p>
+<figure class="figure tall"><div class="plot" id="figure-2" role="img" aria-label="Density of daily log returns in 61 bins, over 3406 days to 2026-12-13 (UTC), with a fitted Student-t and a normal over it. Log scale."></div><p class="sub">Density of daily log returns in 61 bins, over 3406 days to 2026-12-13 (UTC), with a fitted Student-t and a normal over it. Log scale.</p></figure>
+<p>The ten largest moves, by absolute size:</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Move</th>
+<th>Standard deviations</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>12 March 2020</td>
+<td>-39.50%</td>
+<td>-14.26</td>
+</tr>
+<tr>
+<td>16 January 2018</td>
+<td>-19.50%</td>
+<td>-6.17</td>
+</tr>
+<tr>
+<td>14 September 2017</td>
+<td>-19.16%</td>
+<td>-6.05</td>
+</tr>
+<tr>
+<td>7 December 2017</td>
+<td>22.50%</td>
+<td>5.73</td>
+</tr>
+<tr>
+<td>8 February 2021</td>
+<td>19.54%</td>
+<td>5.04</td>
+</tr>
+<tr>
+<td>13 June 2022</td>
+<td>-15.38%</td>
+<td>-4.75</td>
+</tr>
+<tr>
+<td>5 February 2018</td>
+<td>-15.21%</td>
+<td>-4.70</td>
+</tr>
+<tr>
+<td>2 April 2019</td>
+<td>17.20%</td>
+<td>4.48</td>
+</tr>
+<tr>
+<td>19 May 2021</td>
+<td>-14.38%</td>
+<td>-4.42</td>
+</tr>
+<tr>
+<td>25 October 2019</td>
+<td>16.76%</td>
+<td>4.37</td>
+</tr>
+</tbody></table>
+<details class="method"><summary>extremes(), from analysis.py, lines 179 to 228</summary><pre><code class="language-python">def extremes(days: list[str], returns: numpy.ndarray) -&gt; tuple[dict, list]:
+    &quot;&quot;&quot;The largest moves, and how surprising the largest is under two laws.
+
+    A Student-t is fitted by maximum likelihood rather than assumed: its degrees
+    of freedom are an answer in themselves, because that is the number that says
+    how fat the tail is.
+    &quot;&quot;&quot;
+    mean = returns.mean()
+    sd = returns.std(ddof=1)
+    z = (returns - mean) / sd
+    order = numpy.argsort(numpy.abs(z))[::-1][:LARGEST]
+
+    df, loc, scale = scipy.stats.t.fit(returns)
+    biggest = int(order[0])
+    move = float(returns[biggest])
+
+    # One-sided, in the direction the day actually moved: the chance of a day at
+    # least this extreme, and the wait that implies. Two-sided would halve the
+    # wait and answer a question nobody asked about a fall.
+    if move &lt; 0:
+        p_normal = float(scipy.stats.norm.cdf(move, loc=mean, scale=sd))
+        p_student = float(scipy.stats.t.cdf(move, df, loc=loc, scale=scale))
+    else:
+        p_normal = float(scipy.stats.norm.sf(move, loc=mean, scale=sd))
+        p_student = float(scipy.stats.t.sf(move, df, loc=loc, scale=scale))
+
+    listed = [
+        {
+            &quot;day&quot;: days[int(i)],
+            &quot;log_return&quot;: round(float(returns[int(i)]), 6),
+            &quot;percent&quot;: round(float(numpy.expm1(returns[int(i)]) * 100), 2),
+            &quot;sd&quot;: round(float(z[int(i)]), 2),
+        }
+        for i in order
+    ]
+    numbers = {
+        &quot;largest_move_day&quot;: days[biggest],
+        &quot;largest_move_percent&quot;: float(numpy.expm1(move) * 100),
+        &quot;largest_move_sd&quot;: float(z[biggest]),
+        &quot;largest_move_p_if_normal&quot;: p_normal,
+        &quot;largest_move_p_if_student_t&quot;: p_student,
+        # `None` rather than an infinity: the writer refuses those, and a wait
+        # the arithmetic cannot represent is better left unstated than faked.
+        &quot;largest_move_wait_days_if_normal&quot;: None if p_normal == 0 else 1.0 / p_normal,
+        &quot;largest_move_wait_days_if_student_t&quot;: 1.0 / p_student,
+        &quot;student_t_df&quot;: float(df),
+        &quot;student_t_loc&quot;: float(loc),
+        &quot;student_t_scale&quot;: float(scale),
+    }
+    return numbers, listed</code></pre></details>
+<h2>Direction: close to unreadable</h2>
+<p>Now the question people mean. If today&#39;s return tells you something about
+tomorrow&#39;s, the two are correlated, and correlating the series with itself one
+day apart would show it. Doing that at every lag from one day to
+30 gives this:</p>
+<figure class="figure tall"><div class="plot" id="figure-3" role="img" aria-label="Autocorrelation of daily returns at lags 1 to 30, over 3406 days to 2026-12-13 (UTC). The dashed lines are the 95% band: a stem reaching past them is not explained by chance alone."></div><p class="sub">Autocorrelation of daily returns at lags 1 to 30, over 3406 days to 2026-12-13 (UTC). The dashed lines are the 95% band: a stem reaching past them is not explained by chance alone.</p></figure>
+<p>The stems are small and the dashed lines are close together. The correlation
+at one day is -0.0444 — negative, so a rise is very
+slightly more often followed by a fall than by another rise, and &quot;very
+slightly&quot; is carrying the sentence.
+4 of the
+30 lags reach past the band — and a 95% band
+is one that chance alone crosses about one time in twenty.</p>
+<p>Asking about all the lags at once, rather than one at a time, gives a
+Ljung–Box statistic of 24.22 over the first ten
+lags, with a p-value of 0.007, and
+48.66 over thirty, at
+0.017. Those are below the usual threshold, so
+something is there. But <em>something is there</em> and <em>you can use it</em> are different
+claims. The largest correlation anywhere in the
+30 lags is the one at lag
+1, at
+-0.0444, and a correlation that small does not pay
+for a trade.</p>
+<p>So: not quite random, and not usefully predictable either. This is the answer
+that disappoints everybody.</p>
+<h2>Size: memory in the magnitude</h2>
+<p>Now throw away the sign and ask the same question of the magnitudes alone.</p>
+<figure class="figure tall"><div class="plot" id="figure-4" role="img" aria-label="Autocorrelation of daily absolute returns at lags 1 to 30, over 3406 days to 2026-12-13 (UTC). The dashed lines are the 95% band: a stem reaching past them is not explained by chance alone."></div><p class="sub">Autocorrelation of daily absolute returns at lags 1 to 30, over 3406 days to 2026-12-13 (UTC). The dashed lines are the 95% band: a stem reaching past them is not explained by chance alone.</p></figure>
+<p>All 30 of the
+30 lags are outside the band,
+starting at 0.1823 for one day and staying
+clearly positive a month out. Ljung–Box gives a p-value of
+3.4 × 10⁻¹³⁴ over ten lags and
+2.1 × 10⁻²⁸⁹ over thirty.</p>
+<p>Those are not borderline — but they are about certainty, not about size. A
+p-value that small says the memory is really there, not that it is large, and
+0.1823 is a modest correlation: knowing how big
+today&#39;s move was leaves most of tomorrow&#39;s size still open. What makes it the
+strongest thing these tests found is that it does not fade. It is still clearly
+positive a month out, where the direction signal is lost in the noise within a
+day.</p>
+<p>A big day is followed by big days and a quiet day by quiet days. That also
+offers a reading of the first section — a distribution built from alternating
+calm and violent stretches is not one distribution at all, and pooling them
+would produce tails that no single bell curve can account for. How much of the
+excess kurtosis it accounts for is a question these figures do not answer, and
+would need a model of the changing variance to settle.</p>
+<details class="method"><summary>memory(), from analysis.py, lines 231 to 264</summary><pre><code class="language-python">def memory(series: numpy.ndarray, name: str) -&gt; tuple[dict, list]:
+    &quot;&quot;&quot;Whether one day says anything about the next, at lags 1 to 30.
+
+    Two readings of the same thing. The autocorrelation asks about each lag on
+    its own, with statsmodels' band from Bartlett's formula, which widens as the
+    lag grows rather than staying flat. Ljung-Box asks whether the first ten and
+    the first thirty, taken together, are more than noise -- thirty separate
+    tests at 95% are expected to flag one or two lags by chance, and that is the
+    error this one does not make.
+    &quot;&quot;&quot;
+    found = acf(series, nlags=LAGS, alpha=0.05, fft=False, result_object=True)
+    values = numpy.asarray(found.acf)
+    # statsmodels centres its interval on the estimate; the half-width is the
+    # band a reader compares the estimate with.
+    half = numpy.asarray(found.confint)[:, 1] - values
+    outside = [lag for lag in range(1, LAGS + 1) if abs(values[lag]) &gt; half[lag]]
+
+    box = acorr_ljungbox(series, lags=list(JOINT_LAGS), return_df=True)
+    numbers = {
+        f&quot;{name}_acf_lag1&quot;: float(values[1]),
+        f&quot;{name}_acf_largest_lag&quot;: int(numpy.argmax(numpy.abs(values[1:])) + 1),
+        f&quot;{name}_acf_largest&quot;: float(values[1:][numpy.argmax(numpy.abs(values[1:]))]),
+        f&quot;{name}_lags_outside_band&quot;: len(outside),
+        f&quot;{name}_lags_tested&quot;: LAGS,
+    }
+    for lag in JOINT_LAGS:
+        numbers[f&quot;{name}_ljung_box_{lag}&quot;] = float(box[&quot;lb_stat&quot;][lag])
+        numbers[f&quot;{name}_ljung_box_{lag}_p&quot;] = float(box[&quot;lb_pvalue&quot;][lag])
+
+    listed = [
+        [lag, round(float(values[lag]), 6), round(float(half[lag]), 6)]
+        for lag in range(1, LAGS + 1)
+    ]
+    return numbers, listed</code></pre></details>
+<h2>Volatility is not a number</h2>
+<p>The clustering is easier to see directly. Here is the standard deviation of
+the returns over a rolling 30-day window,
+annualised:</p>
+<figure class="figure"><div class="plot" id="figure-5" role="img" aria-label="Annualised volatility of daily log returns over a 30-day window, 2017-09-16 to 2026-12-13 (UTC), linear scale."></div><p class="sub">Annualised volatility of daily log returns over a 30-day window, 2017-09-16 to 2026-12-13 (UTC), linear scale.</p></figure>
+<p>It ran from 17% on
+13 August 2023 to
+212% on
+6 April 2020, a ratio of
+12.6 between the quietest month and the loudest, with
+a median of 55%.</p>
+<p>A single figure for &quot;Bitcoin&#39;s volatility&quot; is therefore a summary of nothing
+much. The honest form of the sentence names a period.</p>
+<details class="method"><summary>volatility(), from analysis.py, lines 267 to 283</summary><pre><code class="language-python">def volatility(days: list[str], returns: numpy.ndarray) -&gt; tuple[dict, list]:
+    &quot;&quot;&quot;The 30-day standard deviation, annualised, over the whole history.&quot;&quot;&quot;
+    rolling = pandas.Series(returns).rolling(WINDOW).std() * numpy.sqrt(YEAR)
+    complete = rolling.dropna()
+    lowest = int(complete.idxmin())
+    highest = int(complete.idxmax())
+    numbers = {
+        &quot;volatility_window_days&quot;: WINDOW,
+        &quot;lowest_volatility&quot;: float(complete.min()),
+        &quot;lowest_volatility_day&quot;: days[lowest],
+        &quot;highest_volatility&quot;: float(complete.max()),
+        &quot;highest_volatility_day&quot;: days[highest],
+        &quot;median_volatility&quot;: float(complete.median()),
+        &quot;volatility_ratio&quot;: float(complete.max() / complete.min()),
+    }
+    listed = [[days[int(i)], round(float(value), 4)] for i, value in complete.items()]
+    return numbers, listed</code></pre></details>
+<h2>The answers</h2>
+<p>The thresholds below were written down in this article&#39;s question note before
+the analysis ran, so that no result could fail to be interpretable afterwards.</p>
+<p><strong>Shape: no.</strong> Normal would have meant excess kurtosis within about ±0.3 and a
+Jarque–Bera p above 0.05. The kurtosis is 15.75 and the
+p-value underflowed.</p>
+<p><strong>Direction: detectable, and too small to act on.</strong> Up to three lags outside
+the band with both p-values above 0.05 would have been a clean no;
+there are 4 lags out and the p-values
+are below 0.05, so the clean no is not available. What is available is the
+size of the effect, and it is tiny.</p>
+<p><strong>Size: yes, and the mark was set low.</strong> More than three lags out with tiny
+p-values was the mark for memory in the magnitude.
+30 of
+30 are out, at p-values near the
+limit of what a double can represent. That the memory exists is past argument;
+its size at any one lag is moderate, and its persistence is the striking part.</p>
+<p><strong>Volatility: not a constant.</strong> A ratio above 2 was the mark. It is
+12.6.</p>
+<h2>How to check this</h2>
+<p>Every figure above is read out of <code>results.json</code> in this article&#39;s folder,
+which was written by the <code>analysis.py</code> beside it and committed with this text.
+Neither has changed since. The folds through the article show the functions
+that produced each section, cut out of that file rather than retyped.</p>
+<p>The analysis pinned the datasets at a commit, named in the byline at the top,
+and the charts here are drawn from the results rather than from the data as it
+stands today — so they will not drift as the datasets grow. The dashboard
+shows the current data instead, and <a href="../../viewer/index.html?charts=price&amp;from=2017-08-17&amp;to=2026-12-13&amp;data=1d757a8206342e15116049ee8c24834ed0a04729">the price over this article&#39;s
+period</a> is the window
+these returns were taken from.</p>
+<p>One thing a reader should know, and the question note says it too: this is a
+replication. The same question was answered once before in the browser, with
+statistics written by hand, and that work was withdrawn unpublished because
+hand-written estimators are the weakest link between data and claim.</p>
+<p>Every figure that version reported came back here from a named library call,
+agreeing to the digits it had printed — including the
+4 lags it flagged in the direction
+test. One thing did change: that version drew a flat band across every lag,
+where <code>statsmodels</code> widens the band with each lag by Bartlett&#39;s formula. The
+widening is small over 30 lags, and no
+crossing moved. Those
+old figures are not in this article&#39;s results, so that comparison is the one
+claim here a reader cannot check against <code>results.json</code>; it is recorded in the
+project&#39;s roadmap instead.</p>
+<p>All of which is reassuring about the old arithmetic and beside the point about
+the method. The reason to prefer this one is not that the old numbers were
+wrong.</p>
+</article>
+
+      <footer>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit 1d757a8, over 3,406 days ending 2026-12-13.</p>
+        <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
+        <p class="note" id="present-link" hidden></p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap" hidden>
+    <div class="stage" id="stage" role="img" aria-label=""></div>
+    <div class="stage-chrome" id="stage-chrome">
+      <div class="stage-controls" id="stage-controls" role="group" aria-label="Presentation">
+        <button id="stage-previous" type="button">Back</button>
+        <span class="stage-count" id="stage-count"></span>
+        <button id="stage-next" type="button">Next</button>
+        <button id="stage-leave" type="button">Leave</button>
+      </div>
+      <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
+    </div>
+  </div>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"distribution","scale":"linear"}},{"id":"figure-2","spec":{"chart":"distribution","scale":"log"}},{"id":"figure-3","spec":{"chart":"acf","of":"returns"}},{"id":"figure-4","spec":{"chart":"acf","of":"absolute_returns"}},{"id":"figure-5","spec":{"chart":"volatility","scale":"linear"}}]</script>
+  <script type="module" src="../../viewer/article-live.js"></script>
+</body>
+</html>

@@ -15,9 +15,26 @@ export const DATASET_FILES = {
   txSize: "daily_tx_size.json",
 };
 
-/** Those files as a viewer page reaches them. */
+/** Where the published files are, resolved against this module rather than
+ * against whatever page imported it.
+ *
+ * `../datasets/` was correct for exactly as long as every page lived in
+ * `viewer/`. An article's page is moving into its own folder, and a relative
+ * path moves with the page while the data does not: from
+ * `articles/<slug>/index.html` the old form asks for `articles/datasets/`,
+ * which is nothing. Resolving here makes the address a property of where the
+ * data is, which is the thing that is actually fixed.
+ */
+export const DATA_ROOT = new URL("../datasets/", import.meta.url).href;
+
+/** One published file, addressed from anywhere. */
+export function datasetUrl(file) {
+  return new URL(file, DATA_ROOT).href;
+}
+
+/** Those files as any page reaches them. */
 export const DATASETS = Object.fromEntries(
-  Object.entries(DATASET_FILES).map(([key, file]) => [key, `../datasets/${file}`]),
+  Object.entries(DATASET_FILES).map(([key, file]) => [key, datasetUrl(file)]),
 );
 
 /** Where a pinned copy of the datasets can be read from, best first.

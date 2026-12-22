@@ -1,0 +1,120 @@
+# publish
+
+Turns documents into the form they are published in. Two programs:
+
+| | writes | from |
+|---|---|---|
+| `articles.mjs` | `articles/<slug>/index.html` | `article.md` and the `results.json` beside it |
+| `sitemap.mjs` | `sitemap.xml` | `articles/index.json`, and the pages that are documents |
+
+## Why there is a program here at all
+
+`GUIDELINES.md` draws the line this folder sits on. Derived *data* is never
+committed, because a stale number misleads a reader. A *document* is the other
+case: it states something rather than answering a question the reader is still
+forming, it is read far more often than it changes, and it has to be legible to
+a reader that executes nothing -- which is most of what reads the web now, and
+nearly all of what reads it on an agent's behalf. So a document is generated
+offline, committed, and held to its sources by a test.
+
+That bargain is only safe with one writer and one test. This folder is the
+writer; `viewer/tests/published-pages.test.js` and `viewer/tests/sitemap.test.js`
+are the tests. Each regenerates what its program writes and fails on the first
+byte that differs, so a page cannot quietly stop being the article it was made
+from and the sitemap cannot come to name a page that is not there. The fix when
+one fails is never to edit the file it names:
+
+```sh
+node publish/articles.mjs
+node publish/sitemap.mjs
+```
+
+## Why it is not in `viewer/`
+
+The viewer has no build step, and nothing here is one: no file the viewer
+serves is compiled, bundled or installed, and every module in it still runs in
+the browser exactly as it is written. What these programs do is import those
+same modules and ask them for an article's markup, or for an article's address,
+without a browser attached. Putting them inside `viewer/` would have invited
+the opposite reading.
+
+## Why it imports the viewer's modules instead of having its own
+
+So that there is nothing to keep in step. Every sentence on a generated page --
+the byline, the provenance line, each figure's caption, the prose itself -- is
+composed by the module that composes it for the browser. A second
+implementation here would be a second thing to be wrong, and the kind of wrong
+that no test of either half would catch.
+
+The sitemap imports the same modules for the same reason, though what it takes
+from them is shorter: `readIndex` for which articles are published and in what
+order, and `articleUrl` for where one is. An address typed here would be free
+to stay right while the site moved, which is the one failure a sitemap is worst
+at having -- a dead link handed to a reader who will not look twice.
+
+## Why the data is pinned, and where it comes from
+
+An article is frozen at a dataset commit, and its captions name a date range.
+Drawn from the data as it stands, a caption would stop being true within the
+hour and the test above would fail every time the sync ran. So the figures are
+built from the datasets **as they stood at the article's own commit**, read out
+of this repository's history with `git show` rather than fetched -- the commit
+is already here, and a generator that needs the network is a generator that
+stops working on a train.
+
+The clock is pinned too, to that commit's own date. The page has to drop the
+day that was still being written when the snapshot was taken, which is the day
+the author's browser dropped; a clock reading "now" would silently add a day to
+the page every time it was generated, and nothing would be able to tell that
+from a real change.
+
+## Which pages the sitemap names, and which it leaves out
+
+A sitemap is a claim about which URLs are pages, and on this site that is not
+the same as which URLs exist. Most of what the viewer serves is a program:
+fetched without a script run, the dashboard reads "Price — Transactions —
+On-chain amount —" with every figure a dash, because a script fills them. Phase
+11 measured the same thing on the article shell -- 18 words against 2,450 at
+the folder the article is published in -- and the lesson transfers: asking a
+crawler to index a page about nothing is how a site comes to be judged by its
+emptiest page.
+
+So what is listed is what says what it says on its own: the front door, the
+catalogue, `llms.txt`, and each published article. Nothing is hidden by the
+omission. The front door links the dashboard, the listing and the explorer in
+its markup, and a sitemap is a hint about what to index rather than a gate on
+what may be crawled.
+
+A test draws that line as a number, between the dashboard's 254 words and the
+front door's 354, so adding a page to the sitemap means first making it say
+something.
+
+## Why only the articles carry a date
+
+`lastmod` is on the published articles and on nothing else, which is narrower
+than it was planned to be. Two things only became visible once the file had to
+be committed and tested.
+
+A date read from git cannot be held by a test. The generator runs before the
+commit it is part of, so for a file that same commit changes it can only record
+the date of the **previous** commit that touched it. Once the commit lands,
+regenerating gives a different date and the test fails -- so every change to a
+listed page would need a second commit to settle it.
+
+A date read from the data cannot be held either, at least for the catalogue:
+`viewer/catalog.html` is rewritten and committed by the hourly sync, so no date
+put here survives the hour, whatever it was read from.
+
+An article's day is neither of those. It is already written down in
+`articles/index.json`, where a test checks it; it is the day the article was
+published rather than the day its markup was last generated, so regenerating
+the page does not move it; and a published article is frozen. It is the one
+date on this site that is a fact about the page rather than about the last time
+somebody ran something.
+
+Everything else says nothing, which is the honest answer and not a gap: a search
+engine uses `lastmod` only where it is consistently accurate and ignores the
+element otherwise, so a date that is nearly right costs the dates that are.
+`changefreq` and `priority` are absent for a plainer reason -- the engines that
+read this ignore both, and nothing here could derive them, so they would be the
+only typed claims in the file.
