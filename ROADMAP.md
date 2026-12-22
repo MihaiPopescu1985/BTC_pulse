@@ -506,6 +506,69 @@ What the spike did not produce is the table of a chart's values. The numbers
 are in the built option, so they are reachable, but lifting them out is new
 code rather than reuse, and it is 11.3's to decide.
 
+## Bugs
+
+Found on the live site, not yet fixed. A row leaves here when the fix and a
+test that fails without it are both in.
+
+### The price chart freezes when the tooltip reaches today
+
+**Reported 2026-12-21**, on `https://mihaipopescu1985.github.io/BTC_pulse/viewer/`,
+moving the pointer across the price chart. The chart stops responding; the
+others on the page are fine. The console shows, once per mouse move:
+
+```
+Uncaught TypeError: point.data is not iterable
+    formatter .../viewer/plots.js:227
+    _showTooltipContent .../lib/echarts.min.js
+    ... mousemove
+```
+
+**What line 227 is.** The candlestick tooltip, taking a day apart to write it
+out:
+
+```js
+const [when, open, close, low, high] = point.data;
+```
+
+**The likely cause, from the file and not yet from a reproduction.** Twelve
+lines above it, `candleChart` wraps exactly one point -- the running day, the
+one whose shape is still changing -- so that it can be drawn as a dashed
+outline:
+
+```js
+? { value: point, itemStyle: { borderType: "dashed", ... } }
+```
+
+Every other point stays a plain array. ECharts hands the formatter that data
+item as it was given: for a wrapped point `params.data` is the wrapper object,
+and an object is not iterable, so destructuring it throws. The array is still
+there, under `params.value`.
+
+That fits every part of the report. It is one point out of thousands, which is
+why the chart works until the pointer reaches the right-hand edge. It throws on
+every subsequent mouse move, which is what "frozen" is -- ECharts never
+finishes showing the tooltip, so the chart stops answering. And only
+`candleChart` wraps a point, which is why the other charts were unaffected.
+`params.find((one) => one.seriesType === "candlestick") ?? params[0]` does not
+help: the day being hovered is the day that was wrapped.
+
+**Not confirmed yet.** Nobody has reproduced it, and the running day only
+exists while the sync has written part of today, so a reproduction has to
+build that state rather than wait for it.
+
+**What to do.** Reproduce first, by drawing a candle chart whose last point is
+the running day and calling the formatter with what ECharts would pass. Then
+read the value rather than the item -- `point.value ?? point.data`, or give
+every point the same shape instead of only the odd one -- and keep the fix in
+the formatter, since any point may be wrapped for any reason later.
+
+**Why no test caught it.** Four test files call a tooltip `formatter`, and
+none of them passes a wrapped point: `running` appears in no test of
+`plots.js` or `charts.js`. The formatter is called with the shape the test
+author had in mind, which is the shape that works. A test that fails without
+the fix has to pass the shape ECharts really passes for a styled point.
+
 ## Later / ideas (not planned yet)
 
 | Idea | Status | Notes |
