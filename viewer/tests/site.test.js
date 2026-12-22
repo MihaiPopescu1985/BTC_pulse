@@ -141,3 +141,65 @@ test("every page's stylesheet reaches the tokens", () => {
     assert.ok(reaches(href[1]), `${page}: ${href[1]} never reaches tokens.css`);
   }
 });
+
+/* Where each page would rather be found.
+ *
+ * One article answers at two addresses, the dashboard answers at one address
+ * per window a reader has ever shared, and `/` and `/index.html` are two
+ * spellings of the same page. None of that is a fault to fix -- a reader's URL
+ * is not broken for tidiness -- but a search engine asked to choose between
+ * them will choose, and a canonical is how it is told which one holds the
+ * working.
+ *
+ * Relative rather than absolute, which Google would prefer: this site is
+ * served from `/` on a local server and from `/BTC_pulse/` on the host, and a
+ * canonical that is right in one of them would be wrong in the other. A
+ * canonical that is wrong is worse than none.
+ */
+const CANONICAL = /<link rel="canonical" href="([^"]*)">/;
+const repo = (path) => new URL(`../../${path}`, import.meta.url);
+
+/** Every committed page of this site, as a path from the repository root. */
+function sitePages() {
+  const folders = readdirSync(repo("articles/"), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && /^[a-z0-9-]+$/.test(entry.name))
+    .map((entry) => `articles/${entry.name}/index.html`);
+  assert.ok(folders.length > 0, "no article pages, so this is checking little");
+  return ["index.html", ...PAGES.map((page) => `viewer/${page}`), ...folders];
+}
+
+/* The shell is the one page that cannot say it in its markup: one file serves
+ * every article and which one is in the query, so a canonical written here
+ * would name the same article whichever was being read. It is set where the
+ * slug is known, and `article-page.test.js` is where that is checked. */
+const ASSEMBLED = "viewer/article.html";
+
+test("every page declares the address it would rather be found at", () => {
+  for (const path of sitePages()) {
+    if (path === ASSEMBLED) continue;
+    const found = readFileSync(repo(path), "utf8").match(CANONICAL);
+    assert.ok(found, `${path} declares no canonical`);
+    // Resolved the way a browser resolves it: against the page it is written
+    // in, which is the whole reason a relative one is safe here.
+    const landed = new URL(found[1], repo(path));
+    const file = landed.pathname.endsWith("/")
+      ? `${landed.pathname}index.html`
+      : landed.pathname;
+    assert.equal(file, repo(path).pathname, `${path}: its canonical names another page`);
+  }
+});
+
+test("and names a page, never a fragment and never a query", () => {
+  for (const path of sitePages()) {
+    if (path === ASSEMBLED) continue;
+    const [, href] = readFileSync(repo(path), "utf8").match(CANONICAL);
+    assert.ok(!href.includes("#"), `${path}: a canonical may not name a fragment`);
+    assert.ok(!href.includes("?"), `${path}: a canonical may not carry a query`);
+  }
+});
+
+test("the page that is handed its article in a query declares none in markup", () => {
+  const html = readFileSync(repo(ASSEMBLED), "utf8");
+  assert.doesNotMatch(html, CANONICAL,
+    "the shell names one article for every article it serves");
+});

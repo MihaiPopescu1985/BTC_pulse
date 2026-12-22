@@ -62,9 +62,21 @@ test("the page states the data without a line of it being run", () => {
 });
 
 /* A document's script may enrich what the page says and may never say anything
- * of its own. The switch in the header is the whole of what this one does. */
-test("the only script it carries is the theme", () => {
-  const sources = [...page.matchAll(/<script[^>]*src="([^"]+)"/g)].map((one) => one[1]);
-  assert.deepEqual(sources.sort(), ["theme-boot.js", "theme-switch.js"]);
+ * of its own. The switch in the header is the whole of what this one does.
+ *
+ * The JSON-LD blocks are script elements and are not scripts: nothing runs
+ * them. They are the same datasets said again in the vocabulary a search
+ * engine indexes datasets by, written by `datagen` from the catalogue at the
+ * same moment as the prose. What they say is checked where they are written;
+ * what is checked here is that they have not brought any code with them. */
+test("nothing on the page runs except the theme", () => {
+  const opened = [...page.matchAll(/<script\b[^>]*>/g)].map((one) => one[0]);
+  const isData = (tag) => tag.includes('type="application/ld+json"');
+  assert.equal(opened.filter(isData).length, catalogue.datasets.length,
+    "there is not one linked-data block per dataset");
+  assert.deepEqual(
+    opened.filter((tag) => !isData(tag)).map((tag) => tag.match(/src="([^"]+)"/)?.[1]).sort(),
+    ["theme-boot.js", "theme-switch.js"],
+    "a script on the page is neither the theme nor data");
   assert.doesNotMatch(page, /<script type="module">/);
 });

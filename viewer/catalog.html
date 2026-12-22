@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The data — BTC Pulse</title>
   <meta name="description" content="What each BTC_pulse dataset holds: its columns and their units, its coverage, how it is checked against a node, its licence, and the days that look odd.">
+  <link rel="canonical" href="catalog.html">
   <link rel="stylesheet" href="catalog.css">
   <script src="theme-boot.js"></script>
 </head>
@@ -74,6 +75,59 @@
         </ul>
       </div>
       <p class="terms">CC0-1.0. Use it for anything; citation is requested, not required.</p>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "@id": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_amounts",
+        "name": "BTC_pulse: On-chain amounts",
+        "description": "The total value of every output created on each UTC day, in BTC. Summed over every transaction in every main-chain block whose header timestamp falls on that day. A JSON object mapping a day, spelled YYYY-MM-DD, to that day's total as a number. The block header's own timestamp, taken as a UTC day. A block is filed by when it says it was mined, not by when a transaction was broadcast.",
+        "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+        "keywords": [
+          "bitcoin",
+          "blockchain",
+          "on-chain data",
+          "transaction outputs",
+          "daily totals",
+          "UTC days",
+          "time series",
+          "open data"
+        ],
+        "creator": {
+          "@type": "Person",
+          "name": "Mihai Popescu"
+        },
+        "isAccessibleForFree": true,
+        "variableMeasured": [
+          {
+            "@type": "PropertyValue",
+            "name": "(key)",
+            "unitText": "date",
+            "description": "the UTC day, YYYY-MM-DD"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "(value)",
+            "unitText": "BTC",
+            "description": "the day's total output value"
+          }
+        ],
+        "distribution": [
+          {
+            "@type": "DataDownload",
+            "contentUrl": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_amounts.json",
+            "encodingFormat": "application/json"
+          }
+        ],
+        "includedInDataCatalog": {
+          "@type": "DataCatalog",
+          "name": "BTC_pulse",
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html"
+        },
+        "temporalCoverage": "2009-01-03/2026-12-22",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+      </script>
     </div>
 
     <div class="panel dataset" id="daily_tx_size">
@@ -132,6 +186,102 @@
         </ul>
       </div>
       <p class="terms">CC0-1.0. Use it for anything; citation is requested, not required.</p>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "@id": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_tx_size",
+        "name": "BTC_pulse: Transactions by value band",
+        "description": "How many main-chain transactions of each UTC day fell into each of eight value bands. A transaction is counted once, under the band its total output value falls into. A JSON array whose first element is the header row and whose remaining elements are one row per day: the day, then one count per band in header order. The bands are exhaustive and do not overlap -- each one begins where the last ended, the first at zero and the last unbounded above -- so a row's eight counts add up to every main-chain transaction of that day. That total is not published as a column: add the row. The block header's own timestamp, taken as a UTC day, the same as the amounts.",
+        "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+        "keywords": [
+          "bitcoin",
+          "blockchain",
+          "on-chain data",
+          "transaction counts",
+          "value bands",
+          "daily totals",
+          "UTC days",
+          "time series",
+          "open data"
+        ],
+        "creator": {
+          "@type": "Person",
+          "name": "Mihai Popescu"
+        },
+        "isAccessibleForFree": true,
+        "variableMeasured": [
+          {
+            "@type": "PropertyValue",
+            "name": "date",
+            "unitText": "date",
+            "description": "the UTC day, YYYY-MM-DD"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "0-0.001 BTC",
+            "unitText": "transactions",
+            "description": "transactions whose total output value is at least 0 satoshi and under 100,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "0.001-0.01 BTC",
+            "unitText": "transactions",
+            "description": "transactions whose total output value is at least 100,000 satoshi and under 1,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "0.01-0.1 BTC",
+            "unitText": "transactions",
+            "description": "transactions whose total output value is at least 1,000,000 satoshi and under 10,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "0.1-1 BTC",
+            "unitText": "transactions",
+            "description": "transactions whose total output value is at least 10,000,000 satoshi and under 100,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "1-10 BTC",
+            "unitText": "transactions",
+            "description": "transactions whose total output value is at least 100,000,000 satoshi and under 1,000,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "10-100 BTC",
+            "unitText": "transactions",
+            "description": "transactions whose total output value is at least 1,000,000,000 satoshi and under 10,000,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "100-1000 BTC",
+            "unitText": "transactions",
+            "description": "transactions whose total output value is at least 10,000,000,000 satoshi and under 100,000,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "1000+ BTC",
+            "unitText": "transactions",
+            "description": "transactions whose total output value is at least 100,000,000,000 satoshi"
+          }
+        ],
+        "distribution": [
+          {
+            "@type": "DataDownload",
+            "contentUrl": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_tx_size.json",
+            "encodingFormat": "application/json"
+          }
+        ],
+        "includedInDataCatalog": {
+          "@type": "DataCatalog",
+          "name": "BTC_pulse",
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html"
+        },
+        "temporalCoverage": "2009-01-03/2026-12-22",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+      </script>
     </div>
 
     <div class="panel dataset" id="daily_price">
@@ -185,6 +335,82 @@
         </ul>
       </div>
       <p class="terms">NOASSERTION. Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to Binance's terms.</p>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "@id": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_price",
+        "name": "BTC_pulse: Daily price",
+        "description": "One daily candle per UTC day: the open, high, low and close of BTCUSDT on Binance, and the volume traded. A JSON array of objects, one per day, in day order. Binance's own 1d kline boundary, which is midnight UTC. Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to Binance's terms.",
+        "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+        "keywords": [
+          "bitcoin",
+          "price",
+          "BTCUSDT",
+          "OHLC candles",
+          "daily candles",
+          "Binance",
+          "UTC days",
+          "time series"
+        ],
+        "creator": {
+          "@type": "Organization",
+          "name": "Binance"
+        },
+        "isAccessibleForFree": true,
+        "variableMeasured": [
+          {
+            "@type": "PropertyValue",
+            "name": "timestamp",
+            "unitText": "date",
+            "description": "the UTC day, YYYY-MM-DD"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "open",
+            "unitText": "USDT per BTC",
+            "description": "first trade of the day"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "high",
+            "unitText": "USDT per BTC",
+            "description": "highest trade of the day"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "low",
+            "unitText": "USDT per BTC",
+            "description": "lowest trade of the day"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "close",
+            "unitText": "USDT per BTC",
+            "description": "last trade of the day"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "volume",
+            "unitText": "BTC",
+            "description": "how much bitcoin traded, the kline's base-asset volume"
+          }
+        ],
+        "distribution": [
+          {
+            "@type": "DataDownload",
+            "contentUrl": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_price.json",
+            "encodingFormat": "application/json"
+          }
+        ],
+        "includedInDataCatalog": {
+          "@type": "DataCatalog",
+          "name": "BTC_pulse",
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html"
+        },
+        "temporalCoverage": "2017-08-17/2026-12-22"
+      }
+      </script>
     </div>
 
     <h2>How the odd days were chosen</h2>

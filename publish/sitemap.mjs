@@ -18,6 +18,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { articleUrl, escaped, readIndex } from "../viewer/articles.js";
+import { SITE } from "./site.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 
@@ -26,18 +27,10 @@ const ROOT = new URL("../", import.meta.url);
  * from here is the whole site. */
 export const SITEMAP = new URL("sitemap.xml", ROOT);
 
-/**
- * The site's own address, written out in full.
- *
- * Every `<loc>` in a sitemap is absolute: the file is read by something that
- * has not arrived yet, so there is nothing for a relative address to be
- * relative to. This is the one place in the repository that states the address
- * for pages. The catalogue states it for the data -- each dataset's `urls.live`
- * is this with `datasets/<file>` on the end -- and a test holds the two
- * together, so on the day the site moves, changing one of them alone is a
- * failure rather than a sitemap quietly naming a host nobody serves.
- */
-export const SITE = "https://mihaipopescu1985.github.io/BTC_pulse/";
+/** The site's own address: every `<loc>` in a sitemap is absolute, because the
+ * file is read by something that has not arrived yet. Stated in `site.mjs`,
+ * which says why it is stated at all. */
+export { SITE } from "./site.mjs";
 
 /** The pages that are not articles, in the order a reader meets them. */
 const FIXED = ["", "viewer/catalog.html", "llms.txt"];

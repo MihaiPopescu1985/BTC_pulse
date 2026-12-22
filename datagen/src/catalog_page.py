@@ -24,7 +24,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from datagen import catalog
+from datagen import catalog, structured_data
 from datagen.paths import CATALOG_PAGE, HEADER_SOURCE
 from datagen.validation import replace_atomically
 
@@ -38,6 +38,16 @@ DESCRIPTION = (
 #: Which nav entry the page is. The header is lifted whole, so this is the one
 #: thing in it that has to be moved: every page marks itself and no other.
 HERE = "catalog.html"
+
+#: Where this page is served from, in full.
+#:
+#: A `Dataset` block is read by something that has not arrived yet, so every
+#: address in it is absolute. The catalogue already publishes this host, as the
+#: live address of the data, so it is taken from there rather than stated a
+#: second time: one of them changing alone is then impossible rather than
+#: merely unlikely.
+SITE = catalog.LIVE_BASE.removesuffix("/datasets") + "/"
+PAGE_URL = f"{SITE}viewer/{HERE}"
 
 #: Said on the page itself, because a reader looking at a figure should be able
 #: to see where it came from without being told elsewhere.
@@ -151,6 +161,15 @@ def _panel(entry: dict[str, Any]) -> str:
             for note in entry["notable_days"]
         ])))
     parts.append(f'      <p class="terms">{_text(_terms(entry))}</p>')
+    # The same dataset said again, for a reader that indexes rather than reads.
+    # It sits inside the panel it describes so the two cannot be moved apart,
+    # and it carries no claim the prose above it has not already made.
+    parts.append(structured_data.block(
+        structured_data.dataset_node(
+            entry, page_url=PAGE_URL, anchor=anchor_for(entry["file"]),
+        ),
+        indent="      ",
+    ))
     parts.append("    </div>")
     return _lines(*parts)
 
@@ -184,6 +203,10 @@ def render(catalogue: dict[str, Any], *, source: str | Path = HEADER_SOURCE) -> 
         '  <meta name="viewport" content="width=device-width, initial-scale=1">',
         f"  <title>{_text(TITLE)}</title>",
         f'  <meta name="description" content="{escape(DESCRIPTION, quote=True)}">',
+        # Relative, like every other link committed into a page here: the site
+        # is served from `/` locally and `/BTC_pulse/` on the host, and a
+        # canonical that is wrong in one of them is worse than none.
+        f'  <link rel="canonical" href="{escape(HERE, quote=True)}">',
         '  <link rel="stylesheet" href="catalog.css">',
         '  <script src="theme-boot.js"></script>',
         "</head>",

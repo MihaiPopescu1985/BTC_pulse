@@ -118,3 +118,47 @@ element otherwise, so a date that is nearly right costs the dates that are.
 `changefreq` and `priority` are absent for a plainer reason -- the engines that
 read this ignore both, and nothing here could derive them, so they would be the
 only typed claims in the file.
+
+## What an article's page says to a machine
+
+`articles.mjs` writes one schema.org block into each published article's page,
+built by `structured-data.mjs` from the article's own header. A `WebPage` whose
+`mainEntity` is the `Article`, because that is where schema.org puts the two
+lines this is mostly for: `reviewedBy` belongs to a page, which is the thing
+somebody checked, and `author` to the work, which is the thing somebody wrote.
+
+Drafts carry none. A draft is in no sitemap and linked from nowhere, and
+structured data is a publication signal: a draft carrying it would be
+announcing itself as the thing its own header says it is not. The generator
+refuses one rather than skipping it quietly.
+
+### Why the author is plain text
+
+`"author": "Claude Opus 5"`, and not `{"@type": "Person", "name": ...}`.
+
+`written:` is free text on purpose. `AGENTS.md` says why: a fixed vocabulary
+for what made an article would have to be guessed at now and be wrong later,
+and the honest values include a model, a person, several, and "human".
+schema.org's `author` expects a Person or an Organization, and a model is
+neither. Writing one as a Person would state, in the form a machine acts on
+without reading the page, that a person of that name exists.
+
+The expected type is a soft constraint -- `rangeIncludes`, not a rule -- and
+text in that position is read as a name. So the disclosure survives into the
+markup and no claim is made that the header does not make. What it costs is
+Article rich results, which these pages are not eligible for anyway: they carry
+no image, which Google requires.
+
+Decided on 2026-12-22, with the alternatives written out, because it is a
+public statement about who wrote the articles and not a detail of the markup.
+
+### What is left out
+
+No `dateModified`: a published article is frozen, so the only thing that moves
+is the markup around it, and a date there would report the last time somebody
+ran the generator. The sitemap leaves out `lastmod` for the same reason.
+
+No `isBasedOn` naming the datasets. The article names the commit it was written
+against, and the pinned URLs at that commit are real addresses -- but which of
+the three files an analysis actually read is recorded nowhere a generator can
+check, and naming all three would be a claim nothing here could verify.

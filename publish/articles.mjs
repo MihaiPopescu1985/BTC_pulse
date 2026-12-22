@@ -25,8 +25,11 @@ import {
 import { methodBlocks, needsSource } from "../viewer/article-method.js";
 import { findCitations, readResults, render as renderResults } from "../viewer/article-results.js";
 import {
-  VIEWER_FROM_ARTICLE, bylineOf, escaped, isSlug, parseArticle, pinLinks, provenanceOf,
+  VIEWER_FROM_ARTICLE, articleUrl, bylineOf, escaped, isSlug, parseArticle, pinLinks,
+  provenanceOf,
 } from "../viewer/articles.js";
+import { SITE } from "./site.mjs";
+import { block as schemaBlock, pageNode } from "./structured-data.mjs";
 import { DATASET_FILES, loadPublished } from "../viewer/data.js";
 import { marked } from "../viewer/lib/marked.esm.js";
 
@@ -165,11 +168,28 @@ export async function pageFor(slug, { source, results = null, analysis = null, p
   // handed no article and write "Not found" over one. What enriches a document
   // is not what assembles a page.
   html = html.replace(/\n?\s*<script type="module"[^>]*><\/script>/g, "");
+  // The folder is the article's address, and this page is served at it. Worth
+  // saying even so: the same article answers at `article.html?a=<slug>`, and
+  // this page itself answers with `?present=16x9` on the end, which is the
+  // same article in a different mode and not a second one. Relative, because
+  // the page is served from `/` locally and `/BTC_pulse/` on the host.
+  html = html.replace("  <title>", '  <link rel="canonical" href="./">\n  <title>');
   html = html.replace("<title>BTC Pulse</title>", `<title>${escaped(meta.title)} — BTC Pulse</title>`);
   html = fill(html, "title", escaped(meta.title));
   html = fill(html, "byline", bylineOf(meta, { viewer: VIEWER_FROM_ARTICLE }).map(partHtml).join(""));
   html = fill(html, "prose", methodBlocks(drawn.html, { source: analysis }));
   html = fill(html, "footnote", escaped(provenanceOf({ results, published })));
+  // The same article said again for a reader that indexes rather than reads.
+  // Published only: a draft is in no sitemap and linked from nowhere, and
+  // structured data is a publication signal.
+  if (meta.status === "published") {
+    const node = pageNode(meta, {
+      // The address the listing sends a reader to, made absolute, because this
+      // is read by something that has not arrived yet.
+      url: articleUrl(slug, { articles: `${SITE}articles/` }),
+    });
+    html = html.replace("</head>", `${schemaBlock(node)}</head>`);
+  }
   html = html.replace("</body>", `${enrichment(drawable)}</body>`);
   return { html, meta, figures: drawn.figures.length, drawable: drawable.length };
 }
