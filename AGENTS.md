@@ -163,5 +163,11 @@ every catch-up replays changes that are already there. Only `datasets/catalog.js
 can conflict, because it is the one file both the sync and a code commit write;
 `ops/README.md` says how to resolve it, which is never by hand.
 
+**A merge that moves `datasets/` leaves `viewer/catalog.html` describing data
+that has gone.** The page and the data are one statement and git merges them as
+two files, so nothing conflicts and nothing asks. Run `python -m datagen.catalog_page`
+after such a merge, in either direction; a test fails until you do, and
+`ops/README.md` says what it cost the first time.
+
 Nothing else about that job is your concern unless it has failed; `ops/README.md`
 says where its log is.
