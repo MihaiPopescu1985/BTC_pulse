@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { candleChart, compact, echartsReady, fitted, precise } from "../plots.js";
+import { candleChart, compact, echartsReady, fitted, lineChart, precise } from "../plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -112,6 +112,44 @@ test("the price is drawn as candles, from the days given", () => {
   assert.equal(option.series[0].type, "candlestick");
   assert.deepEqual(option.series[0].data, CANDLES);
   assert.equal(option.animation, false);
+});
+
+/* An axis label and a tooltip are not the same job, and the difference is
+ * room. `plots.js` draws into a fixed `grid.left` and sets no `containLabel`,
+ * so a label wider than that margin is cut rather than accommodated -- and
+ * cut from the left, labels being right-aligned to the axis. Putting the unit
+ * on every label is what overflowed it: the live axis read "6.4k USDT" and
+ * "9.7k USDT", the tails of "56.4k" and "39.7k", beside a card reading 47,078
+ * USDT. A chart that contradicts the figure it exists to let a reader check is
+ * worse than a chart with no labels at all. */
+test("the price axis states the number, and the tooltip states the unit", () => {
+  const option = withTokens(() => candleChart({
+    data: CANDLES, view: VIEW, scale: "log", unit: (v) => `${compact(v)} USDT`,
+  }));
+
+  const label = option.yAxis.axisLabel.formatter;
+  assert.equal(label(56_400), "56.4k", "the axis carries the number alone");
+  assert.equal(label(39_700), "39.7k");
+  assert.ok(!label(56_400).includes("USDT"), "a unit on every label is what overflowed the grid");
+
+  // Thrown away rather than moved would be the other way to fail this.
+  const tooltip = option.tooltip.formatter([
+    { seriesType: "candlestick", value: CANDLES[0] },
+  ]);
+  assert.ok(tooltip.includes("USDT"), "the tooltip is read one value at a time, and says which");
+});
+
+/* The sibling chart takes its axis format and its unit as two arguments, so
+ * it can be given the same mistake by anybody wiring it up. */
+test("a line chart's axis takes its format, never its unit", () => {
+  const option = withTokens(() => lineChart({
+    data: [[0, 1234]], colour: "var(--ink)", view: VIEW, scale: "log",
+    format: compact,
+    unit: (v) => `${compact(v)} BTC`,
+  }));
+  assert.equal(option.yAxis.axisLabel.formatter(1234), "1.2k");
+  assert.ok(!option.yAxis.axisLabel.formatter(1234).includes("BTC"));
+  assert.equal(option.tooltip.valueFormatter(1234), "1.2k BTC");
 });
 
 // Red and green are the convention and there are no such tokens. A difference

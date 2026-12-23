@@ -245,7 +245,16 @@ export function candleChart({ data, view, scale, unit, zoom = true, running = nu
       // a reader wants differences rather than ratios.
       type: scale === "linear" ? "value" : "log",
       min, max,
-      axisLabel: { color: token("--muted"), fontSize: 12, formatter: (value) => unit(value) },
+      // The number, not the number and its unit. `unit` here put " USDT" on
+      // every label, and the grid's `left` is a fixed 64 with no
+      // `containLabel`, so a label too wide for it is cut rather than given
+      // room -- from the left, the labels being right-aligned to the axis. The
+      // axis read "6.4k USDT" and "9.7k USDT" beside a card reading 47,078
+      // USDT, which is the one contradiction this chart must never show: it is
+      // what a reader checks the headline figure against. The unit is in the
+      // subtitle, where the design rules put it, and in the tooltip, which is
+      // read one value at a time and has room.
+      axisLabel: { color: token("--muted"), fontSize: 12, formatter: compact },
       splitLine: { lineStyle: { color: token("--line") } },
     },
     // 'filter' drops the points outside the window, which is what lets the
