@@ -219,3 +219,22 @@ name in the card's `configs` so that nothing is inferred from it.
 That copy is a convenience, not a source. The addresses in `datasets/` are
 where the data is, which is why the card pins its links to the commit here
 rather than to the copy.
+
+## Text written to be published somewhere else
+
+`listings/` holds entry text for curated lists that other people maintain:
+one file per list, in that list's own format, for the maintainer to open as
+a pull request there. Nothing submits it, for the reason nothing here uploads
+the Hugging Face folder.
+
+It is tested, which a draft for another repository might not seem to deserve.
+It deserves it because it is the only text here written to be published where
+nobody here can edit it: an entry offering "CC0 Bitcoin data" on a list with
+thirty thousand stars is this project licensing a price series it does not
+hold, on a page a commit cannot correct. `viewer/tests/listings.test.js`
+holds each entry to the catalogue and to its list's format.
+
+`listings/README.md` also records which lists were checked and which were
+rejected, with the measurement -- the date of the last *merged* pull request,
+not the date of the last commit. The list this row was planned around turned
+out to have 81,000 stars, commits every day, and nothing merged since 2021.
