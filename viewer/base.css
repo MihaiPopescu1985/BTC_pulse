@@ -54,6 +54,10 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
 .controls .group { display: flex; flex-wrap: wrap; gap: 8px; }
 .controls .spacer { flex: 1; }
+/* Says what the wheel will not do on its own. Muted and small: it is a
+   standing note, not a control, and it sits in the row the period
+   buttons are in because the charts zoom together. */
+.controls .hint { font-size: 14px; color: var(--muted); }
 
 /* A row of controls inside a panel, under its subtitle. */
 .controls.window { margin: 0 0 12px; }

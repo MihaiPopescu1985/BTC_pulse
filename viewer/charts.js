@@ -8,7 +8,7 @@
 // resolves differently in light and in dark, and a chart built once would
 // otherwise keep the mode it was built in.
 
-import { compact, fitted, frame, precise, ramp, token } from "./plots.js";
+import { ZOOM_KEY, compact, fitted, frame, precise, ramp, token } from "./plots.js";
 import { axisOf, unitSuffix } from "./features/units.js";
 
 export const CANDLESTICK_LABEL = "Candlestick (OHLC)";
@@ -310,7 +310,12 @@ export function optionBase(payload, { window = {}, scale = "linear", narrow = fa
       axisLabel: { formatter: compact },
     },
     dataZoom: [
-      { type: "inside", xAxisIndex: [0], filterMode: "filter", ...window },
+      // The key, for the reason `plots.js` gives: the wheel belongs to the
+      // page. The explorer has a slider as well, so the wheel was never the
+      // only way to zoom here -- but a reader scrolling past a chart does not
+      // know which page they are on, and two behaviours would be worse than
+      // either.
+      { type: "inside", xAxisIndex: [0], filterMode: "filter", zoomOnMouseWheel: ZOOM_KEY, ...window },
       { type: "slider", xAxisIndex: [0], filterMode: "filter", bottom: 12, height: 26, ...window },
     ],
   };
