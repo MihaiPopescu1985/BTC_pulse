@@ -146,6 +146,20 @@ Public counters on the day: 1 star, 0 forks, 0 watchers, 0 Hugging Face likes.
 The Hugging Face dataset was created 2026-12-22 and the Zenodo record
 2026-12-22, so both zeroes are one day old and measure nothing yet.
 
+**Registered later the same day, after this baseline was taken.** Google
+Search Console was verified on 2026-12-23 for the URL-prefix property
+`https://mihaipopescu1985.github.io/`, by HTML file at the host root -- a
+Domain property is impossible here, since it verifies by DNS record and
+`github.io` is GitHub's domain, not ours. The sitemap was submitted the same
+day and sat at "Couldn't fetch" with an empty last-read date, which is the
+console's wording for not yet attempted rather than attempted and failed; the
+file answers 200 as `application/xml` to an ordinary client and to a Googlebot
+user-agent, with no redirect, and `robots.txt` allows everything and declares
+it. So the two Search Console lines above read `not registered` because that
+was true when the measurement was taken, and the clock they will be read
+against starts on 2026-12-23. The console does not backfill: nothing before
+that date exists for it to show, whatever happens later.
+
 **A finding this row was not looking for: the name is crowded.** The nine
 queries surfaced at least six unrelated things called some arrangement of the
 same two words -- a PULSE/BTC token with price pages in a dozen languages, a
