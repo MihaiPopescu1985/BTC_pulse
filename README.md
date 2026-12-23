@@ -31,8 +31,10 @@ one thing that computes offline and commits what it computed, because it is a
 claim about a particular day rather than a view of the latest one.
 `GUIDELINES.md` says why, and what that rules out.
 
-Beside the chain rather than in it: `extension/` (the Simple Runner buttons)
-and `testkit/` are tooling. Nothing in the chain depends on either.
+Beside the chain rather than in it: `extension/` (the Simple Runner buttons),
+`testkit/`, `ops/` (the hourly data sync), `publish/` (what is generated for a
+reader elsewhere) and `discovery/` (whether anybody can find this) are tooling.
+Nothing in the chain depends on any of them.
 
 ## What is published
 
