@@ -37,8 +37,11 @@ strategy, a statistical question. Each of those reads the datasets, transforms
 them and produces data that answers something, which is one shape and wants one
 home. `AGENTS.md` carries the rules an article follows.
 
-`extension/` (Simple Runner) and `testkit/` are tooling, not layers. Nothing in
-the chain depends on them.
+`extension/` (Simple Runner), `testkit/`, `ops/`, `publish/` and `discovery/`
+are tooling, not layers. Nothing in the chain depends on any of them. They are
+told apart by when they run: `publish/` prepares a document or a copy for
+somewhere else, `ops/` runs unattended, `testkit/` runs under a test, and
+`discovery/` is a record somebody reads and adds a dated line to by hand.
 
 ## One published boundary
 
