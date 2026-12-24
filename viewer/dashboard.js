@@ -5,7 +5,7 @@
 // drops the day still being filled, and draws what is left.
 
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
-import { loadPublished, timeSince } from "./data.js";
+import { loadPublished, timeSince, timeSinceBrief } from "./data.js";
 import { DEFAULT_PERIOD, PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
 import { at, bandsChart, candleChart, compact, grouped, lineChart, token } from "./plots.js";
 import { installCopyLink, showPinned } from "./pin.js";
@@ -35,7 +35,7 @@ if (asked.issues.length > 0) {
   note.textContent = `This link was not fully understood: ${asked.issues.join("; ")}.`;
 }
 
-const published = await loadPublished({ commit: asked.state.data });
+const published = await loadPublished({ commit: asked.state.data, describing: true });
 const { coverage } = published;
 
 // The day in progress, where there is one. Drawn on every chart and counted on
@@ -69,16 +69,30 @@ const lastPrice = newest(published.price, running.price);
 const lastBands = newest(published.bands.rows, running.bands);
 const lastAmount = newest(published.amounts, running.amounts);
 const transactions = lastBands.counts.reduce((sum, count) => sum + count, 0);
-const sofar = (row, what) => (row.date === runningDay
-  ? `${what} so far on ${longDay(row.date)}, a day still running`
-  : `${what} on ${longDay(row.date)}`);
+// What the three cards say under the figure: how long ago the datasets were
+// written, and nothing else. It used to be the day and whether that day had
+// finished -- "close so far on 23 December 2026, a day still running" -- which
+// is the longest line on the page and said the same thing three times over.
+// The day is in the footer and the running day is drawn shaded; what a reader
+// glancing at a figure cannot get anywhere else is whether it is fresh.
+//
+// The exact minute is the title rather than the text, because a card is read
+// at a glance and the minute is read when somebody is checking.
+const exact = published.source.written === null
+  ? null
+  : `${published.source.written.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+const freshness = timeSinceBrief(published.source.written);
+
+function under(id) {
+  const node = document.getElementById(id);
+  node.textContent = freshness === null ? "" : `synced ${freshness}`;
+  if (exact !== null) node.title = `Datasets last written ${exact}`;
+}
 
 say("fig-price", money(lastPrice.close));
-say("fig-price-under", sofar(lastPrice, "close"));
 say("fig-transactions", grouped.format(transactions));
-say("fig-transactions-under", sofar(lastBands, "main-chain transactions"));
 say("fig-amount", `${compact(lastAmount.amount)} BTC`);
-say("fig-amount-under", sofar(lastAmount, "in transaction outputs"));
+for (const id of ["fig-price-under", "fig-transactions-under", "fig-amount-under"]) under(id);
 
 // 1.8 asked for this: a stale site is indistinguishable from a healthy one
 // unless the page says which day it is actually showing.
@@ -90,11 +104,10 @@ say("running", runningDay === null
 // Which day the data reaches says nothing about whether anyone is still
 // running the sync: a page that stopped being fed a week ago and a page read
 // an hour into a young day both end on a day that is not today.
-const synced = timeSince(published.source.modified);
-say("synced", synced === null
-  ? ""
-  : `Datasets last written ${synced}, at `
-    + `${published.source.modified.toISOString().slice(0, 16).replace("T", " ")} UTC.`);
+// The cards carry how long ago; this carries the minute it happened, so the
+// page says each of the two once rather than the pair of them four times.
+const synced = timeSince(published.source.written);
+say("synced", synced === null ? "" : `Datasets last written at ${exact}.`);
 say("coverage",
   `price ${grouped.format(coverage.price.days)} days from ${coverage.price.first}; ` +
   `on-chain ${grouped.format(coverage.bands.days)} days from ${coverage.bands.first}`);
@@ -208,9 +221,17 @@ function stillRunning() {
   return runningDay === null ? "" : " The shaded day is still running.";
 }
 
+// Where the price comes from belongs on the panel showing it, not only in the
+// catalogue. Every other series here is parsed from the chain this project
+// reads itself; this one is republished as somebody else served it, and the
+// terms are theirs. The catalogue carries the full sentence and the Data link
+// in the header reaches it; what the dashboard owes a reader is that there is
+// a sentence to go and read, met where the number is met.
 function describePrice() {
   say("price-sub",
     `Daily open, high, low and close in USDT, UTC days, ${scale} scale. `
+    + "From Binance (BTCUSDT), not this project's node, and on Binance's terms "
+    + "rather than this project's. "
     + "A hollow candle is a day that closed above its open."
     + stillRunning());
 }
