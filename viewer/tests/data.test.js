@@ -14,6 +14,7 @@ import {
   runningDay,
   sourcesFor,
   timeSince,
+  timeSinceBrief,
   utcDay,
 } from "../data.js";
 
@@ -167,6 +168,37 @@ test("how long ago, in the words a reader would use", () => {
   assert.equal(timeSince(new Date("not a time"), now), null);
 });
 
+/* The same answer in the fewest characters that still give it, for a card
+ * where the figure is what the reader came for. Both forms exist because the
+ * long one reads in a sentence and the short one does not, and the short one
+ * fits under a number and the long one does not. */
+test("how long ago, in the fewest characters that say it", () => {
+  const now = new Date("2026-12-18T16:00:00Z");
+  const since = (when) => timeSinceBrief(new Date(when), now);
+  assert.equal(since("2026-12-18T15:59:30Z"), "just now");
+  assert.equal(since("2026-12-18T16:00:10Z"), "just now", "a clock a little fast is a clock");
+  assert.equal(since("2026-12-18T15:58:20Z"), "1m ago");
+  assert.equal(since("2026-12-18T15:20:00Z"), "40m ago");
+  assert.equal(since("2026-12-18T14:10:00Z"), "1h ago", "rounded down, as the long form is");
+  assert.equal(since("2026-12-18T08:00:00Z"), "8h ago");
+  assert.equal(since("2026-12-17T08:00:00Z"), "1d ago");
+  assert.equal(since("2026-12-11T16:00:00Z"), "7d ago");
+  assert.equal(timeSinceBrief(null, now), null);
+  assert.equal(timeSinceBrief(new Date("not a time"), now), null);
+
+  // Both forms cross from one unit to the next on the same second, so a page
+  // showing them together never says "an hour ago" beside "59m ago".
+  for (const when of [
+    "2026-12-18T15:58:30Z", "2026-12-18T15:00:00Z", "2026-12-17T16:00:00Z",
+  ]) {
+    const long = timeSince(new Date(when), now);
+    const brief = timeSinceBrief(new Date(when), now);
+    assert.equal(/minute/.test(long), /m ago/.test(brief), when);
+    assert.equal(/hour/.test(long), /h ago/.test(brief), when);
+    assert.equal(/day/.test(long), /d ago/.test(brief), when);
+  }
+});
+
 test("loading drops the part-day from every dataset at once", async () => {
   const loaded = await loadPublished({ clock: CLOCK, read: served(PAYLOADS) });
   assert.deepEqual(loaded.price.map((row) => row.date), ["2026-12-11", "2026-12-12"]);
@@ -228,7 +260,11 @@ test("a commit gives both hosts, the faster one first", () => {
 
 test("every source names all three files", () => {
   for (const source of sourcesFor("849be5d")) {
-    assert.deepEqual(Object.keys(source.paths).sort(), ["amounts", "price", "txSize"]);
+    // The catalogue among them: a snapshot has to read the catalogue pinned
+    // beside it, not today's, or it reports when the live sync last ran as
+    // though it were when the snapshot was written.
+    assert.deepEqual(Object.keys(source.paths).sort(),
+      ["amounts", "catalog", "price", "txSize"]);
   }
 });
 
@@ -236,6 +272,9 @@ const pinnedRead = (ok) => async (path) => {
   if (!ok(path)) throw new DataError(`${path}: 404 Not Found`);
   // The pinned path is a host's URL, so the body is found by which file it
   // names rather than by the whole address.
+  if (path.includes("catalog.json")) {
+    return { json: { generated: "2026-12-12T23:14:07Z" }, modified: null };
+  }
   const key = path.includes("daily_price") ? DATASETS.price
     : path.includes("daily_amounts") ? DATASETS.amounts : DATASETS.txSize;
   // A snapshot host answers with a header of its own, about its own cache.
@@ -268,9 +307,16 @@ test("a pinned load reports no write time, whatever its host claims", async () =
 
 test("a pinned load reports the commit it read", async () => {
   const loaded = await loadPublished({
-    clock: CLOCK, commit: "849be5d", read: pinnedRead(() => true),
+    clock: CLOCK, commit: "849be5d", read: pinnedRead(() => true), describing: true,
   });
-  assert.deepEqual(loaded.source, { host: "jsDelivr", commit: "849be5d", modified: null });
+  assert.deepEqual(loaded.source, {
+    host: "jsDelivr",
+    commit: "849be5d",
+    modified: null,
+    // From the catalogue pinned at that commit: when the snapshot was
+    // written, which is the honest answer for a frozen copy.
+    written: new Date("2026-12-12T23:14:07Z"),
+  });
   assert.equal(loaded.coverage.through, "2026-12-12");
 });
 
@@ -294,7 +340,22 @@ test("every host failing is said out loud, not drawn as an empty chart", async (
     });
 });
 
+/* Eighteen kilobytes nobody reads. An article draws a chart of the datasets
+ * and says nothing about when they were written; only the dashboard does, and
+ * only it should pay for the catalogue. */
+test("the catalogue is read only by a page that is going to say something about it", async () => {
+  const asked = [];
+  const watching = async (path) => {
+    asked.push(String(path));
+    return served(PAYLOADS)(path);
+  };
+  await loadPublished({ clock: CLOCK, read: watching });
+  assert.deepEqual(asked.filter((path) => path.includes("catalog")), [],
+    "a page that does not say it was not made to fetch it");
+});
+
 test("an unpinned load says it came from this site", async () => {
   const loaded = await loadPublished({ clock: CLOCK, read: served(PAYLOADS) });
-  assert.deepEqual(loaded.source, { host: "this site", commit: null, modified: null });
+  assert.deepEqual(loaded.source,
+    { host: "this site", commit: null, modified: null, written: null });
 });

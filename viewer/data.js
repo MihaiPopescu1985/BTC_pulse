@@ -9,6 +9,9 @@
  * while the site's front door sits at the root and reaches down. Two literal
  * path maps would be two places for a renamed file to be missed.
  */
+/** Beside the three, and not one of them: it describes them. */
+export const CATALOG_FILE = "catalog.json";
+
 export const DATASET_FILES = {
   price: "daily_price.json",
   amounts: "daily_amounts.json",
@@ -63,13 +66,22 @@ export const SNAPSHOT_HOSTS = [
  * is the only one that has today's data.
  */
 export function sourcesFor(commit) {
-  if (!commit) return [{ host: "this site", commit: null, paths: { ...DATASETS } }];
+  if (!commit) {
+    return [{
+      host: "this site",
+      commit: null,
+      paths: { ...DATASETS, catalog: datasetUrl(CATALOG_FILE) },
+    }];
+  }
   return SNAPSHOT_HOSTS.map((host) => ({
     host: host.name,
     commit,
-    paths: Object.fromEntries(
-      Object.entries(DATASET_FILES).map(([key, file]) => [key, host.url(commit, file)]),
-    ),
+    paths: {
+      ...Object.fromEntries(
+        Object.entries(DATASET_FILES).map(([key, file]) => [key, host.url(commit, file)]),
+      ),
+      catalog: host.url(commit, CATALOG_FILE),
+    },
   }));
 }
 
@@ -244,6 +256,25 @@ export function timeSince(when, now = new Date()) {
 }
 
 /**
+ * The same, in the fewest characters that still say it: `19m ago`, `2h ago`,
+ * `3d ago`.
+ *
+ * For a card, where the figure is what the reader came for and this is the
+ * caveat under it. The long form is for a sentence, where "19 minutes ago"
+ * reads and "19m ago" does not.
+ */
+export function timeSinceBrief(when, now = new Date()) {
+  if (!(when instanceof Date) || !Number.isFinite(when.getTime())) return null;
+  const seconds = Math.floor((now.getTime() - when.getTime()) / 1000);
+  if (seconds < 90) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+/**
  * The day that has not finished yet, or null when the newest row is a day that
  * has. Pinned data never has one: those files stopped being written long
  * before the clock that is being read here.
@@ -273,19 +304,36 @@ export function coverage(rows) {
  *
  * @param {{clock?: Date, read?: (path: string) => Promise<unknown>}} options
  */
-export async function loadPublished({ clock = new Date(), read = fetchDataset, commit = null } = {}) {
+export async function loadPublished({
+  clock = new Date(), read = fetchDataset, commit = null, describing = false,
+} = {}) {
   const today = utcDay(clock);
 
   let payloads = null;
+  let catalogue = null;
   let source = null;
   const refused = [];
   for (const candidate of sourcesFor(commit)) {
     try {
-      payloads = await Promise.all([
+      const [onePrice, oneAmounts, oneTxSize, described] = await Promise.all([
         read(candidate.paths.price),
         read(candidate.paths.amounts),
         read(candidate.paths.txSize),
+        // Asked for only by a page that says something about the data as a
+        // whole, which is the dashboard. An article draws a chart of the
+        // datasets and says nothing about when they were written, and
+        // eighteen kilobytes it never reads is eighteen kilobytes.
+        //
+        // Cannot reject. The catalogue is how a page says when the datasets
+        // were written, which is worth having and is not worth a blank page,
+        // and a commit pinned from before the field existed answers with a
+        // catalogue that simply does not carry one.
+        describing
+          ? read(candidate.paths.catalog).then((one) => one.json, () => null)
+          : null,
       ]);
+      payloads = [onePrice, oneAmounts, oneTxSize];
+      catalogue = described;
       source = candidate;
       break;
     } catch (failure) {
@@ -296,14 +344,24 @@ export async function loadPublished({ clock = new Date(), read = fetchDataset, c
   }
   if (!payloads) throw new DataError(`could not read the datasets. ${refused.join("; ")}`);
   const [price, amounts, txSize] = payloads.map((one) => one.json);
-  // The newest of the three, because a sync writes all three and the one that
-  // changed last is when it finished. Pinned data has none to report: those
-  // files are served from a commit, and what a cache did with them afterwards
-  // is not when anybody synchronised anything.
-  const written = commit === null
+  // When the datasets were actually written, which only they can say.
+  //
+  // This was read from the `last-modified` header until 2026-12-23, and that
+  // was wrong: GitHub Pages stamps every file it serves with the time the
+  // site was deployed, so a commit touching one line of CSS made a week-old
+  // dataset look minutes old. Checked rather than assumed -- `sitemap.xml`
+  // and `index.html`, neither of them changed for days, carried the same
+  // second as the datasets. A figure whose whole purpose is telling a live
+  // sync from a dead one cannot be reset by anything but the sync.
+  //
+  // The header is still read and still reported, because when the host last
+  // served a new copy is a real thing; it is simply not this one.
+  const stampedAt = commit === null
     ? payloads.map((one) => one.modified).filter(Boolean).map((when) => when.getTime())
     : [];
-  const modified = written.length > 0 ? new Date(Math.max(...written)) : null;
+  const modified = stampedAt.length > 0 ? new Date(Math.max(...stampedAt)) : null;
+  const generated = new Date(catalogue?.generated ?? NaN);
+  const written = Number.isFinite(generated.getTime()) ? generated : null;
 
   const bands = readTxSize(txSize);
   const all = {
@@ -339,7 +397,7 @@ export async function loadPublished({ clock = new Date(), read = fetchDataset, c
     amounts: rows.amounts,
     bands: { labels, rows: rows.bands },
     running,
-    source: { host: source.host, commit: source.commit, modified },
+    source: { host: source.host, commit: source.commit, modified, written },
     coverage: {
       ...each,
       // The day every chart can honestly be drawn through: the earliest of the
