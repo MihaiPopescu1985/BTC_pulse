@@ -27,6 +27,7 @@
 #include <unistd.h>
 
 #include "block_common.h"
+#include "export_block.h"
 
 #define NUM_BUCKETS 8
 
@@ -236,6 +237,13 @@ void stats_export_tx_hash(uint8_t tx_hash[32])
         emit_block_row();
     }
 }
+
+// Stats rows are one JSON array per block with a fixed header; spent
+// coins have no column to go in, and inventing one would change the
+// document every consumer already parses. Pairing a rev file in stats
+// mode therefore verifies the records and reports orphans on stderr, but
+// the spent coins themselves are not emitted. Use sql or debug for them.
+void stats_export_spent_coin(const spent_coin_export_t *coin) { (void) coin; }
 
 void stats_export_flush(void)
 {

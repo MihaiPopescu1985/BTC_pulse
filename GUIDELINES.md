@@ -8,7 +8,7 @@ describes itself.
 
 | | Language | Reads | Writes |
 |---|---|---|---|
-| `crawler/` | C | `blk*.dat` | text |
+| `crawler/` | C | `blk*.dat`, optionally the paired `rev*.dat` | text |
 | `datagen/` | Python | that text | the databases, and the published datasets |
 | `articles/` | Python, Markdown | `datasets/`, at a pinned commit | one question's answer: text and `results.json` |
 | `viewer/` | JavaScript | `datasets/`, `articles/` | charts, in the browser |

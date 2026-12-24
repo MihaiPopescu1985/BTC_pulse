@@ -2,16 +2,40 @@
 #define EXPORT_BLOCK_CSV
 
 #include <stdio.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef enum {
     EXPORT_MODE_SQL = 0,
     EXPORT_MODE_DEBUG = 1,
-    EXPORT_MODE_STATS = 2
+    EXPORT_MODE_STATS = 2,
+    // No output at all. Pairing a rev file first walks the blk file to
+    // learn its blocks' shapes before anything may be printed, because a
+    // spent coin may only be attributed once its record's checksum has
+    // verified -- and that takes the whole file's index.
+    EXPORT_MODE_NONE = 3
 } export_mode_t;
 
 void export_set_mode(export_mode_t mode);
+export_mode_t export_get_mode(void);
 int export_set_mode_from_string(const char *mode);
+
+// One spent coin, attributed to the block, transaction and input that
+// spent it. Hashes are in display byte order, the order the block and tx
+// tables already use, so prev_tx_hash joins against tx.hash directly.
+typedef struct {
+    uint8_t block_hash[32];
+    uint8_t tx_hash[32];
+    uint64_t tx_index;      // position in the block; coinbase is 0
+    uint64_t input_index;   // position among the transaction's inputs
+    uint8_t prev_tx_hash[32];
+    uint32_t prev_vout;
+    uint64_t amount;        // satoshi
+    const uint8_t *script_pub_key;
+    size_t script_pub_key_size;
+    uint32_t height;        // height at which the spent output was created
+    int coinbase;
+} spent_coin_export_t;
 
 // Header
 void export_magic_number(uint8_t magic_bytes[4]);
@@ -53,6 +77,7 @@ void export_witness(uint8_t *witness, uint64_t witness_size);
 
 void export_lock_time(uint8_t lock_time[4]);
 void export_tx_hash(uint8_t tx_hash[32]);
+void export_spent_coin(const spent_coin_export_t *coin);
 void export_flush(void);
 
 #endif

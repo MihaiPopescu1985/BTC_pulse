@@ -5,6 +5,7 @@
 #include <stdbool.h>
 
 #include "block_common.h"
+#include "export_block.h"
 #include <unistd.h>
 
 
@@ -200,4 +201,46 @@ void block_export_flush(void)
     if (PARSED_BLOCK_INDEX == 0) return;
     write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
     _reset();
+}
+
+// A spent coin, from the paired rev file. The table mirrors `out`: the
+// same amount and pub_key columns under the same names, so a consumer can
+// join spent.prev_tx_hash = out.tx_hash and spent.prev_vout = out.count
+// and check the undo data against the output it claims to restore. The
+// height and coinbase flag are the spent output's, not the spender's:
+// they are what makes coin age and maturity answerable downstream.
+void block_export_spent_coin(const spent_coin_export_t *coin)
+{
+    char *command = "insert into spent (block_hash, tx_hash, tx_index, input_index, "
+                    "prev_tx_hash, prev_vout, amount, pub_key, height, coinbase) values (X'";
+    size_t command_len = strlen(command);
+    _resize_block(command_len + 64 + 5 + 64 + 2 + 20 + 2 + 20 + 5 + 64 + 2 + 20
+                  + 2 + 20 + 4 + (2 * coin->script_pub_key_size) + 2 + 20 + 2 + 20 + 3);
+    _append_char(command, command_len);
+    _append_hex((uint8_t *) coin->block_hash, 32);
+    _append_char("', X'", 5);
+    _append_hex((uint8_t *) coin->tx_hash, 32);
+    _append_char("', ", 3);
+    _append_int(coin->tx_index);
+    _append_char(", ", 2);
+    _append_int(coin->input_index);
+    _append_char(", X'", 4);
+    _append_hex((uint8_t *) coin->prev_tx_hash, 32);
+    _append_char("', ", 3);
+    _append_int(coin->prev_vout);
+    _append_char(", ", 2);
+    _append_int(coin->amount);
+    _append_char(", X'", 4);
+    _append_hex((uint8_t *) coin->script_pub_key, coin->script_pub_key_size);
+    _append_char("', ", 3);
+    _append_int(coin->height);
+    _append_char(", ", 2);
+    _append_int(coin->coinbase ? 1 : 0);
+    _append_char(");\n", 3);
+
+    if (PARSED_BLOCK_INDEX >= FLUSH_THRESHOLD)
+    {
+        write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+        _reset();
+    }
 }

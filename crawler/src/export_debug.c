@@ -8,6 +8,7 @@
 #include <stdlib.h>
 
 #include "block_common.h"
+#include "export_block.h"
 
 static uint64_t SCRIPT_SIG_SIZE = 0;
 static uint64_t PUB_KEY_SIZE = 0;
@@ -320,4 +321,40 @@ void debug_export_tx_hash(uint8_t tx_hash[32]) {
 }
 
 void debug_export_flush(void) {
+}
+
+// Spent coins arrive after the block's transactions, once the paired rev
+// record has been verified against the block. Each line stands alone --
+// block, transaction, input, previous outpoint, amount, height -- because
+// debug output is read by eye and grepped, and a line that needs the lines
+// above it to mean anything fails at both.
+void debug_export_spent_coin(const spent_coin_export_t *coin) {
+    _reset();
+    _resize_block(512 + 2 * coin->script_pub_key_size);
+
+    char message[] = "Parsed spent coin: block ";
+    _append_char(message, sizeof(message) - 1);
+    _append_hex((uint8_t *) coin->block_hash, 32);
+    _append_char(" tx ", 4);
+    _append_hex((uint8_t *) coin->tx_hash, 32);
+    _append_char(" tx_index ", 10);
+    _append_int(coin->tx_index);
+    _append_char(" input ", 7);
+    _append_int(coin->input_index);
+    _append_char(" prev ", 6);
+    _append_hex((uint8_t *) coin->prev_tx_hash, 32);
+    _append_char(" vout ", 6);
+    _append_int(coin->prev_vout);
+    _append_char(" amount ", 8);
+    _append_int(coin->amount);
+    _append_char(" height ", 8);
+    _append_int(coin->height);
+    _append_char(" coinbase ", 10);
+    _append_int(coin->coinbase ? 1 : 0);
+    _append_char(" script ", 8);
+    _append_hex((uint8_t *) coin->script_pub_key, coin->script_pub_key_size);
+    _append_char("\n", 1);
+
+    write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+    _reset();
 }

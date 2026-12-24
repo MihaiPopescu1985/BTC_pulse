@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "export_block_recorder.h"
+#include "export_block.h"
 
 int REC_MAGIC_CALLS = 0;
 int REC_BLOCK_SIZE_CALLS = 0;
@@ -32,6 +33,7 @@ int REC_TO_STACK_CALLS = 0;
 int REC_WITNESS_CALLS = 0;
 int REC_LOCK_TIME_CALLS = 0;
 int REC_TX_HASH_CALLS = 0;
+int REC_SPENT_COIN_CALLS = 0;
 
 uint8_t REC_MAGIC[4] = {0};
 uint8_t REC_BLOCK_SIZE[4] = {0};
@@ -119,6 +121,7 @@ void recorder_reset(void)
     REC_WITNESS_CALLS = 0;
     REC_LOCK_TIME_CALLS = 0;
     REC_TX_HASH_CALLS = 0;
+    REC_SPENT_COIN_CALLS = 0;
 
     memset(REC_MAGIC, 0, sizeof(REC_MAGIC));
     memset(REC_BLOCK_SIZE, 0, sizeof(REC_BLOCK_SIZE));
@@ -315,6 +318,12 @@ void export_tx_hash(uint8_t tx_hash[32])
 {
     REC_TX_HASH_CALLS++;
     memcpy(REC_TX_HASH, tx_hash, sizeof(REC_TX_HASH));
+}
+
+void export_spent_coin(const spent_coin_export_t *coin)
+{
+    (void) coin;
+    REC_SPENT_COIN_CALLS++;
 }
 
 void export_flush(void)

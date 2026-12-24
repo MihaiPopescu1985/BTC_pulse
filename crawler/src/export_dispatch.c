@@ -32,6 +32,7 @@
     X(witness, (uint8_t *witness, uint64_t witness_size), (witness, witness_size)) \
     X(lock_time, (uint8_t lock_time[4]), (lock_time)) \
     X(tx_hash, (uint8_t tx_hash[32]), (tx_hash)) \
+    X(spent_coin, (const spent_coin_export_t *coin), (coin)) \
     X(flush, (void), ())
 
 #define DECLARE_BLOCK(name, args, call) void block_export_##name args;
@@ -68,16 +69,38 @@ static const export_backend_t STATS_BACKEND = {
 #undef ASSIGN_STATS
 };
 
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#define DECLARE_NONE(name, args, call) \
+    static void none_export_##name args { }
+EXPORT_CALLBACKS(DECLARE_NONE)
+#undef DECLARE_NONE
+#pragma GCC diagnostic pop
+
+static const export_backend_t NONE_BACKEND = {
+#define ASSIGN_NONE(name, args, call) .name = none_export_##name,
+    EXPORT_CALLBACKS(ASSIGN_NONE)
+#undef ASSIGN_NONE
+};
+
 static const export_backend_t *ACTIVE_BACKEND = &BLOCK_BACKEND;
+static export_mode_t ACTIVE_MODE = EXPORT_MODE_SQL;
 
 void export_set_mode(export_mode_t mode)
 {
+    ACTIVE_MODE = mode;
     switch (mode) {
         case EXPORT_MODE_DEBUG: ACTIVE_BACKEND = &DEBUG_BACKEND; break;
         case EXPORT_MODE_STATS: ACTIVE_BACKEND = &STATS_BACKEND; break;
+        case EXPORT_MODE_NONE:  ACTIVE_BACKEND = &NONE_BACKEND; break;
         case EXPORT_MODE_SQL:
         default:                ACTIVE_BACKEND = &BLOCK_BACKEND; break;
     }
+}
+
+export_mode_t export_get_mode(void)
+{
+    return ACTIVE_MODE;
 }
 
 int export_set_mode_from_string(const char *mode)

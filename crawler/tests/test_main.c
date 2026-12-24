@@ -17,6 +17,17 @@ int parse_dat_file(FILE *dat_file)
     return g_parse_return;
 }
 
+static int g_rev_parse_called = 0;
+
+int parse_blk_rev_files(FILE *blk_file, FILE *rev_file, int allow_unattributed)
+{
+    (void) blk_file;
+    (void) rev_file;
+    (void) allow_unattributed;
+    g_rev_parse_called++;
+    return 0;
+}
+
 int export_set_mode_from_string(const char *mode)
 {
     g_mode_called++;

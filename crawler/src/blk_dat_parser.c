@@ -43,6 +43,20 @@ static uint64_t TX_OUT_COUNT = 0;
 
 static uint64_t PUB_KEY_SIZE = 0;
 
+// Observer state. PREV_HASH_INTERNAL is the header's own byte order; the
+// exporter reverses it for display, but the undo checksum is computed
+// over the internal order, so the observer is handed the raw bytes.
+static const blk_observer_t *OBSERVER = NULL;
+static uint8_t PREV_HASH_INTERNAL[32];
+static uint64_t CURRENT_TX_INDEX = 0;
+static uint64_t CURRENT_INPUT_INDEX = 0;
+static uint8_t CURRENT_PREV_TXID[32];
+
+void blk_set_observer(const blk_observer_t *observer)
+{
+    OBSERVER = observer;
+}
+
 
 // Helper functions
 void reset()
@@ -208,6 +222,7 @@ void parse_prev_hash(FILE *dat_file)
 
     memcpy(BLOCK_HEADER + HEADER_INDEX, prev_block, 32);
     HEADER_INDEX += 32;
+    memcpy(PREV_HASH_INTERNAL, prev_block, 32);
 
     export_prev_hash(prev_block);
 }
@@ -277,6 +292,9 @@ int parse_header(FILE *dat_file)
 
     set_block_hash();
     export_block_hash(BLOCK_HASH);
+    if (OBSERVER != NULL && OBSERVER->block_begin != NULL) {
+        OBSERVER->block_begin(OBSERVER->ctx, BLOCK_HASH, PREV_HASH_INTERNAL);
+    }
 
     // Verify the header parsing
     position += HEADER_MAX_SIZE;
@@ -346,6 +364,7 @@ int parse_input_txid(FILE *dat_file)
     uint8_t *tx_id = TRANSACTION + TX_SIZE;
     fread(tx_id, 1, 32, dat_file);
     TX_SIZE += 32;
+    memcpy(CURRENT_PREV_TXID, tx_id, 32);
 
     export_tx_id(tx_id);
     return 0;
@@ -361,6 +380,14 @@ int parse_input_vout(FILE *dat_file)
     TX_SIZE += 4;
 
     export_input_vout(v_out);
+    if (OBSERVER != NULL && OBSERVER->tx_input != NULL) {
+        uint32_t prev_vout = (uint32_t) v_out[0]
+            | ((uint32_t) v_out[1] << 8)
+            | ((uint32_t) v_out[2] << 16)
+            | ((uint32_t) v_out[3] << 24);
+        OBSERVER->tx_input(OBSERVER->ctx, CURRENT_TX_INDEX, CURRENT_INPUT_INDEX,
+                           CURRENT_PREV_TXID, prev_vout);
+    }
     return 0;
 }
 
@@ -530,6 +557,7 @@ int parse_transactions(FILE *dat_file)
 {
     for (uint64_t tx = 0; tx < TRANSACTION_COUNT; ++tx)
     {
+        CURRENT_TX_INDEX = tx;
         int result = parse_tx_version(dat_file);
         if (result != 0) return result;
 
@@ -538,8 +566,13 @@ int parse_transactions(FILE *dat_file)
         result = parse_input_count(dat_file, &is_witness);
         if (result != 0) return result;
 
+        if (OBSERVER != NULL && OBSERVER->tx_begin != NULL) {
+            OBSERVER->tx_begin(OBSERVER->ctx, tx, TX_IN_COUNT);
+        }
+
         for (uint64_t tx_in = 0; tx_in < TX_IN_COUNT; ++tx_in)
         {
+            CURRENT_INPUT_INDEX = tx_in;
             result = parse_input_txid(dat_file);
             if (result != 0) return result;
 
@@ -582,6 +615,12 @@ int parse_transactions(FILE *dat_file)
         get_double_sha256((uchar_p) TRANSACTION, TX_SIZE, TX_HASH);
 
         export_tx_hash(TX_HASH);
+        if (OBSERVER != NULL && OBSERVER->tx_end != NULL) {
+            OBSERVER->tx_end(OBSERVER->ctx, tx, TX_HASH);
+        }
+    }
+    if (OBSERVER != NULL && OBSERVER->block_end != NULL) {
+        OBSERVER->block_end(OBSERVER->ctx, TRANSACTION_COUNT);
     }
     return 0;
 }
