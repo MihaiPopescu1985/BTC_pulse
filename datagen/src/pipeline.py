@@ -9,6 +9,7 @@ stays independent of its neighbours.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
@@ -56,7 +57,9 @@ def update_databases(*, verbose: bool = True) -> Databases:
     return Databases(parsed=parsed, chain=chain, amounts=amounts, tx_sizes=tx_sizes)
 
 
-def publish_datasets(*, verbose: bool = True) -> Datasets:
+def publish_datasets(
+    *, verbose: bool = True, written: datetime | None = None
+) -> Datasets:
     """Write the three datasets from the databases and from Binance.
 
     The price dataset is fetched last, so a failed request leaves the two
@@ -67,6 +70,11 @@ def publish_datasets(*, verbose: bool = True) -> Datasets:
     writing it would describe the one before. The page stating the catalogue
     comes last for the same reason, and from the catalogue just written rather
     than from the file, so the two cannot disagree even for a moment.
+
+    The clock is read here and nowhere else, because this is the one pass
+    that writes the datasets and so the one place that knows when they were
+    written. `catalog.publish` is told, rather than guessing; every other
+    caller of it carries forward what this pass left behind.
 
     Returns:
         How many days each dataset ended up with, and how many were described.
@@ -80,7 +88,9 @@ def publish_datasets(*, verbose: bool = True) -> Datasets:
     prices = daily_price.update()
     _say(verbose, f"{len(prices)} days in {daily_price.DEFAULT_PATH}")
 
-    catalogue = catalog.publish()
+    catalogue = catalog.publish(
+        written=datetime.now(timezone.utc) if written is None else written
+    )
     _say(verbose, f"{len(catalogue['datasets'])} datasets described in {catalog.DEFAULT_PATH}")
 
     catalog_page.publish(catalogue=catalogue)

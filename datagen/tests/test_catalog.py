@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -17,6 +18,11 @@ import jsonschema
 import pytest
 
 from datagen import catalog, daily_tx_size
+
+#: Any fixed time. What matters in these tests is never which one, only
+#: that it was given rather than read: a catalogue that reads the clock
+#: is different bytes every build and cannot be compared with one.
+WRITTEN = datetime(2024, 5, 1, 12, 0, 0, tzinfo=timezone.utc)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATASETS = REPO_ROOT / "datasets"
@@ -34,7 +40,9 @@ def sample():
          "volume": 3.0}
         for day in days
     ]
-    return catalog.build(totals=totals, buckets=buckets, records=records)
+    return catalog.build(
+        totals=totals, buckets=buckets, records=records, written=WRITTEN
+    )
 
 
 def _fixtures():
@@ -60,22 +68,119 @@ def test_the_catalogue_records_when_it_was_written():
     whenever anything at all is pushed.
     """
     at = datetime(2026, 12, 23, 21, 0, 36, tzinfo=timezone.utc)
-    built = catalog.build(**_fixtures(), now=at)
+    built = catalog.build(**_fixtures(), written=at)
     assert built["generated"] == "2026-12-23T21:00:36Z"
 
 
-def test_the_clock_is_given_rather_than_read(sample):
+def test_the_clock_is_given_rather_than_read():
     """Built twice, the same bytes -- which is what every byte-for-byte test
     of the catalogue and its page rests on."""
     at = datetime(2026, 12, 23, 21, 0, 36, tzinfo=timezone.utc)
-    once = catalog.build(**_fixtures(), now=at)
-    twice = catalog.build(**_fixtures(), now=at)
+    once = catalog.build(**_fixtures(), written=at)
+    twice = catalog.build(**_fixtures(), written=at)
     assert json.dumps(once, sort_keys=True) == json.dumps(twice, sort_keys=True)
-    # And the real clock is still the default, rather than a fixed date
-    # somebody forgot to remove.
-    written = datetime.strptime(sample["generated"], "%Y-%m-%dT%H:%M:%SZ")
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
-    assert abs(written - now) < timedelta(minutes=5)
+
+
+def test_the_builder_cannot_invent_a_time():
+    """There is no default clock to fall back to, by design.
+
+    The builder reads the datasets; it does not write them, so it does not
+    know when they arrived. A default would be a wrong answer that looks
+    exactly like a right one -- which is how a merge on 2026-12-24 came to
+    publish a stamp a day behind its data.
+    """
+    with pytest.raises(TypeError):
+        catalog.build(**_fixtures())
+
+
+def test_a_rebuild_keeps_the_stamp_of_the_data_it_describes(
+    tmp_path, monkeypatch, sample
+):
+    """Rebuilding the descriptions is not a sync, and may not look like one.
+
+    A merge takes the datasets from `main`, which owns them, and leaves this
+    file to be regenerated from them. The data was written by that sync, not
+    by the regeneration, so the regeneration carries that sync's time
+    forward instead of stamping the moment somebody ran the command.
+    """
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps({**sample, "generated": "2026-12-24T16:00:30Z"}))
+
+    seen = {}
+
+    def built(*, written):
+        seen["written"] = written
+        return {**sample, "generated": written.strftime(catalog.STAMP_FORMAT)}
+
+    monkeypatch.setattr(catalog, "build", built)
+    written = catalog.publish(path, tmp_path / "schema")
+
+    assert seen["written"] == datetime(2026, 12, 24, 16, 0, 30, tzinfo=timezone.utc)
+    assert written["generated"] == "2026-12-24T16:00:30Z"
+
+
+def test_the_pass_that_wrote_the_data_overrides_what_is_there(
+    tmp_path, monkeypatch, sample
+):
+    """The sync is the one caller that may say the data is new, and does."""
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps({**sample, "generated": "2026-12-24T16:00:30Z"}))
+    monkeypatch.setattr(
+        catalog, "build",
+        lambda *, written: {**sample, "generated": written.strftime(catalog.STAMP_FORMAT)},
+    )
+
+    at = datetime(2026, 12, 25, 9, 30, 0, tzinfo=timezone.utc)
+    assert catalog.publish(path, tmp_path / "schema", written=at)["generated"] == (
+        "2026-12-25T09:30:00Z"
+    )
+
+
+def test_a_built_catalogue_and_a_clock_are_not_both_accepted(tmp_path, sample):
+    """One of the two would have to win silently, and the file would not say
+    which -- the shape of the fault this whole argument exists to prevent."""
+    with pytest.raises(TypeError, match="already carries the time"):
+        catalog.publish(
+            tmp_path / "catalog.json", tmp_path / "schema",
+            catalogue=sample, written=WRITTEN,
+        )
+
+
+def test_a_catalogue_with_no_stamp_is_an_error_rather_than_a_guess(tmp_path, sample):
+    """Nothing downstream could tell a guess from the truth, so there is none."""
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps({key: value for key, value in sample.items()
+                                if key != "generated"}))
+
+    with pytest.raises(ValueError, match="when its datasets were written"):
+        catalog.carried_over(path)
+
+
+@pytest.fixture
+def far_from_utc(monkeypatch):
+    """Run as if the machine's clock were fourteen hours from UTC."""
+    monkeypatch.setenv("TZ", "Pacific/Kiritimati")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_the_stamp_is_carried_as_utc(tmp_path, sample, far_from_utc):
+    """It is written with a Z and must be read back as one, or local time
+    leaks in where the two meet.
+
+    The machine's zone is forced away from UTC because on a machine already
+    set to UTC a stamp parsed as local and a stamp parsed as UTC are the
+    same instant, and this test would pass for a reason that does not
+    travel to the machine the sync actually runs on.
+    """
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps({**sample, "generated": "2026-12-24T16:00:30Z"}))
+
+    assert catalog.carried_over(path) == datetime(
+        2026, 12, 24, 16, 0, 30, tzinfo=timezone.utc
+    )
 
 
 def test_the_time_written_is_utc_whatever_clock_was_handed_in():
@@ -83,7 +188,7 @@ def test_the_time_written_is_utc_whatever_clock_was_handed_in():
     an hour that means nothing without knowing which machine wrote it."""
     somewhere = timezone(timedelta(hours=+5, minutes=30))
     at = datetime(2026, 12, 24, 2, 30, 36, tzinfo=somewhere)
-    built = catalog.build(**_fixtures(), now=at)
+    built = catalog.build(**_fixtures(), written=at)
     assert built["generated"] == "2026-12-23T21:00:36Z"
     assert built["generated"].endswith("Z")
 
@@ -120,6 +225,7 @@ def test_coverage_is_read_and_not_typed(sample):
         buckets={"2024-04-01": [0] * len(daily_tx_size.BUCKET_LABELS)},
         records=[{"timestamp": "2024-04-01", "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0}],
+        written=WRITTEN,
     )
     assert shorter["datasets"][0]["coverage"]["days"] == 1
 
@@ -199,6 +305,7 @@ def test_the_unfinished_last_day_is_never_notable():
         buckets={day: [1] * len(daily_tx_size.BUCKET_LABELS) for day in days},
         records=[{"timestamp": day, "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0} for day in days],
+        written=WRITTEN,
     )
     named = [note["day"] for note in built["datasets"][0]["notable_days"]]
     assert days[-1] not in named
