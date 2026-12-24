@@ -20,7 +20,7 @@ import {
   swingSeries,
   windowFor,
 } from "../charts.js";
-import { ramp } from "../plots.js";
+import { ramp, ZOOM_KEY } from "../plots.js";
 
 const PAYLOAD = {
   dates: ["2024-01-01", "2024-01-02", "2024-01-03"],
@@ -243,6 +243,18 @@ test("the option carries the chart's shape, and none of its colours", () => {
   assert.equal(option.xAxis.type, "category");
   assert.equal(option.title, undefined, "a title under the panel's own heading");
   assert.equal(option.dataZoom[1].type, "slider");
+});
+
+/* The explorer has a slider as well, so the wheel was never the only way to
+ * zoom here -- but a reader scrolling past a chart does not know which page
+ * of the site they are on, and the dashboard and the explorer answering the
+ * wheel differently would be worse than either answer. */
+test("the explorer holds the wheel to the same key the dashboard does", () => {
+  const option = optionBase(PAYLOAD);
+  const inside = option.dataZoom.find((one) => one.type === "inside");
+  assert.ok(inside, "the explorer zooms inside the plot as well as by slider");
+  assert.equal(inside.zoomOnMouseWheel, ZOOM_KEY);
+  assert.equal(inside.filterMode, "filter", "unchanged by naming the key");
 });
 
 test("every axis a chart here can use is themed, not just the ones in use", () => {

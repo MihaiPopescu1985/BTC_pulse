@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { candleChart, compact, echartsReady, fitted, lineChart, precise } from "../plots.js";
+import {
+  bandsChart, candleChart, compact, echartsReady, fitted, insideZoom, lineChart, precise,
+} from "../plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -150,6 +152,64 @@ test("a line chart's axis takes its format, never its unit", () => {
   assert.equal(option.yAxis.axisLabel.formatter(1234), "1.2k");
   assert.ok(!option.yAxis.axisLabel.formatter(1234).includes("BTC"));
   assert.equal(option.tooltip.valueFormatter(1234), "1.2k BTC");
+});
+
+/* The bug this guards: ECharts' `inside` zoom takes a plain wheel and calls
+ * preventDefault, so on a page of stacked charts a reader scrolling toward
+ * the next panel re-periods the one under the pointer and the page stays put.
+ * With a modifier named, ECharts leaves an unmodified wheel alone entirely.
+ *
+ * The three dashboard charts are joined by `echarts.connect`, so they have to
+ * agree about this or a wheel will move one window and not the others. */
+test("the wheel belongs to the page, and a held key zooms", () => {
+  const view = VIEW;
+  const built = withTokens(() => [
+    candleChart({ data: CANDLES, view, scale: "log", unit: compact }),
+    lineChart({ data: [[0, 1]], colour: "var(--ink)", view, scale: "log", format: compact, unit: compact }),
+    bandsChart({ labels: ["a"], buckets: [{ at: 0, counts: [1] }], view, scale: "log" }),
+  ]);
+
+  for (const option of built) {
+    const [inside] = option.dataZoom;
+    assert.equal(inside.type, "inside");
+    assert.equal(inside.zoomOnMouseWheel, "ctrl",
+      "a plain wheel would scroll the chart and swallow the page's scroll");
+  }
+
+  const keys = new Set(built.map((option) => option.dataZoom[0].zoomOnMouseWheel));
+  assert.equal(keys.size, 1, "charts joined by echarts.connect must agree about the wheel");
+
+  // Naming the key must not quietly change what the zoom does to the data.
+  // 'filter' drops the points outside the window, which is what lets a log
+  // axis rescale to the period; the bands are bucketed to the window already
+  // and filtering them again is what that chart is built to avoid.
+  const [candles, line, bands] = built.map((option) => option.dataZoom[0].filterMode);
+  assert.equal(candles, "filter");
+  assert.equal(line, "filter");
+  assert.equal(bands, "none", "the bands are bucketed to the window, not filtered to it");
+});
+
+/* A figure in an article passes `zoom: false` and is not navigable at all --
+ * a decision of 2026-12-20, its caption asserting a span. The key must not
+ * quietly hand it back. */
+test("a chart that does not zoom is given no zoom to hold a key over", () => {
+  const view = VIEW;
+  const built = withTokens(() => [
+    candleChart({ data: CANDLES, view, scale: "log", unit: compact, zoom: false }),
+    lineChart({
+      data: [[0, 1]], colour: "var(--ink)", view, scale: "log",
+      format: compact, unit: compact, zoom: false,
+    }),
+    bandsChart({ labels: ["a"], buckets: [{ at: 0, counts: [1] }], view, scale: "log", zoom: false }),
+  ]);
+  for (const option of built) assert.deepEqual(option.dataZoom, []);
+});
+
+test("the filter mode is still the builder's own", () => {
+  // 'filter' lets a log axis rescale to the window; the bands are bucketed to
+  // it already and must not be filtered again.
+  assert.equal(insideZoom("filter")[0].filterMode, "filter");
+  assert.equal(insideZoom("none")[0].filterMode, "none");
 });
 
 // Red and green are the convention and there are no such tokens. A difference

@@ -141,6 +141,35 @@ export function inProgress(day) {
   };
 }
 
+/**
+ * The wheel scrolls the page; a held key zooms the chart.
+ *
+ * ECharts' `inside` zoom takes the wheel as it comes, and it calls
+ * preventDefault when it does, so on a page of stacked charts a reader
+ * scrolling toward the next panel changes the period of the one under the
+ * pointer instead and the page does not move. Nothing says that is what
+ * happened, and the period buttons are back up the page.
+ *
+ * Naming a key fixes both halves at once: with a modifier set, ECharts leaves
+ * a plain wheel alone entirely -- no preventDefault, so the page scrolls as it
+ * would over prose -- and zooms only while the key is down. `ctrl` is the
+ * convention a reader arrives with, from maps and from every other charting
+ * library. It costs the browser's own ctrl-and-wheel page zoom while the
+ * pointer is over a chart, which is the trade; the keyboard and the browser
+ * menu still zoom the page, so no way of doing it is taken away.
+ *
+ * Built here rather than written out three times because the three charts on
+ * the dashboard are joined by `echarts.connect`, and three copies of an option
+ * they have to agree about is three chances to disagree.
+ */
+export const ZOOM_KEY = "ctrl";
+
+export function insideZoom(filterMode) {
+  return [{
+    type: "inside", xAxisIndex: 0, filterMode, zoomOnMouseWheel: ZOOM_KEY,
+  }];
+}
+
 export function lineChart({ data, colour, format, view, scale, unit, zoom = true, running = null }) {
   return {
     ...common(view),
@@ -158,7 +187,7 @@ export function lineChart({ data, colour, format, view, scale, unit, zoom = true
     },
     // 'filter' drops the points outside the window, which is what lets the log
     // axis rescale to the period on screen instead of staying squashed.
-    dataZoom: zoom ? [{ type: "inside", xAxisIndex: 0, filterMode: "filter" }] : [],
+    dataZoom: zoom ? insideZoom("filter") : [],
     series: [{
       type: "line", data, symbol: "none",
       lineStyle: { width: 1.5, color: colour }, itemStyle: { color: colour },
@@ -259,7 +288,7 @@ export function candleChart({ data, view, scale, unit, zoom = true, running = nu
     },
     // 'filter' drops the points outside the window, which is what lets the
     // axis fit the period on screen instead of all of history.
-    dataZoom: zoom ? [{ type: "inside", xAxisIndex: 0, filterMode: "filter" }] : [],
+    dataZoom: zoom ? insideZoom("filter") : [],
     series: [{
       type: "candlestick",
       data: points,
@@ -302,7 +331,7 @@ export function bandsChart({ labels, buckets, view, scale = "log", zoom = true, 
     },
     // 'none' because the bands are bucketed to the window already: holding
     // fewer points is what keeps this chart quick, not filtering it.
-    dataZoom: zoom ? [{ type: "inside", xAxisIndex: 0, filterMode: "none" }] : [],
+    dataZoom: zoom ? insideZoom("none") : [],
     // No sampling. LTTB picks different points per series, and eight bands
     // sampled separately no longer agree about which months exist.
     series: labels.map((label, index) => ({

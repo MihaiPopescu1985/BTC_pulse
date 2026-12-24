@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 import statistics
 from collections.abc import Callable
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -457,11 +458,14 @@ def build(
     totals: dict[str, float] | None = None,
     buckets: dict[str, list[int]] | None = None,
     records: list[dict[str, Any]] | None = None,
+    now: datetime | None = None,
 ) -> dict[str, Any]:
     """The catalogue, computed from the published datasets.
 
     The three datasets may be passed in, which is how a test builds a
-    catalogue of its own fixtures without touching the real files.
+    catalogue of its own fixtures without touching the real files. `now` is
+    the clock, for the same reason: a catalogue that reads the wall clock is
+    a different file every time it is built and cannot be compared with one.
     """
     totals = daily_amounts.load_totals() if totals is None else totals
     buckets = daily_tx_size.load_buckets() if buckets is None else buckets
@@ -481,6 +485,19 @@ def build(
 
     return {
         "about": ABOUT,
+        # When this ran, which is when the datasets beside it were written --
+        # this package writes them in the same pass and is the only thing that
+        # writes them.
+        #
+        # It is here because nothing else can say it. The obvious source is
+        # the `last-modified` header of a dataset, and it is wrong: GitHub
+        # Pages stamps every file with the time the site was deployed, so a
+        # commit that changes one line of CSS makes a week-old dataset look
+        # minutes old. A reader cannot tell a live sync from a dead one that
+        # way, which is the one thing the figure is for.
+        "generated": (now or datetime.now(timezone.utc))
+        .astimezone(timezone.utc)
+        .strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repository": f"https://github.com/{REPOSITORY}",
         "archive": ARCHIVE_URL,
         "pinned_url_template": PINNED_TEMPLATE.format(

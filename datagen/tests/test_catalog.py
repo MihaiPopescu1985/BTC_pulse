@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import jsonschema
@@ -34,6 +35,57 @@ def sample():
         for day in days
     ]
     return catalog.build(totals=totals, buckets=buckets, records=records)
+
+
+def _fixtures():
+    days = [f"2024-04-{day:02d}" for day in range(1, 29)]
+    return {
+        "totals": {day: 1000.0 for day in days},
+        "buckets": {day: [1] * len(daily_tx_size.BUCKET_LABELS) for day in days},
+        "records": [
+            {"timestamp": day, "open": 1.0, "high": 2.0, "low": 0.5, "close": 1.5,
+             "volume": 3.0}
+            for day in days
+        ],
+    }
+
+
+def test_the_catalogue_records_when_it_was_written():
+    """The one figure here that is about the run rather than about the data.
+
+    A reader cannot tell a live sync from a dead one by looking at the last
+    day covered: a page read an hour into a young day and a page abandoned a
+    week ago both end on a day that is not today. Nor from the `last-modified`
+    header, which on GitHub Pages is the time the site was deployed and moves
+    whenever anything at all is pushed.
+    """
+    at = datetime(2026, 12, 23, 21, 0, 36, tzinfo=timezone.utc)
+    built = catalog.build(**_fixtures(), now=at)
+    assert built["generated"] == "2026-12-23T21:00:36Z"
+
+
+def test_the_clock_is_given_rather_than_read(sample):
+    """Built twice, the same bytes -- which is what every byte-for-byte test
+    of the catalogue and its page rests on."""
+    at = datetime(2026, 12, 23, 21, 0, 36, tzinfo=timezone.utc)
+    once = catalog.build(**_fixtures(), now=at)
+    twice = catalog.build(**_fixtures(), now=at)
+    assert json.dumps(once, sort_keys=True) == json.dumps(twice, sort_keys=True)
+    # And the real clock is still the default, rather than a fixed date
+    # somebody forgot to remove.
+    written = datetime.strptime(sample["generated"], "%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    assert abs(written - now) < timedelta(minutes=5)
+
+
+def test_the_time_written_is_utc_whatever_clock_was_handed_in():
+    """A sync running on a machine set to local time would otherwise publish
+    an hour that means nothing without knowing which machine wrote it."""
+    somewhere = timezone(timedelta(hours=+5, minutes=30))
+    at = datetime(2026, 12, 24, 2, 30, 36, tzinfo=somewhere)
+    built = catalog.build(**_fixtures(), now=at)
+    assert built["generated"] == "2026-12-23T21:00:36Z"
+    assert built["generated"].endswith("Z")
 
 
 def test_every_dataset_is_described(sample):

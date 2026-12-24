@@ -291,6 +291,32 @@ test("the price is drawn as candles, on the scale the reader picked", async () =
   assert.equal(page.charts.price.option.series[0].type, "candlestick");
 });
 
+/* The price is the one series on this page that the project neither parsed
+ * nor licenses: it is republished as Binance served it, on Binance's terms.
+ * The catalogue has always said so and the dashboard did not, which is the
+ * wrong way round -- almost every reader meets the number here and the
+ * catalogue never.
+ *
+ * Tied to the catalogue's own licence rather than to the word "Binance", so
+ * that the obligation follows the fact. A series this project does license
+ * would not need the sentence, and one that stopped being republished would
+ * stop needing it without anybody remembering to delete a test. */
+test("the panel showing data this project does not license says whose it is", async () => {
+  const catalogue = JSON.parse(
+    readFileSync(new URL("../../datasets/catalog.json", import.meta.url), "utf8"),
+  );
+  const price = catalogue.datasets.find((one) => one.file === "daily_price.json");
+  assert.equal(price.license, "NOASSERTION", "the premise this test rests on");
+
+  const host = price.source.split(",")[0].trim();
+  const page = await mount({ data: DATA });
+  const sub = page.text("price-sub");
+
+  assert.ok(sub.includes(host), `the price panel never names ${host}`);
+  assert.match(sub, /terms/,
+    "naming the source without saying whose terms apply is the half that matters");
+});
+
 // A chart read off a log axis and the same chart read off a linear one are
 // not the same picture, and by the time a reader is at the third panel the
 // button that decided it is well up the page.
@@ -430,21 +456,42 @@ test("no window names a day past the last one there is", async () => {
 });
 
 test("the page says when the datasets were last written", async () => {
-  const page = await mount({ data: LIVE, modified: "Fri, 18 Dec 2026 15:58:20 GMT" });
-  assert.match(page.text("synced"), /Datasets last written .* ago, at 2026-12-18 15:58 UTC\./);
+  const page = await mount({ data: LIVE, generated: "2026-12-18T15:58:20Z" });
+  assert.equal(page.text("synced"), "Datasets last written at 2026-12-18 15:58 UTC.");
 });
 
-// Said only when a host says it. Nothing invented, and no sentence left half
-// written around a value that is not there.
-test("a host that says nothing leaves the page saying nothing", async () => {
-  const page = await mount({ data: LIVE });
+/* Read from the catalogue, which `datagen` writes in the same pass as the
+ * datasets, and never from the `last-modified` header. GitHub Pages stamps
+ * every file with the time the site was deployed, so the header says a
+ * week-old dataset is minutes old whenever anything at all is pushed -- and
+ * telling a live sync from a dead one is the only thing this figure is for. */
+test("a header from the host cannot pass for a sync that never ran", async () => {
+  const page = await mount({
+    data: LIVE,
+    modified: "Fri, 18 Dec 2026 15:58:20 GMT",
+    generated: null,
+  });
+  assert.equal(page.text("synced"), "", "the deploy time is not the write time");
+  assert.equal(page.text("fig-price-under"), "");
+});
+
+// Said only when the catalogue says it. Nothing invented, and no sentence
+// left half written around a value that is not there.
+test("a host with no catalogue at all leaves the page saying nothing", async () => {
+  const page = await mount({ data: LIVE, catalog: false });
   assert.equal(page.text("synced"), "");
+  assert.equal(page.text("fig-price-under"), "");
 });
 
-test("the figures show the day in progress, and say that is what they are", async () => {
-  const page = await mount({ data: LIVE });
+/* What a card says under its figure. It used to be the day and whether that
+ * day had finished; it is now how long ago the data was written, which is
+ * the thing a reader glancing at a figure cannot get anywhere else. The
+ * minute is the title, for whoever is checking rather than glancing. */
+test("each card says how long ago the data was written, and when exactly", async () => {
+  const page = await mount({ data: LIVE, generated: "2026-12-18T15:58:20Z" });
   for (const id of ["fig-price-under", "fig-amount-under", "fig-transactions-under"]) {
-    assert.match(page.text(id), /so far on .*, a day still running/, id);
+    assert.match(page.text(id), /^synced (just now|\d+[mhd] ago)$/, id);
+    assert.equal(page.elements[id].title, "Datasets last written 2026-12-18 15:58 UTC", id);
   }
 });
 
@@ -461,7 +508,9 @@ test("data that holds no part-day is drawn without any of this", async () => {
   for (const id of ["price-sub", "amounts-sub", "bands-sub"]) {
     assert.doesNotMatch(page.text(id), /still running/, id);
   }
-  assert.match(page.text("fig-price-under"), /^close on /);
+  // Pinned data: the catalogue pinned beside it says when that snapshot was
+  // written, which is the honest answer and is a long time ago.
+  assert.equal(page.text("fig-price-under"), "");
 });
 
 // ---- which earlier weeks looked like this one ------------------------------

@@ -160,6 +160,8 @@ export async function mount({
   commits = [{ sha: "f".repeat(40) }],
   clipboard = true,
   modified = null,
+  generated = null,
+  catalog = true,
 } = {}) {
   const elements = Object.fromEntries(IDS.map((id) => [id, element(id)]));
   const made = [];
@@ -211,6 +213,14 @@ export async function mount({
     "daily_amounts.json": data.amounts,
     "daily_tx_size.json": data.txSize,
   };
+  // The catalogue, which is where the page learns when the datasets were
+  // written. `generated: null` is a host that serves one without the field,
+  // which is every commit pinned from before it had one; leaving `catalog`
+  // out altogether is a host that has no catalogue at all, and the page has
+  // to survive both.
+  if (catalog !== null) {
+    bodies["catalog.json"] = generated === null ? {} : { generated };
+  }
   const asked = [];
   globalThis.fetch = async (path) => {
     const where = String(path);
