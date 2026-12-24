@@ -36,8 +36,8 @@
             "day_boundary": "The block header's own timestamp, taken as a UTC day. A block is filed by when it says it was mined, not by when a transaction was broadcast.",
             "coverage": {
                 "first_day": "2009-01-03",
-                "last_day": "2026-12-23",
-                "days": 6559
+                "last_day": "2026-12-24",
+                "days": 6560
             },
             "produced_by": "datagen/src/daily_amounts.py",
             "source": "This project's own Bitcoin node, through its block files.",
@@ -160,8 +160,8 @@
             "day_boundary": "The block header's own timestamp, taken as a UTC day, the same as the amounts.",
             "coverage": {
                 "first_day": "2009-01-03",
-                "last_day": "2026-12-23",
-                "days": 6559
+                "last_day": "2026-12-24",
+                "days": 6560
             },
             "produced_by": "datagen/src/daily_tx_size.py",
             "source": "This project's own Bitcoin node, through its block files.",
@@ -269,8 +269,8 @@
             "day_boundary": "Binance's own 1d kline boundary, which is midnight UTC.",
             "coverage": {
                 "first_day": "2017-08-17",
-                "last_day": "2026-12-23",
-                "days": 3416
+                "last_day": "2026-12-24",
+                "days": 3417
             },
             "produced_by": "datagen/src/daily_price.py",
             "source": "Binance, symbol BTCUSDT, interval 1d, from the public API. Not this project's node: a price is not on the chain.",

@@ -29,7 +29,7 @@
 
     <div class="panel dataset" id="daily_amounts">
       <h2>On-chain amounts</h2>
-      <p class="cover">6,559 days, 2009-01-03 to 2026-12-23</p>
+      <p class="cover">6,560 days, 2009-01-03 to 2026-12-24</p>
       <p>The total value of every output created on each UTC day, in BTC. Summed over every transaction in every main-chain block whose header timestamp falls on that day.</p>
       <p class="note">A JSON object mapping a day, spelled YYYY-MM-DD, to that day's total as a number.</p>
       <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_amounts.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_amounts.json</code></a></p>
@@ -129,7 +129,7 @@
         "sameAs": [
           "https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_amounts"
         ],
-        "temporalCoverage": "2009-01-03/2026-12-23",
+        "temporalCoverage": "2009-01-03/2026-12-24",
         "license": "https://creativecommons.org/publicdomain/zero/1.0/"
       }
       </script>
@@ -137,7 +137,7 @@
 
     <div class="panel dataset" id="daily_tx_size">
       <h2>Transactions by value band</h2>
-      <p class="cover">6,559 days, 2009-01-03 to 2026-12-23</p>
+      <p class="cover">6,560 days, 2009-01-03 to 2026-12-24</p>
       <p>How many main-chain transactions of each UTC day fell into each of eight value bands. A transaction is counted once, under the band its total output value falls into.</p>
       <p class="note">A JSON array whose first element is the header row and whose remaining elements are one row per day: the day, then one count per band in header order. The bands are exhaustive and do not overlap -- each one begins where the last ended, the first at zero and the last unbounded above -- so a row's eight counts add up to every main-chain transaction of that day. That total is not published as a column: add the row.</p>
       <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_tx_size.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_tx_size.json</code></a></p>
@@ -288,7 +288,7 @@
         "sameAs": [
           "https://huggingface.co/datasets/mihaineken/btc-pulse/viewer/daily_tx_size"
         ],
-        "temporalCoverage": "2009-01-03/2026-12-23",
+        "temporalCoverage": "2009-01-03/2026-12-24",
         "license": "https://creativecommons.org/publicdomain/zero/1.0/"
       }
       </script>
@@ -296,7 +296,7 @@
 
     <div class="panel dataset" id="daily_price">
       <h2>Daily price</h2>
-      <p class="cover">3,416 days, 2017-08-17 to 2026-12-23</p>
+      <p class="cover">3,417 days, 2017-08-17 to 2026-12-24</p>
       <p>One daily candle per UTC day: the open, high, low and close of BTCUSDT on Binance, and the volume traded.</p>
       <p class="note">A JSON array of objects, one per day, in day order.</p>
       <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_price.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_price.json</code></a></p>
@@ -419,7 +419,7 @@
           "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
           "identifier": "https://doi.org/10.5281/zenodo.25541212"
         },
-        "temporalCoverage": "2017-08-17/2026-12-23"
+        "temporalCoverage": "2017-08-17/2026-12-24"
       }
       </script>
     </div>
