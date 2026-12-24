@@ -6,6 +6,8 @@ stand-in that records its call -- no drive, no network.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import pytest
 
 from datagen import (
@@ -69,6 +71,18 @@ def names(calls):
     return [name for name, _ in calls]
 
 
+def _stamp_recorder(monkeypatch):
+    """Replace `catalog.publish` with one that records the clock it was given."""
+    recorded: dict[str, datetime | None] = {}
+
+    def publish(*, catalogue=None, written=None, **_):
+        recorded["written"] = written
+        return {"datasets": []}
+
+    monkeypatch.setattr("datagen.catalog.publish", publish)
+    return recorded
+
+
 # --- the first phase --------------------------------------------------------
 
 
@@ -125,6 +139,31 @@ def test_the_second_phase_reports_how_many_days_each_dataset_holds(calls):
     assert result == pipeline.Datasets(
         amount_days=1, tx_size_days=2, price_days=1, catalogued=3
     )
+
+
+def test_the_catalogue_is_told_when_the_datasets_were_written(monkeypatch, calls):
+    """This pass writes the three files, so this pass owns the stamp.
+
+    Everything else that rebuilds the catalogue describes data somebody else
+    wrote and carries that time forward. If the clock were read there too,
+    a regeneration would be indistinguishable from a sync and the figure
+    would stop meaning anything.
+    """
+    stamped = _stamp_recorder(monkeypatch)
+
+    before = datetime.now(timezone.utc)
+    pipeline.publish_datasets(verbose=False)
+
+    assert before <= stamped["written"] <= datetime.now(timezone.utc)
+
+
+def test_the_clock_may_be_handed_in_so_a_run_can_be_reproduced(monkeypatch, calls):
+    stamped = _stamp_recorder(monkeypatch)
+    at = datetime(2026, 12, 24, 16, 0, 30, tzinfo=timezone.utc)
+
+    pipeline.publish_datasets(verbose=False, written=at)
+
+    assert stamped["written"] == at
 
 
 def test_the_second_phase_touches_no_database(calls):

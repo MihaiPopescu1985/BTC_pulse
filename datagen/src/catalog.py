@@ -37,6 +37,10 @@ from datagen.validation import write_json_file
 DEFAULT_PATH = str(DATASETS_DIR / "catalog.json")
 SCHEMA_DIR = DATASETS_DIR / "schema"
 
+#: How `generated` is spelled, read and written by the one format, so that a
+#: stamp this package wrote is a stamp it can carry forward.
+STAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+
 REPOSITORY = "MihaiPopescu1985/BTC_pulse"
 LIVE_BASE = "https://mihaipopescu1985.github.io/BTC_pulse/datasets"
 PINNED_TEMPLATE = (
@@ -458,14 +462,20 @@ def build(
     totals: dict[str, float] | None = None,
     buckets: dict[str, list[int]] | None = None,
     records: list[dict[str, Any]] | None = None,
-    now: datetime | None = None,
+    written: datetime,
 ) -> dict[str, Any]:
     """The catalogue, computed from the published datasets.
 
     The three datasets may be passed in, which is how a test builds a
-    catalogue of its own fixtures without touching the real files. `now` is
-    the clock, for the same reason: a catalogue that reads the wall clock is
-    a different file every time it is built and cannot be compared with one.
+    catalogue of its own fixtures without touching the real files.
+
+    `written` is when those datasets were written. It is required and has no
+    default, because this function reads the data and cannot know when it
+    arrived: a wall-clock default would not be a convenience but a wrong
+    answer, letting anything that merely rebuilds the descriptions claim to
+    have written data it only read. `publish` is what supplies it. A clock
+    handed in also makes the catalogue the same bytes twice, which every
+    byte-for-byte test of this file and of the page stating it rests on.
     """
     totals = daily_amounts.load_totals() if totals is None else totals
     buckets = daily_tx_size.load_buckets() if buckets is None else buckets
@@ -485,9 +495,7 @@ def build(
 
     return {
         "about": ABOUT,
-        # When this ran, which is when the datasets beside it were written --
-        # this package writes them in the same pass and is the only thing that
-        # writes them.
+        # When the datasets beside this file were written.
         #
         # It is here because nothing else can say it. The obvious source is
         # the `last-modified` header of a dataset, and it is wrong: GitHub
@@ -495,9 +503,11 @@ def build(
         # commit that changes one line of CSS makes a week-old dataset look
         # minutes old. A reader cannot tell a live sync from a dead one that
         # way, which is the one thing the figure is for.
-        "generated": (now or datetime.now(timezone.utc))
-        .astimezone(timezone.utc)
-        .strftime("%Y-%m-%dT%H:%M:%SZ"),
+        #
+        # Normalised to UTC whatever clock was handed in, so that a sync on a
+        # machine set to local time does not publish an hour that means
+        # nothing without knowing which machine wrote it.
+        "generated": written.astimezone(timezone.utc).strftime(STAMP_FORMAT),
         "repository": f"https://github.com/{REPOSITORY}",
         "archive": ARCHIVE_URL,
         "pinned_url_template": PINNED_TEMPLATE.format(
@@ -581,14 +591,62 @@ def schemas(catalogue: dict[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
+def carried_over(path: str | Path = DEFAULT_PATH) -> datetime:
+    """When the catalogue already at `path` says its datasets were written.
+
+    Raises rather than falling back to the clock when there is nothing to
+    carry. The clock answers a different question -- when somebody ran a
+    command -- and the answer it gives is indistinguishable from the right
+    one once it is in the file.
+    """
+    with open(path, encoding="utf-8") as handle:
+        stamp = json.load(handle).get("generated")
+    if not isinstance(stamp, str):
+        raise ValueError(
+            f"{path} does not say when its datasets were written, so there is "
+            "nothing to carry forward; the pass that writes them is the one "
+            "that passes a clock to publish()"
+        )
+    return datetime.strptime(stamp, STAMP_FORMAT).replace(tzinfo=timezone.utc)
+
+
 def publish(
     path: str | Path = DEFAULT_PATH,
     schema_dir: str | Path = SCHEMA_DIR,
     *,
     catalogue: dict[str, Any] | None = None,
+    written: datetime | None = None,
 ) -> dict[str, Any]:
-    """Write the catalogue and the schemas, and return the catalogue."""
-    catalogue = build() if catalogue is None else catalogue
+    """Write the catalogue and the schemas, and return the catalogue.
+
+    `written` is when the datasets were written, and only the pass that wrote
+    them may give it -- `pipeline.publish_datasets` does, from its own clock,
+    because it is the one place that knows. Left out, the stamp already at
+    `path` is carried forward: a catalogue rebuilt because the descriptions
+    changed, or regenerated after a merge took the data from somewhere else,
+    describes data it did not write and may not claim a sync that never
+    happened.
+
+    That is not hypothetical. On 2026-12-24 a merge took the datasets from
+    `main` and left this file's stamp a day behind them; the dashboard read
+    the field correctly and told every reader "synced 18h ago". No test
+    caught it and none could, because nothing else in the tree knows the
+    answer to compare against.
+
+    A catalogue handed in is written as it stands, stamp and all: it was
+    built by a caller that had already said what time to put in it. Handing
+    in both is refused rather than resolved, because one of the two would
+    have to be ignored and the file would not say which.
+    """
+    if catalogue is not None and written is not None:
+        raise TypeError(
+            "a catalogue handed in already carries the time its datasets were "
+            "written; pass `written` only when this call is to build one"
+        )
+    if catalogue is None:
+        catalogue = build(
+            written=carried_over(path) if written is None else written
+        )
     write_json_file(path, catalogue)
 
     directory = Path(schema_dir)
@@ -602,3 +660,21 @@ def load(path: str | Path = DEFAULT_PATH) -> dict[str, Any]:
     """Read the catalogue back, for anything that checks it."""
     with open(path, encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def main() -> None:
+    """Rebuild the catalogue from the datasets that are committed now.
+
+    For a merge, or for a change to the descriptions: it writes no dataset,
+    so it is in no position to say when the datasets were written, and
+    carries forward the stamp of whichever sync did. `python -m datagen
+    datasets` is the other door, the one a sync goes through, and that one
+    writes the data and says so.
+    """
+    catalogue = publish()
+    print(f"{len(catalogue['datasets'])} datasets described in {DEFAULT_PATH}")
+    print(f"written {catalogue['generated']}, by the run that wrote the data")
+
+
+if __name__ == "__main__":
+    main()

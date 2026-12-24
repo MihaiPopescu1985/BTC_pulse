@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -34,7 +35,10 @@ def sample():
          "volume": 3.0}
         for day in days
     ]
-    return catalog.build(totals=totals, buckets=buckets, records=records)
+    return catalog.build(
+        totals=totals, buckets=buckets, records=records,
+        written=datetime(2024, 5, 1, 12, 0, 0, tzinfo=timezone.utc),
+    )
 
 
 @pytest.fixture

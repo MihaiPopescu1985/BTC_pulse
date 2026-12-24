@@ -176,13 +176,30 @@ there. Never hand-merge it. It is generated, so:
 
 ```bash
 git checkout --theirs -- datasets/daily_amounts.json datasets/daily_tx_size.json datasets/daily_price.json
-python -m datagen datasets
-git add datasets
+python -m datagen.catalog
+python -m datagen.catalog_page
+git add datasets viewer/catalog.html
 ```
 
-Take the data from `main`, which owns it, then regenerate the catalogue from
-that data and the merged code. The result is what the next sync would have
-written anyway.
+Take the data from `main`, which owns it, then rebuild the description from
+that data and the merged code.
+
+**Not `python -m datagen datasets`**, which this said until 2026-12-24 and
+which undoes the line above it: that command rebuilds the three datasets from
+*this* checkout's databases and from Binance, so a work clone a parse behind
+the sync publishes data older than `main`'s and the merge commits the
+regression. It also stamps `generated` from its own clock, which is the truth
+for a sync and a lie here -- the data was written by the sync this merge took
+it from, and `python -m datagen.catalog` carries that sync's time forward
+rather than claiming one of its own.
+
+That stamp is why the step is worth doing even when nothing looks wrong. On
+2026-12-24 it was skipped, every test passed, and the dashboard told every
+reader "synced 18h ago" over data written an hour earlier. Nothing could
+catch it: the catalogue is the only thing in the tree that knows when the
+datasets were written, so there is nothing to check it against. The one
+trace was `datasets/schema/*.json` still carrying the previous day's mtime,
+because a real run rewrites those too.
 
 ## The file that cannot conflict, which is worse
 
