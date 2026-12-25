@@ -117,34 +117,48 @@ uint64_t to_big_endian_64(uint8_t first, uint8_t second, uint8_t third, uint8_t 
     return result;
 }
 
-// Returns 0 when the file ends inside the number, with INPUT_ENDED set.
-uint64_t get_compact_size(FILE *dat_file)
+// A compact size and the bytes that spell it. The bytes are part of what is
+// hashed, and they are kept as they are read because going back for them makes
+// the stream refill its buffer: at several sizes per transaction, that once
+// read a file more than a hundred times over.
+typedef struct
 {
+    uint64_t value;
+    uint8_t bytes[9];
+    size_t length;
+} compact_size_t;
+
+// The value is 0 when the file ends inside the number, with INPUT_ENDED set.
+static compact_size_t read_compact_size(FILE *dat_file)
+{
+    compact_size_t size = {0};
     int first = NEXT_TOKEN;
     if (first == EOF)
     {
         INPUT_ENDED = true;
-        return 0;
+        return size;
     }
-    if (first < 253) return (uint64_t) first;
+    size.bytes[0] = (uint8_t) first;
+    size.length = 1;
+    if (first < 253)
+    {
+        size.value = (uint64_t) first;
+        return size;
+    }
 
-    uint8_t bytes[8] = {0};
+    uint8_t *rest = size.bytes + 1;
     size_t count = first == 253 ? 2 : first == 254 ? 4 : 8;
-    if (read_exact(bytes, count, dat_file) != 0) return 0;
+    if (read_exact(rest, count, dat_file) != 0) return size;
 
-    return to_big_endian_64(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4],
-                            bytes[5], bytes[6], bytes[7]);
+    size.length += count;
+    size.value = to_big_endian_64(rest[0], rest[1], rest[2], rest[3],
+                                  rest[4], rest[5], rest[6], rest[7]);
+    return size;
 }
 
-int reverse_compact_size(uint64_t size)
+uint64_t get_compact_size(FILE *dat_file)
 {
-    int amount = 0;
-    if (size < 253) amount = 1;
-    else if (size < 65536) amount = 3;
-    else if (size < 4294967296) amount = 5;
-    else amount = 9;
-    
-    return amount;
+    return read_compact_size(dat_file).value;
 }
 
 void get_double_sha256(uchar_p data, size_t data_len, uchar_p out_hash) {
@@ -187,6 +201,16 @@ int resize_transaction(size_t amount)
 
     TRANSACTION = new_transaction;
     TX_CAP = new_cap;
+    return 0;
+}
+
+static int append_compact_size(const compact_size_t *size)
+{
+    int result = resize_transaction(size->length);
+    if (result != 0) return result;
+
+    memcpy(TRANSACTION + TX_SIZE, size->bytes, size->length);
+    TX_SIZE += size->length;
     return 0;
 }
 
@@ -354,30 +378,21 @@ int parse_tx_version(FILE *dat_file)
 
 int parse_input_count(FILE *dat_file, bool *is_witness)
 {
-    TX_IN_COUNT = get_compact_size(dat_file);
+    compact_size_t count = read_compact_size(dat_file);
     if (INPUT_ENDED) return 1;
-    if (TX_IN_COUNT == (uint64_t) 0) // we found the marker
+    if (count.value == (uint64_t) 0) // we found the marker
     {
         *is_witness = true;
         TX_WITNESS_SIZE = 2;
         export_flag((uint8_t) NEXT_TOKEN);
 
-        TX_IN_COUNT = get_compact_size(dat_file);
+        count = read_compact_size(dat_file);
         if (INPUT_ENDED) return 1;
     }
+    TX_IN_COUNT = count.value;
 
     export_tx_in_count(TX_IN_COUNT);
-    size_t amount = (size_t) reverse_compact_size(TX_IN_COUNT);
-
-    int result = resize_transaction(amount);
-    if (result != 0) return result;
-    
-    fseek(dat_file, -amount, SEEK_CUR); // go back
-
-    if (read_exact(TRANSACTION + TX_SIZE, amount, dat_file) != 0) return 1;
-    TX_SIZE += amount;
-
-    return 0;
+    return append_compact_size(&count);
 }
 
 int parse_input_txid(FILE *dat_file)
@@ -417,21 +432,12 @@ int parse_input_vout(FILE *dat_file)
 
 int parse_scriptsig_size(FILE *dat_file)
 {
-    SCRIPT_SIG_SIZE = get_compact_size(dat_file);
+    compact_size_t size = read_compact_size(dat_file);
     if (INPUT_ENDED) return 1;
+    SCRIPT_SIG_SIZE = size.value;
 
     export_script_sig_size(SCRIPT_SIG_SIZE);
-    size_t amount = (size_t) reverse_compact_size(SCRIPT_SIG_SIZE);
-
-    int result = resize_transaction((size_t) amount);
-    if (result != 0) return result;
-
-    fseek(dat_file, -amount, SEEK_CUR); // go back
-
-    if (read_exact(TRANSACTION + TX_SIZE, amount, dat_file) != 0) return 1;
-    TX_SIZE += amount;
-
-    return 0;
+    return append_compact_size(&size);
 }
 
 int parse_scriptsig(FILE *dat_file)
@@ -462,20 +468,12 @@ int parse_input_sequence(FILE *dat_file)
 
 int parse_out_count(FILE *dat_file)
 {
-    TX_OUT_COUNT = get_compact_size(dat_file);
+    compact_size_t count = read_compact_size(dat_file);
     if (INPUT_ENDED) return 1;
+    TX_OUT_COUNT = count.value;
+
     export_tx_out_count(TX_OUT_COUNT);
-
-    size_t amount = (size_t) reverse_compact_size(TX_OUT_COUNT);
-    int result = resize_transaction((size_t) amount);
-    if (result != 0) return result;
-
-    fseek(dat_file, -amount, SEEK_CUR); // go back
-
-    if (read_exact(TRANSACTION + TX_SIZE, amount, dat_file) != 0) return 1;
-    TX_SIZE += amount;
-
-    return 0;
+    return append_compact_size(&count);
 }
 
 int parse_amount(FILE *dat_file)
@@ -493,20 +491,12 @@ int parse_amount(FILE *dat_file)
 
 int parse_pubkey_size(FILE *dat_file)
 {
-    PUB_KEY_SIZE = get_compact_size(dat_file);
+    compact_size_t size = read_compact_size(dat_file);
     if (INPUT_ENDED) return 1;
+    PUB_KEY_SIZE = size.value;
+
     export_pub_key_size(PUB_KEY_SIZE);
-
-    size_t amount = (size_t) reverse_compact_size(PUB_KEY_SIZE);
-    int result = resize_transaction(amount);
-    if (result != 0) return result;
-
-    fseek(dat_file, -amount, SEEK_CUR); // go back
-    
-    if (read_exact(TRANSACTION + TX_SIZE, amount, dat_file) != 0) return 1;
-    TX_SIZE += amount;
-
-    return 0;
+    return append_compact_size(&size);
 }
 
 int parse_script_pubkey(FILE *dat_file)
@@ -526,43 +516,39 @@ int parse_witness(FILE *dat_file)
 {
     for (size_t in = 0; in < TX_IN_COUNT; in++)
     {
-        uint64_t stack_items = get_compact_size(dat_file);
+        compact_size_t items = read_compact_size(dat_file);
         if (INPUT_ENDED) return 1;
+        uint64_t stack_items = items.value;
         export_stack_items_count(stack_items);
 
         uint64_t w_size = 0;
-        uint64_t w_cap = reverse_compact_size(stack_items);
+        uint64_t w_cap = items.length;
 
-        fseek(dat_file, -w_cap, SEEK_CUR); // go back
         uint8_t *witness = (uint8_t *) malloc(w_cap * sizeof(uint8_t));
         if (witness == NULL) return 1;
 
-        if (read_exact(witness, w_cap, dat_file) != 0) goto fail;
+        memcpy(witness, items.bytes, items.length);
         w_size += w_cap;
 
         for (size_t item = 0; item < stack_items; item++)
         {
-            uint64_t size = get_compact_size(dat_file);
+            compact_size_t item_size = read_compact_size(dat_file);
             if (INPUT_ENDED) goto fail;
+            uint64_t size = item_size.value;
             if (size > FIELD_MAX_SIZE)
             {
                 fprintf(stderr, "A witness item of %llu bytes is larger than any block holds.\n",
                         (unsigned long long) size);
                 goto fail;
             }
-            size_t amount = (size_t) reverse_compact_size(size);
-
-            w_cap += size;
-            w_cap += (uint64_t) amount;
+            w_cap += size + item_size.length;
 
             uint8_t *new_array = (uint8_t *) realloc(witness, w_cap * (size_t) sizeof(uint8_t));
             if (new_array == NULL) goto fail;
             witness = new_array;
 
-            fseek(dat_file, -amount, SEEK_CUR);
-
-            if (read_exact(witness + w_size, amount, dat_file) != 0) goto fail;
-            w_size += amount;
+            memcpy(witness + w_size, item_size.bytes, item_size.length);
+            w_size += item_size.length;
 
             export_stack_item_size(size);
             uint8_t *to_stack = witness + w_size;

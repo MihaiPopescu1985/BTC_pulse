@@ -1,3 +1,4 @@
+#define _GNU_SOURCE // fopencookie
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -12,7 +13,6 @@ uint32_t to_big_endian_32(uint8_t first, uint8_t second, uint8_t third, uint8_t 
 uint64_t to_big_endian_64(uint8_t first, uint8_t second, uint8_t third, uint8_t fourth,
                           uint8_t fifth, uint8_t sixth, uint8_t seventh, uint8_t eigth);
 uint64_t get_compact_size(FILE *dat_file);
-int reverse_compact_size(uint64_t size);
 void get_double_sha256(unsigned char *data, size_t data_len, unsigned char *out_hash);
 int resize_transaction(size_t amount);
 void set_block_hash(void);
@@ -114,10 +114,6 @@ static void test_helpers(void)
                0x0102030405060708ULL,
                to_big_endian_64(0x08u, 0x07u, 0x06u, 0x05u, 0x04u, 0x03u, 0x02u, 0x01u));
 
-    expect_int("reverse_compact_size(252)", 1u, (uint64_t) reverse_compact_size(252u));
-    expect_int("reverse_compact_size(253)", 3u, (uint64_t) reverse_compact_size(253u));
-    expect_int("reverse_compact_size(65536)", 5u, (uint64_t) reverse_compact_size(65536u));
-    expect_int("reverse_compact_size(4294967296)", 9u, (uint64_t) reverse_compact_size(4294967296ULL));
 
     {
         uint8_t bytes[] = {0xFCu};
@@ -650,6 +646,70 @@ static void test_damaged_witness(void)
     }
 }
 
+typedef struct
+{
+    const uint8_t *data;
+    size_t size;
+    size_t pos;
+    size_t read; // every byte handed out, however often
+} counted_t;
+
+static ssize_t counted_read(void *cookie, char *out, size_t size)
+{
+    counted_t *file = cookie;
+    size_t left = file->size - file->pos;
+    if (size > left) size = left;
+    memcpy(out, file->data + file->pos, size);
+    file->pos += size;
+    file->read += size;
+    return (ssize_t) size;
+}
+
+static int counted_seek(void *cookie, off64_t *offset, int whence)
+{
+    counted_t *file = cookie;
+    off64_t from = whence == SEEK_SET ? 0 : whence == SEEK_CUR ? (off64_t) file->pos : (off64_t) file->size;
+    file->pos = (size_t) (from + *offset);
+    *offset = (off64_t) file->pos;
+    return 0;
+}
+
+// A step back makes the stream read its whole buffer again, so stepping back
+// inside a transaction shows as a multiple of the file. Counted rather than
+// timed, so that it says the same on any machine.
+static void test_a_block_is_read_about_once(void)
+{
+    enum { TXS = 5000, TX_BYTES = 61 };
+    size_t body = 80 + 3 + TXS * TX_BYTES;
+    size_t size = 8 + body;
+    uint8_t *dat = calloc(1, size);
+    memcpy(dat, (uint8_t[]) {0xF9u, 0xBEu, 0xB4u, 0xD9u}, 4);
+    for (int i = 0; i < 4; i++) dat[4 + i] = (uint8_t) (body >> (8 * i));
+    uint8_t *at = dat + 88;
+    *at++ = 0xFDu; *at++ = TXS & 0xFFu; *at++ = TXS >> 8;
+    for (int tx = 0; tx < TXS; tx++, at += TX_BYTES)
+    {
+        at[0] = 1;   // version
+        at[4] = 1;   // one input: 32 + 4 bytes of zeros, an empty script, a sequence
+        at[46] = 1;  // one output: 8 bytes of zeros and a one-byte script
+        at[55] = 1;
+    }
+
+    counted_t file = {.data = dat, .size = size};
+    cookie_io_functions_t io = {.read = counted_read, .seek = counted_seek};
+    FILE *fp = fopencookie(&file, "rb", io);
+    recorder_reset();
+    expect_int("many transactions parse", 0u, (uint64_t) parse_dat_file(fp));
+    expect_int("many transactions found", TXS, (uint64_t) REC_TX_HASH_CALLS);
+    if (file.read > 2 * size)
+    {
+        fprintf(stderr, "[FAIL] %zu bytes read from a file of %zu\n", file.read, size);
+        failures++;
+    }
+    fclose(fp);
+    free(dat);
+}
+
 static void test_reset_function(void)
 {
     uint8_t tx_version[] = {0x01u, 0x00u, 0x00u, 0x00u};
@@ -675,6 +735,7 @@ int main(void)
     test_parse_transactions();
     test_parse_dat_file();
     test_damaged_witness();
+    test_a_block_is_read_about_once();
     test_reset_function();
 
     recorder_reset();
