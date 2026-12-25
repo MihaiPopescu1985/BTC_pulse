@@ -515,15 +515,16 @@ half the room for the same content and uses what it saves on spent coins.
 
 **The budget** is the rule in `GUIDELINES.md`: all the databases together stay
 smaller than the `blk*.dat` files they were built from. Measured 2026-12-25 on
-files 500, 1985, 4300 and 5800, scaled to all 5,938:
+files 500, 1985, 4300 and 5800, scaled to all 5,938, and the line with every
+spent coin measured again by 12.3 on 24 files:
 
 | | Size |
 |---|---|
 | `blk*.dat`, the limit | 793 GB |
 | today: blocks, transactions, outputs | 668 GB |
 | the same content in the new layout | about 380 GB |
-| with every spent coin | about 710 GB |
-| with an index on the output a coin came from | about 880 GB, over the limit |
+| with every spent coin and the new fields | 665 GB, give or take 26 (12.3) |
+| with an index on the output a coin came from | about 835 GB, over the limit |
 
 **The layout.** A transaction and a block get a number that is local to their
 file, and every other table refers to the number instead of repeating a 32-byte
@@ -553,11 +554,11 @@ on using the old ones until 12.9.
 |---|---|---|---|
 | 12.1 | A truncated block file is an error, not an endless loop | DONE 2026-12-25 | `get_compact_size` does not check for the end of the file, so a cut-off file spins for ever and `make test` never finishes. First, because an unattended rebuild over 5,938 files cannot rest on a crawler that may hang. Same step: an output the crawler cannot write is an error too; today a full disk shortens it silently |
 | 12.2 | The crawler's SQL carries the new fields | DONE 2026-12-25 | Behind `--details`: difficulty bits, block size, transaction size and weight, the coinbase message, and which blocks had undo data. Weight was not in the plan and is what a fee rate is quoted against. Opt-in rather than re-baselined, because the loader stops on a column its tables lack, and today's tables are in use until 12.9. The crawler goes on printing hashes and does not learn about ids, which belong to whoever stores them |
-| 12.3 | Spike: how to load it, and how long the whole chain takes | TODO | Ids have to be given out while loading, and the loader is the `sqlite3` command because the module was measured at half its speed. Compare staging tables against numbering in Python, then 1, 2 and 4 files at a time, on at least 20 files spread over the chain. Answers three questions: the total size against the budget, the total time (a trial suggests about 25 hours at four files at once), and whether the drives stay cool enough. **Stop here if the total is over the limit**; the first thing to give up is `spent.script`, about 120 GB, which `out` already holds |
+| 12.3 | Spike: how to load it, and how long the whole chain takes | DONE 2026-12-25 | **Works, within the budget.** 24 files spread evenly over the chain, none failed: 84% of the `blk*.dat` size, 665 GB for all of it, which is what the present databases take without any spent coins. Single files run from 69% to 104%. **Loading:** ids given out in Python and written with `executemany`, against staging tables in the `sqlite3` command: identical databases value by value, 32 s against 35 s and 21 s against 27 s, in less memory. The earlier measurement that ruled the module out was of statements as text. **Time:** 62, 32 and 22 hours for the chain at one, two and four files at a time, from cold files with the node running. **Heat:** the NVMe drive stayed at 54 °C or below, but the processor reached 89, 95 and 97 °C, and the thermal guard only looks at the drive. The crawler alone takes 20 s of a 32 s file, about half of that in the kernel, so it is where time and heat are to be saved |
 | 12.4 | The new schema and loader in `datagen` | TODO | Keeps today's rules: one transaction per file, loading the same file twice changes nothing, and a transaction hash belongs to the first block it was seen in, which `datagen/README.md` explains and the published totals rest on |
 | 12.5 | Undo data that arrives late | TODO | The node writes a block's undo data when it connects the block, which can be after the next `.dat` file was started, so "the last file is done" is no longer enough to move on. A file is complete when every main-chain block in it but genesis has its undo data; until then it is read again. The orphans and ambiguous siblings the crawler reports are recorded rather than fatal |
 | 12.6 | The daily aggregations read the new layout | TODO | `amounts_database.py`, `daily_tx_size.py`, and `testkit`, whose synthetic chain gains `rev*.dat` files. No dataset changes shape or value |
-| 12.7 | Build all of it beside the old databases | TODO | A new directory, chosen through `DATAGEN_DATABASE_DIR`. Resumable file by file, paused by the thermal guard, and stopped before the drive is full. The node may stay up |
+| 12.7 | Build all of it beside the old databases | TODO | A new directory, chosen through `DATAGEN_DATABASE_DIR`. Several files at a time, resumable file by file, and stopped before the drive is full. Paused by the thermal guard, which has to watch the processor as well: 12.3 saw 97 °C within three minutes, and this runs for a day. The node may stay up |
 | 12.8 | Prove the new databases equal the old | TODO | Every file: the same blocks, transactions and outputs, value by value, except the data-only scripts. Every main-chain block: the coinbase may pay out at most the subsidy plus the fees, where the fees are the coins spent less the outputs of the other transactions, and no transaction may create more than it spent. That checks `spent` against rules of the chain rather than against our own code. A sample of blocks against the node's `getblock` with its spent coins. Then both on-chain datasets rebuilt and byte-identical over the settled days |
 | 12.9 | Switch the hourly sync | TODO | The only pause: stop the cron line, land the phase on `main`, point the sync at the new directory, run `ops/sync.sh --check` and one full sync, start the cron line. Going back is pointing it at the old directory and reverting the merge |
 | 12.10 | Delete the old databases | TODO | After a week of clean hourly runs, and only when the maintainer says so. 668 GB that take days to rebuild |
