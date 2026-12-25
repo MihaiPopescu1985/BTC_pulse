@@ -506,6 +506,66 @@ What the spike did not produce is the table of a chart's values. The numbers
 are in the built option, so they are reachable, but lifting them out is new
 code rather than reuse, and it is 11.3's to decide.
 
+## Phase 12 — Smaller databases that also know what was spent
+
+The per-file databases hold blocks, transactions and outputs: who received, and
+how much. They cannot say who spent, how old a coin was, or what fee was paid.
+This phase rebuilds them from the `.dat` files, once, in a layout that takes
+half the room for the same content and uses what it saves on spent coins.
+
+**The budget** is the rule in `GUIDELINES.md`: all the databases together stay
+smaller than the `blk*.dat` files they were built from. Measured 2026-12-25 on
+files 500, 1985, 4300 and 5800, scaled to all 5,938:
+
+| | Size |
+|---|---|
+| `blk*.dat`, the limit | 793 GB |
+| today: blocks, transactions, outputs | 668 GB |
+| the same content in the new layout | about 380 GB |
+| with every spent coin | about 710 GB |
+| with an index on the output a coin came from | about 880 GB, over the limit |
+
+**The layout.** A transaction and a block get a number that is local to their
+file, and every other table refers to the number instead of repeating a 32-byte
+hash. A trial copy of file 1985 went from 116 MB to 56 MB with all 685,690
+outputs identical, looked outputs up by hash as fast as before, and summed
+amounts per block three times faster.
+
+| Table | Holds |
+|---|---|
+| `block` | id, hash, previous hash, time, difficulty bits, size, coinbase message, whether its undo data has been read |
+| `tx` | id, block id, hash, size |
+| `out` | tx id, position, amount, script |
+| `spent` | tx id, input position, the output it was (hash and position), amount, script, height created, whether it was a mining reward |
+
+**What is stored, and what is not.** Scripts are stored and addresses are
+derived when read (`datagen.addresses`): an address is one script spelled
+longer, so storing it costs room and finds no reuse the script does not. A
+script that only carries data (`OP_RETURN`) is stored empty, with its amount.
+Signatures and witness data are left in the `.dat` files. There is no table of
+unspent coins, because it is `out` less `spent` and the node keeps one.
+
+**The rebuild never writes to the old databases.** The new ones are built in a
+directory of their own, the drive has room for both, and the hourly sync goes
+on using the old ones until 12.9.
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 12.1 | A truncated block file is an error, not an endless loop | TODO | `get_compact_size` does not check for the end of the file, so a cut-off file spins for ever and `make test` never finishes. First, because an unattended rebuild over 5,938 files cannot rest on a crawler that may hang. Same step: an output the crawler cannot write is an error too; today a full disk shortens it silently |
+| 12.2 | The crawler's SQL carries the new fields | TODO | Difficulty bits, block size, transaction size, the coinbase message, and which blocks had undo data. Additive only: the crawler goes on printing hashes and does not learn about ids, which belong to whoever stores them. The integration test's hash is re-baselined |
+| 12.3 | Spike: how to load it, and how long the whole chain takes | TODO | Ids have to be given out while loading, and the loader is the `sqlite3` command because the module was measured at half its speed. Compare staging tables against numbering in Python, then 1, 2 and 4 files at a time, on at least 20 files spread over the chain. Answers three questions: the total size against the budget, the total time (a trial suggests about 25 hours at four files at once), and whether the drives stay cool enough. **Stop here if the total is over the limit**; the first thing to give up is `spent.script`, about 120 GB, which `out` already holds |
+| 12.4 | The new schema and loader in `datagen` | TODO | Keeps today's rules: one transaction per file, loading the same file twice changes nothing, and a transaction hash belongs to the first block it was seen in, which `datagen/README.md` explains and the published totals rest on |
+| 12.5 | Undo data that arrives late | TODO | The node writes a block's undo data when it connects the block, which can be after the next `.dat` file was started, so "the last file is done" is no longer enough to move on. A file is complete when every main-chain block in it but genesis has its undo data; until then it is read again. The orphans and ambiguous siblings the crawler reports are recorded rather than fatal |
+| 12.6 | The daily aggregations read the new layout | TODO | `amounts_database.py`, `daily_tx_size.py`, and `testkit`, whose synthetic chain gains `rev*.dat` files. No dataset changes shape or value |
+| 12.7 | Build all of it beside the old databases | TODO | A new directory, chosen through `DATAGEN_DATABASE_DIR`. Resumable file by file, paused by the thermal guard, and stopped before the drive is full. The node may stay up |
+| 12.8 | Prove the new databases equal the old | TODO | Every file: the same blocks, transactions and outputs, value by value, except the data-only scripts. Every main-chain block: the coinbase may pay out at most the subsidy plus the fees, where the fees are the coins spent less the outputs of the other transactions, and no transaction may create more than it spent. That checks `spent` against rules of the chain rather than against our own code. A sample of blocks against the node's `getblock` with its spent coins. Then both on-chain datasets rebuilt and byte-identical over the settled days |
+| 12.9 | Switch the hourly sync | TODO | The only pause: stop the cron line, land the phase on `main`, point the sync at the new directory, run `ops/sync.sh --check` and one full sync, start the cron line. Going back is pointing it at the old directory and reverting the merge |
+| 12.10 | Delete the old databases | TODO | After a week of clean hourly runs, and only when the maintainer says so. 668 GB that take days to rebuild |
+
+**Not in this phase:** new datasets. Coin age, fees and first spends each need
+their own definition and their own question, and none can be computed before
+12.8 has passed.
+
 ## Bugs
 
 Found on the live site, not yet fixed. A row leaves here when the fix and a
@@ -526,10 +586,10 @@ below.
 
 | Idea | Status | Notes |
 |---|---|---|
-| Addresses from `pub_key` (type + hash, not text) | PARKED | Balances also need inputs |
-| Spent outputs from `rev*.dat`: fees, coin age, volume without change | PARKED | Avoids the huge inputs-to-outputs join |
-| crawl detects a block file cut mid-block (check `fread`) | PARKED | Known limitation, documented in `testkit/` |
-| crawl writes SQLite directly (binary, no SQL text) | PARKED | Most of the load time |
+| Addresses from `pub_key` (type + hash, not text) | MOVED 2026-12-25 to Phase 12 | Derived when read, by `datagen.addresses`, rather than stored. Balances also need inputs, which 12.4 brings |
+| Spent outputs from `rev*.dat`: fees, coin age, volume without change | MOVED 2026-12-25 to Phase 12 | The coins are stored there; the datasets made from them are not planned yet. Avoids the huge inputs-to-outputs join |
+| crawl detects a block file cut mid-block (check `fread`) | MOVED 2026-12-25 to 12.1 | Known limitation, documented in `testkit/` |
+| crawl writes SQLite directly (binary, no SQL text) | PARKED | Most of the load time. 12.3 measures the loading, so it decides whether this is worth taking up |
 | Romanian translation of articles | PARKED | |
 | The candlestick similarity search on the dashboard, computed in the browser | MOVED 2026-12-17 to Phase 8 | Parked on 2026-12-16 for the reason Phase 6 is parked, articles first, and unparked once the article about the tool was written. What was measured before parking, and the two conditions set then, are in Phase 8 |
 | Reaching a draft from the site: the index carries every article with its status, and `articles.html?drafts=1` shows the unpublished ones | IDEA | Considered on 2026-12-16 and deliberately not done. A static host cannot list a directory, so the index is the only place the site learns an article exists, and it holds the published ones by design -- which leaves a draft reachable only at `article.html?a=<slug>`. That is accepted for now: the cost is two bookmarks. Reconsider if the Phase 7 drafts make it tedious |
@@ -594,3 +654,6 @@ Record decisions here with the date, so the reasoning is not lost.
 | 2026-12-23 | A card says how long ago the datasets were written, and the time it says is read from the catalogue rather than from an HTTP header. The cards used to carry "close so far on 23 December 2026, a day still running" -- the longest line on the page, three times over, saying what the footer already says and the shading already shows. They now carry `synced 19m ago`, with the exact minute as the title for whoever is checking rather than glancing, and the footer keeps the minute and drops the relative phrase, so the page states each of the two once instead of the pair of them four times. **What the change turned up is the part worth recording.** The write time had been read from the `last-modified` header of the datasets, and that header is not what it looks like: GitHub Pages stamps every file it serves with the time the site was deployed. Measured, not assumed -- `sitemap.xml` and `viewer/index.html`, neither changed for days, carried the same second as the datasets. So a commit touching one line of CSS made week-old data look minutes old, and the one thing the figure exists for, telling a live sync from a dead one, could not work. `datagen` now writes `generated` into the catalogue in the same pass that writes the datasets, which is the only thing that knows; the clock is a parameter so the catalogue is the same bytes built twice, and it is normalised to UTC so a sync on a machine set to local time does not publish an hour that means nothing. The header is still read and still reported as what it honestly is -- when the host last served a new copy -- and is no longer used for this. The catalogue is fetched only by a page that says something about it: an article draws a chart of the datasets and says nothing about when they were written, and eighteen kilobytes it never reads is eighteen kilobytes. **What this cost, and the maintainer chose it knowing:** the cards no longer say the figure is a part-day. The shading on the charts and the footer's "is under way and is drawn shaded" still say so; the cards do not, and a reader who looks only at them will read a running total as a finished one. Offered with the warning kept and the warning moved, and `synced 19m ago` alone was the answer. |
 | 2026-12-24 | `dev` catches up with `main` by merging, never by rebasing or pulling with `pull.rebase`. The rule was already in `AGENTS.md`; what was missing was the cost, so here it is. `pull.rebase = true` sat in `.git/config` and two `git pull`s on `dev` rewrote it: each dropped the merge commit that had just taken `main` in, and the second replayed **seventeen hourly sync commits** as new ones. `git cherry` marked all seventeen upstream-equivalent -- the same patches, different hashes -- so `dev` stopped being an ancestor of `main` and the pull request conflicted in all three `daily_*.json`, which no code commit had touched. A second rebase would have replayed those seventeen onto main's tip and conflicted on each in turn. Resolved by merging, taking main's data with `checkout --theirs` and regenerating the catalogue; the three data files then showed as one line changed, `datasets/catalog.json` only. The setting is unset here, but it is a machine setting and a fresh clone elsewhere can carry it in again, which is why this is written down rather than fixed once. |
 | 2026-12-24 | `generated` has one owner: the run that writes the datasets. Everything else that rebuilds the catalogue carries that run's stamp forward, and `catalog.build` has no default clock at all. The field was a day stale for an afternoon because a merge took main's data and the regeneration step was skipped -- every test passed, and the dashboard faithfully told every reader "synced 18h ago" over data an hour old. **No test can catch this class of fault**: the catalogue is the only thing in the tree that knows when the datasets were written, so there is nothing to check it against, and a wrong value reads exactly like a right one. Only giving the field a single owner closes it. The merge recipe in `ops/README.md` changed with it, from `python -m datagen datasets` -- which rebuilds the data from the local databases and would commit a regression on a clone a parse behind -- to `python -m datagen.catalog`, which touches no dataset. |
+| 2026-12-25 | All the databases together stay smaller than the `blk*.dat` files they were built from. They are a way to ask the chain questions, and one that outgrows the chain has stopped choosing what it stores. It is a limit on the total, because single files vary around it. It already decides something: an index on the output each coin came from is the difference between 90% and 111%, so it is not built. |
+| 2026-12-25 | Scripts are stored and addresses are derived. Replacing scripts with addresses was proposed to save room and to find reuse, and does neither: on ten sampled files the text took 2% to 75% more than the script, and about 1.8 million addresses in five files came from exactly as many scripts, so a repeated script is a repeated address. A bare public key has no address at all and would have been lost. |
+| 2026-12-25 | The databases are rebuilt from the `.dat` files rather than converted. Spent coins mean reading every file again whatever is done with the old databases, so a conversion would be a second pass that adds nothing. |

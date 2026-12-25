@@ -74,6 +74,19 @@ article's script, read by that article's page, and depended on by nothing else
 -- so there is no second consumer to drift away from, which is what the general
 rule exists to prevent. `AGENTS.md` carries the conditions in full.
 
+## The databases stay smaller than the chain
+
+All the databases together must not take way more room than the `blk*.dat` files
+they were built from. They are not in the repository and nobody downloads them,
+but they are what every dataset is computed from, and without a limit they grow
+by whatever might be useful one day.
+
+The limit is on the total, not on each file. Something that would break it --
+an index, a new column -- is paid for by dropping something else, or is not
+stored. What can be derived when it is read is not stored either: an address
+comes from its script. Nothing left out is lost, because the `.dat` files still
+hold it.
+
 ## A document is a file; a tool is a program
 
 The rule above is about **data**, and for a while it was applied to pages as
