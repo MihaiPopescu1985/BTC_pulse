@@ -1,7 +1,6 @@
 // Version 2
 
 
-#include <unistd.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
@@ -13,17 +12,6 @@
 static uint64_t SCRIPT_SIG_SIZE = 0;
 static uint64_t PUB_KEY_SIZE = 0;
 static uint64_t ITEM_SIZE = 0;
-
-static void write_all(const char *buffer, size_t length) {
-    size_t offset = 0;
-    while (offset < length) {
-        ssize_t written = write(STDOUT_FILENO, buffer + offset, length - offset);
-        if (written <= 0) {
-            break;
-        }
-        offset += (size_t) written;
-    }
-}
 
 void debug_export_magic_number(uint8_t magic_bytes[4]) {
     _reset();
@@ -315,7 +303,7 @@ void debug_export_tx_hash(uint8_t tx_hash[32]) {
     _append_hex(tx_hash, 32);
     _append_char("\n", 1);
 
-    write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+    _write_output();
 
     _reset();
 }
@@ -355,6 +343,6 @@ void debug_export_spent_coin(const spent_coin_export_t *coin) {
     _append_hex((uint8_t *) coin->script_pub_key, coin->script_pub_key_size);
     _append_char("\n", 1);
 
-    write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+    _write_output();
     _reset();
 }

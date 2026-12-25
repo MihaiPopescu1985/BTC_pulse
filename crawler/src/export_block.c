@@ -6,7 +6,6 @@
 
 #include "block_common.h"
 #include "export_block.h"
-#include <unistd.h>
 
 
 uint64_t BLOCK_TIME = 0;
@@ -23,20 +22,6 @@ typedef struct
 out *OUTPUTS = NULL;
 uint32_t LAST_OUT_INDEX = 0;
 static const size_t FLUSH_THRESHOLD = 4 * 1024 * 1024;
-
-static void write_all(const char *buffer, size_t length)
-{
-    size_t offset = 0;
-    while (offset < length)
-    {
-        ssize_t written = write(STDOUT_FILENO, buffer + offset, length - offset);
-        if (written <= 0)
-        {
-            break;
-        }
-        offset += (size_t) written;
-    }
-}
 
 
 // Header
@@ -191,7 +176,7 @@ void block_export_tx_hash(uint8_t tx_hash[32])
 
     if (PARSED_BLOCK_INDEX >= FLUSH_THRESHOLD)
     {
-        write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+        _write_output();
         _reset();
     }
 };
@@ -199,7 +184,7 @@ void block_export_tx_hash(uint8_t tx_hash[32])
 void block_export_flush(void)
 {
     if (PARSED_BLOCK_INDEX == 0) return;
-    write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+    _write_output();
     _reset();
 }
 
@@ -240,7 +225,7 @@ void block_export_spent_coin(const spent_coin_export_t *coin)
 
     if (PARSED_BLOCK_INDEX >= FLUSH_THRESHOLD)
     {
-        write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+        _write_output();
         _reset();
     }
 }

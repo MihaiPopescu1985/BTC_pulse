@@ -5,7 +5,8 @@ Run crawl on the edge cases and on the real mainnet blocks 0 and 1.
     python3 check_crawl.py PATH/TO/crawl CASES_DIR
 
 Checks exit codes, that stats output is valid JSON, that the block hash crawl
-computes equals the RPC hash, and (sql mode) that block 1's prev_hash is genesis.
+computes equals the RPC hash, (sql mode) that block 1's prev_hash is genesis, and
+that every mode fails when its output cannot be written.
 """
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +34,11 @@ def main():
     sql = run(crawl, real, "sql").stdout.upper()
     good = f"X'{bg.BLOCK1_HASH.upper()}', X'{bg.GENESIS_HASH.upper()}'" in sql
     print(f"{'OK  ' if good else 'FAIL'} sql: prev_hash of block 1 == genesis hash"); ok &= good
+    for mode in ("sql", "debug", "stats"):
+        with open("/dev/full", "wb") as full_disk:
+            p = subprocess.run([crawl, real, mode], stdout=full_disk, stderr=subprocess.DEVNULL)
+        good = p.returncode == 1
+        print(f"{'OK  ' if good else 'FAIL'} {mode}: a full disk is an error, exit {p.returncode}"); ok &= good
     sys.exit(0 if ok else 1)
 
 if __name__ == "__main__":

@@ -24,7 +24,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <time.h>
-#include <unistd.h>
 
 #include "block_common.h"
 #include "export_block.h"
@@ -79,16 +78,6 @@ static int bucket_for_amount(uint64_t total)
         }
     }
     return 0;
-}
-
-static void write_all(const char *buffer, size_t length)
-{
-    size_t offset = 0;
-    while (offset < length) {
-        ssize_t written = write(STDOUT_FILENO, buffer + offset, length - offset);
-        if (written <= 0) break;
-        offset += (size_t) written;
-    }
 }
 
 static void append_str(const char *s)
@@ -251,7 +240,7 @@ void stats_export_flush(void)
     if (!HEADER_WRITTEN) write_header_row();
     append_str("\n]\n");
 
-    write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+    _write_output();
     _reset();
     HEADER_WRITTEN = 0;
 }

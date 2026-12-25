@@ -8,22 +8,10 @@
 
 #include <stdint.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "block_common.h"
 #include "rev_debug.h"
 #include "rev_dat_parser.h"
-
-static int write_all(const char *buffer, size_t length)
-{
-    size_t offset = 0;
-    while (offset < length) {
-        ssize_t written = write(STDOUT_FILENO, buffer + offset, length - offset);
-        if (written <= 0) return -1;
-        offset += (size_t) written;
-    }
-    return 0;
-}
 
 static void line_hex(const char *label, const uint8_t *bytes, size_t size)
 {
@@ -81,10 +69,9 @@ static int print_record(const rev_record_t *record)
     line_hex("Parsed undo checksum: ", record->checksum, sizeof(record->checksum));
     rev_free_tx_undos(tx_undos, tx_count);
 
-    int result = write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+    _write_output();
     _reset();
-    if (result != 0) perror("Writing the rev fields failed");
-    return result;
+    return 0;
 }
 
 int parse_rev_file(FILE *rev_file)

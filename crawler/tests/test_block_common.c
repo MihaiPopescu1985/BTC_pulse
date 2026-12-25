@@ -1,6 +1,9 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 extern char *PARSED_BLOCK;
 extern uint64_t PARSED_BLOCK_INDEX;
@@ -10,6 +13,7 @@ void _append_char(char *message, uint64_t size);
 void _append_int(uint64_t number);
 void _resize_block(uint64_t new_size);
 void _reset(void);
+void _write_output(void);
 
 static int failures = 0;
 
@@ -73,11 +77,38 @@ static void test_reset_clears_state(void)
     expect_int("append after reset", 4u, PARSED_BLOCK_INDEX);
 }
 
+// /dev/full accepts an open and refuses every write, as a full disk does. The
+// write ends the process, so it runs in one of its own.
+static int exit_code_writing_to(const char *path)
+{
+    fflush(NULL);
+    pid_t child = fork();
+    if (child == 0)
+    {
+        dup2(open(path, O_WRONLY), STDOUT_FILENO);
+        _reset();
+        _resize_block(4u);
+        _append_char("ABCD", 4u);
+        _write_output();
+        _exit(0);
+    }
+    int status = 0;
+    waitpid(child, &status, 0);
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+
+static void test_failed_write_ends_the_run(void)
+{
+    expect_int("write that succeeds", 0u, (uint64_t) exit_code_writing_to("/dev/null"));
+    expect_int("write to a full disk", 1u, (uint64_t) exit_code_writing_to("/dev/full"));
+}
+
 int main(void)
 {
     test_append_hex();
     test_append_int_fixed_width();
     test_reset_clears_state();
+    test_failed_write_ends_the_run();
 
     if (failures != 0)
     {

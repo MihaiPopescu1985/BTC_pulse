@@ -150,26 +150,10 @@ static void test_truncated_file_fails(void)
     free(text);
 }
 
-static void test_failed_write_is_reported(void)
-{
-    FILE *rev = tmpfile();
-    put_hex(rev, FIRST_SPEND);
-    rewind(rev);
-    fflush(stdout);
-    int saved = dup(STDOUT_FILENO);
-    close(STDOUT_FILENO);
-    int result = parse_rev_file(rev);
-    dup2(saved, STDOUT_FILENO);
-    close(saved);
-    fclose(rev);
-    CHECK(result != 0, "output that cannot be written is an error");
-}
-
 int main(void)
 {
     test_every_field_in_file_order();
     test_truncated_file_fails();
-    test_failed_write_is_reported();
 
     if (failures > 0) {
         fprintf(stderr, "test_rev_debug: %d failure(s)\n", failures);
