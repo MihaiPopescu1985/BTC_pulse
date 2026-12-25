@@ -29,6 +29,21 @@
 // Nothing here knows what consumes the decoded coins, for the same reason
 // blk_dat_parser does not: this layer reads files and writes text.
 
+// A coin's fields as they sit in the file, before decompression. The
+// pointers lead into the record's payload and live as long as it does.
+typedef struct {
+    const uint8_t *bytes;
+    size_t size;
+} rev_field_t;
+
+typedef struct {
+    rev_field_t code;          // height * 2 + coinbase, as a VARINT
+    rev_field_t version_dummy; // size 0 when the height is 0: not stored
+    rev_field_t amount;        // compressed amount, as a VARINT
+    rev_field_t script_type;   // special case, or raw length + 6, as a VARINT
+    rev_field_t script;        // the part of the script that is stored
+} rev_stored_coin_t;
+
 typedef struct {
     uint64_t amount;        // satoshi
     uint32_t height;        // height at which the spent output was created
@@ -36,6 +51,7 @@ typedef struct {
     uint64_t version_dummy; // compatibility dummy, see rev_dat_parser.c
     uint8_t *script;        // decompressed scriptPubKey, owned by the coin
     size_t script_size;
+    rev_stored_coin_t stored;
 } rev_coin_t;
 
 typedef struct {
@@ -49,6 +65,8 @@ typedef struct {
 // reader makes the same point) and would make the verification circular.
 typedef struct {
     uint64_t offset;        // byte offset of the record in the rev file
+    uint8_t magic[4];
+    uint8_t size_field[4];  // payload size, little-endian as stored
     uint8_t checksum[32];
     uint8_t *payload;
     size_t payload_size;

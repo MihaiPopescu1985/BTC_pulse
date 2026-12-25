@@ -103,7 +103,10 @@ checksum key and order in the file is connection order, not blk order --
 after a reorg the two differ. The crawler therefore walks the blk file twice:
 once to index every block's hash, parent hash and transaction/input shape,
 then, after matching, once to print. A record is attributed to a block only
-when exactly one block fits its shape *and* verifies its checksum. Anything
+when exactly one block fits its shape *and* verifies its checksum. Order only
+decides where the search for a record starts, which is what keeps the early
+files, full of identical coinbase-only shapes, from taking hours. Nothing is
+printed until matching is done; stderr says so meanwhile. Anything
 else is reported on stderr and left unattributed rather than guessed:
 
 - a record matching no block (orphan undo data, or the wrong rev file)
@@ -135,6 +138,45 @@ In `debug` mode each spent coin is one `Parsed spent coin: ...` line. In
 `stats` mode the records are verified and orphans reported, but spent coins
 are not emitted: the stats document is one fixed-shape row per block and has
 no column for them.
+
+### Reading a rev file on its own
+
+A rev file can also be read without its blk file, to see every field it
+stores:
+
+```bash
+./build/crawl /path/to/blocks/rev00000.dat debug
+```
+
+A file is taken for a rev file by its name, `rev*`. Lines starting `Parsed`
+are what the file stores -- byte fields in hex and file order, counts as
+numbers -- and lines starting `Decoded` are what the compressed field above
+them means:
+
+```
+Parsed magic number: F9BEB4D9
+Parsed undo size: 26000000
+Parsed undo transaction count: 00000000000000000001
+Parsed spent coin count: 00000000000000000001
+Parsed height and coinbase code: 13
+Decoded height: 00000000000000000009
+Decoded coinbase: 00000000000000000001
+Parsed version dummy: 00
+Parsed compressed amount: 32
+Decoded amount: 00000000005000000000
+Parsed script type: 05
+Parsed compressed script: 11DB93E1DCDB8A016B49840F8C53BC1EB68A382E97B1482ECAD7B148A6909A5C
+Decoded public key size: 00000000000000000067
+Decoded script public key: 410411DB93...B412A3AC
+Parsed undo checksum: 1825EE89BB31DD49E9D16073ED103186680543E17BBA9E5DA7B32D449FFF94F4
+```
+
+There is no block hash, transaction id or input index because the file holds
+none; pairing it with the blk file is what adds them. Checksums are printed,
+not verified, since verifying one takes the previous block's hash. Only
+`debug` mode reads a rev file alone.
+
+### Format notes
 
 Two format notes, both verified against Core's source rather than memory.
 The undo `Coin` is not the chainstate `Coin`: after the height/coinbase code
@@ -219,6 +261,7 @@ Unit test binaries:
 - `build/test_main`
 - `build/test_rev_parser` -- builds its own blk/rev fixtures in memory, so
   it needs no block file from a real node
+- `build/test_rev_debug` -- likewise; checks the fields of a rev file read alone
 
 Run integration test:
 
@@ -255,6 +298,7 @@ make clean
   plus the observer hook rev pairing reads block structure through
 - `src/rev_dat_parser.c`, `src/rev_dat_parser.h`: undo-record parser
   (framing, checksum, coin decoding)
+- `src/rev_debug.c`, `src/rev_debug.h`: every field of a rev file as text
 - `src/paired_parse.c`, `src/paired_parse.h`: blk/rev matching and spent-coin
   attribution
 - `src/export_dispatch.c`: runtime dispatch to active exporter backend

@@ -39,4 +39,8 @@ int parse_blk_rev_files(FILE *blk_file, FILE *rev_file, int allow_unattributed);
 // call that a linker interposer could not tell apart by size.
 extern void *(*paired_parse_realloc)(void *pointer, size_t size);
 
+// How many checksums matching has computed, counted so a test can hold the
+// cost of pairing down without timing it. Never reset here.
+extern size_t paired_parse_checksum_checks;
+
 #endif

@@ -96,9 +96,13 @@ int rev_read_varint(const uint8_t *data, size_t size, size_t *pos, uint64_t *val
     return -1;
 }
 
-static int cursor_varint(cursor_t *cursor, uint64_t *value_out)
+static int cursor_varint(cursor_t *cursor, uint64_t *value_out, rev_field_t *stored)
 {
-    return rev_read_varint(cursor->data, cursor->size, &cursor->pos, value_out);
+    size_t start = cursor->pos;
+    if (rev_read_varint(cursor->data, cursor->size, &cursor->pos, value_out) != 0) return -1;
+    stored->bytes = cursor->data + start;
+    stored->size = cursor->pos - start;
+    return 0;
 }
 
 // --- Amount and script compression (compressor.cpp) --------------------------
@@ -191,10 +195,12 @@ done:
 // Decode one compressed script. nSize below 6 names a special case whose
 // stored bytes are only the part that varies; at 6 and above the script is
 // stored raw and nSize - 6 is its length.
-static int cursor_script(cursor_t *cursor, uint8_t **script_out, size_t *size_out)
+static int cursor_script(cursor_t *cursor, uint8_t **script_out, size_t *size_out,
+                         rev_stored_coin_t *fields)
 {
     uint64_t n_size;
-    if (cursor_varint(cursor, &n_size) != 0) return -1;
+    if (cursor_varint(cursor, &n_size, &fields->script_type) != 0) return -1;
+    size_t script_start = cursor->pos;
 
     const uint8_t *stored;
     uint8_t *script = NULL;
@@ -257,6 +263,8 @@ static int cursor_script(cursor_t *cursor, uint8_t **script_out, size_t *size_ou
         break;
     }
 
+    fields->script.bytes = cursor->data + script_start;
+    fields->script.size = cursor->pos - script_start;
     *script_out = script;
     *size_out = script_size;
     return 0;
@@ -267,7 +275,7 @@ static int cursor_coin(cursor_t *cursor, rev_coin_t *coin)
     memset(coin, 0, sizeof(*coin));
 
     uint64_t code;
-    if (cursor_varint(cursor, &code) != 0) return -1;
+    if (cursor_varint(cursor, &code, &coin->stored.code) != 0) return -1;
     if (code > 0xFFFFFFFFULL) return -1;
     coin->height = (uint32_t) (code >> 1);
     coin->coinbase = (int) (code & 1);
@@ -276,15 +284,15 @@ static int cursor_coin(cursor_t *cursor, rev_coin_t *coin)
         // The compatibility dummy: current Core writes a single zero byte
         // here and reads a VARINT, so old files that stored a real
         // transaction version still parse. Read it the way Core reads it.
-        if (cursor_varint(cursor, &coin->version_dummy) != 0) return -1;
+        if (cursor_varint(cursor, &coin->version_dummy, &coin->stored.version_dummy) != 0) return -1;
     }
 
     uint64_t compressed_amount;
-    if (cursor_varint(cursor, &compressed_amount) != 0) return -1;
+    if (cursor_varint(cursor, &compressed_amount, &coin->stored.amount) != 0) return -1;
     coin->amount = rev_decompress_amount(compressed_amount);
     if (coin->amount > REV_MAX_MONEY) return -1;
 
-    return cursor_script(cursor, &coin->script, &coin->script_size);
+    return cursor_script(cursor, &coin->script, &coin->script_size, &coin->stored);
 }
 
 // Walk a payload once, either recording only its shape (tx/input counts)
@@ -483,6 +491,8 @@ int rev_load_records(FILE *rev_file, rev_record_t **records_out, size_t *count_o
         rev_record_t *record = &records[count];
         memset(record, 0, sizeof(*record));
         record->offset = offset;
+        memcpy(record->magic, header, 4);
+        memcpy(record->size_field, header + 4, 4);
         record->payload_size = payload_size;
         record->payload = malloc(payload_size == 0 ? 1 : payload_size);
         if (record->payload == NULL) goto fail;

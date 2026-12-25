@@ -835,6 +835,66 @@ static void test_padding_tail_and_coinbase_only(void)
     free(output);
 }
 
+// The early chain is mostly coinbase-only blocks, which all share one
+// shape, so only the checksum separates them. Pairing must not compute it
+// for every record against every block: the cost is counted, not timed.
+#define LOOKALIKE_BLOCKS 1000
+
+static void build_lookalikes(buffer_t *blk, buffer_t *rev, int late_sibling)
+{
+    static uint8_t parents[LOOKALIKE_BLOCKS][32];
+    input_spec_t coinbase_in = {{0}, 0xFFFFFFFF};
+    tx_spec_t txs[] = {{&coinbase_in, 1, 5000000000ULL}};
+    uint8_t prev[32];
+    uint8_t hash[32];
+    memset(prev, 0x77, 32);
+    for (size_t i = 0; i < LOOKALIKE_BLOCKS; i++) {
+        memcpy(parents[i], prev, 32);
+        buf_block(blk, prev, txs, 1, hash);
+        memcpy(prev, hash, 32);
+    }
+    // A second block on an early block's parent, at the far end of the file.
+    if (late_sibling) buf_block(blk, parents[10], txs, 1, hash);
+
+    buffer_t payload = {0};
+    buf_payload(&payload, NULL, NULL, 0);
+    // Neighbouring records are swapped: near blk order, but not in it.
+    for (size_t i = 0; i < LOOKALIKE_BLOCKS; i++) {
+        buf_rev_record(rev, parents[i ^ 1], payload.data, payload.size);
+    }
+}
+
+static void test_many_lookalike_blocks(void)
+{
+    int result;
+    export_set_mode(EXPORT_MODE_SQL);
+
+    buffer_t blk = {0};
+    buffer_t rev = {0};
+    build_lookalikes(&blk, &rev, 0);
+    size_t before = paired_parse_checksum_checks;
+    run_ctx_t ctx = {buffer_file(&blk), buffer_file(&rev), 0};
+    char *output = capture(run_parse, &ctx, &result);
+    size_t checks = paired_parse_checksum_checks - before;
+    fclose(ctx.blk);
+    fclose(ctx.rev);
+    CHECK(result == 0, "every lookalike block gets its own record");
+    CHECK(checks >= LOOKALIKE_BLOCKS && checks <= 10 * LOOKALIKE_BLOCKS,
+          "checksums grow with the records, not with records times blocks");
+    free(output);
+
+    // Stopping at the first match must not hide a sibling far away from it.
+    buffer_t sibling_blk = {0};
+    buffer_t sibling_rev = {0};
+    build_lookalikes(&sibling_blk, &sibling_rev, 1);
+    run_ctx_t sibling_ctx = {buffer_file(&sibling_blk), buffer_file(&sibling_rev), 0};
+    output = capture(run_parse, &sibling_ctx, &result);
+    fclose(sibling_ctx.blk);
+    fclose(sibling_ctx.rev);
+    CHECK(result == 2, "a distant sibling still makes its record ambiguous");
+    free(output);
+}
+
 int main(void)
 {
     test_varint();
@@ -846,6 +906,7 @@ int main(void)
     test_orphan_and_checksum();
     test_block_without_undo();
     test_ambiguous_siblings();
+    test_many_lookalike_blocks();
     test_truncated_rev();
     test_debug_output();
     test_xor_pair();

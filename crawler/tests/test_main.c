@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int g_parse_called = 0;
@@ -28,6 +29,14 @@ int parse_blk_rev_files(FILE *blk_file, FILE *rev_file, int allow_unattributed)
     return 0;
 }
 
+static int g_rev_alone_called = 0;
+
+int parse_rev_file(FILE *rev_file)
+{
+    g_rev_alone_called++;
+    return rev_file == NULL ? 99 : 0;
+}
+
 int export_set_mode_from_string(const char *mode)
 {
     g_mode_called++;
@@ -38,6 +47,13 @@ int export_set_mode_from_string(const char *mode)
         g_last_mode[sizeof(g_last_mode) - 1] = '\0';
     }
     return 0;
+}
+
+#include "../src/export_block.h"
+
+export_mode_t export_get_mode(void)
+{
+    return strcmp(g_last_mode, "debug") == 0 ? EXPORT_MODE_DEBUG : EXPORT_MODE_SQL;
 }
 
 #define main crawler_main
@@ -111,12 +127,43 @@ static void test_main_with_explicit_mode(void)
     }
 }
 
+static void test_main_with_rev_file_alone(void)
+{
+    char dir[] = "/tmp/crawl-main-XXXXXX";
+    char path[64];
+    if (mkdtemp(dir) == NULL) {
+        expect_int("temp dir", 0, 1);
+        return;
+    }
+    snprintf(path, sizeof(path), "%s/rev00000.dat", dir);
+    FILE *file = fopen(path, "wb");
+    if (file != NULL) fclose(file);
+
+    char *debug[] = {(char *) "crawl", path, (char *) "debug", (char *) "--no-xor", NULL};
+    char *sql[] = {(char *) "crawl", path, (char *) "sql", (char *) "--no-xor", NULL};
+    char *paired[] = {(char *) "crawl", path, (char *) "debug", (char *) "--rev", path, NULL};
+    g_parse_called = 0;
+    g_rev_parse_called = 0;
+    g_rev_alone_called = 0;
+
+    expect_int("rev alone in debug return", 0, crawler_main(4, debug));
+    expect_int("rev alone in debug is read", 1, g_rev_alone_called);
+    expect_int("rev alone in sql is refused", 1, crawler_main(4, sql));
+    expect_int("rev in place of the blk is refused", 1, crawler_main(5, paired));
+    expect_int("refused rev files are not read", 1, g_rev_alone_called);
+    expect_int("rev file never reaches the blk parser", 0, g_parse_called + g_rev_parse_called);
+
+    remove(path);
+    remove(dir);
+}
+
 int main(void)
 {
     test_main_without_arg();
     test_main_with_missing_file();
     test_main_with_existing_file();
     test_main_with_explicit_mode();
+    test_main_with_rev_file_alone();
 
     if (failures != 0)
     {

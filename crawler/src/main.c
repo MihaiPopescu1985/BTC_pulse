@@ -6,6 +6,7 @@
 #include "blk_dat_parser.h"
 #include "export_block.h"
 #include "paired_parse.h"
+#include "rev_debug.h"
 #include "xor_reader.h"
 
 // Parse a hex string like "92790676bfcf3f03" into bytes. Returns the number of
@@ -34,12 +35,22 @@ static int parse_hex_key(const char *hex, uint8_t *out, size_t out_cap)
     return (int) nbytes;
 }
 
+// Core's own naming, revNNNNN.dat, is what tells the two kinds of file
+// apart: both start with the same magic number.
+static int is_rev_path(const char *path)
+{
+    const char *base = strrchr(path, '/');
+    base = base == NULL ? path : base + 1;
+    return strncmp(base, "rev", 3) == 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) {
         fprintf(stderr,
             "Usage: %s <path-to-dat-file> [sql|debug|stats] [--xor <hexkey>|--no-xor] "
-            "[--rev <rev-file>|--rev-auto] [--rev-allow-orphans]\n",
-            argv[0]);
+            "[--rev <rev-file>|--rev-auto] [--rev-allow-orphans]\n"
+            "       %s <path-to-rev-file> debug [--xor <hexkey>|--no-xor]\n",
+            argv[0], argv[0]);
         return 1;
     }
 
@@ -82,6 +93,19 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--rev-allow-orphans") == 0) {
             rev_allow_orphans = 1;
         }
+    }
+
+    int rev_alone = is_rev_path(argv[1]);
+    if (rev_alone && (rev_path != NULL || rev_auto)) {
+        fprintf(stderr, "'%s' is a rev file. To pair it, give the blk file first.\n", argv[1]);
+        return 1;
+    }
+    if (rev_alone && export_get_mode() != EXPORT_MODE_DEBUG) {
+        // A row or a bucket needs the block and transaction, and a rev
+        // file on its own names neither.
+        fprintf(stderr, "A rev file on its own can only be read in debug mode. "
+                        "For sql or stats, give the blk file and --rev.\n");
+        return 1;
     }
 
     if (rev_auto && rev_path == NULL) {
@@ -128,7 +152,9 @@ int main(int argc, char **argv) {
     }
 
     int result;
-    if (rev_path != NULL) {
+    if (rev_alone) {
+        result = parse_rev_file(dat_file);
+    } else if (rev_path != NULL) {
         // The rev file is obfuscated with the same key as the blk file:
         // Core applies one xor.dat to the whole blocks directory.
         FILE *rev_file = xor_fopen(rev_path, key_len > 0 ? key : NULL, key_len);

@@ -7,12 +7,13 @@
 // can spend through the same shape. Together they are: a record is
 // attributed only when exactly one block fits its shape and verifies its
 // checksum, and the assignment is one-to-one. Order is never used as
-// evidence. Records are usually in the order their blocks were connected,
+// evidence, only to choose where a search starts. Records are usually in the order their blocks were connected,
 // which is not the order blocks sit in the blk file once a reorg has
 // happened, so order is exactly the thing that cannot be trusted here.
 
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "blk_dat_parser.h"
 #include "export_block.h"
@@ -100,6 +101,66 @@ static int shape_fits(const rev_record_t *record, const block_entry_t *block)
 }
 
 void *(*paired_parse_realloc)(void *pointer, size_t size) = realloc;
+size_t paired_parse_checksum_checks = 0;
+
+static int record_fits(const rev_record_t *record, const block_entry_t *block)
+{
+    if (!shape_fits(record, block)) return 0;
+    paired_parse_checksum_checks++;
+    return rev_record_matches_prev(record, block->prev_internal);
+}
+
+// The nearest block to `start` that fits the record, or block_count when
+// none does. The search widens in both directions until every block has
+// been tried, so `start` decides how long it takes and never whether a
+// block is found.
+static size_t find_fitting_block(const rev_record_t *record,
+                                 const block_entry_t *blocks, size_t block_count,
+                                 size_t start)
+{
+    for (size_t distance = 0; distance < block_count; distance++) {
+        if (start + distance < block_count
+            && record_fits(record, &blocks[start + distance])) {
+            return start + distance;
+        }
+        if (distance > 0 && distance <= start
+            && record_fits(record, &blocks[start - distance])) {
+            return start - distance;
+        }
+    }
+    return block_count;
+}
+
+// Blocks sorted by parent hash, so that siblings sit next to each other.
+typedef struct {
+    const uint8_t *prev_internal;
+    size_t block;
+} parent_entry_t;
+
+static int compare_parents(const void *left, const void *right)
+{
+    const parent_entry_t *a = left;
+    const parent_entry_t *b = right;
+    int order = memcmp(a->prev_internal, b->prev_internal, 32);
+    if (order != 0) return order;
+    return (a->block > b->block) - (a->block < b->block);
+}
+
+static size_t first_with_parent(const parent_entry_t *parents, size_t count,
+                                const uint8_t prev_internal[32])
+{
+    size_t low = 0;
+    size_t high = count;
+    while (low < high) {
+        size_t middle = low + (high - low) / 2;
+        if (memcmp(parents[middle].prev_internal, prev_internal, 32) < 0) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return low;
+}
 
 typedef struct {
     size_t *candidates;     // block indices this record could belong to
@@ -112,19 +173,55 @@ typedef struct {
     int candidates_incomplete;
 } record_match_t;
 
-// Assign records to blocks one-to-one, unique matches first. A record
-// with several candidates may become unique once its rivals are taken;
-// what is left after no unique assignment remains is genuinely ambiguous
-// (sibling blocks, or a duplicated record) and is reported, not guessed.
-static void match_records(rev_record_t *records, size_t record_count,
-                          block_entry_t *blocks, size_t block_count,
-                          record_match_t *matches)
+// List every block each record could belong to, then assign one-to-one,
+// unique matches first. A record with several candidates may become unique
+// once its rivals are taken; what is left after no unique assignment
+// remains is genuinely ambiguous (sibling blocks, or a duplicated record)
+// and is reported, not guessed.
+//
+// Trying every record against every block would be enough, but the early
+// chain is mostly coinbase-only blocks: tens of thousands of records and
+// blocks share one shape, and billions of checksums would be computed. So
+// the search for a record starts beside the previous record's block, and
+// stops at the first block that verifies. That block fixes the parent the
+// checksum was keyed on, so any other candidate is its sibling, and
+// siblings are looked up by parent rather than searched for.
+//
+// Returns 0, or -1 when there is no memory to sort the blocks.
+static int match_records(rev_record_t *records, size_t record_count,
+                         block_entry_t *blocks, size_t block_count,
+                         record_match_t *matches)
 {
+    parent_entry_t *parents = malloc((block_count == 0 ? 1 : block_count)
+                                     * sizeof(parent_entry_t));
+    if (parents == NULL) return -1;
+    for (size_t b = 0; b < block_count; b++) {
+        parents[b].prev_internal = blocks[b].prev_internal;
+        parents[b].block = b;
+    }
+    qsort(parents, block_count, sizeof(parent_entry_t), compare_parents);
+
+    size_t start = 0;
+    time_t last_report = time(NULL);
     for (size_t r = 0; r < record_count; r++) {
         matches[r].matched_block = -1;
-        for (size_t b = 0; b < block_count; b++) {
+        time_t now = time(NULL);
+        if (now - last_report >= 5) {
+            fprintf(stderr, "Rev pairing: %zu of %zu records searched.\n",
+                    r, record_count);
+            last_report = now;
+        }
+
+        size_t found = find_fitting_block(&records[r], blocks, block_count, start);
+        if (found == block_count) continue;
+        start = found + 1 < block_count ? found + 1 : found;
+
+        const uint8_t *parent = blocks[found].prev_internal;
+        for (size_t i = first_with_parent(parents, block_count, parent);
+             i < block_count && memcmp(parents[i].prev_internal, parent, 32) == 0;
+             i++) {
+            size_t b = parents[i].block;
             if (!shape_fits(&records[r], &blocks[b])) continue;
-            if (!rev_record_matches_prev(&records[r], blocks[b].prev_internal)) continue;
             size_t *grown = paired_parse_realloc(
                 matches[r].candidates,
                 (matches[r].candidate_count + 1) * sizeof(size_t));
@@ -138,6 +235,7 @@ static void match_records(rev_record_t *records, size_t record_count,
             matches[r].candidates[matches[r].candidate_count++] = b;
         }
     }
+    free(parents);
 
     int progress = 1;
     while (progress) {
@@ -162,6 +260,7 @@ static void match_records(rev_record_t *records, size_t record_count,
             }
         }
     }
+    return 0;
 }
 
 // --- The second walk: print, with spent coins ----------------------------------
@@ -317,7 +416,10 @@ int parse_blk_rev_files(FILE *blk_file, FILE *rev_file, int allow_unattributed)
         return 1;
     }
 
-    // First walk: index the blocks, print nothing.
+    // First walk: index the blocks, print nothing. It says so on stderr,
+    // because silence until the second walk reads as a hang.
+    fprintf(stderr, "Rev pairing: %zu records loaded, indexing blocks before printing.\n",
+            record_count);
     index_ctx_t index = {0};
     blk_observer_t index_observer = {
         .ctx = &index,
@@ -343,7 +445,12 @@ int parse_blk_rev_files(FILE *blk_file, FILE *rev_file, int allow_unattributed)
         rev_free_records(records, record_count);
         return 1;
     }
-    match_records(records, record_count, index.blocks, index.count, matches);
+    if (match_records(records, record_count, index.blocks, index.count, matches) != 0) {
+        free(matches);
+        free_index(&index);
+        rev_free_records(records, record_count);
+        return 1;
+    }
 
     size_t unattributed = 0;
     for (size_t r = 0; r < record_count; r++) {
