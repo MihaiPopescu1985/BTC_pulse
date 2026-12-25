@@ -234,6 +234,9 @@ void stats_export_tx_hash(uint8_t tx_hash[32])
 // the spent coins themselves are not emitted. Use sql or debug for them.
 void stats_export_spent_coin(const spent_coin_export_t *coin) { (void) coin; }
 
+void stats_export_tx_size(uint64_t size, uint64_t weight) { (void) size; (void) weight; }
+void stats_export_block_undo(const uint8_t block_hash[32]) { (void) block_hash; }
+
 void stats_export_flush(void)
 {
     // Always produce valid JSON, even for a file with no complete block.

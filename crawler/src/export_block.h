@@ -76,8 +76,19 @@ void export_to_stack(uint8_t *to_stack);
 void export_witness(uint8_t *witness, uint64_t witness_size);
 
 void export_lock_time(uint8_t lock_time[4]);
+// Both in bytes as Core counts them: the whole transaction, and the weight
+// that fee rates are quoted against. Reported just before the hash.
+void export_tx_size(uint64_t size, uint64_t weight);
 void export_tx_hash(uint8_t tx_hash[32]);
 void export_spent_coin(const spent_coin_export_t *coin);
+// The block's undo data was found and its spent coins, if any, are printed.
+void export_block_undo(const uint8_t block_hash[32]);
 void export_flush(void);
+
+// SQL only, off by default: the difficulty bits, size and coinbase message of
+// a block, the size and weight of a transaction, and which blocks had undo
+// data. Off, the SQL is what it has always been, for the tables that have no
+// such columns.
+void export_set_details(int enabled);
 
 #endif

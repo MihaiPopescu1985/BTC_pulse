@@ -394,6 +394,7 @@ static void emit_block_end(void *ctx, uint64_t tx_count)
             export_spent_coin(&spent);
         }
     }
+    if (!emit->failed) export_block_undo(block->hash_display);
     rev_free_tx_undos(tx_undos, undo_count);
 }
 

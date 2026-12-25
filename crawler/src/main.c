@@ -48,7 +48,7 @@ int main(int argc, char **argv) {
     if (argc < 2) {
         fprintf(stderr,
             "Usage: %s <path-to-dat-file> [sql|debug|stats] [--xor <hexkey>|--no-xor] "
-            "[--rev <rev-file>|--rev-auto] [--rev-allow-orphans]\n"
+            "[--rev <rev-file>|--rev-auto] [--rev-allow-orphans] [--details]\n"
             "       %s <path-to-rev-file> debug [--xor <hexkey>|--no-xor]\n",
             argv[0], argv[0]);
         return 1;
@@ -77,6 +77,7 @@ int main(int argc, char **argv) {
     const char *rev_path = NULL;
     int rev_auto = 0;
     int rev_allow_orphans = 0;
+    int details = 0;
     char derived_rev_path[4096];
 
     for (int i = 2; i < argc; i++) {
@@ -92,8 +93,16 @@ int main(int argc, char **argv) {
             rev_auto = 1;
         } else if (strcmp(argv[i], "--rev-allow-orphans") == 0) {
             rev_allow_orphans = 1;
+        } else if (strcmp(argv[i], "--details") == 0) {
+            details = 1;
         }
     }
+
+    if (details && export_get_mode() != EXPORT_MODE_SQL) {
+        fprintf(stderr, "--details adds columns to the sql output and means nothing in another mode.\n");
+        return 1;
+    }
+    export_set_details(details);
 
     int rev_alone = is_rev_path(argv[1]);
     if (rev_alone && (rev_path != NULL || rev_auto)) {

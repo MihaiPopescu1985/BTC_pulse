@@ -31,8 +31,10 @@
     X(to_stack, (uint8_t *to_stack), (to_stack)) \
     X(witness, (uint8_t *witness, uint64_t witness_size), (witness, witness_size)) \
     X(lock_time, (uint8_t lock_time[4]), (lock_time)) \
+    X(tx_size, (uint64_t size, uint64_t weight), (size, weight)) \
     X(tx_hash, (uint8_t tx_hash[32]), (tx_hash)) \
     X(spent_coin, (const spent_coin_export_t *coin), (coin)) \
+    X(block_undo, (const uint8_t block_hash[32]), (block_hash)) \
     X(flush, (void), ())
 
 #define DECLARE_BLOCK(name, args, call) void block_export_##name args;

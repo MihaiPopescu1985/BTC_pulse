@@ -33,6 +33,8 @@ int REC_TO_STACK_CALLS = 0;
 int REC_WITNESS_CALLS = 0;
 int REC_LOCK_TIME_CALLS = 0;
 int REC_TX_HASH_CALLS = 0;
+uint64_t REC_TX_SIZE = 0;
+uint64_t REC_TX_WEIGHT = 0;
 int REC_SPENT_COIN_CALLS = 0;
 
 uint8_t REC_MAGIC[4] = {0};
@@ -121,6 +123,8 @@ void recorder_reset(void)
     REC_WITNESS_CALLS = 0;
     REC_LOCK_TIME_CALLS = 0;
     REC_TX_HASH_CALLS = 0;
+    REC_TX_SIZE = 0;
+    REC_TX_WEIGHT = 0;
     REC_SPENT_COIN_CALLS = 0;
 
     memset(REC_MAGIC, 0, sizeof(REC_MAGIC));
@@ -318,6 +322,12 @@ void export_tx_hash(uint8_t tx_hash[32])
 {
     REC_TX_HASH_CALLS++;
     memcpy(REC_TX_HASH, tx_hash, sizeof(REC_TX_HASH));
+}
+
+void export_tx_size(uint64_t size, uint64_t weight)
+{
+    REC_TX_SIZE = size;
+    REC_TX_WEIGHT = weight;
 }
 
 void export_spent_coin(const spent_coin_export_t *coin)

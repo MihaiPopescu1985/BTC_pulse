@@ -21,13 +21,59 @@ typedef struct
 
 out *OUTPUTS = NULL;
 uint32_t LAST_OUT_INDEX = 0;
+// The details of the block and transaction being read. A block's row waits for
+// the first script sig after its header, which is the coinbase message, and so
+// still goes out before any transaction that refers to it.
+static int DETAILS = 0;
+static int BLOCK_ROW_WAITING = 0;
+static uint32_t BLOCK_BITS = 0;
+static uint32_t BLOCK_SIZE = 0;
+static uint64_t SCRIPT_SIG_SIZE = 0;
+static uint64_t TX_SIZE = 0;
+static uint64_t TX_WEIGHT = 0;
+
+void export_set_details(int enabled)
+{
+    DETAILS = enabled;
+}
+
+static uint32_t little_endian_32(const uint8_t bytes[4])
+{
+    return (uint32_t) bytes[0] | ((uint32_t) bytes[1] << 8)
+        | ((uint32_t) bytes[2] << 16) | ((uint32_t) bytes[3] << 24);
+}
+
+static void write_detailed_block_row(uint8_t *coinbase, uint64_t coinbase_size)
+{
+    char *command = "insert into block (hash, prev_hash, time, bits, size, coinbase) values (X'";
+    size_t command_len = strlen(command);
+    _resize_block(command_len + 64 + 5 + 64 + 3 + 3 * 22 + 2 + 2 * coinbase_size + 4);
+    _append_char(command, command_len);
+    _append_hex(BLOCK_HASH, 32);
+    _append_char("', X'", 5);
+    _append_hex(PREV_HASH, 32);
+    _append_char("', ", 3);
+    _append_int(BLOCK_TIME);
+    _append_char(", ", 2);
+    _append_int(BLOCK_BITS);
+    _append_char(", ", 2);
+    _append_int(BLOCK_SIZE);
+    _append_char(", X'", 4);
+    _append_hex(coinbase, coinbase_size);
+    _append_char("');\n", 4);
+    BLOCK_ROW_WAITING = 0;
+}
+
 static const size_t FLUSH_THRESHOLD = 4 * 1024 * 1024;
 
 
 // Header
 void block_export_magic_number(uint8_t magic_bytes[4]) {};
 
-void block_export_block_size(uint8_t block_size[4]) {};
+void block_export_block_size(uint8_t block_size[4])
+{
+    BLOCK_SIZE = little_endian_32(block_size);
+};
 void block_export_header_version(uint8_t header_version[4]) {};
 void block_export_prev_hash(uint8_t prev_hash[32])
 {
@@ -48,12 +94,20 @@ void block_export_block_time(uint8_t block_time[4])
     BLOCK_TIME = time;
 };
 
-void block_export_nbytes(uint8_t nbyes[4]) {};
+void block_export_nbytes(uint8_t nbyes[4])
+{
+    BLOCK_BITS = little_endian_32(nbyes);
+};
 void block_export_nonce(uint8_t nonce[4]) {};
 
 void block_export_block_hash(unsigned char block_hash[32])
 {
     memcpy(BLOCK_HASH, block_hash, 32);
+    if (DETAILS)
+    {
+        BLOCK_ROW_WAITING = 1;
+        return;
+    }
 
     char *command = "insert into block (hash, prev_hash, time) values (X'";
     size_t command_len = strlen(command);
@@ -79,8 +133,14 @@ void block_export_tx_in_count(uint64_t tx_in_count) {};
 
 void block_export_tx_id(uint8_t tx_id[32]) {};
 void block_export_input_vout(uint8_t vout[4]) {};
-void block_export_script_sig_size(uint64_t script_sig_size) {};
-void block_export_script_sig(uint8_t *script_sig) {};
+void block_export_script_sig_size(uint64_t script_sig_size)
+{
+    SCRIPT_SIG_SIZE = script_sig_size;
+};
+void block_export_script_sig(uint8_t *script_sig)
+{
+    if (BLOCK_ROW_WAITING) write_detailed_block_row(script_sig, SCRIPT_SIG_SIZE);
+};
 void block_export_tx_in_sequence(uint8_t tx_in_sequence[4]) {};
 
 // Transaction output
@@ -139,7 +199,29 @@ void block_export_to_stack(uint8_t *to_stack) {};
 void block_export_witness(uint8_t *witness, uint64_t witness_size) {};
 void block_export_lock_time(uint8_t lock_time[4]) {};
 
-void block_export_tx_hash(uint8_t tx_hash[32])
+void block_export_tx_size(uint64_t size, uint64_t weight)
+{
+    TX_SIZE = size;
+    TX_WEIGHT = weight;
+};
+
+static void write_detailed_tx_row(uint8_t tx_hash[32])
+{
+    char *command = "insert into tx (block_hash, hash, size, weight) values (X'";
+    size_t command_len = strlen(command);
+    _resize_block(command_len + 64 + 5 + 64 + 3 + 20 + 2 + 20 + 3);
+    _append_char(command, command_len);
+    _append_hex(BLOCK_HASH, 32);
+    _append_char("', X'", 5);
+    _append_hex(tx_hash, 32);
+    _append_char("', ", 3);
+    _append_int(TX_SIZE);
+    _append_char(", ", 2);
+    _append_int(TX_WEIGHT);
+    _append_char(");\n", 3);
+}
+
+static void write_tx_row(uint8_t tx_hash[32])
 {
     _resize_block(295);
     char *message = "insert into tx (block_hash, hash) values (X'";
@@ -148,6 +230,12 @@ void block_export_tx_hash(uint8_t tx_hash[32])
     _append_char("', X'", 5);
     _append_hex(tx_hash, 32);
     _append_char("');\n", 4);
+}
+
+void block_export_tx_hash(uint8_t tx_hash[32])
+{
+    if (DETAILS) write_detailed_tx_row(tx_hash);
+    else write_tx_row(tx_hash);
 
     for (size_t i = 0; i < LAST_OUT_INDEX; i++)
     {
@@ -186,6 +274,19 @@ void block_export_flush(void)
     if (PARSED_BLOCK_INDEX == 0) return;
     _write_output();
     _reset();
+}
+
+// An update and not a column of the insert: undo data can be written after the
+// block, so a second reading of a file may bring it for a block already stored.
+void block_export_block_undo(const uint8_t block_hash[32])
+{
+    if (!DETAILS) return;
+    char *command = "update block set undo = 1 where hash = X'";
+    size_t command_len = strlen(command);
+    _resize_block(command_len + 64 + 3);
+    _append_char(command, command_len);
+    _append_hex((uint8_t *) block_hash, 32);
+    _append_char("';\n", 3);
 }
 
 // A spent coin, from the paired rev file. The table mirrors `out`: the

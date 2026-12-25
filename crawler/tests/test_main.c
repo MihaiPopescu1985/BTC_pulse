@@ -56,6 +56,13 @@ export_mode_t export_get_mode(void)
     return strcmp(g_last_mode, "debug") == 0 ? EXPORT_MODE_DEBUG : EXPORT_MODE_SQL;
 }
 
+static int g_details = 0;
+
+void export_set_details(int enabled)
+{
+    g_details = enabled;
+}
+
 #define main crawler_main
 #include "../src/main.c"
 #undef main
@@ -127,6 +134,22 @@ static void test_main_with_explicit_mode(void)
     }
 }
 
+static void test_main_with_details(void)
+{
+    char *plain[] = {(char *) "crawl", (char *) "tests/blk01985.dat", (char *) "sql", NULL};
+    char *sql[] = {(char *) "crawl", (char *) "tests/blk01985.dat", (char *) "sql", (char *) "--details", NULL};
+    char *debug[] = {(char *) "crawl", (char *) "tests/blk01985.dat", (char *) "debug", (char *) "--details", NULL};
+    g_parse_called = 0;
+    g_parse_return = 0;
+
+    expect_int("details in sql return", 0, crawler_main(4, sql));
+    expect_int("details are asked for", 1, g_details);
+    expect_int("plain sql return", 0, crawler_main(3, plain));
+    expect_int("details are off by default", 0, g_details);
+    expect_int("details in debug are refused", 1, crawler_main(4, debug));
+    expect_int("the refused run reads nothing", 2, g_parse_called);
+}
+
 static void test_main_with_rev_file_alone(void)
 {
     char dir[] = "/tmp/crawl-main-XXXXXX";
@@ -163,6 +186,7 @@ int main(void)
     test_main_with_missing_file();
     test_main_with_existing_file();
     test_main_with_explicit_mode();
+    test_main_with_details();
     test_main_with_rev_file_alone();
 
     if (failures != 0)

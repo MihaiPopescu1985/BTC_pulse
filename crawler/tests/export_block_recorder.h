@@ -32,6 +32,8 @@ extern int REC_TO_STACK_CALLS;
 extern int REC_WITNESS_CALLS;
 extern int REC_LOCK_TIME_CALLS;
 extern int REC_TX_HASH_CALLS;
+extern uint64_t REC_TX_SIZE;
+extern uint64_t REC_TX_WEIGHT;
 extern int REC_SPENT_COIN_CALLS;
 
 extern uint8_t REC_MAGIC[4];

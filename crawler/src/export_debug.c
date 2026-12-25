@@ -308,6 +308,11 @@ void debug_export_tx_hash(uint8_t tx_hash[32]) {
     _reset();
 }
 
+// Worked out from the fields rather than among them, and the undo data shows
+// itself in the spent coins.
+void debug_export_tx_size(uint64_t size, uint64_t weight) { (void) size; (void) weight; }
+void debug_export_block_undo(const uint8_t block_hash[32]) { (void) block_hash; }
+
 void debug_export_flush(void) {
 }
 

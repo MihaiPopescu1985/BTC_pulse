@@ -139,6 +139,28 @@ In `debug` mode each spent coin is one `Parsed spent coin: ...` line. In
 are not emitted: the stats document is one fixed-shape row per block and has
 no column for them.
 
+### More columns: `--details`
+
+`--details` adds to the `sql` output what the plain rows leave out, with or
+without a rev file:
+
+```sql
+insert into block (hash, prev_hash, time, bits, size, coinbase) values (...);
+insert into tx (block_hash, hash, size, weight) values (...);
+update block set undo = 1 where hash = X'...';
+```
+
+`bits` is the header's difficulty target in its compact form, `size` is in
+bytes, and `coinbase` is the coinbase transaction's script sig: the block's
+height in later blocks, and whatever the miner wrote. `weight` is Core's (BIP
+141), and a fee rate is the fee over a quarter of it. The `update` follows a
+block's spent coins once its undo record was found, also when it spent
+nothing, so a block that spent nothing can be told from one whose undo data is
+missing.
+
+It is opt-in because the statements name columns the tables have to have. The
+other modes refuse it.
+
 ### Reading a rev file on its own
 
 A rev file can also be read without its blk file, to see every field it

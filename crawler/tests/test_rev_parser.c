@@ -625,6 +625,50 @@ static void test_pairing_sql(void)
     free(output);
 }
 
+static void test_details(void)
+{
+    // B has no record here, so only A may be marked.
+    pair_fixture_t fixture;
+    build_pair(&fixture, 0, 0, 0);
+    export_set_mode(EXPORT_MODE_SQL);
+    int result;
+
+    char *plain = run_pair(&fixture, 0, &result);
+    CHECK(result == 0, "plain pairing succeeds");
+    CHECK(strstr(plain, "bits") == NULL && strstr(plain, "weight") == NULL
+          && strstr(plain, "update") == NULL, "no detail is printed unasked");
+
+    export_set_details(1);
+    char *output = run_pair(&fixture, 0, &result);
+    export_set_details(0);
+    CHECK(result == 0, "pairing with details succeeds");
+
+    // 80 header, 1 count, transactions of 62, 104 and 62 bytes: an input is 42
+    // bytes and the rest of a transaction 20. The script sig is one zero byte.
+    const char *block_a = strstr(output, "insert into block (hash, prev_hash, time, bits, size, coinbase) values (X'");
+    CHECK(block_a == output, "the block comes before everything that refers to it");
+    CHECK(strstr(output, ", 00000000001700000000, 00000000000486604799, "
+                         "00000000000000000309, X'00');\n") != NULL,
+          "bits, size and coinbase message of the first block");
+    CHECK(count_occurrences(output, "insert into block ") == 2, "one row per block");
+    CHECK(count_occurrences(output, "insert into tx (block_hash, hash, size, weight)") == 5,
+          "every transaction has its sizes");
+    CHECK(count_occurrences(output, "', 00000000000000000062, 00000000000000000248);\n") == 4
+          && count_occurrences(output, "', 00000000000000000104, 00000000000000000416);\n") == 1,
+          "sizes and weights without a witness");
+    CHECK(count_occurrences(output, "update block set undo = 1 where hash = X'") == 1,
+          "only the block with undo data is marked");
+    const char *mark = strstr(output, "update block");
+    const char *last_coin = strstr(output, "00000000000000333333");
+    CHECK(mark != NULL && last_coin != NULL && last_coin < mark
+          && strncmp(mark + strlen("update block set undo = 1 where hash = X'"),
+                     output + strlen("insert into block (hash, prev_hash, time, bits, size, coinbase) values (X'"),
+                     64) == 0, "the mark names the first block and follows its coins");
+
+    free(plain);
+    free(output);
+}
+
 static void test_no_rev_output_unchanged(void)
 {
     pair_fixture_t fixture;
@@ -901,6 +945,7 @@ int main(void)
     test_amounts();
     test_scripts();
     test_pairing_sql();
+    test_details();
     test_candidate_list_cut_short_is_not_guessed();
     test_no_rev_output_unchanged();
     test_orphan_and_checksum();

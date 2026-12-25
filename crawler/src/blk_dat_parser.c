@@ -34,6 +34,8 @@ static unsigned char TX_HASH[SHA256_DIGEST_LENGTH];
 
 static size_t TX_SIZE = 0;
 static size_t TX_CAP = 0;
+// Bytes the hash leaves out: the marker, the flag and the witness itself.
+static uint64_t TX_WITNESS_SIZE = 0;
 
 static uint64_t TX_IN_COUNT = 0;
 
@@ -339,6 +341,7 @@ void parse_transaction_count(FILE *dat_file)
 int parse_tx_version(FILE *dat_file)
 {
     TX_SIZE = 0;
+    TX_WITNESS_SIZE = 0;
     int result = resize_transaction((size_t) 4);
     if (result != 0) return result;
 
@@ -356,6 +359,7 @@ int parse_input_count(FILE *dat_file, bool *is_witness)
     if (TX_IN_COUNT == (uint64_t) 0) // we found the marker
     {
         *is_witness = true;
+        TX_WITNESS_SIZE = 2;
         export_flag((uint8_t) NEXT_TOKEN);
 
         TX_IN_COUNT = get_compact_size(dat_file);
@@ -568,6 +572,7 @@ int parse_witness(FILE *dat_file)
             export_to_stack(to_stack);
         }
         export_witness(witness, w_cap);
+        TX_WITNESS_SIZE += w_cap;
         free(witness);
         continue;
 
@@ -652,6 +657,8 @@ int parse_transactions(FILE *dat_file)
 
         get_double_sha256((uchar_p) TRANSACTION, TX_SIZE, TX_HASH);
 
+        // BIP 141: every byte weighs four units, and a witness byte one.
+        export_tx_size(TX_SIZE + TX_WITNESS_SIZE, 4 * (uint64_t) TX_SIZE + TX_WITNESS_SIZE);
         export_tx_hash(TX_HASH);
         if (OBSERVER != NULL && OBSERVER->tx_end != NULL) {
             OBSERVER->tx_end(OBSERVER->ctx, tx, TX_HASH);

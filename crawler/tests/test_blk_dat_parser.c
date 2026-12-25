@@ -388,6 +388,40 @@ static void test_witness_path(void)
     reset();
 }
 
+// A witness counts once towards the weight and everything else four times.
+static void test_transaction_sizes(void)
+{
+    uint8_t bytes[] = {
+        0x01u,                                  // one transaction
+        0x02u, 0x00u, 0x00u, 0x00u,             // version
+        0x00u, 0x01u,                           // marker and flag
+        0x02u,                                  // two inputs
+        0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u,
+        0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u,
+        0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u,
+        0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0xFFu, 0xFFu, 0xFFu, 0xFFu,
+        0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u,
+        0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u,
+        0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u,
+        0x01u, 0x00u, 0x00u, 0x00u, 0x00u, 0xFFu, 0xFFu, 0xFFu, 0xFFu,
+        0x01u, 0x08u, 0x07u, 0x06u, 0x05u, 0x04u, 0x03u, 0x02u, 0x01u, 0x01u, 0x51u,
+        0x02u, 0x02u, 0xCAu, 0xFEu, 0x01u, 0x07u, // first witness: 6 bytes
+        0x00u,                                  // second witness: 1 byte
+        0x00u, 0x00u, 0x00u, 0x00u,             // lock time
+    };
+    uint64_t total = sizeof(bytes) - 1;
+    uint64_t witness = 2 + 6 + 1;
+    FILE *fp = stream_from_bytes(bytes, sizeof(bytes));
+
+    recorder_reset();
+    parse_transaction_count(fp);
+    expect_int("parse a witness transaction", 0u, (uint64_t) parse_transactions(fp));
+    expect_int("size with witness", total, REC_TX_SIZE);
+    expect_int("weight with witness", 4 * (total - witness) + witness, REC_TX_WEIGHT);
+    fclose(fp);
+    reset();
+}
+
 static void test_parse_transactions(void)
 {
     uint8_t tx_bytes[63];
@@ -523,6 +557,8 @@ static void test_parse_dat_file(void)
     expect_int("parse_dat_file block_hash call", 1u, (uint64_t) REC_BLOCK_HASH_CALLS);
     expect_int("parse_dat_file tx_hash call", 1u, (uint64_t) REC_TX_HASH_CALLS);
     expect_mem("parse_dat_file block_hash value", expected_block_hash, REC_BLOCK_HASH, sizeof(expected_block_hash));
+    expect_int("size without witness", 62u, REC_TX_SIZE);
+    expect_int("weight without witness", 248u, REC_TX_WEIGHT);
     expect_mem("parse_dat_file tx_hash value", expected_tx_hash, REC_TX_HASH, sizeof(expected_tx_hash));
     fclose(fp);
 
@@ -635,6 +671,7 @@ int main(void)
     test_parse_header();
     test_transaction_parts_no_witness();
     test_witness_path();
+    test_transaction_sizes();
     test_parse_transactions();
     test_parse_dat_file();
     test_damaged_witness();

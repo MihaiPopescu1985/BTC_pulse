@@ -534,7 +534,7 @@ amounts per block three times faster.
 | Table | Holds |
 |---|---|
 | `block` | id, hash, previous hash, time, difficulty bits, size, coinbase message, whether its undo data has been read |
-| `tx` | id, block id, hash, size |
+| `tx` | id, block id, hash, size, weight |
 | `out` | tx id, position, amount, script |
 | `spent` | tx id, input position, the output it was (hash and position), amount, script, height created, whether it was a mining reward |
 
@@ -552,7 +552,7 @@ on using the old ones until 12.9.
 | # | Step | Status | Notes |
 |---|---|---|---|
 | 12.1 | A truncated block file is an error, not an endless loop | DONE 2026-12-25 | `get_compact_size` does not check for the end of the file, so a cut-off file spins for ever and `make test` never finishes. First, because an unattended rebuild over 5,938 files cannot rest on a crawler that may hang. Same step: an output the crawler cannot write is an error too; today a full disk shortens it silently |
-| 12.2 | The crawler's SQL carries the new fields | TODO | Difficulty bits, block size, transaction size, the coinbase message, and which blocks had undo data. Additive only: the crawler goes on printing hashes and does not learn about ids, which belong to whoever stores them. The integration test's hash is re-baselined |
+| 12.2 | The crawler's SQL carries the new fields | DONE 2026-12-25 | Behind `--details`: difficulty bits, block size, transaction size and weight, the coinbase message, and which blocks had undo data. Weight was not in the plan and is what a fee rate is quoted against. Opt-in rather than re-baselined, because the loader stops on a column its tables lack, and today's tables are in use until 12.9. The crawler goes on printing hashes and does not learn about ids, which belong to whoever stores them |
 | 12.3 | Spike: how to load it, and how long the whole chain takes | TODO | Ids have to be given out while loading, and the loader is the `sqlite3` command because the module was measured at half its speed. Compare staging tables against numbering in Python, then 1, 2 and 4 files at a time, on at least 20 files spread over the chain. Answers three questions: the total size against the budget, the total time (a trial suggests about 25 hours at four files at once), and whether the drives stay cool enough. **Stop here if the total is over the limit**; the first thing to give up is `spent.script`, about 120 GB, which `out` already holds |
 | 12.4 | The new schema and loader in `datagen` | TODO | Keeps today's rules: one transaction per file, loading the same file twice changes nothing, and a transaction hash belongs to the first block it was seen in, which `datagen/README.md` explains and the published totals rest on |
 | 12.5 | Undo data that arrives late | TODO | The node writes a block's undo data when it connects the block, which can be after the next `.dat` file was started, so "the last file is done" is no longer enough to move on. A file is complete when every main-chain block in it but genesis has its undo data; until then it is read again. The orphans and ambiguous siblings the crawler reports are recorded rather than fatal |
