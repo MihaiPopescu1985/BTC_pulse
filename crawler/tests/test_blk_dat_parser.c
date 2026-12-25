@@ -509,7 +509,7 @@ static void test_parse_dat_file(void)
     dat[idx++] = 0xBEu;
     dat[idx++] = 0xB4u;
     dat[idx++] = 0xD9u;
-    dat[idx++] = 0x3Du;
+    dat[idx++] = 0x8Fu; // 80 header + 1 count + 62 transaction
     dat[idx++] = 0x00u;
     dat[idx++] = 0x00u;
     dat[idx++] = 0x00u;
@@ -526,12 +526,91 @@ static void test_parse_dat_file(void)
     expect_mem("parse_dat_file tx_hash value", expected_tx_hash, REC_TX_HASH, sizeof(expected_tx_hash));
     fclose(fp);
 
+    // Cut anywhere, the block is refused before any of it is printed.
+    for (size_t cut = 1; cut < idx; cut++)
+    {
+        FILE *cut_fp = stream_from_bytes(dat, cut);
+        recorder_reset();
+        int result = parse_dat_file(cut_fp);
+        if (result == 0 || REC_BLOCK_HASH_CALLS != 0)
+        {
+            fprintf(stderr, "[FAIL] cut at byte %zu: result %d, %d block(s) printed\n",
+                    cut, result, (int) REC_BLOCK_HASH_CALLS);
+            failures++;
+        }
+        fclose(cut_fp);
+    }
+
+    // Each of these keeps the file whole and damages one count or size, so
+    // only what is read inside the block can tell. None may run on for ever.
+    {
+        static const struct { const char *label; size_t at; uint8_t value; } damage[] = {
+            {"size too small", 4, 0x8Eu},
+            {"size stops at the header", 4, 0x50u},
+            {"transaction count too large", 88, 0xFCu},
+            {"transaction count of eight bytes", 88, 0xFFu},
+            {"input count too large", 93, 0xFCu},
+            {"script size too large", 130, 0xFCu},
+            {"script size of eight bytes", 130, 0xFFu},
+            {"output count too large", 136, 0xFCu},
+        };
+        for (size_t i = 0; i < sizeof(damage) / sizeof(damage[0]); i++)
+        {
+            uint8_t kept = dat[damage[i].at];
+            dat[damage[i].at] = damage[i].value;
+            FILE *damaged = stream_from_bytes(dat, idx);
+            recorder_reset();
+            expect_int(damage[i].label, 1u, (uint64_t) parse_dat_file(damaged));
+            fclose(damaged);
+            dat[damage[i].at] = kept;
+        }
+
+        // The file ends right after the header, and the frame agrees.
+        dat[4] = 0x50u;
+        FILE *header_only = stream_from_bytes(dat, 88);
+        recorder_reset();
+        expect_int("no transaction count", 1u, (uint64_t) parse_dat_file(header_only));
+        fclose(header_only);
+        dat[4] = 0x8Fu;
+
+        // An error in one file does not follow the parser into the next.
+        FILE *again = stream_from_bytes(dat, idx);
+        recorder_reset();
+        expect_int("whole file after damaged ones", 0u, (uint64_t) parse_dat_file(again));
+        fclose(again);
+    }
+
     {
         uint8_t bad[] = {0x00u, 0xBEu, 0xB4u, 0xD9u};
         FILE *bad_fp = stream_from_bytes(bad, sizeof(bad));
         recorder_reset();
         expect_int("parse_dat_file invalid", 1u, (uint64_t) parse_dat_file(bad_fp));
         fclose(bad_fp);
+    }
+}
+
+// A witness is not part of the hashed transaction, so it is read by code of
+// its own and has to stop on its own.
+static void test_damaged_witness(void)
+{
+    static const struct { const char *label; uint8_t bytes[9]; size_t size; } cases[] = {
+        {"witness missing", {0}, 0},
+        {"witness item missing", {0x02u, 0x01u, 0xAAu}, 3},
+        {"witness item cut", {0x01u, 0x05u, 0xAAu}, 3},
+        {"witness item larger than a block", {0x01u, 0xFEu, 0xFFu, 0xFFu, 0xFFu, 0xFFu}, 6},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+    {
+        uint8_t one_input[] = {0x01u};
+        FILE *count_fp = stream_from_bytes(one_input, sizeof(one_input));
+        bool is_witness = false;
+        parse_input_count(count_fp, &is_witness);
+        fclose(count_fp);
+
+        FILE *fp = stream_from_bytes(cases[i].bytes, cases[i].size);
+        expect_int(cases[i].label, 1u, (uint64_t) parse_witness(fp));
+        fclose(fp);
+        reset();
     }
 }
 
@@ -558,6 +637,7 @@ int main(void)
     test_witness_path();
     test_parse_transactions();
     test_parse_dat_file();
+    test_damaged_witness();
     test_reset_function();
 
     recorder_reset();

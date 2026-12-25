@@ -58,7 +58,23 @@ void blk_set_observer(const blk_observer_t *observer)
 }
 
 
+// Set by the first read that comes back short, and cleared per file. Every
+// caller of a read stops on it: a parser that carries on past the end takes
+// whatever its buffers held for counts, and a count can be 2^64.
+static bool INPUT_ENDED = false;
+
+// The largest single field Core will read (MAX_SIZE in serialize.h). A size
+// above it is corrupt data, not a script worth allocating for.
+static const uint64_t FIELD_MAX_SIZE = 0x02000000;
+
 // Helper functions
+static int read_exact(void *out, size_t count, FILE *dat_file)
+{
+    if (fread(out, 1, count, dat_file) == count) return 0;
+    INPUT_ENDED = true;
+    return 1;
+}
+
 void reset()
 {
     if (TRANSACTION != NULL) { free(TRANSACTION); TRANSACTION = NULL; }
@@ -99,26 +115,21 @@ uint64_t to_big_endian_64(uint8_t first, uint8_t second, uint8_t third, uint8_t 
     return result;
 }
 
+// Returns 0 when the file ends inside the number, with INPUT_ENDED set.
 uint64_t get_compact_size(FILE *dat_file)
 {
-    uint64_t size = NEXT_TOKEN;
-
-    if (size < (uint64_t) 253) return size;
-
-    if (size == (uint64_t) 253) {
-        uint8_t bytes[2];
-        fread(bytes, 1, 2, dat_file);
-        return to_big_endian_16(bytes[0], bytes[1]);
+    int first = NEXT_TOKEN;
+    if (first == EOF)
+    {
+        INPUT_ENDED = true;
+        return 0;
     }
+    if (first < 253) return (uint64_t) first;
 
-    if (size == (uint64_t) 254) {
-        uint8_t bytes[4];
-        fread(bytes, 1, 4, dat_file);
-        return to_big_endian_32(bytes[0], bytes[1], bytes[2], bytes[3]);
-    }
+    uint8_t bytes[8] = {0};
+    size_t count = first == 253 ? 2 : first == 254 ? 4 : 8;
+    if (read_exact(bytes, count, dat_file) != 0) return 0;
 
-    uint8_t bytes[8];
-    fread(bytes, 1, 8, dat_file);
     return to_big_endian_64(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4],
                             bytes[5], bytes[6], bytes[7]);
 }
@@ -149,6 +160,12 @@ void get_double_sha256(uchar_p data, size_t data_len, uchar_p out_hash) {
 
 int resize_transaction(size_t amount)
 {
+    if (amount > FIELD_MAX_SIZE)
+    {
+        fprintf(stderr, "A field of %zu bytes is larger than any block holds.\n", amount);
+        return 1;
+    }
+
     size_t needed = TX_SIZE + amount;
     if (needed <= TX_CAP) return 0;
 
@@ -198,8 +215,8 @@ int parse_magic_bytes(FILE *dat_file)
 
 void parse_block_size(FILE *dat_file)
 {
-    uint8_t bytes[4];
-    fread(bytes, 1, 4, dat_file);
+    uint8_t bytes[4] = {0};
+    if (read_exact(bytes, 4, dat_file) != 0) return;
 
     export_block_size(bytes);
 }
@@ -207,7 +224,7 @@ void parse_block_size(FILE *dat_file)
 void parse_header_version(FILE *dat_file)
 {
     uint8_t block_version[4] = {0, 0, 0, 0};
-    fread(block_version, 1, 4, dat_file);
+    if (read_exact(block_version, 4, dat_file) != 0) return;
 
     memcpy(BLOCK_HEADER, block_version, sizeof(block_version));
     HEADER_INDEX += 4;
@@ -217,8 +234,8 @@ void parse_header_version(FILE *dat_file)
 
 void parse_prev_hash(FILE *dat_file)
 {
-    uint8_t prev_block[32];
-    fread(prev_block, 1, 32, dat_file);
+    uint8_t prev_block[32] = {0};
+    if (read_exact(prev_block, 32, dat_file) != 0) return;
 
     memcpy(BLOCK_HEADER + HEADER_INDEX, prev_block, 32);
     HEADER_INDEX += 32;
@@ -229,8 +246,8 @@ void parse_prev_hash(FILE *dat_file)
 
 void parse_merkle_root(FILE *dat_file)
 {
-    uint8_t merkle_root[32];
-    fread(merkle_root, 1, 32, dat_file);
+    uint8_t merkle_root[32] = {0};
+    if (read_exact(merkle_root, 32, dat_file) != 0) return;
 
     memcpy(BLOCK_HEADER + HEADER_INDEX, merkle_root, 32);
     HEADER_INDEX += 32;
@@ -240,8 +257,8 @@ void parse_merkle_root(FILE *dat_file)
 
 void parse_header_timestamp(FILE *dat_file)
 {
-    uint8_t block_time[4];
-    fread(block_time, 1, 4, dat_file);
+    uint8_t block_time[4] = {0};
+    if (read_exact(block_time, 4, dat_file) != 0) return;
 
     memcpy(BLOCK_HEADER + HEADER_INDEX, block_time, 4);
     HEADER_INDEX += 4;
@@ -251,8 +268,8 @@ void parse_header_timestamp(FILE *dat_file)
 
 void parse_nbytes(FILE *dat_file)
 {
-    uint8_t block_bits[4];
-    fread(block_bits, 1, 4, dat_file);
+    uint8_t block_bits[4] = {0};
+    if (read_exact(block_bits, 4, dat_file) != 0) return;
 
     memcpy(BLOCK_HEADER + HEADER_INDEX, block_bits, 4);
     HEADER_INDEX += 4;
@@ -262,8 +279,8 @@ void parse_nbytes(FILE *dat_file)
 
 void parse_nonce(FILE *dat_file)
 {
-    uint8_t nonce[4];
-    fread(nonce, 1, 4, dat_file);
+    uint8_t nonce[4] = {0};
+    if (read_exact(nonce, 4, dat_file) != 0) return;
 
     memcpy(BLOCK_HEADER + HEADER_INDEX, nonce, 4);
     HEADER_INDEX += 4;
@@ -289,6 +306,7 @@ int parse_header(FILE *dat_file)
     parse_header_timestamp(dat_file);
     parse_nbytes(dat_file);
     parse_nonce(dat_file);
+    if (INPUT_ENDED) return 1;
 
     set_block_hash();
     export_block_hash(BLOCK_HASH);
@@ -324,7 +342,7 @@ int parse_tx_version(FILE *dat_file)
     int result = resize_transaction((size_t) 4);
     if (result != 0) return result;
 
-    fread(TRANSACTION, 1, 4, dat_file);
+    if (read_exact(TRANSACTION, 4, dat_file) != 0) return 1;
     TX_SIZE += 4;
 
     export_tx_version(TRANSACTION);
@@ -334,12 +352,14 @@ int parse_tx_version(FILE *dat_file)
 int parse_input_count(FILE *dat_file, bool *is_witness)
 {
     TX_IN_COUNT = get_compact_size(dat_file);
+    if (INPUT_ENDED) return 1;
     if (TX_IN_COUNT == (uint64_t) 0) // we found the marker
     {
         *is_witness = true;
         export_flag((uint8_t) NEXT_TOKEN);
 
         TX_IN_COUNT = get_compact_size(dat_file);
+        if (INPUT_ENDED) return 1;
     }
 
     export_tx_in_count(TX_IN_COUNT);
@@ -350,7 +370,7 @@ int parse_input_count(FILE *dat_file, bool *is_witness)
     
     fseek(dat_file, -amount, SEEK_CUR); // go back
 
-    fread(TRANSACTION + TX_SIZE, 1, amount, dat_file);
+    if (read_exact(TRANSACTION + TX_SIZE, amount, dat_file) != 0) return 1;
     TX_SIZE += amount;
 
     return 0;
@@ -362,7 +382,7 @@ int parse_input_txid(FILE *dat_file)
     if (result != 0) return result;
 
     uint8_t *tx_id = TRANSACTION + TX_SIZE;
-    fread(tx_id, 1, 32, dat_file);
+    if (read_exact(tx_id, 32, dat_file) != 0) return 1;
     TX_SIZE += 32;
     memcpy(CURRENT_PREV_TXID, tx_id, 32);
 
@@ -376,7 +396,7 @@ int parse_input_vout(FILE *dat_file)
     if (result != 0) return result;
 
     uint8_t *v_out = TRANSACTION + TX_SIZE;
-    fread(v_out, 1, 4, dat_file);
+    if (read_exact(v_out, 4, dat_file) != 0) return 1;
     TX_SIZE += 4;
 
     export_input_vout(v_out);
@@ -394,6 +414,7 @@ int parse_input_vout(FILE *dat_file)
 int parse_scriptsig_size(FILE *dat_file)
 {
     SCRIPT_SIG_SIZE = get_compact_size(dat_file);
+    if (INPUT_ENDED) return 1;
 
     export_script_sig_size(SCRIPT_SIG_SIZE);
     size_t amount = (size_t) reverse_compact_size(SCRIPT_SIG_SIZE);
@@ -403,7 +424,7 @@ int parse_scriptsig_size(FILE *dat_file)
 
     fseek(dat_file, -amount, SEEK_CUR); // go back
 
-    fread(TRANSACTION + TX_SIZE, 1, amount, dat_file);
+    if (read_exact(TRANSACTION + TX_SIZE, amount, dat_file) != 0) return 1;
     TX_SIZE += amount;
 
     return 0;
@@ -415,7 +436,7 @@ int parse_scriptsig(FILE *dat_file)
     if (result != 0) return result;
 
     uint8_t *script_sig = TRANSACTION + TX_SIZE;
-    fread(script_sig, 1, SCRIPT_SIG_SIZE, dat_file);
+    if (read_exact(script_sig, SCRIPT_SIG_SIZE, dat_file) != 0) return 1;
     TX_SIZE += SCRIPT_SIG_SIZE;
 
     export_script_sig(script_sig);
@@ -428,7 +449,7 @@ int parse_input_sequence(FILE *dat_file)
     if (result != 0) return result;
 
     uint8_t *in_seq = TRANSACTION + TX_SIZE;
-    fread(in_seq, 1, 4, dat_file);
+    if (read_exact(in_seq, 4, dat_file) != 0) return 1;
     TX_SIZE += 4;
 
     export_tx_in_sequence(in_seq);
@@ -438,6 +459,7 @@ int parse_input_sequence(FILE *dat_file)
 int parse_out_count(FILE *dat_file)
 {
     TX_OUT_COUNT = get_compact_size(dat_file);
+    if (INPUT_ENDED) return 1;
     export_tx_out_count(TX_OUT_COUNT);
 
     size_t amount = (size_t) reverse_compact_size(TX_OUT_COUNT);
@@ -446,7 +468,7 @@ int parse_out_count(FILE *dat_file)
 
     fseek(dat_file, -amount, SEEK_CUR); // go back
 
-    fread(TRANSACTION + TX_SIZE, 1, amount, dat_file);
+    if (read_exact(TRANSACTION + TX_SIZE, amount, dat_file) != 0) return 1;
     TX_SIZE += amount;
 
     return 0;
@@ -458,7 +480,7 @@ int parse_amount(FILE *dat_file)
     if (result != 0) return result;
 
     uint8_t *raw_amount = TRANSACTION + TX_SIZE;
-    fread(raw_amount, 1, 8, dat_file);
+    if (read_exact(raw_amount, 8, dat_file) != 0) return 1;
     TX_SIZE += 8;
 
     export_amount(raw_amount);
@@ -468,6 +490,7 @@ int parse_amount(FILE *dat_file)
 int parse_pubkey_size(FILE *dat_file)
 {
     PUB_KEY_SIZE = get_compact_size(dat_file);
+    if (INPUT_ENDED) return 1;
     export_pub_key_size(PUB_KEY_SIZE);
 
     size_t amount = (size_t) reverse_compact_size(PUB_KEY_SIZE);
@@ -476,7 +499,7 @@ int parse_pubkey_size(FILE *dat_file)
 
     fseek(dat_file, -amount, SEEK_CUR); // go back
     
-    fread(TRANSACTION + TX_SIZE, 1, amount, dat_file);
+    if (read_exact(TRANSACTION + TX_SIZE, amount, dat_file) != 0) return 1;
     TX_SIZE += amount;
 
     return 0;
@@ -488,7 +511,7 @@ int parse_script_pubkey(FILE *dat_file)
     if (result != 0) return result;
 
     uint8_t *script_pub_key = TRANSACTION + TX_SIZE;
-    fread(script_pub_key, 1, PUB_KEY_SIZE, dat_file);
+    if (read_exact(script_pub_key, PUB_KEY_SIZE, dat_file) != 0) return 1;
     TX_SIZE += PUB_KEY_SIZE;
 
     export_script_pub_key(script_pub_key);
@@ -500,6 +523,7 @@ int parse_witness(FILE *dat_file)
     for (size_t in = 0; in < TX_IN_COUNT; in++)
     {
         uint64_t stack_items = get_compact_size(dat_file);
+        if (INPUT_ENDED) return 1;
         export_stack_items_count(stack_items);
 
         uint64_t w_size = 0;
@@ -507,35 +531,49 @@ int parse_witness(FILE *dat_file)
 
         fseek(dat_file, -w_cap, SEEK_CUR); // go back
         uint8_t *witness = (uint8_t *) malloc(w_cap * sizeof(uint8_t));
+        if (witness == NULL) return 1;
 
-        fread(witness, 1, w_cap, dat_file);
+        if (read_exact(witness, w_cap, dat_file) != 0) goto fail;
         w_size += w_cap;
 
         for (size_t item = 0; item < stack_items; item++)
         {
             uint64_t size = get_compact_size(dat_file);
+            if (INPUT_ENDED) goto fail;
+            if (size > FIELD_MAX_SIZE)
+            {
+                fprintf(stderr, "A witness item of %llu bytes is larger than any block holds.\n",
+                        (unsigned long long) size);
+                goto fail;
+            }
             size_t amount = (size_t) reverse_compact_size(size);
 
             w_cap += size;
             w_cap += (uint64_t) amount;
 
             uint8_t *new_array = (uint8_t *) realloc(witness, w_cap * (size_t) sizeof(uint8_t));
+            if (new_array == NULL) goto fail;
             witness = new_array;
 
             fseek(dat_file, -amount, SEEK_CUR);
 
-            fread(witness + w_size, 1, amount, dat_file);
+            if (read_exact(witness + w_size, amount, dat_file) != 0) goto fail;
             w_size += amount;
 
             export_stack_item_size(size);
             uint8_t *to_stack = witness + w_size;
-            fread(to_stack, 1, size, dat_file);
+            if (read_exact(to_stack, size, dat_file) != 0) goto fail;
             w_size += size;
 
             export_to_stack(to_stack);
         }
         export_witness(witness, w_cap);
         free(witness);
+        continue;
+
+fail:
+        free(witness);
+        return 1;
     }
     return 0;
 }
@@ -546,7 +584,7 @@ int parse_lock_time(FILE *dat_file)
     if (result != 0) return result;
 
     uint8_t *lock_time = TRANSACTION + TX_SIZE;
-    fread(lock_time, 1, 4, dat_file);
+    if (read_exact(lock_time, 4, dat_file) != 0) return 1;
     TX_SIZE += 4;
 
     export_lock_time(lock_time);
@@ -673,9 +711,40 @@ static bool rest_is_padding(FILE *dat_file)
     return padding;
 }
 
+static long file_size(FILE *dat_file)
+{
+    long pos = ftell(dat_file);
+    fseek(dat_file, 0, SEEK_END);
+    long size = ftell(dat_file);
+    fseek(dat_file, pos, SEEK_SET);
+    return size;
+}
+
+// Where the block starting here ends, or -1 when the file ends first. A block
+// that is not all there is refused before any of it is printed. Does not
+// consume anything.
+static long block_end(FILE *dat_file, long size)
+{
+    uint8_t frame[8];
+    long pos = ftell(dat_file);
+    size_t n = fread(frame, 1, sizeof(frame), dat_file);
+    fseek(dat_file, pos, SEEK_SET);
+
+    if (n == sizeof(frame))
+    {
+        long end = pos + (long) sizeof(frame)
+            + (long) to_big_endian_32(frame[4], frame[5], frame[6], frame[7]);
+        if (end <= size) return end;
+    }
+    fprintf(stderr, "The file is cut short: the block at byte %ld is not all there.\n", pos);
+    return -1;
+}
+
 int parse_dat_file(FILE *dat_file)
 {
     int error_code = 0;
+    INPUT_ENDED = false;
+    long size = file_size(dat_file);
     while (true)
     {
         int next_byte = fgetc(dat_file);
@@ -686,16 +755,36 @@ int parse_dat_file(FILE *dat_file)
         // block comes zero padding. Stop cleanly there. Anything else that is
         // not a magic number (corrupt or truncated data) still falls through to
         // parse_header(), which reports the error exactly as before.
-        if (!next_is_magic(dat_file) && rest_is_padding(dat_file)) break;
+        bool magic = next_is_magic(dat_file);
+        if (!magic && rest_is_padding(dat_file)) break;
+
+        long start = ftell(dat_file);
+        long end = magic ? block_end(dat_file, size) : 0;
+        if (end < 0)
+        {
+            error_code = 1;
+            break;
+        }
 
         error_code = parse_header(dat_file);
         if (error_code != 0) break;
 
         parse_transaction_count(dat_file);
 
-        error_code = parse_transactions(dat_file);
+        error_code = INPUT_ENDED ? 1 : parse_transactions(dat_file);
         if (error_code != 0) break;
+
+        // The size in the frame and the counts inside the block are two
+        // accounts of one length. When they differ, one of them is damaged.
+        if (ftell(dat_file) != end)
+        {
+            fprintf(stderr, "The block at byte %ld should end at byte %ld but was read to %ld.\n",
+                    start, end, ftell(dat_file));
+            error_code = 1;
+            break;
+        }
     }
+    if (INPUT_ENDED) fprintf(stderr, "The file ends in the middle of a block.\n");
     export_flush();
     reset();
 

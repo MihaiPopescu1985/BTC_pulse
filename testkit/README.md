@@ -75,13 +75,6 @@ Neither affects the current scenarios; both are traps for later.
   immediately afterwards; it would leak into every later test if this kit is
   ever wrapped in pytest and run in the same process.
 
-## Known limitation (documented, not hidden)
-
-`truncated` (a file cut in the middle of a block) currently exits 0: the parser does
-not check `fread` results, so a cut block is parsed as if complete. The case is
-kept in the kit with expected exit 0; change `cases.json` / `make_edge_cases.py`
-to expect 1 once the parser detects it.
-
 ## Files
 
 - `blockgen.py` — shared helpers: block/tx builder, XOR obfuscation like Core 28+, blk reader, independent expectation
