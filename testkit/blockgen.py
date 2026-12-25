@@ -5,6 +5,7 @@ Shared helpers for the BTC_pulse test kit.
   real double-SHA256 header hashes and real prev_hash links.
 - Write them as blk*.dat files obfuscated exactly like Bitcoin Core 28+
   (XOR with the 8-byte key from blocks/xor.dat), plus raw zero padding.
+- Write the rev*.dat files beside them, with the coins the blocks spent.
 - Read blk*.dat files back and compute the EXPECTED daily results
   independently of crawl and of the SQLite pipeline: main chain = longest chain
   from genesis, minus the newest `confirmations` blocks; days are UTC.
@@ -127,14 +128,17 @@ def utc_ts(year, month, day, hour=0, minute=0, second=0):
     return calendar.timegm((year, month, day, hour, minute, second, 0, 0, 0))
 
 
-def tx_totals(raw_block):
-    """Output totals (satoshi) of each transaction in a legacy-format block."""
+def transactions(raw_block):
+    """(txid, [(previous txid, position)], output total) of each legacy transaction."""
     ntx, i = read_varint(raw_block, 80)
-    totals = []
+    found = []
     for _ in range(ntx):
+        start = i
         i += 4
         nin, i = read_varint(raw_block, i)
+        inputs = []
         for _ in range(nin):
+            inputs.append((raw_block[i:i + 32], struct.unpack("<I", raw_block[i + 32:i + 36])[0]))
             i += 36
             sl, i = read_varint(raw_block, i)
             i += sl + 4
@@ -146,8 +150,86 @@ def tx_totals(raw_block):
             pl, i = read_varint(raw_block, i)
             i += pl
         i += 4
-        totals.append(total)
-    return totals
+        found.append((dsha(raw_block[start:i]), inputs, total))
+    return found
+
+
+def tx_totals(raw_block):
+    """Output totals (satoshi) of each transaction in a legacy-format block."""
+    return [total for _, _, total in transactions(raw_block)]
+
+
+# --- undo data (rev*.dat) ---------------------------------------------------
+
+
+def coin_spent_by(prev_txid):
+    """The coin an input spends: (amount, script, height, coinbase).
+
+    No transaction in the synthetic chain created it, so it is made up from the
+    txid the input names, and the same input always spends the same coin.
+    """
+    seed = int.from_bytes(prev_txid[:8], "little")
+    script = bytes([0x76, 0xA9, 0x14]) + hashlib.sha256(prev_txid).digest()[:20] + bytes([0x88, 0xAC])
+    return (seed * 12_345 + 1) * 10 ** (seed % 4), script, seed % 900 + 1, seed % 2
+
+
+def core_varint(n):
+    """Bitcoin Core's VARINT, which is not the compact size of the block format."""
+    out = [n & 0x7F]
+    while n > 0x7F:
+        n = (n >> 7) - 1
+        out.append((n & 0x7F) | 0x80)
+    return bytes(reversed(out))
+
+
+def compress_amount(n):
+    if n == 0:
+        return 0
+    e = 0
+    while n % 10 == 0 and e < 9:
+        n //= 10
+        e += 1
+    if e < 9:
+        return 1 + (n // 10 * 9 + n % 10 - 1) * 10 + e
+    return 1 + (n - 1) * 10 + 9
+
+
+def undo_record(raw_block):
+    """What the node writes to rev*.dat when it connects this block, framed."""
+    spending = transactions(raw_block)[1:]                 # the first one is the coinbase
+    payload = varint(len(spending))
+    for _, inputs, _ in spending:
+        payload += varint(len(inputs))
+        for prev_txid, _ in inputs:
+            amount, script, height, coinbase = coin_spent_by(prev_txid)
+            payload += core_varint(height * 2 + coinbase) + core_varint(0)
+            payload += core_varint(compress_amount(amount))
+            payload += core_varint(0) + script[3:23]       # case 0: pay to public key hash
+    return frame(payload) + dsha(raw_block[4:36] + payload)
+
+
+def write_undo_files(blocks_dir, missing=0, key=DEFAULT_KEY):
+    """Write rev*.dat beside every blk*.dat, for the blocks the node connected.
+
+    Those are the main chain but the genesis block, in the order of the chain
+    and beside the first copy of the block. `missing` leaves out that many of
+    the first file's last records.
+    """
+    stored = {}
+    paths = sorted(glob.glob(os.path.join(blocks_dir, "blk*.dat")))
+    for path in paths:
+        for raw in read_blk(path, key):
+            stored.setdefault(display_hash(raw[:80]), (path, raw))
+    records = {path: [] for path in paths}
+    for name in expected_results(blocks_dir, confirmations=0, key=key)["main_chain"][1:]:
+        path, raw = stored[name]
+        records[path].append(undo_record(raw))
+    if missing:
+        del records[paths[0]][-missing:]
+    for path, found in records.items():
+        folder, name = os.path.split(path)
+        with open(os.path.join(folder, name.replace("blk", "rev")), "wb") as f:
+            f.write(xor(b"".join(found), key) + bytes(1024))
 
 
 def expected_results(blocks_dir, confirmations=6, key=DEFAULT_KEY):
@@ -177,7 +259,7 @@ def expected_results(blocks_dir, confirmations=6, key=DEFAULT_KEY):
         h = parent[h]
     chain = chain[::-1]
     chain = chain[:max(0, len(chain) - confirmations)]
-    sizes, amounts = {}, {}
+    sizes, amounts, spent = {}, {}, []
     for h in chain:
         b = blocks[h]
         day = utc_day(struct.unpack("<I", b[68:72])[0])
@@ -185,10 +267,16 @@ def expected_results(blocks_dir, confirmations=6, key=DEFAULT_KEY):
         for total in tx_totals(b):
             row[max(k for k in range(8) if total >= LOW[k])] += 1
             amounts[day] = amounts.get(day, 0) + total
+        for txid, inputs, _ in transactions(b)[1:]:
+            for index, (prev_txid, position) in enumerate(inputs):
+                amount, script, created, coinbase = coin_spent_by(prev_txid)
+                spent.append([txid[::-1].hex(), index, prev_txid[::-1].hex(), position,
+                              amount, script.hex(), created, coinbase])
     return {
         "main_chain": [h[::-1].hex() for h in chain],
         "sizes": sizes,
         "amounts_satoshi": amounts,
+        "spent": sorted(spent),
         "amounts": {d: a / 100_000_000 for d, a in amounts.items()},
     }
 

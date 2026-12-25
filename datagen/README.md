@@ -51,6 +51,10 @@ index over them.
   writes them separately and possibly later, so a block without them is not a
   block that spent nothing. The genesis block never gets them.
 
+Databases of another layout are refused before anything is written, and left as
+they are: a layout is not converted in place, it is built again in a directory
+of its own.
+
 ### Undo data that arrives late
 
 The node writes the coins a block spent when it connects the block, which can
@@ -230,9 +234,9 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
 | `thermal_guard.py` | pauses the sync while the drive is too hot | 19 |
 | `sync_progress.py` | what has been done, so a run can resume | 23 |
-| `block_files.py` | the crawler's output into the per-file databases | 23 |
-| `block_database.py` | one block file into one database, with the coins each block spent; not used by the pipeline yet | 24 |
-| `chain_database.py` | every stored block with its parent and file, and which files still lack undo data; not used by the pipeline yet | 13 |
+| `block_files.py` | which block files need parsing, and the progress through them | 19 |
+| `block_database.py` | one block file into one database, with the coins each block spent | 24 |
+| `chain_database.py` | every stored block with its parent and file, and which files still lack undo data | 13 |
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |

@@ -7,6 +7,7 @@ synthetic chain and compare with CHAIN_DIR/expected.json.
         [--keep]           keep databases from a previous run (incremental test)
         [--crash-after N]  simulate a crash while processing the N-th database in
                            the amounts aggregation, then resume, and check the result
+        [--awaiting N]     how many blocks should still lack their undo data
 
 The expectations in expected.json are computed without running the pipeline at
 all, so this compares an implementation against an independent answer rather
@@ -24,13 +25,13 @@ class Datagen:
         shutil.copy2(Path(crawl).resolve(), work / "db" / "crawl")
         os.environ["DATAGEN_BLOCKS_DIR"] = str(Path(chain_dir).resolve() / "blocks")
         os.environ["DATAGEN_DATABASE_DIR"] = str(work / "db")
-        from datagen import (amounts_database, block_files, daily_amounts,
+        from datagen import (amounts_database, block_files, chain_database, daily_amounts,
                              daily_tx_size, databases, main_chain, thermal_guard,
                              tx_size_database)
         thermal_guard.wait_until_cool = lambda **_: None   # no drive to protect
         self.d = SimpleNamespace(
             amounts_database=amounts_database, block_files=block_files,
-            daily_amounts=daily_amounts, daily_tx_size=daily_tx_size,
+            chain_database=chain_database, daily_amounts=daily_amounts, daily_tx_size=daily_tx_size,
             databases=databases, chain=main_chain, tx_size_database=tx_size_database)
 
     def load(self):       self.d.block_files.parse_pending(verbose=False)
@@ -43,6 +44,20 @@ class Datagen:
     def export(self, out):
         self.d.daily_amounts.publish(out / "daily_amounts.json")
         self.d.daily_tx_size.publish(out / "daily_tx_size.json")
+
+    def awaiting(self): return sum(self.d.chain_database.awaiting_undo().values())
+
+    def spent(self):
+        """Every coin spent by the main chain, as the databases hold it."""
+        rows = []
+        for db in sorted(Path(os.environ["DATAGEN_DATABASE_DIR"]).glob("blk*.db")):
+            with self.d.databases.open_read_only(db) as connection:
+                rows += connection.execute(f"""
+                    SELECT lower(hex(t.hash)), s.position, lower(hex(s.prev_tx_hash)), s.prev_position,
+                           s.amount, lower(hex(s.script)), s.height, s.coinbase
+                    FROM spent AS s JOIN tx AS t ON s.tx_id = t.id JOIN block AS b ON t.block_id = b.id
+                    {self.d.databases.MAIN_CHAIN_JOIN}""", {"db_file": db.name}).fetchall()
+        return sorted(map(list, rows))
 
     def break_on_call(self, number):
         databases = self.d.databases
@@ -64,6 +79,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("chain_dir"); ap.add_argument("--crawl", required=True)
     ap.add_argument("--keep", action="store_true"); ap.add_argument("--crash-after", type=int, default=0)
+    ap.add_argument("--awaiting", type=int, default=0)
     a = ap.parse_args()
     under_test = Datagen()
 
@@ -89,7 +105,14 @@ def main():
     print(f"{'OK  ' if sizes_ok else 'FAIL'} daily_tx_size matches expected")
     print(f"{'OK  ' if amounts_ok else 'FAIL'} daily_amounts matches expected")
     if not amounts_ok: print("  got", got, "\n  exp", exp["amounts"])
-    sys.exit(0 if sizes_ok and amounts_ok else 1)
+    # With undo data still to come the coins are fewer, but none may be wrong.
+    awaiting, spent = under_test.awaiting(), under_test.spent()
+    missing = [coin for coin in exp["spent"] if coin not in spent]
+    spent_ok = (awaiting == a.awaiting and bool(missing) == bool(a.awaiting)
+                and all(coin in exp["spent"] for coin in spent) and len(spent) + len(missing) == len(exp["spent"]))
+    print(f"{'OK  ' if spent_ok else 'FAIL'} spent coins match expected: {len(spent)} of {len(exp['spent'])}, "
+          f"{awaiting} blocks awaiting undo data")
+    sys.exit(0 if sizes_ok and amounts_ok and spent_ok else 1)
 
 if __name__ == "__main__":
     main()

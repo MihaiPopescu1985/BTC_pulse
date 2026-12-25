@@ -5,13 +5,13 @@ the test writes, and a "block file" simply holds the SQL it should print.
 """
 from __future__ import annotations
 
-import os
 import sqlite3
 import stat
+from pathlib import Path
 
 import pytest
 
-from datagen import block_files, paths, sync_progress, thermal_guard
+from datagen import block_database, block_files, paths, sync_progress, thermal_guard
 
 
 @pytest.fixture(autouse=True)
@@ -42,24 +42,27 @@ def crawler(temporary_drives):
 
 @pytest.fixture
 def block_file(temporary_drives):
-    """Write a block file whose contents are the SQL the crawler will print."""
+    """Write a block file holding what the crawler prints for ``(block, parent, time)`` rows.
+
+    Blocks named in ``undo`` have their undo data.
+    """
     blocks, _ = temporary_drives
 
-    def _write(name: str = "blk00000.dat", *, blocks_in_file=((1, 0, 100),)) -> "os.PathLike":
-        statements = []
-        for block_id, previous_id, timestamp in blocks_in_file:
-            block_hash = f"{block_id:064X}"
-            previous_hash = f"{previous_id:064X}"
-            tx_hash = f"{block_id:063X}A"
-            statements += [
-                f"insert into block (hash, prev_hash, time) values "
-                f"(X'{block_hash}', X'{previous_hash}', {timestamp});",
-                f"insert into tx (block_hash, hash) values (X'{block_hash}', X'{tx_hash}');",
+    def _write(name: str = "blk00000.dat", *, blocks_in_file=((1, 0, 100),), undo=()) -> Path:
+        lines = []
+        for block, parent, time in blocks_in_file:
+            lines += [
+                f"insert into block (hash, prev_hash, time, bits, size, coinbase) values "
+                f"(X'{block:064X}', X'{parent:064X}', {time}, 1, 285, X'04');",
+                f"insert into tx (block_hash, hash, size, weight) values "
+                f"(X'{block:064X}', X'{block:063X}A', 204, 816);",
                 f"insert into out (tx_hash, count, amount, pub_key) values "
-                f"(X'{tx_hash}', 0, 5000000000, X'AB');",
+                f"(X'{block:063X}A', 0, 5000000000, X'AB');",
             ]
+            if block in undo:
+                lines.append(f"update block set undo = 1 where hash = X'{block:064X}';")
         path = blocks / name
-        path.write_text("\n".join(statements) + "\n", encoding="utf-8")
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return path
 
     return _write
@@ -126,111 +129,6 @@ def test_the_database_is_named_after_the_block_file(block_file):
     assert block_files.database_for(path).parent == paths.database_dir()
 
 
-# --- the schema -------------------------------------------------------------
-
-
-def test_a_new_database_has_the_three_tables(temporary_drives):
-    _, database_dir = temporary_drives
-    database = database_dir / "blk00000.db"
-
-    block_files.create_database(database)
-
-    tables = {name for (name,) in _rows(database, "SELECT name FROM sqlite_master WHERE type='table'")}
-    assert tables == {"block", "tx", "out"}
-
-
-# --- loading ----------------------------------------------------------------
-
-
-def test_what_the_crawler_prints_ends_up_in_the_database(crawler, block_file):
-    path = block_file(blocks_in_file=((1, 0, 100), (2, 1, 200)))
-    database = block_files.database_for(path)
-    block_files.create_database(database)
-
-    block_files.load_crawler_output(database, path)
-
-    assert _rows(database, "SELECT count(*) FROM block")[0][0] == 2
-    assert _rows(database, "SELECT count(*) FROM tx")[0][0] == 2
-    assert _rows(database, "SELECT sum(amount) FROM out")[0][0] == 10_000_000_000
-
-
-def test_loading_the_same_file_twice_changes_nothing(crawler, block_file):
-    path = block_file(blocks_in_file=((1, 0, 100),))
-    database = block_files.database_for(path)
-    block_files.create_database(database)
-
-    block_files.load_crawler_output(database, path)
-    block_files.load_crawler_output(database, path)
-
-    assert _rows(database, "SELECT count(*) FROM block")[0][0] == 1
-
-
-def test_foreign_keys_are_really_enforced(crawler, block_file, temporary_drives):
-    """Declaring the pragma inside the transaction, as before, enforced nothing."""
-    blocks, _ = temporary_drives
-    path = blocks / "blk00000.dat"
-    path.write_text(
-        "insert into out (tx_hash, count, amount, pub_key) values "
-        "(X'00000000000000000000000000000000000000000000000000000000000000AA', 0, 1, X'AB');\n",
-        encoding="utf-8",
-    )
-    database = block_files.database_for(path)
-    block_files.create_database(database)
-
-    with pytest.raises(RuntimeError, match="FOREIGN KEY|foreign key"):
-        block_files.load_crawler_output(database, path)
-
-    assert _rows(database, "SELECT count(*) FROM out")[0][0] == 0
-
-
-def test_a_crawler_that_fails_commits_nothing(crawler, block_file):
-    path = block_file(blocks_in_file=((1, 0, 100),))
-    database = block_files.database_for(path)
-    block_files.create_database(database)
-    crawler('#!/bin/sh\ncat "$1"\necho "crawl: unexpected end of file" >&2\nexit 3\n')
-
-    with pytest.raises(RuntimeError, match="the crawler failed on .*exit 3.*unexpected end of file"):
-        block_files.load_crawler_output(database, path)
-
-    assert _rows(database, "SELECT count(*) FROM block")[0][0] == 0, (
-        "partial output must never be committed"
-    )
-
-
-def test_sql_the_loader_rejects_commits_nothing(crawler, block_file, temporary_drives):
-    blocks, _ = temporary_drives
-    path = blocks / "blk00000.dat"
-    path.write_text(
-        "insert into block (hash, prev_hash, time) values (X'01', X'00', 1);\n"
-        "this is not sql at all;\n",
-        encoding="utf-8",
-    )
-    database = block_files.database_for(path)
-    block_files.create_database(database)
-
-    with pytest.raises(RuntimeError, match="blk00000"):
-        block_files.load_crawler_output(database, path)
-
-    assert _rows(database, "SELECT count(*) FROM block")[0][0] == 0
-
-
-def test_a_missing_crawler_says_where_it_was_looked_for(block_file):
-    path = block_file()
-    database = block_files.database_for(path)
-    block_files.create_database(database)
-
-    with pytest.raises(FileNotFoundError, match="the crawler is not at"):
-        block_files.load_crawler_output(database, path)
-
-
-def test_a_missing_loader_is_reported_before_any_work(monkeypatch, crawler, block_file):
-    block_file()
-    monkeypatch.setattr(block_files.shutil, "which", lambda command: None)
-
-    with pytest.raises(FileNotFoundError, match="is needed to load the crawler's output"):
-        block_files.parse_pending(verbose=False)
-
-
 # --- one file, end to end ---------------------------------------------------
 
 
@@ -239,19 +137,18 @@ def test_a_parsed_database_is_left_read_only(crawler, block_file):
 
     database = block_files.parse_one(path)
 
-    assert stat.S_IMODE(database.stat().st_mode) == block_files.READ_ONLY_MODE
+    assert stat.S_IMODE(database.stat().st_mode) == block_database.READ_ONLY_MODE
 
 
 def test_the_database_is_left_read_only_even_when_loading_fails(crawler, block_file):
     path = block_file()
+    database = block_files.parse_one(path)
     crawler('#!/bin/sh\nexit 1\n')
-    database = block_files.database_for(path)
-    block_files.create_database(database)
 
     with pytest.raises(RuntimeError):
         block_files.parse_one(path)
 
-    assert stat.S_IMODE(database.stat().st_mode) == block_files.READ_ONLY_MODE
+    assert stat.S_IMODE(database.stat().st_mode) == block_database.READ_ONLY_MODE
 
 
 # --- the chain --------------------------------------------------------------
@@ -276,15 +173,6 @@ def test_a_block_in_two_files_keeps_the_first_one_that_held_it(crawler, block_fi
     rows = dict(_rows(paths.chain_db(), "SELECT hex(hash), db_file FROM block"))
     assert rows[f"{1:064X}"] == "blk00000.db", "the earlier file stays canonical"
     assert rows[f"{2:064X}"] == "blk00001.db"
-
-
-def test_recording_the_same_database_again_changes_nothing(crawler, block_file):
-    path = block_file(blocks_in_file=((1, 0, 100),))
-    database = block_files.parse_one(path)
-
-    block_files.add_to_chain(database)
-
-    assert _rows(paths.chain_db(), "SELECT count(*) FROM block")[0][0] == 1
 
 
 # --- the whole run ----------------------------------------------------------
@@ -329,3 +217,64 @@ def test_nothing_runs_when_the_blocks_drive_is_not_mounted(monkeypatch, tmp_path
 
     with pytest.raises(FileNotFoundError, match="Set DATAGEN_BLOCKS_DIR"):
         block_files.parse_pending(verbose=False)
+
+
+# --- undo data that arrives late --------------------------------------------
+
+
+def test_an_earlier_file_is_parsed_again_until_its_undo_data_comes(crawler, block_file):
+    first = ((1, 0, 100), (2, 1, 200))
+    block_file("blk00000.dat", blocks_in_file=first)
+    block_file("blk00001.dat", blocks_in_file=((3, 2, 300),), undo=(3,))
+    block_files.parse_pending(verbose=False)
+
+    again = block_files.parse_pending(verbose=False)
+    assert [path.name for path in again] == ["blk00000.db", "blk00001.db"]
+    assert sync_progress.load()[sync_progress.LAST_DAT_FILE].endswith("blk00001.dat")
+
+    block_file("blk00000.dat", blocks_in_file=first, undo=(2,))
+    block_files.parse_pending(verbose=False)
+    after = block_files.parse_pending(verbose=False)
+    assert [path.name for path in after] == ["blk00001.db"]
+
+
+def test_the_newest_file_is_parsed_once_even_while_it_waits(crawler, block_file):
+    block_file("blk00000.dat", blocks_in_file=((1, 0, 100), (2, 1, 200)))
+    block_files.parse_pending(verbose=False)
+
+    assert len(block_files.parse_pending(verbose=False)) == 1
+
+
+def test_a_failure_on_an_earlier_file_does_not_move_the_pointer_back(crawler, block_file):
+    block_file("blk00000.dat", blocks_in_file=((1, 0, 100), (2, 1, 200)))
+    block_file("blk00001.dat", blocks_in_file=((3, 2, 300),), undo=(3,))
+    block_files.parse_pending(verbose=False)
+    crawler('#!/bin/sh\nexit 1\n')
+
+    with pytest.raises(RuntimeError, match="blk00000"):
+        block_files.parse_pending(verbose=False)
+
+    assert sync_progress.load()[sync_progress.LAST_DAT_FILE].endswith("blk00001.dat")
+
+
+def test_undo_records_that_fit_no_block_are_mentioned(crawler, block_file, capsys):
+    path = block_file()
+    crawler('#!/bin/sh\ncat "$1"\necho "Rev record at byte 8 matches no block." >&2\n')
+
+    block_files.parse_one(path)
+
+    assert "undo records that fit no block: 1. The first: Rev record at byte 8" in capsys.readouterr().out
+
+
+def test_databases_of_another_layout_are_refused_and_left_alone(crawler, block_file):
+    block_file()
+    connection = sqlite3.connect(paths.chain_db())
+    connection.execute("CREATE TABLE block (hash BLOB, prev_hash BLOB, time INTEGER, db_file TEXT)")
+    connection.close()
+    before = paths.chain_db().read_bytes()
+
+    with pytest.raises(RuntimeError, match="another layout"):
+        block_files.parse_pending(verbose=False)
+
+    assert paths.chain_db().read_bytes() == before
+    assert not (paths.database_dir() / "blk00000.db").exists()

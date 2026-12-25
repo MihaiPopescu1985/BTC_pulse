@@ -34,9 +34,10 @@ python3 testkit/serve.py   # then open http://127.0.0.1:8000/viewer/
 | Script | What it checks |
 |---|---|
 | `make_edge_cases.py` + `check_crawl.py` | crawl on: complete file, raw zero padding (Core's real preallocated tail), obfuscated padding, unobfuscated file, random garbage after the last block (must fail), real mainnet blocks 0 and 1 (block hashes equal the RPC hashes; `prev_hash` of block 1 equals genesis) |
-| `make_chain.py` + `pipeline_check.py` | load → `chain.db`/main chain → daily amounts → JSON exports, against the independent expectation. Options build the hard cases: `--orphan` (stale block with a 5000 BTC tx), `--duplicate` (same block in two files), `--out-of-order` (parent stored after its children), `--shuffle` (download order), `--midnight` (block at exactly 00:00:00 UTC) |
+| `make_chain.py` + `pipeline_check.py` | load → `chain.db`/main chain → daily amounts → JSON exports, against the independent expectation, and every spent coin of the main chain against the coins put into the `rev*.dat` files. Options build the hard cases: `--orphan` (stale block with a 5000 BTC tx), `--duplicate` (same block in two files), `--out-of-order` (parent stored after its children), `--shuffle` (download order), `--midnight` (block at exactly 00:00:00 UTC) |
 | `pipeline_check.py --crash-after N` | crash while processing the N-th database in the amounts aggregation, then resume: result must equal a clean run |
 | `grow_chain.py` + `pipeline_check.py --keep` | new blocks appended to the newest blk file (after a sync): incremental update must match |
+| `make_chain.py --late-undo N` + `pipeline_check.py --awaiting N` | the last N undo records of the first file missing: the file must stay on the waiting list, its coins must be absent rather than wrong, and all of them must be there once the records arrive |
 | `guard_check.py` | SSD thermal guard: NVMe sensor discovery on fake `/sys` trees (both kernel layouts, no NVMe), pause/continue thresholds |
 | `fake_node.py` + `datagen.node_main_chain` | the main-chain hashes fetched over RPC and written out: the dumped file, read back, must equal the independently computed main chain, orphans excluded |
 | `datagen.tx_size_from_files` | the same counts rebuilt from the `.dat` files with no database involved, against the same independent expectation: the orphan must stay out and the doubled block must be counted once |
@@ -48,7 +49,7 @@ regardless of the machine's clock.
 
 ## Status
 
-Last run 2026-12-12: **ALL CHECKS PASSED**.
+Last run 2026-12-25: **ALL CHECKS PASSED**.
 
 The expectations are the reference, not the implementation: `expected.json` and
 the scenarios are computed without running the pipeline, so a check that passes
@@ -77,7 +78,7 @@ Neither affects the current scenarios; both are traps for later.
 
 ## Files
 
-- `blockgen.py` — shared helpers: block/tx builder, XOR obfuscation like Core 28+, blk reader, independent expectation
+- `blockgen.py` — shared helpers: block/tx builder, undo records, XOR obfuscation like Core 28+, blk reader, independent expectation
 - `make_chain.py`, `grow_chain.py`, `make_edge_cases.py` — scenario generators
 - `check_crawl.py`, `pipeline_check.py`, `guard_check.py` — checks
 - `fake_node.py` — fake RPC node

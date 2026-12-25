@@ -52,8 +52,8 @@ SCHEMA = f"""
 
 DAILY_TOTALS_QUERY = f"""
     SELECT date(b.time, 'unixepoch') AS day, SUM(o.amount)
-    FROM out AS o JOIN tx AS t ON o.tx_hash = t.hash
-    JOIN block AS b ON t.block_hash = b.hash
+    FROM out AS o JOIN tx AS t ON o.tx_id = t.id
+    JOIN block AS b ON t.block_id = b.id
     {MAIN_CHAIN_JOIN}
     GROUP BY day;
 """

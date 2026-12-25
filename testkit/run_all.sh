@@ -26,6 +26,12 @@ step "pipeline: 10 new blocks appended to the newest file (incremental)"
 "$PY" "$KIT/grow_chain.py" c2 10 >/dev/null
 pipeline --crawl "$CRAWL" c2 --keep
 
+step "pipeline: undo data that arrives after the next file was started"
+"$PY" "$KIT/make_chain.py" c3 --orphan --shuffle --late-undo 8 >/dev/null
+pipeline --crawl "$CRAWL" c3 --awaiting 8
+"$PY" "$KIT/grow_chain.py" c3 10 >/dev/null
+pipeline --crawl "$CRAWL" c3 --keep
+
 step "thermal guard"
 run "$PY" "$KIT/guard_check.py"
 

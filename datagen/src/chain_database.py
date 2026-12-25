@@ -58,6 +58,10 @@ def awaiting_undo() -> dict[str, int]:
     A block is waited for while it is on the main chain or may still join it.
     Not waited for: the genesis block, which never gets undo data, and a stale
     block, which may never have been connected.
+
+    Raises:
+        RuntimeError: the chain database does not say which blocks have their
+            undo data, so the databases beside it have another layout.
     """
     chain_path = paths.chain_db()
     if not chain_path.is_file():
@@ -66,6 +70,13 @@ def awaiting_undo() -> dict[str, int]:
     try:
         if not has_table(chain, BLOCK_TABLE):
             return {}
+        columns = {row[1] for row in chain.execute(f"PRAGMA table_info({BLOCK_TABLE})")}
+        if "undo" not in columns:
+            raise RuntimeError(
+                f"{chain_path} has another layout, without undo data, and so do the "
+                f"databases beside it. They are left as they are: set "
+                f"{paths.DATABASE_DIR_VARIABLE} to a new directory."
+            )
         without = chain.execute(
             f"SELECT hash, db_file FROM {BLOCK_TABLE} WHERE undo = 0 AND prev_hash <> ?",
             (bytes(GENESIS_PARENT_BYTES),),
