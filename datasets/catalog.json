@@ -1,6 +1,6 @@
 {
     "about": "Bitcoin's daily history, parsed from a full node's own block files. These files hold raw daily values and nothing derived: no moving average, no volatility, no z-score. A derived series is defined where it is computed -- in the viewer for what the charts draw, and in an article's analysis.py for what that article claims -- because the window and the convention are part of the figure and travel with it.",
-    "generated": "2026-12-25T21:59:37Z",
+    "generated": "2026-12-25T22:59:35Z",
     "repository": "https://github.com/MihaiPopescu1985/BTC_pulse",
     "archive": "https://doi.org/10.5281/zenodo.25541212",
     "pinned_url_template": "https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/{file}",
