@@ -123,7 +123,7 @@ test checks it.
 ## Commands
 
 ```bash
-python -m pytest datagen -q                    # 705 tests, warnings are errors
+python -m pytest datagen -q                    # 728 tests, warnings are errors
 python -m pytest articles -q                   # reruns each analysis; needs the network
 cd viewer && node --test tests/                # 275 tests, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline, synthetic, end to end

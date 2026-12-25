@@ -34,6 +34,23 @@ workspace root has the layer rules.
 - **The hardware facts.** Paths to the block files and databases, and the drive
   thermal guard.
 
+### One block file, one database
+
+`block_database.py` stores a block file as four tables: `block`, `tx`, `out`
+and `spent`. A block and a transaction are numbered, and the other tables refer
+to the number. A foreign key holds a full copy of what it points at, so
+pointing at a 32-byte hash wrote each hash once per output and again in the
+index over them.
+
+- **The numbers are local to a database.** Across databases a transaction is
+  its hash, which is why `spent` names the output it spent by hash.
+- **Scripts are stored and addresses are not.** `addresses.py` derives one when
+  it is asked for. A script that only carries data is stored as `NULL`, with
+  its amount: it can never be spent, and the block file still has it.
+- **`block.undo` says whether the coins a block spent are known.** The node
+  writes them separately and possibly later, so a block without them is not a
+  block that spent nothing. The genesis block never gets them.
+
 ### One transaction, one day
 
 A transaction is counted on the UTC day of the block holding it, and a
@@ -197,6 +214,7 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `thermal_guard.py` | pauses the sync while the drive is too hot | 19 |
 | `sync_progress.py` | what has been done, so a run can resume | 23 |
 | `block_files.py` | the crawler's output into the per-file databases | 23 |
+| `block_database.py` | one block file into one database, with the coins each block spent; not used by the pipeline yet | 23 |
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |
