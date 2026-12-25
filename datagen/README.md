@@ -165,6 +165,13 @@ python -m datagen.tx_size_from_files --help
 python -m datagen.node_day 2016-06-15
 ```
 
+One more turns output scripts into addresses, and needs neither a node nor a
+database:
+
+```bash
+python -m datagen.addresses 0014751e76e8199196d454941c45d1b3a323f1433bd6
+```
+
 The rebuild writes beside the databases rather than into `datasets/`. It is
 something to compare the published dataset against, and overwriting that is a
 thing to ask for rather than to get by default.
@@ -193,6 +200,7 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |
+| `addresses.py` | an output's script into the address it pays to, or none | 23 |
 | `daily_price.py` | the price dataset: read, and updated from the exchange | 71 |
 | `daily_amounts.py` | the amounts dataset: read and published | 29 |
 | `daily_tx_size.py` | the band dataset: read and published, and the band definitions | 36 |
