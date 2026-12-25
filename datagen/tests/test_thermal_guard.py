@@ -1,4 +1,4 @@
-"""Tests for the database drive thermal guard.
+"""Tests for the thermal guard of the database drive and the processor.
 
 No real drive and no real ``/sys``: sensor discovery runs against prepared
 trees, and every temperature is supplied by the test. Nothing ever sleeps.
@@ -181,6 +181,14 @@ def test_the_sensor_is_searched_for_only_once(monkeypatch, tmp_path):
 def _readings(monkeypatch, *values):
     series = iter(values)
     monkeypatch.setattr(thermal_guard, "read_temperature", lambda: next(series))
+    monkeypatch.setattr(thermal_guard, "read_processor_temperature", lambda: None)
+    return series
+
+
+def _processor_readings(monkeypatch, *values):
+    series = iter(values)
+    monkeypatch.setattr(thermal_guard, "read_temperature", lambda: 40.0)
+    monkeypatch.setattr(thermal_guard, "read_processor_temperature", lambda: next(series))
     return series
 
 
@@ -244,6 +252,50 @@ def test_verbose_adds_a_line_for_every_poll(monkeypatch, no_sleeping, capsys):
     assert "66 °C" in printed
 
 
+# --- the processor ----------------------------------------------------------
+
+
+@pytest.mark.parametrize("name, found", [("coretemp", True), ("k10temp", True), ("acpitz", False)])
+def test_the_processor_sensor_is_told_apart_by_its_name(tmp_path, name, found):
+    for number, sensor in enumerate(("nvme", name)):
+        hwmon = tmp_path / f"class/hwmon/hwmon{number}"
+        hwmon.mkdir(parents=True)
+        (hwmon / "name").write_text(f"{sensor}\n")
+        (hwmon / TEMPERATURE_FILE).write_text("62000\n")
+
+    sensor = thermal_guard.find_processor_sensor(tmp_path)
+
+    assert (sensor is not None and sensor.name == "hwmon1") is found
+
+
+def test_a_hot_processor_is_waited_for_with_its_own_limits(monkeypatch, no_sleeping, capsys):
+    remaining = _processor_readings(monkeypatch, 95.0, 80.0, 74.0, 60.0)
+
+    thermal_guard.wait_until_cool(verbose=False)
+
+    assert no_sleeping == [thermal_guard.PROCESSOR_POLL_SECONDS] * 2
+    assert next(remaining) == 60.0
+    assert "processor at 95 °C, pausing" in capsys.readouterr().out
+
+
+def test_a_processor_that_is_merely_warm_is_not_waited_for(monkeypatch, no_sleeping):
+    """It is past the drive's limit here, which is not the limit it is held to."""
+    _processor_readings(monkeypatch, thermal_guard.PROCESSOR_PAUSE_AT - 1.0)
+
+    thermal_guard.wait_until_cool()
+
+    assert no_sleeping == []
+
+
+def test_a_missing_processor_sensor_is_said_once_and_stops_nothing(monkeypatch, capsys):
+    monkeypatch.setattr(thermal_guard, "find_processor_sensor", lambda: None)
+
+    assert thermal_guard.read_processor_temperature() is None
+    assert thermal_guard.read_processor_temperature() is None
+
+    assert capsys.readouterr().out.count("only the drive is watched") == 1
+
+
 # --- the thresholds ---------------------------------------------------------
 
 
@@ -252,3 +304,7 @@ def test_the_thresholds_leave_room_below_the_drive_warning_point():
         "the drive warns at 75 °C; pausing at or above that is too late"
     )
     assert thermal_guard.POLL_SECONDS > 0
+
+
+def test_the_processor_is_paused_before_it_slows_itself_down():
+    assert thermal_guard.PROCESSOR_RESUME_AT < thermal_guard.PROCESSOR_PAUSE_AT < 100

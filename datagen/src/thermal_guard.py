@@ -1,23 +1,26 @@
-"""Pause a long run while the database drive is too hot.
+"""Pause a long run while the database drive or the processor is too hot.
 
 Parsing the whole chain keeps one NVMe drive busy for hours, which heats it past
 the point where it throttles itself. ``wait_until_cool()`` is called between
 files: it reads the drive's composite temperature and, above ``PAUSE_AT``, waits
 until the drive has come back below ``RESUME_AT`` before letting the run go on.
 A pause is normal and is printed, so a run that looks stalled can be recognised.
+The processor is then given the same treatment, with limits of its own.
 
 The temperature comes from the ``hwmon`` entry of the NVMe controller holding the
 database directory. Kernels place it either on the controller or on its PCI
 device, so both are searched. When no sensor is found the guard disables itself
 and says so once: a missing sensor must not stop a run that would otherwise
-work.
+work. The processor has a ``hwmon`` entry of its own, named after its driver.
 """
 from __future__ import annotations
 
+import functools
 import os
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import Callable
 
 from datagen import paths
 
@@ -27,7 +30,14 @@ PAUSE_AT = 68
 RESUME_AT = 55
 POLL_SECONDS = 30
 
+# The processor slows itself down at 100 °C. It heats up and cools down within
+# seconds, so it is looked at more often than the drive.
+PROCESSOR_PAUSE_AT = 90
+PROCESSOR_RESUME_AT = 75
+PROCESSOR_POLL_SECONDS = 5
+
 SENSOR_NAME = "nvme"
+PROCESSOR_SENSOR_NAMES = ("coretemp", "k10temp")  # Intel, AMD
 TEMPERATURE_FILE = "temp1_input"
 MILLIDEGREES = 1000
 
@@ -65,11 +75,25 @@ def find_sensor(path: str | Path, sys_root: str | Path = "/sys") -> Path | None:
     return None
 
 
+def find_processor_sensor(sys_root: str | Path = "/sys") -> Path | None:
+    """Return the ``hwmon`` directory of the processor, or None when there is none."""
+    for hwmon in sorted(Path(sys_root).glob("class/hwmon/hwmon*")):
+        name = hwmon / "name"
+        if (
+            name.is_file()
+            and name.read_text().strip() in PROCESSOR_SENSOR_NAMES
+            and (hwmon / TEMPERATURE_FILE).is_file()
+        ):
+            return hwmon
+    return None
+
+
 def forget_sensor() -> None:
-    """Drop the cached sensor, so the next read searches again."""
+    """Drop the cached sensors, so the next read searches again."""
     global _sensor, _sensor_searched
     _sensor = None
     _sensor_searched = False
+    _processor_sensor.cache_clear()
 
 
 def read_temperature() -> float | None:
@@ -94,33 +118,64 @@ def read_temperature() -> float | None:
                 "thermal guard disabled."
             )
 
-    if _sensor is None:
+    return _read(_sensor)
+
+
+def read_processor_temperature() -> float | None:
+    """Temperature of the whole processor in °C, or None if unavailable."""
+    return _read(_processor_sensor())
+
+
+@functools.cache
+def _processor_sensor() -> Path | None:
+    try:
+        sensor = find_processor_sensor()
+    except OSError:
+        sensor = None
+    if sensor is None:
+        print("Warning: no processor temperature sensor found; only the drive is watched.")
+    return sensor
+
+
+def _read(sensor: Path | None) -> float | None:
+    if sensor is None:
         return None
     try:
-        return int((_sensor / TEMPERATURE_FILE).read_text()) / MILLIDEGREES
+        return int((sensor / TEMPERATURE_FILE).read_text()) / MILLIDEGREES
     except (OSError, ValueError):
         return None
 
 
 def wait_until_cool(*, verbose: bool = True) -> None:
-    """Block while the database drive is at or above ``PAUSE_AT``.
+    """Block while the drive or the processor is too hot.
 
-    Returns at once when the drive is cool enough, or when no temperature can be
+    Returns at once when both are cool enough, or when no temperature can be
     read at all. ``verbose`` controls only the per-poll lines; the pause and
     resume lines always print, because they are the explanation for a run that
     appears to have stopped.
     """
-    temperature = read_temperature()
-    if temperature is None or temperature < PAUSE_AT:
+    _wait("drive", read_temperature, PAUSE_AT, RESUME_AT, POLL_SECONDS, verbose)
+    _wait(
+        "processor", read_processor_temperature,
+        PROCESSOR_PAUSE_AT, PROCESSOR_RESUME_AT, PROCESSOR_POLL_SECONDS, verbose,
+    )
+
+
+def _wait(
+    what: str, read: Callable[[], float | None],
+    pause_at: int, resume_at: int, poll_seconds: int, verbose: bool,
+) -> None:
+    temperature = read()
+    if temperature is None or temperature < pause_at:
         return
 
-    _announce(f"drive at {_degrees(temperature)}, pausing until it is below {RESUME_AT} °C...")
-    while temperature is not None and temperature >= RESUME_AT:
-        time.sleep(POLL_SECONDS)
-        temperature = read_temperature()
+    _announce(f"{what} at {_degrees(temperature)}, pausing until it is below {resume_at} °C...")
+    while temperature is not None and temperature >= resume_at:
+        time.sleep(poll_seconds)
+        temperature = read()
         if verbose:
             _announce(f"  {_degrees(temperature)}")
-    _announce(f"drive at {_degrees(temperature)}, continuing.")
+    _announce(f"{what} at {_degrees(temperature)}, continuing.")
 
 
 def _degrees(temperature: float | None) -> str:

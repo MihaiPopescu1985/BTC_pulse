@@ -99,7 +99,7 @@ pause is not a hang.
 Tests:
 
 ```bash
-python -m pytest datagen -q                    # 738, warnings are errors
+python -m pytest datagen -q                    # 753, warnings are errors
 cd viewer && node --test tests/                # 79, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline end to end, after make in crawler/
 ```

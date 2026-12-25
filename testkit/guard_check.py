@@ -33,6 +33,7 @@ def main():
         print(f"{'OK  ' if good else 'FAIL'} sensor discovery [{layout}]"); ok &= good
 
     g.forget_sensor()
+    g.read_processor_temperature = lambda: None   # this check is about the drive
     readings = iter([71.0, 66.0, 59.0, 54.0, 50.0]); slept = []
     g.read_temperature = lambda: next(readings); g.time.sleep = lambda s: slept.append(s)
     g.wait_until_cool(verbose=False)

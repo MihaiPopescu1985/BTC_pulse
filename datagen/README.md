@@ -55,6 +55,25 @@ Databases of another layout are refused before anything is written, and left as
 they are: a layout is not converted in place, it is built again in a directory
 of its own.
 
+### Building all of them
+
+A first build loads every block file, which takes most of a day. It goes into
+an empty directory that holds only the crawler:
+
+```bash
+mkdir /path/to/new && cp crawler/build/crawl /path/to/new/
+DATAGEN_DATABASE_DIR=/path/to/new python -m datagen databases --at-once 2
+```
+
+- **It can be stopped at any moment**, and the same command goes on from the
+  last file recorded. The files that were being loaded are loaded again.
+- **Two at once is enough.** Estimated on 2026-12-25 from 14 files, the whole chain
+  takes 15 hours at two and 13 at four, before any pause for heat.
+- **It stops with 20 GB left on the drive**, rather than filling it.
+- **It pauses at 90 °C on the processor** and goes on below 75 °C. That is
+  looked at between files, so a file that has started is finished first and the
+  processor can pass 90 °C while it is.
+
 ### Undo data that arrives late
 
 The node writes the coins a block spent when it connects the block, which can
@@ -232,9 +251,9 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `paths.py` | every path this layer reads or writes, configured by environment | 17 |
 | `validation.py` | the field checks and file mechanics the writers share | — |
 | `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
-| `thermal_guard.py` | pauses the sync while the drive is too hot | 19 |
+| `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
 | `sync_progress.py` | what has been done, so a run can resume | 23 |
-| `block_files.py` | which block files need parsing, and the progress through them | 19 |
+| `block_files.py` | which block files need parsing, and the progress through them, one file at a time or several | 25 |
 | `block_database.py` | one block file into one database, with the coins each block spent | 24 |
 | `chain_database.py` | every stored block with its parent and file, and which files still lack undo data | 13 |
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |

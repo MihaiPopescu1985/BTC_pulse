@@ -278,3 +278,77 @@ def test_databases_of_another_layout_are_refused_and_left_alone(crawler, block_f
 
     assert paths.chain_db().read_bytes() == before
     assert not (paths.database_dir() / "blk00000.db").exists()
+
+
+# --- several files at once ---------------------------------------------------
+
+
+def _five_files(block_file):
+    """Five files, one new block in each; block 1 is in the second one as well."""
+    block_file("blk00000.dat", blocks_in_file=((1, 0, 100),))
+    block_file("blk00001.dat", blocks_in_file=((1, 0, 100), (2, 1, 200)), undo=(2,))
+    for number in (2, 3, 4):
+        block_file(f"blk{number:05d}.dat", blocks_in_file=((number + 1, number, 300),),
+                   undo=(number + 1,))
+
+
+# The first file takes longest, so the ones after it are done before it is.
+SLOW_FIRST = '#!/bin/sh\ncase "$1" in *blk00000*) sleep 0.5;; esac\ncat "$1"\n'
+
+
+def test_files_loaded_at_once_are_recorded_in_order(crawler, block_file):
+    _five_files(block_file)
+    crawler(SLOW_FIRST)
+
+    written = block_files.parse_pending(at_once=3, verbose=False)
+
+    assert [path.name for path in written] == [f"blk{n:05d}.db" for n in range(5)]
+    assert _rows(paths.chain_db(), "SELECT count(*) FROM block") == [(5,)]
+    assert _rows(paths.chain_db(), "SELECT db_file FROM block WHERE prev_hash = zeroblob(32)") == [
+        ("blk00000.db",)
+    ], "a block in two files belongs to the first, whichever was done first"
+    assert sync_progress.load()[sync_progress.LAST_DAT_FILE].endswith("blk00004.dat")
+
+
+def test_no_more_files_are_started_than_asked(crawler, block_file, tmp_path):
+    _five_files(block_file)
+    log = tmp_path / "log"
+    crawler(f'#!/bin/sh\necho start >> {log}\nsleep 0.1\ncat "$1"\necho end >> {log}\n')
+
+    block_files.parse_pending(at_once=2, verbose=False)
+
+    running, most = 0, 0
+    for line in log.read_text().splitlines():
+        running += 1 if line == "start" else -1
+        most = max(most, running)
+    assert most == 2
+
+
+def test_a_failure_among_several_keeps_what_came_before_and_can_be_resumed(crawler, block_file):
+    _five_files(block_file)
+    crawler('#!/bin/sh\ncase "$1" in *blk00002*) exit 1;; esac\ncat "$1"\n')
+
+    with pytest.raises(RuntimeError, match="blk00002"):
+        block_files.parse_pending(at_once=3, verbose=False)
+    assert sync_progress.load()[sync_progress.LAST_DAT_FILE].endswith("blk00001.dat")
+
+    crawler()
+    block_files.parse_pending(at_once=3, verbose=False)
+    assert _rows(paths.chain_db(), "SELECT count(*) FROM block") == [(5,)]
+    assert sync_progress.load()[sync_progress.LAST_DAT_FILE].endswith("blk00004.dat")
+
+
+@pytest.mark.parametrize("at_once", [1, 2])
+def test_nothing_is_started_when_the_drive_is_nearly_full(monkeypatch, crawler, block_file, at_once):
+    block_file()
+    monkeypatch.setattr(block_files, "MIN_FREE_BYTES", 10**18)
+
+    with pytest.raises(RuntimeError, match="Make room and run this again"):
+        block_files.parse_pending(at_once=at_once, verbose=False)
+
+    assert not (paths.database_dir() / "blk00000.db").exists()
+
+
+def test_less_than_one_file_at_a_time_is_refused():
+    with pytest.raises(ValueError, match="at_once"):
+        block_files.parse_pending(at_once=0)
