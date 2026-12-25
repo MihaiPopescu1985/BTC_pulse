@@ -240,6 +240,16 @@ def test_the_undo_file_is_used_when_it_is_there(crawler, load, tmp_path):
     )
 
 
+def test_undo_records_that_fit_no_block_are_reported_and_not_fatal(crawler, load):
+    orphan = "Rev record at byte 8 matches no block in the blk file."
+    crawler(f'#!/bin/sh\ncat "$1"\necho "{orphan}" >&2\necho "Rev pairing: 0 of 1" >&2\n')
+
+    loaded = load(ONE_BLOCK)
+
+    assert loaded.unmatched_undo == (orphan,)
+    assert loaded.blocks == 1
+
+
 def test_the_undo_file_is_found_by_its_own_name_and_not_its_folder(tmp_path):
     dat_file = tmp_path / "blk-backup" / "blk00012.dat"
 

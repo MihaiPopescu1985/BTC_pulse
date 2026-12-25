@@ -84,6 +84,8 @@ VALUES = b" values ("
 
 DATA_ONLY = b"\x6a"  # OP_RETURN: nothing after it can ever be spent
 
+UNMATCHED_UNDO = "Rev record at byte "
+
 BATCH = 50_000
 
 
@@ -93,6 +95,8 @@ class Loaded(NamedTuple):
     blocks: int
     blocks_without_undo: int
     transactions: int
+    # What the crawler said about each undo record it could give to no block.
+    unmatched_undo: tuple[str, ...] = ()
 
 
 def load(dat_file: Path, database: Path) -> Loaded:
@@ -157,9 +161,10 @@ def _load(crawler: subprocess.Popen, errors, dat_file: Path, database: Path) -> 
             for table in SCHEMA:
                 connection.execute(table)
             _insert(connection, crawler.stdout)
-            if crawler.wait() != 0:
-                errors.seek(0)
-                message = errors.read().decode("utf-8", "replace").strip()
+            failed = crawler.wait() != 0
+            errors.seek(0)
+            message = errors.read().decode("utf-8", "replace").strip()
+            if failed:
                 raise RuntimeError(
                     f"the crawler failed on {dat_file} (exit {crawler.returncode}): "
                     f"{message or '(no output)'}"
@@ -167,6 +172,7 @@ def _load(crawler: subprocess.Popen, errors, dat_file: Path, database: Path) -> 
             loaded = Loaded(
                 *connection.execute("SELECT count(*), count(*) - ifnull(sum(undo), 0) FROM block").fetchone(),
                 connection.execute("SELECT count(*) FROM tx").fetchone()[0],
+                tuple(line for line in message.splitlines() if line.startswith(UNMATCHED_UNDO)),
             )
             connection.execute("COMMIT")
         except BaseException:

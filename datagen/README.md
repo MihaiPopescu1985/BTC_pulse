@@ -51,6 +51,23 @@ index over them.
   writes them separately and possibly later, so a block without them is not a
   block that spent nothing. The genesis block never gets them.
 
+### Undo data that arrives late
+
+The node writes the coins a block spent when it connects the block, which can
+be after it has started the next block file. So a file that has been passed is
+not always finished, and `chain_database.py` names the ones to load again.
+
+- **It waits only for blocks that count.** A stale block may never have been
+  connected, and waiting for one would load its file on every run for ever. It
+  is waited for until another block has settled at its height, because before
+  that it can still win.
+- **A block whose place is unknown is waited for.** Loading a file once too
+  often costs seconds; giving up too early leaves spent coins missing without
+  a word.
+- **An undo record that fits no block is reported, not fatal.** It can be
+  the data of a block the file does not hold yet. A main-chain block left
+  without its data still shows, because its file stays on the list.
+
 ### One transaction, one day
 
 A transaction is counted on the UTC day of the block holding it, and a
@@ -214,7 +231,8 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `thermal_guard.py` | pauses the sync while the drive is too hot | 19 |
 | `sync_progress.py` | what has been done, so a run can resume | 23 |
 | `block_files.py` | the crawler's output into the per-file databases | 23 |
-| `block_database.py` | one block file into one database, with the coins each block spent; not used by the pipeline yet | 23 |
+| `block_database.py` | one block file into one database, with the coins each block spent; not used by the pipeline yet | 24 |
+| `chain_database.py` | every stored block with its parent and file, and which files still lack undo data; not used by the pipeline yet | 13 |
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |
