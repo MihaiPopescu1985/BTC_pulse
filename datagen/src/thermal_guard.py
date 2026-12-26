@@ -25,9 +25,11 @@ from typing import Callable
 from datagen import paths
 
 # The drive warns at 75 °C and is critical at 80 °C. Pausing well below that
-# leaves room for the heat already in the controller to spread.
+# leaves room for the heat already in the controller to spread. Going on is not
+# put much lower: an idle machine slows its fan, so a drive that has worked for
+# hours may never get as cool as one that has just been started.
 PAUSE_AT = 68
-RESUME_AT = 55
+RESUME_AT = 62
 POLL_SECONDS = 30
 
 # The processor slows itself down at 100 °C. It heats up and cools down within

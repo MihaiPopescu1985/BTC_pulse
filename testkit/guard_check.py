@@ -34,7 +34,7 @@ def main():
 
     g.forget_sensor()
     g.read_processor_temperature = lambda: None   # this check is about the drive
-    readings = iter([71.0, 66.0, 59.0, 54.0, 50.0]); slept = []
+    readings = iter([71.0, 66.0, 63.0, 54.0, 50.0]); slept = []
     g.read_temperature = lambda: next(readings); g.time.sleep = lambda s: slept.append(s)
     g.wait_until_cool(verbose=False)
     good = len(slept) == 3 and next(readings) == 50.0

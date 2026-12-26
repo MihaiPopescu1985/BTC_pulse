@@ -201,7 +201,7 @@ def test_a_cool_drive_is_not_waited_for(monkeypatch, no_sleeping):
 
 
 def test_a_hot_drive_is_polled_until_it_is_below_the_resume_point(monkeypatch, no_sleeping):
-    remaining = _readings(monkeypatch, 71.0, 66.0, 59.0, 54.0, 50.0)
+    remaining = _readings(monkeypatch, 71.0, 66.0, 63.0, 54.0, 50.0)
 
     thermal_guard.wait_until_cool(verbose=False)
 
