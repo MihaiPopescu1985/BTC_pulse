@@ -74,6 +74,23 @@ DATAGEN_DATABASE_DIR=/path/to/new python -m datagen databases --at-once 2
   looked at between files, so a file that has started is finished first and the
   processor can pass 90 °C while it is.
 
+### Checking all of them
+
+```bash
+python -m datagen.verify_databases --at-once 3   # hours; the node has to be running
+```
+
+None of the checks trusts how the databases were made:
+
+- **The rules on money.** No transaction creates more than it spends, and no
+  reward is more than the subsidy and the fees. A coin that was made in the same
+  file is also compared with its output: one comes from the undo file and the
+  other from the block file.
+- **A sample of blocks**, compared with the node's `getblock` field by field.
+- **The unspent coins.** Every output less every coin spent has to be the number
+  of coins the node lists as unspent, and their value to the satoshi. One coin
+  missing anywhere in the chain shows here.
+
 ### Undo data that arrives late
 
 The node writes the coins a block spent when it connects the block, which can
@@ -275,6 +292,7 @@ produce it, and are run by hand rather than by the pipeline:
 
 | Module | Checks |
 |---|---|
+| `verify_databases.py` | the databases against the rules on money, and against the node | 29 |
 | `node_main_chain.py` | the node's own main-chain hash list, to compare against the derived one | 41 |
 | `tx_size_from_files.py` | the band counts rebuilt from the `.dat` files, with no database involved | 51 |
 | `node_day.py` | one UTC day recomputed from the node, with no file and no database | 53 |
