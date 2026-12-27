@@ -6,11 +6,10 @@ from __future__ import annotations
 
 import os
 import sqlite3
-import stat
 
 import pytest
 
-from datagen import coin_age_database, databases, paths
+from datagen import coin_age_database, paths, spending_databases
 from datagen.block_database import MAX_SCRIPT_BYTES, SCHEMA
 
 DAY = 86_400
@@ -99,7 +98,7 @@ def spent():
 
 
 def update():
-    return coin_age_database.update(verbose=False)
+    return spending_databases.update([coin_age_database], verbose=False)
 
 
 # --- what is kept -----------------------------------------------------------
@@ -191,17 +190,6 @@ def test_a_day_in_two_databases_is_added_up(write, on_chain):
     assert spent() == {(SECOND, FIRST): 30, (SECOND, SECOND): 3}
 
 
-def test_a_database_that_has_not_changed_is_left_alone(write, on_chain, monkeypatch):
-    write(ZERO, [(1, 1, [], [1])])
-    on_chain({1: ZERO})
-    assert update().processed == [ZERO]
-    monkeypatch.setattr(coin_age_database, "day_of_height", lambda: pytest.fail("nothing to do"))
-
-    again = update()
-
-    assert (again.processed, again.skipped, again.unchanged) == ([], [ZERO], 1)
-
-
 def test_processing_again_replaces_rather_than_adds(write, on_chain):
     write(ZERO, [(2, 1, [(10, 0)], [4]), (3, 1, [(20, 0)], [5])])
     on_chain({2: ZERO}, heights=range(3))
@@ -241,48 +229,9 @@ def test_a_failure_leaves_what_was_there(write, on_chain, monkeypatch):
     # A value that cannot be stored stops the work after the old rows are gone.
     broken = coin_age_database.CoinAge(2, {FIRST: coin_age_database.DayValue(1, {1: None})})
     with monkeypatch.context() as patched:
-        patched.setattr(coin_age_database, "daily_values", lambda *_: broken)
+        patched.setattr(coin_age_database, "read", lambda *_: broken)
         with pytest.raises(sqlite3.IntegrityError):
             update()
 
     assert (created(), spent()) == ({SECOND: 4}, {(SECOND, FIRST): 10})
     assert update().processed == [ZERO], "and it is still to be done"
-
-
-def test_the_database_is_left_read_only(write, on_chain):
-    write(ZERO, [(1, 1, [], [1])])
-    on_chain({1: ZERO})
-
-    update()
-
-    assert stat.S_IMODE(paths.coin_age_db().stat().st_mode) == databases.READ_ONLY_MODE
-
-
-def test_the_drive_is_given_time_to_cool_only_for_real_work(write, on_chain, monkeypatch):
-    write(ZERO, [(1, 1, [], [1])])
-    on_chain({1: ZERO})
-    waits = []
-    monkeypatch.setattr("datagen.thermal_guard.wait_until_cool", lambda **_: waits.append(1))
-
-    update()
-    update()
-
-    assert waits == [1]
-
-
-def test_a_drive_that_is_not_mounted_is_named(monkeypatch, tmp_path):
-    monkeypatch.setenv(paths.DATABASE_DIR_VARIABLE, str(tmp_path / "not-mounted"))
-
-    with pytest.raises(FileNotFoundError, match="Set DATAGEN_DATABASE_DIR"):
-        update()
-
-
-def test_the_progress_lines_say_which_aggregation_is_speaking(write, on_chain, capsys):
-    write(ZERO, [(1, 1, [], [1])])
-    on_chain({1: ZERO})
-
-    coin_age_database.update(verbose=True)
-    assert f"{coin_age_database.AGGREGATION} 1/1" in capsys.readouterr().out
-
-    update()
-    assert capsys.readouterr().out == ""

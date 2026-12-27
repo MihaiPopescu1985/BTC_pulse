@@ -6,12 +6,11 @@ from __future__ import annotations
 
 import os
 import sqlite3
-import stat
 import statistics
 
 import pytest
 
-from datagen import databases, fees_database, paths
+from datagen import fees_database, paths, spending_databases
 from datagen.block_database import SCHEMA
 from datagen.fees_database import DayFees
 
@@ -87,7 +86,7 @@ def days():
 
 
 def update():
-    return fees_database.update(verbose=False)
+    return spending_databases.update([fees_database], verbose=False)
 
 
 # --- one database -----------------------------------------------------------
@@ -98,21 +97,21 @@ def test_a_fee_is_what_was_spent_less_what_was_created(write, on_chain):
     on_chain((1, ZERO))
 
     # 400 weight units are 100 virtual bytes: 7 and 3 satoshi for each.
-    assert fees_database.daily_fees(path) == (1, {FIRST: DayFees(1_000, {7_000: 1, 3_000: 1})})
+    assert fees_database.read(path) == (1, {FIRST: DayFees(1_000, {7_000: 1, 3_000: 1})})
 
 
 def test_a_virtual_byte_that_is_begun_is_paid_for(write, on_chain):
     path = write(ZERO, [(1, DAY_ONE, 1, [(1_000, 397)])])
     on_chain((1, ZERO))
 
-    assert fees_database.daily_fees(path).days[FIRST].rates == {10_000: 1}
+    assert fees_database.read(path).days[FIRST].rates == {10_000: 1}
 
 
 def test_a_payment_without_a_fee_is_counted(write, on_chain):
     path = write(ZERO, [(1, DAY_ONE, 1, [(0, 400)])])
     on_chain((1, ZERO))
 
-    assert fees_database.daily_fees(path).days == {FIRST: DayFees(0, {0: 1})}
+    assert fees_database.read(path).days == {FIRST: DayFees(0, {0: 1})}
 
 
 def test_a_day_of_rewards_alone_paid_nothing_and_has_no_rate(write, on_chain):
@@ -128,14 +127,14 @@ def test_only_main_chain_blocks_credited_to_this_database_count(write, on_chain)
     path = write(ONE, [(number, DAY_ONE, 1, [(number * 100, 400)]) for number in (1, 2, 3)])
     on_chain((1, ZERO), (2, ONE))
 
-    assert fees_database.daily_fees(path) == (1, {FIRST: DayFees(200, {2_000: 1})})
+    assert fees_database.read(path) == (1, {FIRST: DayFees(200, {2_000: 1})})
 
 
 def test_blocks_are_filed_by_their_utc_day(write, on_chain):
     path = write(ZERO, [(1, DAY_ONE, 1, [(100, 400)]), (2, DAY_TWO, 1, [(200, 400)])])
     on_chain((1, ZERO), (2, ZERO))
 
-    found = fees_database.daily_fees(path).days
+    found = fees_database.read(path).days
     assert {day: paid.satoshi for day, paid in found.items()} == {FIRST: 100, SECOND: 200}
 
 
@@ -175,16 +174,6 @@ def test_a_day_in_two_databases_has_one_total_and_one_median(write, on_chain):
     update()
 
     assert days() == {FIRST: (2_300, 3_000.0)}
-
-
-def test_a_database_that_has_not_changed_is_left_alone(write, on_chain):
-    write(ZERO, [(1, DAY_ONE, 1, [(100, 400)])])
-    on_chain((1, ZERO))
-    assert update().processed == [ZERO]
-
-    again = update()
-
-    assert (again.processed, again.skipped, again.unchanged) == ([], [ZERO], 1)
 
 
 def test_processing_again_replaces_rather_than_adds(write, on_chain):
@@ -253,42 +242,3 @@ def test_a_failure_leaves_what_was_there(write, on_chain, monkeypatch):
 
     assert days() == {FIRST: (100, 1_000.0)}
     assert update().processed == [ZERO], "and it is still to be done"
-
-
-def test_the_database_is_left_read_only(write, on_chain):
-    write(ZERO, [(1, DAY_ONE, 1, [])])
-    on_chain((1, ZERO))
-
-    update()
-
-    assert stat.S_IMODE(paths.fees_db().stat().st_mode) == databases.READ_ONLY_MODE
-
-
-def test_the_drive_is_given_time_to_cool_only_for_real_work(write, on_chain, monkeypatch):
-    write(ZERO, [(1, DAY_ONE, 1, [])])
-    on_chain((1, ZERO))
-    waits = []
-    monkeypatch.setattr("datagen.thermal_guard.wait_until_cool", lambda **_: waits.append(1))
-
-    update()
-    update()
-
-    assert waits == [1]
-
-
-def test_a_drive_that_is_not_mounted_is_named(monkeypatch, tmp_path):
-    monkeypatch.setenv(paths.DATABASE_DIR_VARIABLE, str(tmp_path / "not-mounted"))
-
-    with pytest.raises(FileNotFoundError, match="Set DATAGEN_DATABASE_DIR"):
-        update()
-
-
-def test_the_progress_lines_say_which_aggregation_is_speaking(write, on_chain, capsys):
-    write(ZERO, [(1, DAY_ONE, 1, [])])
-    on_chain((1, ZERO))
-
-    fees_database.update(verbose=True)
-    assert f"{fees_database.AGGREGATION} 1/1" in capsys.readouterr().out
-
-    update()
-    assert capsys.readouterr().out == ""

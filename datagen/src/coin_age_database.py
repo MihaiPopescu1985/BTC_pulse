@@ -29,12 +29,10 @@ from collections import Counter
 from pathlib import Path
 from typing import NamedTuple, Sequence
 
-from datagen import databases, paths, thermal_guard
+from datagen import databases, paths
 from datagen.databases import IS_A_COIN
 
-# Printed on every progress line: several aggregations walk the same databases,
-# so the line has to say which of them is speaking.
-AGGREGATION = "Coin age"
+DATABASE = paths.coin_age_db
 
 SECONDS_PER_DAY = 86_400
 
@@ -107,61 +105,6 @@ class CoinAge(NamedTuple):
     days: dict[str, DayValue]
 
 
-class Update(NamedTuple):
-    """What a run did, so a caller can check rather than read the output."""
-
-    processed: list[str]
-    skipped: list[str]
-
-    @property
-    def unchanged(self) -> int:
-        return len(self.skipped)
-
-
-def ensure_schema() -> Path:
-    """Create whatever the coin age database is missing, and return its path."""
-    paths.require_dir(paths.database_dir(), variable=paths.DATABASE_DIR_VARIABLE)
-    database = paths.coin_age_db()
-    with databases.open_writable(database) as connection:
-        connection.executescript(SCHEMA)
-    return database
-
-
-def update(
-    *, pattern: str = databases.BLOCK_DATABASE_PATTERN, verbose: bool = True
-) -> Update:
-    """Bring the coin age database up to date with the block databases.
-
-    Args:
-        pattern: which block databases to consider.
-        verbose: print each database as it is handled.
-
-    Returns:
-        Which databases were processed and which were already up to date.
-    """
-    database = ensure_schema()
-    processed: list[str] = []
-
-    with databases.open_writable(database) as ages:
-        recorded = dict(ages.execute("SELECT db_file, blocks FROM db_progress"))
-        work = databases.pending(recorded, pattern=pattern)
-        # The same for every database, and a second's work, so it is read once.
-        days = day_of_height() if work.todo else []
-
-        for number, (block_database, blocks) in enumerate(work.todo, start=1):
-            thermal_guard.wait_until_cool(verbose=verbose)
-            if verbose:
-                print(
-                    f"{AGGREGATION} {number}/{len(work.todo)}: {block_database} "
-                    f"({blocks} main-chain blocks)",
-                    flush=True,
-                )
-            _store(ages, block_database.name, daily_values(block_database, days))
-            processed.append(block_database.name)
-
-    return Update(processed=processed, skipped=work.skipped)
-
-
 def day_of_height() -> list[int]:
     """The UTC day of every main-chain block, counted from 1970-01-01, by height.
 
@@ -176,26 +119,26 @@ def day_of_height() -> list[int]:
     return [day for _, day in found]
 
 
-def daily_values(block_database: Path, days: Sequence[int]) -> CoinAge:
+def read(block_database: Path, day_of_height: Sequence[int]) -> CoinAge:
     """What the main-chain blocks of one database created and spent, per UTC day.
 
     Args:
         block_database: the database to read.
-        days: the day of each main-chain block, from ``day_of_height``.
+        day_of_height: the day of each main-chain block, from the function above.
     """
     with databases.open_read_only(block_database) as connection:
         blocks_by_day = databases.count_blocks_with_coins(connection, block_database.name)
         created = dict(connection.execute(CREATED))
         spent: dict[str, Counter[int]] = {day: Counter() for day in blocks_by_day}
         for day, height, satoshi in connection.execute(SPENT):
-            spent[day][days[height]] += satoshi
+            spent[day][day_of_height[height]] += satoshi
     return CoinAge(
         blocks=sum(blocks_by_day.values()),
         days={day: DayValue(created.get(day, 0), dict(spent[day])) for day in blocks_by_day},
     )
 
 
-def _store(connection: sqlite3.Connection, db_file: str, ages: CoinAge) -> None:
+def store(connection: sqlite3.Connection, db_file: str, ages: CoinAge) -> None:
     """Replace what one database contributed and its recorded block count, together."""
     with connection:
         connection.execute(

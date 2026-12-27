@@ -40,6 +40,17 @@ immediately and reports that it did nothing. Most hourly ticks do exactly that,
 and that is the design rather than a fault. A run that wedges is killed after
 twenty hours, because a lock held for ever would silently stop the sync.
 
+**Its lock can be borrowed.** Work by hand that must not meet a sync, because
+both use the databases, runs under the same lock. The ticks then do nothing
+until it is done, and the next one after that is an ordinary sync:
+
+```bash
+flock -n /tmp/btc-pulse-sync.lock <command>
+```
+
+That is the path under cron, which sets no `XDG_RUNTIME_DIR`. If a sync is
+running the command does not start, and can be tried again in a minute.
+
 **It stops rather than guesses.** Not on `main`, a drive unmounted, `main`
 diverged from the remote, the datasets failing their own tests: each ends the
 run with a line in the log saying which, and publishes nothing. The one case it

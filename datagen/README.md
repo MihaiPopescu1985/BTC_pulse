@@ -91,6 +91,24 @@ None of the checks trusts how the databases were made:
   of coins the node lists as unspent, and their value to the satoshi. One coin
   missing anywhere in the chain shows here.
 
+### What was spent, per day
+
+```bash
+python -m datagen.spending_databases --at-once 4
+```
+
+Fees, coins created and spent, and the age of coins each need every block
+database read from end to end. They are read together, once. The first run
+covers the whole chain: measured on 2026-12-27 on 12 files spread over it, 2.6
+seconds a file at three at once and 2.1 at four, which is about four hours
+before any pause for heat. Later runs read only what changed.
+
+- **It can be stopped at any moment** with Ctrl+C, and the same command goes on
+  from there.
+- **Nothing else may update the databases while it runs.** They are opened with
+  the promise that they do not change. The run looks at `chain.db` before it
+  stores anything, and stops if it is another file than at the start.
+
 ### Undo data that arrives late
 
 The node writes the coins a block spent when it connects the block, which can
@@ -276,9 +294,10 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |
-| `fees_database.py` | per-day fees and the median fee rate; not run by the pipeline yet, because its first run reads every database | 30 |
-| `coins_database.py` | how many coins each day created and spent; not run by the pipeline yet, for the same reason | 16 |
-| `coin_age_database.py` | how much bitcoin each day spent, by the day it was created, and how much it created; not run by the pipeline yet, for the same reason | 19 |
+| `fees_database.py` | per-day fees and the median fee rate | 25 |
+| `coins_database.py` | how many coins each day created and spent | 11 |
+| `coin_age_database.py` | how much bitcoin each day spent, by the day it was created, and how much it created | 14 |
+| `spending_databases.py` | brings those three up to date together; not run by the pipeline yet | 19 |
 | `addresses.py` | an output's script into the address it pays to, or none | 23 |
 | `daily_price.py` | the price dataset: read, and updated from the exchange | 71 |
 | `daily_amounts.py` | the amounts dataset: read and published | 29 |

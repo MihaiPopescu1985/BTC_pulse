@@ -21,14 +21,12 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Sequence
 
-from datagen import databases, paths, thermal_guard
+from datagen import databases, paths
 from datagen.databases import IS_A_COIN
 
-# Printed on every progress line: several aggregations walk the same databases,
-# so the line has to say which of them is speaking.
-AGGREGATION = "Coins"
+DATABASE = paths.coins_db
 
 SCHEMA = """
     CREATE TABLE IF NOT EXISTS db_days (
@@ -79,61 +77,11 @@ class Coins(NamedTuple):
     days: dict[str, DayCoins]
 
 
-class Update(NamedTuple):
-    """What a run did, so a caller can check rather than read the output."""
+def read(block_database: Path, day_of_height: Sequence[int] = ()) -> Coins:
+    """The coins created and spent per UTC day in one database's main-chain blocks.
 
-    processed: list[str]
-    skipped: list[str]
-
-    @property
-    def unchanged(self) -> int:
-        return len(self.skipped)
-
-
-def ensure_schema() -> Path:
-    """Create whatever the coins database is missing, and return its path."""
-    paths.require_dir(paths.database_dir(), variable=paths.DATABASE_DIR_VARIABLE)
-    database = paths.coins_db()
-    with databases.open_writable(database) as connection:
-        connection.executescript(SCHEMA)
-    return database
-
-
-def update(
-    *, pattern: str = databases.BLOCK_DATABASE_PATTERN, verbose: bool = True
-) -> Update:
-    """Bring the coins database up to date with the block databases.
-
-    Args:
-        pattern: which block databases to consider.
-        verbose: print each database as it is handled.
-
-    Returns:
-        Which databases were processed and which were already up to date.
+    ``day_of_height`` is given to every aggregation; this one does not use it.
     """
-    database = ensure_schema()
-    processed: list[str] = []
-
-    with databases.open_writable(database) as coins:
-        recorded = dict(coins.execute("SELECT db_file, blocks FROM db_progress"))
-        work = databases.pending(recorded, pattern=pattern)
-
-        for number, (block_database, blocks) in enumerate(work.todo, start=1):
-            thermal_guard.wait_until_cool(verbose=verbose)
-            if verbose:
-                print(
-                    f"{AGGREGATION} {number}/{len(work.todo)}: {block_database} "
-                    f"({blocks} main-chain blocks)",
-                    flush=True,
-                )
-            _store(coins, block_database.name, daily_coins(block_database))
-            processed.append(block_database.name)
-
-    return Update(processed=processed, skipped=work.skipped)
-
-
-def daily_coins(block_database: Path) -> Coins:
-    """The coins created and spent per UTC day in one database's main-chain blocks."""
     with databases.open_read_only(block_database) as connection:
         blocks_by_day = databases.count_blocks_with_coins(connection, block_database.name)
         created = dict(connection.execute(CREATED))
@@ -144,7 +92,7 @@ def daily_coins(block_database: Path) -> Coins:
     )
 
 
-def _store(connection: sqlite3.Connection, db_file: str, coins: Coins) -> None:
+def store(connection: sqlite3.Connection, db_file: str, coins: Coins) -> None:
     """Replace one database's subtotals and its recorded block count, together."""
     with connection:
         connection.execute("DELETE FROM db_days WHERE db_file = ?", (db_file,))
