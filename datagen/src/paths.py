@@ -5,7 +5,7 @@ rather than inside one of them, because they are the interface between layers
 and this layer writes them.
 
 The databases are a different matter, and the asymmetry is deliberate: they are
-over a terabyte on dedicated external drives, so their location is machine
+hundreds of gigabytes on a drive of their own, so their location is machine
 configuration rather than a layout decision.
 """
 from __future__ import annotations
@@ -43,7 +43,7 @@ BLOCKS_DIR_VARIABLE = "DATAGEN_BLOCKS_DIR"
 DATABASE_DIR_VARIABLE = "DATAGEN_DATABASE_DIR"
 
 DEFAULT_BLOCKS_DIR = Path("/media/mihai/Expansion/bitcoin-data/blocks")
-DEFAULT_DATABASE_DIR = Path("/media/mihai/BTC/db")
+DEFAULT_DATABASE_DIR = Path("/media/mihai/BTC/databases")
 
 # Read on call, not at import: the environment is then free to change, and a
 # test can point these somewhere else without reloading the module.

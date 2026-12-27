@@ -229,6 +229,23 @@ def test_quiet_silences_both_phases(calls, capsys):
     assert capsys.readouterr().out == ""
 
 
+def test_the_number_of_files_at_once_reaches_the_parse(monkeypatch, calls):
+    asked = []
+    monkeypatch.setattr("datagen.block_files.parse_pending", lambda **given: asked.append(given))
+
+    __main__.main(["databases", "--quiet", "--at-once", "2"])
+    __main__.main(["databases", "--quiet"])
+
+    assert [given["at_once"] for given in asked] == [2, 1]
+
+
+def test_no_files_at_once_is_refused(calls):
+    with pytest.raises(SystemExit):
+        __main__.main(["databases", "--at-once", "0"])
+
+    assert calls == []
+
+
 def test_an_unknown_phase_is_refused(calls):
     """A typo must not silently run both phases on the real drives."""
     with pytest.raises(SystemExit) as exit_code:

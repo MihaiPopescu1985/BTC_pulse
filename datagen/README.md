@@ -34,6 +34,80 @@ workspace root has the layer rules.
 - **The hardware facts.** Paths to the block files and databases, and the drive
   thermal guard.
 
+### One block file, one database
+
+`block_database.py` stores a block file as four tables: `block`, `tx`, `out`
+and `spent`. A block and a transaction are numbered, and the other tables refer
+to the number. A foreign key holds a full copy of what it points at, so
+pointing at a 32-byte hash wrote each hash once per output and again in the
+index over them.
+
+- **The numbers are local to a database.** Across databases a transaction is
+  its hash, which is why `spent` names the output it spent by hash.
+- **Scripts are stored and addresses are not.** `addresses.py` derives one when
+  it is asked for. A script that only carries data is stored as `NULL`, with
+  its amount: it can never be spent, and the block file still has it.
+- **`block.undo` says whether the coins a block spent are known.** The node
+  writes them separately and possibly later, so a block without them is not a
+  block that spent nothing. The genesis block never gets them.
+
+Databases of another layout are refused before anything is written, and left as
+they are: a layout is not converted in place, it is built again in a directory
+of its own.
+
+### Building all of them
+
+A first build loads every block file, which takes most of a day. It goes into
+an empty directory that holds only the crawler:
+
+```bash
+mkdir /path/to/new && cp crawler/build/crawl /path/to/new/
+DATAGEN_DATABASE_DIR=/path/to/new python -m datagen databases --at-once 2
+```
+
+- **It can be stopped at any moment**, and the same command goes on from the
+  last file recorded. The files that were being loaded are loaded again.
+- **Two at once is enough.** Estimated on 2026-12-25 from 14 files, the whole chain
+  takes 15 hours at two and 13 at four, before any pause for heat.
+- **It stops with 20 GB left on the drive**, rather than filling it.
+- **It pauses at 90 °C on the processor** and goes on below 75 °C. That is
+  looked at between files, so a file that has started is finished first and the
+  processor can pass 90 °C while it is.
+
+### Checking all of them
+
+```bash
+python -m datagen.verify_databases --at-once 3   # hours; the node has to be running
+```
+
+None of the checks trusts how the databases were made:
+
+- **The rules on money.** No transaction creates more than it spends, and no
+  reward is more than the subsidy and the fees. A coin that was made in the same
+  file is also compared with its output: one comes from the undo file and the
+  other from the block file.
+- **A sample of blocks**, compared with the node's `getblock` field by field.
+- **The unspent coins.** Every output less every coin spent has to be the number
+  of coins the node lists as unspent, and their value to the satoshi. One coin
+  missing anywhere in the chain shows here.
+
+### Undo data that arrives late
+
+The node writes the coins a block spent when it connects the block, which can
+be after it has started the next block file. So a file that has been passed is
+not always finished, and `chain_database.py` names the ones to load again.
+
+- **It waits only for blocks that count.** A stale block may never have been
+  connected, and waiting for one would load its file on every run for ever. It
+  is waited for until another block has settled at its height, because before
+  that it can still win.
+- **A block whose place is unknown is waited for.** Loading a file once too
+  often costs seconds; giving up too early leaves spent coins missing without
+  a word.
+- **An undo record that fits no block is reported, not fatal.** It can be
+  the data of a block the file does not hold yet. A main-chain block left
+  without its data still shows, because its file stays on the list.
+
 ### One transaction, one day
 
 A transaction is counted on the UTC day of the block holding it, and a
@@ -165,6 +239,13 @@ python -m datagen.tx_size_from_files --help
 python -m datagen.node_day 2016-06-15
 ```
 
+One more turns output scripts into addresses, and needs neither a node nor a
+database:
+
+```bash
+python -m datagen.addresses 0014751e76e8199196d454941c45d1b3a323f1433bd6
+```
+
 The rebuild writes beside the databases rather than into `datasets/`. It is
 something to compare the published dataset against, and overwriting that is a
 thing to ask for rather than to get by default.
@@ -187,12 +268,15 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `paths.py` | every path this layer reads or writes, configured by environment | 17 |
 | `validation.py` | the field checks and file mechanics the writers share | — |
 | `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
-| `thermal_guard.py` | pauses the sync while the drive is too hot | 19 |
+| `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
 | `sync_progress.py` | what has been done, so a run can resume | 23 |
-| `block_files.py` | the crawler's output into the per-file databases | 23 |
+| `block_files.py` | which block files need parsing, and the progress through them, one file at a time or several | 25 |
+| `block_database.py` | one block file into one database, with the coins each block spent | 24 |
+| `chain_database.py` | every stored block with its parent and file, and which files still lack undo data | 13 |
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |
+| `addresses.py` | an output's script into the address it pays to, or none | 23 |
 | `daily_price.py` | the price dataset: read, and updated from the exchange | 71 |
 | `daily_amounts.py` | the amounts dataset: read and published | 29 |
 | `daily_tx_size.py` | the band dataset: read and published, and the band definitions | 36 |
@@ -208,6 +292,7 @@ produce it, and are run by hand rather than by the pipeline:
 
 | Module | Checks |
 |---|---|
+| `verify_databases.py` | the databases against the rules on money, and against the node | 29 |
 | `node_main_chain.py` | the node's own main-chain hash list, to compare against the derived one | 41 |
 | `tx_size_from_files.py` | the band counts rebuilt from the `.dat` files, with no database involved | 51 |
 | `node_day.py` | one UTC day recomputed from the node, with no file and no database | 53 |

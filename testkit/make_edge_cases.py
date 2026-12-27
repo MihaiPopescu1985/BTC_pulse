@@ -4,7 +4,7 @@ Edge-case blk files for crawl, each in its own folder OUT_DIR/<case>/blk00000.da
 (+ xor.dat unless the case is unobfuscated). cases.json lists the expected exit code.
 
 Cases: full, raw_padding (Core's real case), obf_padding, plain_padding (no xor.dat),
-truncated (cut mid-block; the parser currently does NOT detect this, exit 0),
+truncated (cut mid-block, must fail),
 garbage (random bytes after the last block, must fail), real_blocks (mainnet blocks 0 and 1).
 """
 import json, os, sys
@@ -22,7 +22,7 @@ def main():
         "raw_padding":   (bg.xor(framed) + bytes(100_000), True, 0),
         "obf_padding":   (bg.xor(framed + bytes(100_000)), True, 0),
         "plain_padding": (framed + bytes(100_000), False, 0),
-        "truncated":     (bg.xor(framed[:-20]), True, 0),
+        "truncated":     (bg.xor(framed[:-20]), True, 1),
         "garbage":       (bg.xor(framed) + bytes(rng.randrange(256) for _ in range(5000)), True, 1),
         "real_blocks":   (bg.xor(bg.frame(bg.GENESIS_RAW) + bg.frame(bg.BLOCK1_RAW)) + bytes(4096), True, 0),
     }

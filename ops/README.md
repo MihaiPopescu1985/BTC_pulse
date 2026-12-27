@@ -83,6 +83,12 @@ ssh-keygen -t ed25519 -C btc-pulse-sync -f ~/.ssh/btc_pulse_sync
 git -C /mnt/data/mihai/BTC_pulse-sync remote set-url origin git@github.com:MihaiPopescu1985/BTC_pulse.git
 ```
 
+The databases are where `datagen/src/paths.py` says, `/media/mihai/BTC/databases`,
+with the crawler beside them. The ones in `/media/mihai/BTC/db` have an earlier
+layout, which today's code refuses and the code before the switch needs. So
+going back is reverting the pull request that made the switch, and nothing
+else: the folder comes back with the code, and the next run catches it up.
+
 Then, hourly:
 
 ```bash

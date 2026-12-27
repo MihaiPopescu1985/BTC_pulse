@@ -1,89 +1,40 @@
-"""Turn the node's block files into one database each, and record them in the chain.
+"""Bring the per-file databases up to date with the node's block files.
 
-A ``blk*.dat`` file is handed to the crawler, which prints the SQL for the
-blocks, transactions and outputs it holds. That SQL is loaded into a database
-named after the file, and the file's blocks are then copied into ``chain.db``,
-which is what later makes the main chain resolvable across files.
+Each ``blk*.dat`` file becomes one database, named after it, and its blocks are
+then recorded in ``chain.db``, which is what makes the main chain resolvable
+across files.
 
 The order within a file is deliberate: the database, then the chain, then the
 progress pointer. A run interrupted anywhere repeats the whole file, and
-repeating is harmless because every insert ignores a row that is already there.
-Advancing the pointer earlier would leave a file parsed but never recorded in
-the chain, and nothing would come back for it.
+repeating adds only what is missing. Advancing the pointer earlier would leave
+a file parsed but never recorded in the chain, and nothing would come back for
+it.
 
-The recorded pointer is re-parsed rather than skipped, because the newest block
-file is the one the node is still appending to.
+The recorded pointer is parsed again rather than skipped, because the newest
+block file is the one the node is still appending to. So is an earlier file
+while a block in it lacks its undo data.
 
-**The crawler's output is piped straight into the loader.** It is large -- a
-96 MB block file produces over 260 MB of SQL -- and holding it in memory meant
-three copies of that at once. Piping also lets the crawler and the loader work
-at the same time, so a file finishes sooner than when one waited for the other.
+Several files can be loaded at once, each by a process of its own. They are
+still recorded one at a time and in the order of the files: a block held by two
+of them belongs to the first, and the pointer says that everything before it is
+done.
 """
 from __future__ import annotations
 
-import os
 import shutil
-import sqlite3
-import subprocess
-import tempfile
+from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from datetime import datetime
 from pathlib import Path
+from typing import Iterator, Sequence
 
-from datagen import paths, sync_progress, thermal_guard
+from datagen import block_database, chain_database, paths, sync_progress, thermal_guard
 
 BLOCK_FILE_PATTERN = "blk*.dat"
 DATABASE_SUFFIX = ".db"
 
-# The loader. Chosen over the sqlite3 module because it parses and applies a
-# stream of statements roughly twice as fast, and a full rebuild is thousands of
-# files; the module would add days to it.
-LOADER_COMMAND = "sqlite3"
-
-# -bail stops at the first statement the loader rejects. Without it the loader
-# reports the error, carries on, and reaches the COMMIT, so a file with one bad
-# statement is committed without the rest of it -- measured: 1 row of 2 kept,
-# and still a non-zero exit. With it, the transaction is never committed and the
-# database is left exactly as it was.
-LOADER_FLAGS = ("-bail",)
-
-# Foreign keys are enabled before the transaction opens. Inside one the pragma
-# is silently a no-op, so declaring it there enforces nothing.
-LOAD_PROLOGUE = b"PRAGMA foreign_keys = ON;\nBEGIN TRANSACTION;\n"
-LOAD_EPILOGUE = b"\nCOMMIT;\n"
-
-COPY_CHUNK = 1 << 20
-
-WRITABLE_MODE = 0o666
-READ_ONLY_MODE = 0o444
-
-PER_FILE_SCHEMA = """
-    CREATE TABLE IF NOT EXISTS block (
-        hash BLOB PRIMARY KEY ON CONFLICT IGNORE,
-        prev_hash BLOB,
-        time INTEGER
-    );
-    CREATE TABLE IF NOT EXISTS tx (
-        block_hash BLOB REFERENCES block(hash),
-        hash BLOB PRIMARY KEY ON CONFLICT IGNORE
-    );
-    CREATE TABLE IF NOT EXISTS out (
-        tx_hash BLOB REFERENCES tx(hash),
-        count INTEGER,
-        amount INTEGER,
-        pub_key BLOB,
-        UNIQUE(tx_hash, count) ON CONFLICT IGNORE
-    );
-"""
-
-CHAIN_SCHEMA = """
-    CREATE TABLE IF NOT EXISTS block (
-        hash BLOB PRIMARY KEY ON CONFLICT IGNORE,
-        prev_hash BLOB NOT NULL,
-        time INTEGER,
-        db_file TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS block_prev ON block(prev_hash);
-"""
+# Below this much room on the database drive no further file is started. A file
+# takes well under a gigabyte, so this is mostly room for everything else there.
+MIN_FREE_BYTES = 20 * 10**9
 
 
 def all_block_files() -> list[Path]:
@@ -124,175 +75,108 @@ def database_for(dat_file: Path) -> Path:
     return paths.database_dir() / f"{dat_file.stem}{DATABASE_SUFFIX}"
 
 
-def parse_pending(*, verbose: bool = True) -> list[Path]:
-    """Parse every block file not yet done, and return the databases written."""
+def files_awaiting_undo() -> list[Path]:
+    """The block files holding a block whose undo data is still to come."""
+    waiting = chain_database.awaiting_undo()
+    return [path for path in all_block_files() if database_for(path).name in waiting]
+
+
+def parse_pending(*, at_once: int = 1, verbose: bool = True) -> list[Path]:
+    """Parse every block file not yet finished, and return the databases written.
+
+    Args:
+        at_once: how many files to load at the same time.
+        verbose: print each file as it is started.
+
+    Raises:
+        RuntimeError: a file could not be loaded, or the database drive is
+            nearly full. What was recorded before that stays, and the next run
+            goes on from there.
+    """
+    if at_once < 1:
+        raise ValueError(f"at_once must be one file or more, got {at_once}.")
     paths.require_dir(paths.blocks_dir(), variable=paths.BLOCKS_DIR_VARIABLE)
     paths.require_dir(paths.database_dir(), variable=paths.DATABASE_DIR_VARIABLE)
-    _require_loader()
 
     progress = sync_progress.load()
+    waiting = files_awaiting_undo()
+    pending = pending_files(progress)
     written: list[Path] = []
 
-    for dat_file in pending_files(progress):
-        thermal_guard.wait_until_cool(verbose=verbose)
-        if verbose:
-            print(f"{datetime.now()} parsing {dat_file}", flush=True)
+    behind = [path for path in waiting if path not in pending]
+    for dat_file, loaded in _load_all(behind + pending, at_once, verbose):
+        written.append(_record(dat_file, loaded, verbose=verbose))
 
-        written.append(parse_one(dat_file))
-
-        progress[sync_progress.LAST_DAT_FILE] = str(dat_file)
-        sync_progress.save(progress)
+        # A file read again for its undo data is behind the pointer already.
+        if len(written) > len(behind):
+            progress[sync_progress.LAST_DAT_FILE] = str(dat_file)
+            sync_progress.save(progress)
 
     return written
 
 
-def parse_one(dat_file: Path) -> Path:
+def parse_one(dat_file: Path, *, verbose: bool = True) -> Path:
     """Parse one block file into its database and record its blocks in the chain.
 
     Does not touch the progress pointer: the caller advances that once the file
     is fully absorbed.
     """
+    return _record(dat_file, _load(dat_file), verbose=verbose)
+
+
+def _load_all(
+    dat_files: Sequence[Path], at_once: int, verbose: bool
+) -> Iterator[tuple[Path, block_database.Loaded]]:
+    """Load the files, ``at_once`` at a time, and yield them in the order given."""
+    def ready(number: int) -> Path:
+        thermal_guard.wait_until_cool(verbose=verbose)
+        _require_room()
+        dat_file = dat_files[number]
+        if verbose:
+            print(f"{datetime.now()} parsing {dat_file} ({number + 1}/{len(dat_files)})", flush=True)
+        return dat_file
+
+    if at_once == 1:
+        for number in range(len(dat_files)):
+            dat_file = ready(number)
+            yield dat_file, _load(dat_file)
+        return
+
+    with ProcessPoolExecutor(at_once) as processes:
+        loading: dict[int, Future] = {}  # started and not yet yielded
+        started = 0
+        for number, dat_file in enumerate(dat_files):
+            while number not in loading or not loading[number].done():
+                running = [future for future in loading.values() if not future.done()]
+                if started < len(dat_files) and len(running) < at_once:
+                    loading[started] = processes.submit(_load, ready(started))
+                    started += 1
+                else:
+                    wait(running, return_when=FIRST_COMPLETED)
+            yield dat_file, loading.pop(number).result()
+
+
+def _load(dat_file: Path) -> block_database.Loaded:
+    return block_database.load(dat_file, database_for(dat_file))
+
+
+def _record(dat_file: Path, loaded: block_database.Loaded, *, verbose: bool) -> Path:
     database = database_for(dat_file)
-    if not database.exists():
-        create_database(database)
-
-    os.chmod(database, WRITABLE_MODE)
-    try:
-        load_crawler_output(database, dat_file)
-    finally:
-        os.chmod(database, READ_ONLY_MODE)
-
-    add_to_chain(database)
+    if verbose and loaded.unmatched_undo:
+        print(
+            f"{dat_file.name}: undo records that fit no block: "
+            f"{len(loaded.unmatched_undo)}. The first: {loaded.unmatched_undo[0]}",
+            flush=True,
+        )
+    chain_database.record(database)
     return database
 
 
-def create_database(database: Path) -> None:
-    """Create an empty per-file database with the schema the crawler writes into."""
-    connection = sqlite3.connect(str(database))
-    try:
-        connection.executescript(PER_FILE_SCHEMA)
-        connection.commit()
-    finally:
-        connection.close()
-
-
-def load_crawler_output(database: Path, dat_file: Path) -> None:
-    """Run the crawler over ``dat_file`` and load what it prints into ``database``.
-
-    The whole file is one transaction, so a failure leaves the database as it
-    was rather than half loaded.
-
-    Raises:
-        RuntimeError: either the crawler or the loader failed. Partial output is
-            never committed.
-    """
-    crawler_binary = paths.crawl_binary()
-    if not crawler_binary.is_file():
-        raise FileNotFoundError(
-            f"the crawler is not at {crawler_binary}. Build it, or set "
-            f"{paths.DATABASE_DIR_VARIABLE} to where it is."
+def _require_room() -> None:
+    free = shutil.disk_usage(paths.database_dir()).free
+    if free < MIN_FREE_BYTES:
+        raise RuntimeError(
+            f"only {free / 10**9:.1f} GB left on the drive holding {paths.database_dir()}, "
+            f"and {MIN_FREE_BYTES / 10**9:.0f} GB are kept free. Make room and run this "
+            f"again: it goes on from the last file recorded."
         )
-
-    # Error streams go to files rather than pipes: a pipe nobody is draining
-    # fills up and stops the process writing to it, while this code is busy
-    # copying the other stream.
-    with tempfile.TemporaryFile() as crawler_errors, tempfile.TemporaryFile() as loader_errors:
-        crawler = subprocess.Popen(
-            [str(crawler_binary), str(dat_file)],
-            stdout=subprocess.PIPE,
-            stderr=crawler_errors,
-        )
-        loader = subprocess.Popen(
-            [LOADER_COMMAND, *LOADER_FLAGS, str(database)],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.DEVNULL,
-            stderr=loader_errors,
-        )
-        try:
-            try:
-                loader.stdin.write(LOAD_PROLOGUE)
-                shutil.copyfileobj(crawler.stdout, loader.stdin, length=COPY_CHUNK)
-
-                if crawler.wait() != 0:
-                    raise RuntimeError(
-                        f"the crawler failed on {dat_file} (exit {crawler.returncode}): "
-                        f"{_text(crawler_errors)}"
-                    )
-
-                loader.stdin.write(LOAD_EPILOGUE)
-                loader.stdin.close()
-            except BrokenPipeError:
-                # The loader stopped before its input ran out, so it never saw
-                # the COMMIT and nothing was written. Its own error says why.
-                raise RuntimeError(
-                    f"loading {dat_file.name} into {database.name} stopped early: "
-                    f"{_text(loader_errors)}"
-                ) from None
-
-            if loader.wait() != 0:
-                raise RuntimeError(
-                    f"loading {dat_file.name} into {database.name} failed "
-                    f"(exit {loader.returncode}): {_text(loader_errors)}"
-                )
-        finally:
-            # Whatever happened, leave no pipe open and no process unreaped. An
-            # unfinished transaction dies with the loader, so a failure commits
-            # nothing.
-            _close_quietly(crawler.stdout)
-            _close_quietly(loader.stdin)
-            _stop(crawler)
-            _stop(loader)
-
-
-def add_to_chain(database: Path) -> None:
-    """Copy one database's blocks into the chain, noting which file they came from.
-
-    A block written into two block files keeps the first one it was seen in,
-    which becomes the database that counts it. Running this again for the same
-    database changes nothing.
-    """
-    chain = sqlite3.connect(str(paths.chain_db()))
-    try:
-        chain.executescript(CHAIN_SCHEMA)
-        chain.execute("ATTACH DATABASE ? AS source;", (str(database),))
-        try:
-            chain.execute(
-                "INSERT INTO block (hash, prev_hash, time, db_file) "
-                "SELECT hash, prev_hash, time, ? FROM source.block;",
-                (database.name,),
-            )
-            chain.commit()
-        finally:
-            chain.execute("DETACH DATABASE source;")
-    finally:
-        chain.close()
-
-
-def _require_loader() -> None:
-    if shutil.which(LOADER_COMMAND) is None:
-        raise FileNotFoundError(
-            f"the {LOADER_COMMAND} command is needed to load the crawler's output "
-            f"and is not on PATH."
-        )
-
-
-def _close_quietly(stream) -> None:
-    """Close a pipe, accepting that the process at the other end may be gone."""
-    if stream is None or stream.closed:
-        return
-    try:
-        stream.close()
-    except OSError:
-        pass
-
-
-def _stop(process: subprocess.Popen) -> None:
-    """Make sure a process is finished and collected."""
-    if process.poll() is None:
-        process.kill()
-    process.wait()
-
-
-def _text(stream) -> str:
-    stream.seek(0)
-    return stream.read().decode("utf-8", "replace").strip() or "(no output)"

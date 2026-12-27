@@ -14,4 +14,8 @@ void _append_int(uint64_t number);
 void _resize_block(uint64_t new_size);
 void _reset(void);
 
+// Write the buffer to stdout. Does not return if it cannot: output cut short
+// looks exactly like a shorter file, so there is nothing to carry on for.
+void _write_output(void);
+
 #endif

@@ -8,7 +8,7 @@ describes itself.
 
 | | Language | Reads | Writes |
 |---|---|---|---|
-| `crawler/` | C | `blk*.dat` | text |
+| `crawler/` | C | `blk*.dat`, optionally the paired `rev*.dat` | text |
 | `datagen/` | Python | that text | the databases, and the published datasets |
 | `articles/` | Python, Markdown | `datasets/`, at a pinned commit | one question's answer: text and `results.json` |
 | `viewer/` | JavaScript | `datasets/`, `articles/` | charts, in the browser |
@@ -73,6 +73,19 @@ makes it safe is that it is owned. One article's results are written by that
 article's script, read by that article's page, and depended on by nothing else
 -- so there is no second consumer to drift away from, which is what the general
 rule exists to prevent. `AGENTS.md` carries the conditions in full.
+
+## The databases stay smaller than the chain
+
+All the databases together must not take way more room than the `blk*.dat` files
+they were built from. They are not in the repository and nobody downloads them,
+but they are what every dataset is computed from, and without a limit they grow
+by whatever might be useful one day.
+
+The limit is on the total, not on each file. Something that would break it --
+an index, a new column -- is paid for by dropping something else, or is not
+stored. What can be derived when it is read is not stored either: an address
+comes from its script. Nothing left out is lost, because the `.dat` files still
+hold it.
 
 ## A document is a file; a tool is a program
 

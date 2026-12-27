@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Append N new linked blocks to the newest blk*.dat (as after a node sync) and
-rewrite expected.json.
+Append N new linked blocks to the newest blk*.dat (as after a node sync),
+write the undo data of every block, and rewrite expected.json.
 
     python3 grow_chain.py CHAIN_DIR N
 """
@@ -24,6 +24,7 @@ def main():
         new.append(raw)
     last = files[-1]
     bg.write_blk(last, bg.read_blk(last) + new)
+    bg.write_undo_files(blocks_dir)
     e = bg.save_expected(blocks_dir, os.path.join(d, "expected.json"))
     print(f"appended {n} blocks to {os.path.basename(last)}; expected heights 0..{len(e['main_chain']) - 1}")
 

@@ -27,11 +27,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="only this phase; both, in order, when left out",
     )
     parser.add_argument("-q", "--quiet", action="store_true", help="no progress output")
+    parser.add_argument(
+        "--at-once", type=int, default=1, metavar="N",
+        help="load N block files at the same time (default: 1)",
+    )
     arguments = parser.parse_args(argv)
+
+    if arguments.at_once < 1:
+        parser.error("--at-once must be 1 or more")
 
     verbose = not arguments.quiet
     if arguments.phase != "datasets":
-        pipeline.update_databases(verbose=verbose)
+        pipeline.update_databases(at_once=arguments.at_once, verbose=verbose)
     if arguments.phase != "databases":
         pipeline.publish_datasets(verbose=verbose)
     return 0

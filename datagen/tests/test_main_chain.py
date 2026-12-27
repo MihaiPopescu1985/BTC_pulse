@@ -9,7 +9,7 @@ import sqlite3
 
 import pytest
 
-from datagen import block_files, main_chain, paths
+from datagen import chain_database, main_chain, paths
 
 
 def block_hash(number: int) -> bytes:
@@ -31,9 +31,9 @@ def chain():
         connection = sqlite3.connect(paths.chain_db())
         try:
             if schema:
-                connection.executescript(block_files.CHAIN_SCHEMA)
+                connection.executescript(chain_database.SCHEMA)
                 connection.executemany(
-                    "INSERT INTO block (hash, prev_hash, time, db_file) VALUES (?, ?, ?, ?)",
+                    "INSERT INTO block (hash, prev_hash, time, db_file, undo) VALUES (?, ?, ?, ?, 1)",
                     [
                         (block_hash(b), block_hash(p), 1_000 + b, f"blk{f:05d}.db")
                         for b, p, f in blocks
@@ -166,7 +166,7 @@ def test_blocks_past_a_gap_join_once_the_parent_arrives(chain):
 
     connection = sqlite3.connect(paths.chain_db())
     connection.execute(
-        "INSERT INTO block (hash, prev_hash, time, db_file) VALUES (?, ?, ?, ?)",
+        "INSERT INTO block (hash, prev_hash, time, db_file, undo) VALUES (?, ?, ?, ?, 1)",
         (block_hash(3), block_hash(2), 1_003, "blk00000.db"),
     )
     connection.commit()

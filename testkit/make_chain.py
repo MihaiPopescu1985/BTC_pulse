@@ -3,9 +3,10 @@
 Generate a synthetic, linked chain as obfuscated blk*.dat files + expected.json.
 
     python3 make_chain.py OUT_DIR [--blocks 60] [--files 3] [--orphan] [--duplicate]
-                                  [--out-of-order] [--shuffle] [--midnight] [--seed 7]
+                                  [--out-of-order] [--shuffle] [--midnight] [--late-undo N]
+                                  [--seed 7]
 
-Creates OUT_DIR/blocks/{blk00000.dat..., xor.dat} and OUT_DIR/expected.json
+Creates OUT_DIR/blocks/{blk00000.dat..., rev00000.dat..., xor.dat} and OUT_DIR/expected.json
 (main chain hashes, daily tx size buckets, daily amounts; UTC; minus 6 confirmations).
 """
 import argparse, os, random, sys
@@ -24,6 +25,7 @@ def main():
     ap.add_argument("--out-of-order", action="store_true", help="store block 40 in a later file than its children")
     ap.add_argument("--shuffle", action="store_true", help="shuffle blocks inside each file (download order)")
     ap.add_argument("--midnight", action="store_true", help="give block 12 a timestamp of exactly 00:00:00 UTC")
+    ap.add_argument("--late-undo", type=int, default=0, help="leave the last N undo records out of the first rev file")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     random.seed(a.seed)
@@ -36,6 +38,8 @@ def main():
             ts = t0 + h * 7200 - 1800                               # exactly 00:00:00 UTC
         outs = [[5_000_000_000]] + [[random.choice(AMOUNTS) for _ in range(random.randint(1, 3))]
                                     for _ in range(random.randint(0, 4))]
+        if h == 0:
+            outs = outs[:1]      # the genesis block spends nothing, and never gets undo data
         txs = []
         for o in outs:
             salt += 1; txs.append(bg.make_tx(o, salt))
@@ -62,6 +66,7 @@ def main():
     for i, f in enumerate(files):
         bg.write_blk(os.path.join(blocks_dir, f"blk{i:05d}.dat"), f)
     bg.write_key(blocks_dir)
+    bg.write_undo_files(blocks_dir, missing=a.late_undo)
     exp = bg.save_expected(blocks_dir, os.path.join(a.out, "expected.json"))
     print(f"{a.blocks} main blocks in {a.files} files; expected main chain heights 0..{len(exp['main_chain']) - 1}")
 

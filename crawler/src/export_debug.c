@@ -1,28 +1,17 @@
 // Version 2
 
 
-#include <unistd.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
 
 #include "block_common.h"
+#include "export_block.h"
 
 static uint64_t SCRIPT_SIG_SIZE = 0;
 static uint64_t PUB_KEY_SIZE = 0;
 static uint64_t ITEM_SIZE = 0;
-
-static void write_all(const char *buffer, size_t length) {
-    size_t offset = 0;
-    while (offset < length) {
-        ssize_t written = write(STDOUT_FILENO, buffer + offset, length - offset);
-        if (written <= 0) {
-            break;
-        }
-        offset += (size_t) written;
-    }
-}
 
 void debug_export_magic_number(uint8_t magic_bytes[4]) {
     _reset();
@@ -314,10 +303,51 @@ void debug_export_tx_hash(uint8_t tx_hash[32]) {
     _append_hex(tx_hash, 32);
     _append_char("\n", 1);
 
-    write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+    _write_output();
 
     _reset();
 }
 
+// Worked out from the fields rather than among them, and the undo data shows
+// itself in the spent coins.
+void debug_export_tx_size(uint64_t size, uint64_t weight) { (void) size; (void) weight; }
+void debug_export_block_undo(const uint8_t block_hash[32]) { (void) block_hash; }
+
 void debug_export_flush(void) {
+}
+
+// Spent coins arrive after the block's transactions, once the paired rev
+// record has been verified against the block. Each line stands alone --
+// block, transaction, input, previous outpoint, amount, height -- because
+// debug output is read by eye and grepped, and a line that needs the lines
+// above it to mean anything fails at both.
+void debug_export_spent_coin(const spent_coin_export_t *coin) {
+    _reset();
+    _resize_block(512 + 2 * coin->script_pub_key_size);
+
+    char message[] = "Parsed spent coin: block ";
+    _append_char(message, sizeof(message) - 1);
+    _append_hex((uint8_t *) coin->block_hash, 32);
+    _append_char(" tx ", 4);
+    _append_hex((uint8_t *) coin->tx_hash, 32);
+    _append_char(" tx_index ", 10);
+    _append_int(coin->tx_index);
+    _append_char(" input ", 7);
+    _append_int(coin->input_index);
+    _append_char(" prev ", 6);
+    _append_hex((uint8_t *) coin->prev_tx_hash, 32);
+    _append_char(" vout ", 6);
+    _append_int(coin->prev_vout);
+    _append_char(" amount ", 8);
+    _append_int(coin->amount);
+    _append_char(" height ", 8);
+    _append_int(coin->height);
+    _append_char(" coinbase ", 10);
+    _append_int(coin->coinbase ? 1 : 0);
+    _append_char(" script ", 8);
+    _append_hex((uint8_t *) coin->script_pub_key, coin->script_pub_key_size);
+    _append_char("\n", 1);
+
+    _write_output();
+    _reset();
 }

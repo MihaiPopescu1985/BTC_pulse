@@ -61,30 +61,31 @@ def block_database(temporary_database_dir):
     import os
     import sqlite3
 
-    from datagen import block_files
+    from datagen.block_database import SCHEMA
 
     def _write(name: str, blocks):
         path = temporary_database_dir / name
         transactions = 0
         connection = sqlite3.connect(path)
         try:
-            connection.executescript(block_files.PER_FILE_SCHEMA)
+            for table in SCHEMA:
+                connection.execute(table)
             for number, when, amounts in blocks:
-                connection.execute(
-                    "INSERT INTO block (hash, prev_hash, time) VALUES (?, ?, ?)",
+                block_id = connection.execute(
+                    "INSERT INTO block (hash, prev_hash, time, bits, size, coinbase) "
+                    "VALUES (?, ?, ?, 1, 1, X'')",
                     (block_hash(number), bytes(32), when),
-                )
+                ).lastrowid
                 for amount in amounts:
                     transactions += 1
                     tx_hash = block_hash(1_000_000 + transactions)
                     connection.execute(
-                        "INSERT INTO tx (block_hash, hash) VALUES (?, ?)",
-                        (block_hash(number), tx_hash),
+                        "INSERT INTO tx VALUES (?, ?, ?, 1, 4)",
+                        (transactions, block_id, tx_hash),
                     )
                     connection.execute(
-                        "INSERT INTO out (tx_hash, count, amount, pub_key) "
-                        "VALUES (?, 0, ?, X'AB')",
-                        (tx_hash, amount),
+                        "INSERT INTO out VALUES (?, 0, ?, X'AB')",
+                        (transactions, amount),
                     )
             connection.commit()
         finally:

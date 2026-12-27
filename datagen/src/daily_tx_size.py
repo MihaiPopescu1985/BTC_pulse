@@ -185,14 +185,13 @@ def bucket_counts_query() -> str:
     )
     return f"""
         WITH tx_totals AS (
-            SELECT t.hash AS tx_hash,
-                   SUM(o.amount) AS total_amount,
+            SELECT SUM(o.amount) AS total_amount,
                    b.time AS block_time
             FROM tx AS t
-            JOIN out AS o ON o.tx_hash = t.hash
-            JOIN block AS b ON t.block_hash = b.hash
+            JOIN out AS o ON o.tx_id = t.id
+            JOIN block AS b ON t.block_id = b.id
             {MAIN_CHAIN_JOIN}
-            GROUP BY t.hash
+            GROUP BY t.id
         )
         SELECT date(block_time, 'unixepoch') AS day,
                {bands}

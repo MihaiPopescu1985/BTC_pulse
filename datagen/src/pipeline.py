@@ -44,13 +44,17 @@ class Datasets(NamedTuple):
     catalogued: int
 
 
-def update_databases(*, verbose: bool = True) -> Databases:
+def update_databases(*, at_once: int = 1, verbose: bool = True) -> Databases:
     """Parse new block files, resolve the main chain, then aggregate both.
+
+    Args:
+        at_once: how many block files to load at the same time.
+        verbose: print progress.
 
     Returns:
         What each step did.
     """
-    parsed = block_files.parse_pending(verbose=verbose)
+    parsed = block_files.parse_pending(at_once=at_once, verbose=verbose)
     chain = main_chain.rebuild(verbose=verbose)
     amounts = amounts_database.update(verbose=verbose)
     tx_sizes = tx_size_database.update(verbose=verbose)

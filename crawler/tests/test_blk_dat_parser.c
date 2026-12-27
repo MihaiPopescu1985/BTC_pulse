@@ -1,3 +1,4 @@
+#define _GNU_SOURCE // fopencookie
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -12,7 +13,6 @@ uint32_t to_big_endian_32(uint8_t first, uint8_t second, uint8_t third, uint8_t 
 uint64_t to_big_endian_64(uint8_t first, uint8_t second, uint8_t third, uint8_t fourth,
                           uint8_t fifth, uint8_t sixth, uint8_t seventh, uint8_t eigth);
 uint64_t get_compact_size(FILE *dat_file);
-int reverse_compact_size(uint64_t size);
 void get_double_sha256(unsigned char *data, size_t data_len, unsigned char *out_hash);
 int resize_transaction(size_t amount);
 void set_block_hash(void);
@@ -114,10 +114,6 @@ static void test_helpers(void)
                0x0102030405060708ULL,
                to_big_endian_64(0x08u, 0x07u, 0x06u, 0x05u, 0x04u, 0x03u, 0x02u, 0x01u));
 
-    expect_int("reverse_compact_size(252)", 1u, (uint64_t) reverse_compact_size(252u));
-    expect_int("reverse_compact_size(253)", 3u, (uint64_t) reverse_compact_size(253u));
-    expect_int("reverse_compact_size(65536)", 5u, (uint64_t) reverse_compact_size(65536u));
-    expect_int("reverse_compact_size(4294967296)", 9u, (uint64_t) reverse_compact_size(4294967296ULL));
 
     {
         uint8_t bytes[] = {0xFCu};
@@ -388,6 +384,40 @@ static void test_witness_path(void)
     reset();
 }
 
+// A witness counts once towards the weight and everything else four times.
+static void test_transaction_sizes(void)
+{
+    uint8_t bytes[] = {
+        0x01u,                                  // one transaction
+        0x02u, 0x00u, 0x00u, 0x00u,             // version
+        0x00u, 0x01u,                           // marker and flag
+        0x02u,                                  // two inputs
+        0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u,
+        0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u,
+        0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u,
+        0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0xFFu, 0xFFu, 0xFFu, 0xFFu,
+        0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u,
+        0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u,
+        0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u, 0x20u,
+        0x01u, 0x00u, 0x00u, 0x00u, 0x00u, 0xFFu, 0xFFu, 0xFFu, 0xFFu,
+        0x01u, 0x08u, 0x07u, 0x06u, 0x05u, 0x04u, 0x03u, 0x02u, 0x01u, 0x01u, 0x51u,
+        0x02u, 0x02u, 0xCAu, 0xFEu, 0x01u, 0x07u, // first witness: 6 bytes
+        0x00u,                                  // second witness: 1 byte
+        0x00u, 0x00u, 0x00u, 0x00u,             // lock time
+    };
+    uint64_t total = sizeof(bytes) - 1;
+    uint64_t witness = 2 + 6 + 1;
+    FILE *fp = stream_from_bytes(bytes, sizeof(bytes));
+
+    recorder_reset();
+    parse_transaction_count(fp);
+    expect_int("parse a witness transaction", 0u, (uint64_t) parse_transactions(fp));
+    expect_int("size with witness", total, REC_TX_SIZE);
+    expect_int("weight with witness", 4 * (total - witness) + witness, REC_TX_WEIGHT);
+    fclose(fp);
+    reset();
+}
+
 static void test_parse_transactions(void)
 {
     uint8_t tx_bytes[63];
@@ -509,7 +539,7 @@ static void test_parse_dat_file(void)
     dat[idx++] = 0xBEu;
     dat[idx++] = 0xB4u;
     dat[idx++] = 0xD9u;
-    dat[idx++] = 0x3Du;
+    dat[idx++] = 0x8Fu; // 80 header + 1 count + 62 transaction
     dat[idx++] = 0x00u;
     dat[idx++] = 0x00u;
     dat[idx++] = 0x00u;
@@ -523,8 +553,64 @@ static void test_parse_dat_file(void)
     expect_int("parse_dat_file block_hash call", 1u, (uint64_t) REC_BLOCK_HASH_CALLS);
     expect_int("parse_dat_file tx_hash call", 1u, (uint64_t) REC_TX_HASH_CALLS);
     expect_mem("parse_dat_file block_hash value", expected_block_hash, REC_BLOCK_HASH, sizeof(expected_block_hash));
+    expect_int("size without witness", 62u, REC_TX_SIZE);
+    expect_int("weight without witness", 248u, REC_TX_WEIGHT);
     expect_mem("parse_dat_file tx_hash value", expected_tx_hash, REC_TX_HASH, sizeof(expected_tx_hash));
     fclose(fp);
+
+    // Cut anywhere, the block is refused before any of it is printed.
+    for (size_t cut = 1; cut < idx; cut++)
+    {
+        FILE *cut_fp = stream_from_bytes(dat, cut);
+        recorder_reset();
+        int result = parse_dat_file(cut_fp);
+        if (result == 0 || REC_BLOCK_HASH_CALLS != 0)
+        {
+            fprintf(stderr, "[FAIL] cut at byte %zu: result %d, %d block(s) printed\n",
+                    cut, result, (int) REC_BLOCK_HASH_CALLS);
+            failures++;
+        }
+        fclose(cut_fp);
+    }
+
+    // Each of these keeps the file whole and damages one count or size, so
+    // only what is read inside the block can tell. None may run on for ever.
+    {
+        static const struct { const char *label; size_t at; uint8_t value; } damage[] = {
+            {"size too small", 4, 0x8Eu},
+            {"size stops at the header", 4, 0x50u},
+            {"transaction count too large", 88, 0xFCu},
+            {"transaction count of eight bytes", 88, 0xFFu},
+            {"input count too large", 93, 0xFCu},
+            {"script size too large", 130, 0xFCu},
+            {"script size of eight bytes", 130, 0xFFu},
+            {"output count too large", 136, 0xFCu},
+        };
+        for (size_t i = 0; i < sizeof(damage) / sizeof(damage[0]); i++)
+        {
+            uint8_t kept = dat[damage[i].at];
+            dat[damage[i].at] = damage[i].value;
+            FILE *damaged = stream_from_bytes(dat, idx);
+            recorder_reset();
+            expect_int(damage[i].label, 1u, (uint64_t) parse_dat_file(damaged));
+            fclose(damaged);
+            dat[damage[i].at] = kept;
+        }
+
+        // The file ends right after the header, and the frame agrees.
+        dat[4] = 0x50u;
+        FILE *header_only = stream_from_bytes(dat, 88);
+        recorder_reset();
+        expect_int("no transaction count", 1u, (uint64_t) parse_dat_file(header_only));
+        fclose(header_only);
+        dat[4] = 0x8Fu;
+
+        // An error in one file does not follow the parser into the next.
+        FILE *again = stream_from_bytes(dat, idx);
+        recorder_reset();
+        expect_int("whole file after damaged ones", 0u, (uint64_t) parse_dat_file(again));
+        fclose(again);
+    }
 
     {
         uint8_t bad[] = {0x00u, 0xBEu, 0xB4u, 0xD9u};
@@ -533,6 +619,95 @@ static void test_parse_dat_file(void)
         expect_int("parse_dat_file invalid", 1u, (uint64_t) parse_dat_file(bad_fp));
         fclose(bad_fp);
     }
+}
+
+// A witness is not part of the hashed transaction, so it is read by code of
+// its own and has to stop on its own.
+static void test_damaged_witness(void)
+{
+    static const struct { const char *label; uint8_t bytes[9]; size_t size; } cases[] = {
+        {"witness missing", {0}, 0},
+        {"witness item missing", {0x02u, 0x01u, 0xAAu}, 3},
+        {"witness item cut", {0x01u, 0x05u, 0xAAu}, 3},
+        {"witness item larger than a block", {0x01u, 0xFEu, 0xFFu, 0xFFu, 0xFFu, 0xFFu}, 6},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+    {
+        uint8_t one_input[] = {0x01u};
+        FILE *count_fp = stream_from_bytes(one_input, sizeof(one_input));
+        bool is_witness = false;
+        parse_input_count(count_fp, &is_witness);
+        fclose(count_fp);
+
+        FILE *fp = stream_from_bytes(cases[i].bytes, cases[i].size);
+        expect_int(cases[i].label, 1u, (uint64_t) parse_witness(fp));
+        fclose(fp);
+        reset();
+    }
+}
+
+typedef struct
+{
+    const uint8_t *data;
+    size_t size;
+    size_t pos;
+    size_t read; // every byte handed out, however often
+} counted_t;
+
+static ssize_t counted_read(void *cookie, char *out, size_t size)
+{
+    counted_t *file = cookie;
+    size_t left = file->size - file->pos;
+    if (size > left) size = left;
+    memcpy(out, file->data + file->pos, size);
+    file->pos += size;
+    file->read += size;
+    return (ssize_t) size;
+}
+
+static int counted_seek(void *cookie, off64_t *offset, int whence)
+{
+    counted_t *file = cookie;
+    off64_t from = whence == SEEK_SET ? 0 : whence == SEEK_CUR ? (off64_t) file->pos : (off64_t) file->size;
+    file->pos = (size_t) (from + *offset);
+    *offset = (off64_t) file->pos;
+    return 0;
+}
+
+// A step back makes the stream read its whole buffer again, so stepping back
+// inside a transaction shows as a multiple of the file. Counted rather than
+// timed, so that it says the same on any machine.
+static void test_a_block_is_read_about_once(void)
+{
+    enum { TXS = 5000, TX_BYTES = 61 };
+    size_t body = 80 + 3 + TXS * TX_BYTES;
+    size_t size = 8 + body;
+    uint8_t *dat = calloc(1, size);
+    memcpy(dat, (uint8_t[]) {0xF9u, 0xBEu, 0xB4u, 0xD9u}, 4);
+    for (int i = 0; i < 4; i++) dat[4 + i] = (uint8_t) (body >> (8 * i));
+    uint8_t *at = dat + 88;
+    *at++ = 0xFDu; *at++ = TXS & 0xFFu; *at++ = TXS >> 8;
+    for (int tx = 0; tx < TXS; tx++, at += TX_BYTES)
+    {
+        at[0] = 1;   // version
+        at[4] = 1;   // one input: 32 + 4 bytes of zeros, an empty script, a sequence
+        at[46] = 1;  // one output: 8 bytes of zeros and a one-byte script
+        at[55] = 1;
+    }
+
+    counted_t file = {.data = dat, .size = size};
+    cookie_io_functions_t io = {.read = counted_read, .seek = counted_seek};
+    FILE *fp = fopencookie(&file, "rb", io);
+    recorder_reset();
+    expect_int("many transactions parse", 0u, (uint64_t) parse_dat_file(fp));
+    expect_int("many transactions found", TXS, (uint64_t) REC_TX_HASH_CALLS);
+    if (file.read > 2 * size)
+    {
+        fprintf(stderr, "[FAIL] %zu bytes read from a file of %zu\n", file.read, size);
+        failures++;
+    }
+    fclose(fp);
+    free(dat);
 }
 
 static void test_reset_function(void)
@@ -556,8 +731,11 @@ int main(void)
     test_parse_header();
     test_transaction_parts_no_witness();
     test_witness_path();
+    test_transaction_sizes();
     test_parse_transactions();
     test_parse_dat_file();
+    test_damaged_witness();
+    test_a_block_is_read_about_once();
     test_reset_function();
 
     recorder_reset();

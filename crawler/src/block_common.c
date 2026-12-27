@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <errno.h>
+#include <unistd.h>
 
 
 char *PARSED_BLOCK = NULL;
@@ -63,4 +65,18 @@ void _resize_block(uint64_t new_size) {
 
 void _reset() {
     PARSED_BLOCK_INDEX = 0;
+}
+
+void _write_output(void) {
+    size_t length = (size_t) PARSED_BLOCK_INDEX;
+    size_t offset = 0;
+    while (offset < length) {
+        ssize_t written = write(STDOUT_FILENO, PARSED_BLOCK + offset, length - offset);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) {
+            perror("The output could not be written");
+            exit(1);
+        }
+        offset += (size_t) written;
+    }
 }

@@ -24,9 +24,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <time.h>
-#include <unistd.h>
 
 #include "block_common.h"
+#include "export_block.h"
 
 #define NUM_BUCKETS 8
 
@@ -78,16 +78,6 @@ static int bucket_for_amount(uint64_t total)
         }
     }
     return 0;
-}
-
-static void write_all(const char *buffer, size_t length)
-{
-    size_t offset = 0;
-    while (offset < length) {
-        ssize_t written = write(STDOUT_FILENO, buffer + offset, length - offset);
-        if (written <= 0) break;
-        offset += (size_t) written;
-    }
 }
 
 static void append_str(const char *s)
@@ -237,13 +227,23 @@ void stats_export_tx_hash(uint8_t tx_hash[32])
     }
 }
 
+// Stats rows are one JSON array per block with a fixed header; spent
+// coins have no column to go in, and inventing one would change the
+// document every consumer already parses. Pairing a rev file in stats
+// mode therefore verifies the records and reports orphans on stderr, but
+// the spent coins themselves are not emitted. Use sql or debug for them.
+void stats_export_spent_coin(const spent_coin_export_t *coin) { (void) coin; }
+
+void stats_export_tx_size(uint64_t size, uint64_t weight) { (void) size; (void) weight; }
+void stats_export_block_undo(const uint8_t block_hash[32]) { (void) block_hash; }
+
 void stats_export_flush(void)
 {
     // Always produce valid JSON, even for a file with no complete block.
     if (!HEADER_WRITTEN) write_header_row();
     append_str("\n]\n");
 
-    write_all(PARSED_BLOCK, (size_t) PARSED_BLOCK_INDEX);
+    _write_output();
     _reset();
     HEADER_WRITTEN = 0;
 }
