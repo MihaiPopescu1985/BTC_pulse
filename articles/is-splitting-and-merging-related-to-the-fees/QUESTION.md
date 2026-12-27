@@ -122,4 +122,4 @@ too little to call the fees a reason for anything.
 
 ## Changes to the method after looking
 
-None. The analysis has not been run.
+None. The analysis was run on 2026-12-27, as written above.
