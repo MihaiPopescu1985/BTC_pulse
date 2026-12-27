@@ -30,7 +30,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from datagen import daily_amounts, daily_price, daily_tx_size
+from datagen import daily_amounts, daily_coins, daily_fees, daily_price, daily_tx_size
+from datagen.coins_database import DayCoins
 from datagen.paths import DATASETS_DIR
 from datagen.validation import write_json_file
 
@@ -64,13 +65,21 @@ ARCHIVE_URL = f"https://doi.org/{ARCHIVE_DOI}"
 MIRROR_BASE = "https://huggingface.co/datasets/mihaineken/btc-pulse"
 MIRROR_HOST = "Hugging Face"
 
+#: The files that are really there. A person uploads the copy, so a dataset is
+#: added here once it can be fetched from that host, and not when it is
+#: published here: the address of a copy nobody made is a dead link.
+MIRRORED = frozenset({
+    daily_amounts.DAILY_AMOUNTS_JSON.name,
+    daily_tx_size.DAILY_TX_SIZE_JSON.name,
+})
+
 #: What each dataset is about, in the words somebody would search for.
 #:
 #: Editorial rather than measured, and the only thing in this file that is:
 #: every other string here describes something the data does, and these
 #: describe what a reader might call it. Per-dataset rather than a shared list
 #: with additions, because a shared list would have to say something true of
-#: all three -- and "on-chain data" is false of the price, which is not on the
+#: all of them -- and "on-chain data" is false of the price, which is not on the
 #: chain, while "open data" is false of it too, since it is the one file here
 #: that nobody may relicense.
 AMOUNTS_KEYWORDS = (
@@ -80,6 +89,15 @@ AMOUNTS_KEYWORDS = (
 TX_SIZE_KEYWORDS = (
     "bitcoin", "blockchain", "on-chain data", "transaction counts",
     "value bands", "daily totals", "UTC days", "time series", "open data",
+)
+FEES_KEYWORDS = (
+    "bitcoin", "blockchain", "on-chain data", "transaction fees", "fee rate",
+    "sat/vB", "daily totals", "UTC days", "time series", "open data",
+)
+COINS_KEYWORDS = (
+    "bitcoin", "blockchain", "on-chain data", "UTXO", "unspent outputs",
+    "outputs created", "outputs spent", "daily totals", "UTC days",
+    "time series", "open data",
 )
 PRICE_KEYWORDS = (
     "bitcoin", "price", "BTCUSDT", "OHLC candles", "daily candles",
@@ -376,6 +394,144 @@ def _tx_size_entry(buckets: dict[str, list[int]]) -> dict[str, Any]:
     }
 
 
+def _fees_entry(fees: dict[str, daily_fees.DayFees]) -> dict[str, Any]:
+    days = sorted(fees)
+    return {
+        "file": daily_fees.DAILY_FEES_JSON.name,
+        "title": "Transaction fees",
+        "meaning": (
+            "What people paid to have their transactions included on each UTC "
+            "day: the fees of all main-chain transactions added up, and the "
+            "median fee rate. A transaction's fee is the value it spends less "
+            "the value it creates."
+        ),
+        "shape": "A JSON array of objects, one per day, in day order.",
+        "keywords": list(FEES_KEYWORDS),
+        "fields": [
+            {"name": "date", "unit": "date", "what": "the UTC day, YYYY-MM-DD"},
+            {"name": "fees", "unit": "BTC", "what": "all the day's fees added up"},
+            {
+                "name": "median_rate",
+                "unit": "satoshi per virtual byte",
+                "what": (
+                    "half of the day's transactions paid this rate or less, each "
+                    "counting once whatever its size; null on a day with no "
+                    "transactions that could pay a fee"
+                ),
+            },
+        ],
+        "timezone": "UTC",
+        "day_boundary": (
+            "The block header's own timestamp, taken as a UTC day, the same as "
+            "the amounts."
+        ),
+        "coverage": _coverage(days),
+        "produced_by": "datagen/src/daily_fees.py",
+        "source": (
+            "This project's own Bitcoin node, through its block files and the "
+            "undo files beside them, which hold the coins each block spent."
+        ),
+        "verification": {
+            "tool": "datagen/src/node_day.py",
+            "compares": (
+                "The same day's fees and median rate worked out from the fee and "
+                "the size a running node gives for each transaction, with no "
+                "block files and no databases taking part. The total is compared "
+                "exactly, in satoshi."
+            ),
+        },
+        "license": CC0,
+        "urls": _urls(daily_fees.DAILY_FEES_JSON.name),
+        "surprises": [
+            "Only what senders paid. The new coins a miner also receives for a "
+            "block are not in it.",
+            "In the median every transaction counts once, so it says what a "
+            "typical transaction paid and not what most of the block space "
+            "cost.",
+            "A median of 0 is a real figure: in the first years most "
+            "transactions paid nothing. Null is different: that day's blocks "
+            "hold only mining rewards, which pay no fee.",
+            "Each rate is rounded to three digits before the median is taken, "
+            "so the median is good to three digits and no further.",
+            "A virtual byte is a quarter of the transaction's weight, rounded "
+            "up. For a transaction without witness data it is the same as a "
+            "byte.",
+            "The last day may still be in progress: its total will grow, and "
+            "its median can move either way.",
+        ],
+        "notable_days": _notable(days, [fees[day].fees for day in days], "BTC"),
+    }
+
+
+def _coins_entry(coins: dict[str, DayCoins]) -> dict[str, Any]:
+    days = sorted(coins)
+    return {
+        "file": daily_coins.DAILY_COINS_JSON.name,
+        "title": "Coins created and spent",
+        "meaning": (
+            "How many coins the main-chain transactions of each UTC day created "
+            "and how many they spent. A coin is one transaction output that can "
+            "be spent, whatever it is worth. A payment uses up whole coins and "
+            "makes new ones."
+        ),
+        "shape": "A JSON array of objects, one per day, in day order.",
+        "keywords": list(COINS_KEYWORDS),
+        "fields": [
+            {"name": "date", "unit": "date", "what": "the UTC day, YYYY-MM-DD"},
+            {
+                "name": "created",
+                "unit": "coins",
+                "what": "outputs created that day that can be spent",
+            },
+            {
+                "name": "spent",
+                "unit": "coins",
+                "what": "outputs spent that day, whenever they were created",
+            },
+        ],
+        "timezone": "UTC",
+        "day_boundary": (
+            "The block header's own timestamp, taken as a UTC day, the same as "
+            "the amounts."
+        ),
+        "coverage": _coverage(days),
+        "produced_by": "datagen/src/daily_coins.py",
+        "source": (
+            "This project's own Bitcoin node, through its block files and the "
+            "undo files beside them, which hold the coins each block spent."
+        ),
+        "verification": {
+            "tool": "datagen/src/node_day.py",
+            "compares": (
+                "The same day's outputs and inputs counted in a running node's "
+                "blocks, with no block files and no databases taking part, "
+                "against both published counts. Compared exactly."
+            ),
+        },
+        "license": CC0,
+        "urls": _urls(daily_coins.DAILY_COINS_JSON.name),
+        "surprises": [
+            "These are numbers of coins, not amounts of bitcoin. A coin of one "
+            "satoshi counts the same as a coin of a thousand bitcoin.",
+            "More created than spent means that bitcoin was split into more "
+            "coins that day; more spent than created means that coins were "
+            "merged.",
+            "Everything created less everything spent, from the first day to "
+            "any other, is how many coins existed at the end of that day.",
+            "Outputs that can never be spent are not counted: those that only "
+            "carry data, those with a script longer than 10,000 bytes, and the "
+            "one in the first block. This is the node's own rule. So a day can "
+            "have many more outputs than coins created.",
+            "A coin created and spent on the same day is in both counts, and "
+            "the coins that pay a miner's reward are among those created.",
+            "The last day may still be in progress.",
+        ],
+        "notable_days": _notable(
+            days, [float(coins[day].created) for day in days], "coins created"
+        ),
+    }
+
+
 def _price_entry(records: list[dict[str, Any]]) -> dict[str, Any]:
     days = [str(record["timestamp"])[:10] for record in records]
     closes = [float(record["close"]) for record in records]
@@ -444,12 +600,12 @@ def _mirrors(file: str, license: str) -> list[dict[str, str]]:
     """Where else this dataset is served, which is nowhere unless it is ours.
 
     A copy elsewhere is a copy published under a licence, so the series this
-    project grants nothing over has none -- the same fact that keeps it out of
+    project grants nothing over has none, whatever `MIRRORED` says -- the same fact that keeps it out of
     the export, said once more where a reader of the catalogue meets it. The
     list is empty rather than absent, so the absence is a statement a test can
     hold rather than a key somebody forgot.
     """
-    if license == NOT_OURS:
+    if license == NOT_OURS or file not in MIRRORED:
         return []
     return [{
         "host": MIRROR_HOST,
@@ -461,12 +617,14 @@ def build(
     *,
     totals: dict[str, float] | None = None,
     buckets: dict[str, list[int]] | None = None,
+    fees: dict[str, daily_fees.DayFees] | None = None,
+    coins: dict[str, DayCoins] | None = None,
     records: list[dict[str, Any]] | None = None,
     written: datetime,
 ) -> dict[str, Any]:
     """The catalogue, computed from the published datasets.
 
-    The three datasets may be passed in, which is how a test builds a
+    The datasets may be passed in, which is how a test builds a
     catalogue of its own fixtures without touching the real files.
 
     `written` is when those datasets were written. It is required and has no
@@ -479,12 +637,16 @@ def build(
     """
     totals = daily_amounts.load_totals() if totals is None else totals
     buckets = daily_tx_size.load_buckets() if buckets is None else buckets
+    fees = daily_fees.load_fees() if fees is None else fees
+    coins = daily_coins.load_coins() if coins is None else coins
     records = daily_price.load_records() if records is None else records
     counts = {day: sum(row) for day, row in buckets.items()}
 
     datasets = [
         _amount_entry(totals, counts),
         _tx_size_entry(buckets),
+        _fees_entry(fees),
+        _coins_entry(coins),
         _price_entry(records),
     ]
     # Filled from each entry's own licence rather than written beside it, so
@@ -563,6 +725,38 @@ def _schema_for(entry: dict[str, Any]) -> dict[str, Any]:
                     [{"type": "string", "pattern": day}]
                     + [{"type": "integer", "minimum": 0}] * counts
                 ),
+            },
+        }
+    if entry["file"] == "daily_fees.json":
+        return {
+            **base,
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": [field["name"] for field in entry["fields"]],
+                "additionalProperties": False,
+                "properties": {
+                    "date": {"type": "string", "pattern": day},
+                    "fees": {"type": "number", "minimum": 0},
+                    "median_rate": {"type": ["number", "null"], "minimum": 0},
+                },
+            },
+        }
+    if entry["file"] == "daily_coins.json":
+        return {
+            **base,
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": [field["name"] for field in entry["fields"]],
+                "additionalProperties": False,
+                "properties": {
+                    "date": {"type": "string", "pattern": day},
+                    "created": {"type": "integer", "minimum": 0},
+                    "spent": {"type": "integer", "minimum": 0},
+                },
             },
         }
     return {

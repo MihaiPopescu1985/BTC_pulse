@@ -40,6 +40,17 @@ immediately and reports that it did nothing. Most hourly ticks do exactly that,
 and that is the design rather than a fault. A run that wedges is killed after
 twenty hours, because a lock held for ever would silently stop the sync.
 
+**Its lock can be borrowed.** Work by hand that must not meet a sync, because
+both use the databases, runs under the same lock. The ticks then do nothing
+until it is done, and the next one after that is an ordinary sync:
+
+```bash
+flock -n /tmp/btc-pulse-sync.lock <command>
+```
+
+That is the path under cron, which sets no `XDG_RUNTIME_DIR`. If a sync is
+running the command does not start, and can be tried again in a minute.
+
 **It stops rather than guesses.** Not on `main`, a drive unmounted, `main`
 diverged from the remote, the datasets failing their own tests: each ends the
 run with a line in the log saying which, and publishes nothing. The one case it
@@ -181,7 +192,7 @@ sync, a person makes it on `dev` like any other change.
 ## When `datasets/catalog.json` conflicts
 
 One file in `datasets/` has two writers, and it is worth knowing which before a
-merge surprises somebody. The three `daily_*.json` are written only by this
+merge surprises somebody. The `daily_*.json` are written only by this
 job. The schemas under `datasets/schema/` are written only by a code commit.
 `catalog.json` is written by both: this job rewrites it every hour because the
 coverage moved, and a change to `datagen/src/catalog.py` rewrites it because
@@ -191,7 +202,7 @@ So a pull request that touched the catalogue can conflict there, and only
 there. Never hand-merge it. It is generated, so:
 
 ```bash
-git checkout --theirs -- datasets/daily_amounts.json datasets/daily_tx_size.json datasets/daily_price.json
+git checkout --theirs -- datasets/daily_amounts.json datasets/daily_tx_size.json datasets/daily_fees.json datasets/daily_coins.json datasets/daily_price.json
 python -m datagen.catalog
 python -m datagen.catalog_page
 git add datasets viewer/catalog.html
@@ -201,7 +212,7 @@ Take the data from `main`, which owns it, then rebuild the description from
 that data and the merged code.
 
 **Not `python -m datagen datasets`**, which this said until 2026-12-24 and
-which undoes the line above it: that command rebuilds the three datasets from
+which undoes the line above it: that command rebuilds the datasets from
 *this* checkout's databases and from Binance, so a work clone a parse behind
 the sync publishes data older than `main`'s and the merge commits the
 regression. It also stamps `generated` from its own clock, which is the truth

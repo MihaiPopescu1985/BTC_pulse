@@ -35,6 +35,8 @@ HEADER_SOURCE = VIEWER_DIR / "index.html"
 DAILY_PRICE_JSON = DATASETS_DIR / "daily_price.json"
 DAILY_AMOUNTS_JSON = DATASETS_DIR / "daily_amounts.json"
 DAILY_TX_SIZE_JSON = DATASETS_DIR / "daily_tx_size.json"
+DAILY_FEES_JSON = DATASETS_DIR / "daily_fees.json"
+DAILY_COINS_JSON = DATASETS_DIR / "daily_coins.json"
 
 # The node writes blk*.dat continuously, on a large spinning disk; the databases
 # are written once and then only read, on an SSD. Both are mount points, so they
@@ -72,6 +74,21 @@ def amounts_db() -> Path:
 def tx_size_db() -> Path:
     """Database of per-day transaction counts by value band."""
     return database_dir() / "btc_tx_size.db"
+
+
+def fees_db() -> Path:
+    """Database of per-day fees and fee rates."""
+    return database_dir() / "btc_fees.db"
+
+
+def coins_db() -> Path:
+    """Database of the coins created and spent per day."""
+    return database_dir() / "btc_coins.db"
+
+
+def coin_age_db() -> Path:
+    """Database of the bitcoin spent per day, by the day it was created."""
+    return database_dir() / "btc_coin_age.db"
 
 
 def chain_db() -> Path:

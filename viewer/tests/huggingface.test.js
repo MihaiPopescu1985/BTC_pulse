@@ -48,6 +48,14 @@ test("the price series is not in the folder, under any name", () => {
   }
 });
 
+/* The catalogue sends a reader to the copy, so it may name one only for what
+ * the folder really holds. */
+test("the catalogue names a copy of exactly what is exported", () => {
+  const copied = JSON.parse(read("datasets/catalog.json")).datasets
+    .filter((entry) => entry.mirrors.length > 0).map((entry) => entry.file);
+  assert.deepEqual(copied.sort(), [...EXPORTED].sort());
+});
+
 test("and the card says it is missing rather than leaving it unexplained", () => {
   const terms = JSON.parse(read("datasets/catalog.json")).datasets
     .find((entry) => entry.file === WITHHELD).license_note;

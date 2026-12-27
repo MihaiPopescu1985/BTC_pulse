@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Iterator, Mapping, NamedTuple
 
 from datagen import paths
+from datagen.block_database import MAX_SCRIPT_BYTES
 
 # Keeps a block only if it is on the main chain AND this database is the file the
 # block was first stored in. That drops stale (orphan) blocks, and counts a block
@@ -29,6 +30,19 @@ from datagen import paths
 MAIN_CHAIN_JOIN = "JOIN chain.main_chain AS m ON m.hash = b.hash AND m.db_file = :db_file"
 
 CHAIN_SCHEMA = "chain"
+
+# The genesis block never gets undo data, and spends nothing.
+COUNTED = f"""
+    CREATE TEMP TABLE counted AS
+    SELECT b.id AS block_id, m.height AS height, date(b.time, 'unixepoch') AS day
+    FROM block AS b {MAIN_CHAIN_JOIN}
+    WHERE b.undo = 1 OR m.height = 0;
+"""
+COUNTED_INDEX = "CREATE UNIQUE INDEX temp.counted_block ON counted(block_id)"
+
+# An output, in a query that joins ``counted``, that is a coin somebody can
+# spend. This is the node's own rule for what it lists as unspent.
+IS_A_COIN = f"o.script IS NOT NULL AND length(o.script) <= {MAX_SCRIPT_BYTES} AND c.height > 0"
 
 BLOCK_DATABASE_PATTERN = "blk*.db"
 
@@ -88,6 +102,20 @@ def open_writable(database: Path) -> Iterator[sqlite3.Connection]:
     finally:
         connection.close()
         os.chmod(database, READ_ONLY_MODE)
+
+
+def count_blocks_with_coins(connection: sqlite3.Connection, db_file: str) -> dict[str, int]:
+    """Make the temporary table ``counted``, and return its blocks per UTC day.
+
+    It holds the ``block_id``, ``height`` and ``day`` of the main-chain blocks
+    whose spent coins are known. A block without them would read as one that
+    spent nothing, so anything about spending joins this table, and records how
+    many blocks it held as its progress: while that is less than the main-chain
+    blocks of the database, ``pending`` gives the database again.
+    """
+    connection.execute(COUNTED, {"db_file": db_file})
+    connection.execute(COUNTED_INDEX)
+    return dict(connection.execute("SELECT day, count(*) FROM counted GROUP BY day ORDER BY day"))
 
 
 def main_chain_block_counts() -> dict[str, int]:

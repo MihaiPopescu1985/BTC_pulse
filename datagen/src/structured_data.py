@@ -97,7 +97,7 @@ def dataset_node(
     `archive` is a DOI and it is stated of the catalogue, never of a dataset.
     An `identifier` on a `Dataset` says that the DOI identifies *that dataset*,
     and this one does not: it identifies a dated snapshot of the whole
-    repository -- code, articles and all three files, the series this project
+    repository -- code, articles and every data file, the series this project
     does not license included. Said of the catalogue it is true, and a reader
     following it arrives at the archive that really holds the data.
 

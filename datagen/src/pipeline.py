@@ -19,9 +19,12 @@ from datagen import (
     catalog,
     catalog_page,
     daily_amounts,
+    daily_coins,
+    daily_fees,
     daily_price,
     daily_tx_size,
     main_chain,
+    spending_databases,
     tx_size_database,
 )
 
@@ -33,6 +36,7 @@ class Databases(NamedTuple):
     chain: main_chain.Summary
     amounts: amounts_database.Update
     tx_sizes: tx_size_database.Update
+    spending: spending_databases.Update
 
 
 class Datasets(NamedTuple):
@@ -40,15 +44,17 @@ class Datasets(NamedTuple):
 
     amount_days: int
     tx_size_days: int
+    fee_days: int
+    coin_days: int
     price_days: int
     catalogued: int
 
 
 def update_databases(*, at_once: int = 1, verbose: bool = True) -> Databases:
-    """Parse new block files, resolve the main chain, then aggregate both.
+    """Parse new block files, resolve the main chain, then aggregate.
 
     Args:
-        at_once: how many block files to load at the same time.
+        at_once: how many files to load, and databases to read, at the same time.
         verbose: print progress.
 
     Returns:
@@ -58,18 +64,21 @@ def update_databases(*, at_once: int = 1, verbose: bool = True) -> Databases:
     chain = main_chain.rebuild(verbose=verbose)
     amounts = amounts_database.update(verbose=verbose)
     tx_sizes = tx_size_database.update(verbose=verbose)
-    return Databases(parsed=parsed, chain=chain, amounts=amounts, tx_sizes=tx_sizes)
+    spending = spending_databases.update(at_once=at_once, verbose=verbose)
+    return Databases(
+        parsed=parsed, chain=chain, amounts=amounts, tx_sizes=tx_sizes, spending=spending
+    )
 
 
 def publish_datasets(
     *, verbose: bool = True, written: datetime | None = None
 ) -> Datasets:
-    """Write the three datasets from the databases and from Binance.
+    """Write the datasets from the databases and from Binance.
 
-    The price dataset is fetched last, so a failed request leaves the two
+    The price dataset is fetched last, so a failed request leaves the
     on-chain datasets published rather than holding them back.
 
-    The catalogue is written after all three, because it reads them: it is a
+    The catalogue is written after all of them, because it reads them: it is a
     description of what was just published, and describing a file before
     writing it would describe the one before. The page stating the catalogue
     comes last for the same reason, and from the catalogue just written rather
@@ -89,6 +98,12 @@ def publish_datasets(
     tx_sizes = daily_tx_size.publish()
     _say(verbose, f"{len(tx_sizes)} days in {daily_tx_size.DEFAULT_PATH}")
 
+    fees = daily_fees.publish()
+    _say(verbose, f"{len(fees)} days in {daily_fees.DEFAULT_PATH}")
+
+    coins = daily_coins.publish()
+    _say(verbose, f"{len(coins)} days in {daily_coins.DEFAULT_PATH}")
+
     prices = daily_price.update()
     _say(verbose, f"{len(prices)} days in {daily_price.DEFAULT_PATH}")
 
@@ -103,6 +118,8 @@ def publish_datasets(
     return Datasets(
         amount_days=len(amounts),
         tx_size_days=len(tx_sizes),
+        fee_days=len(fees),
+        coin_days=len(coins),
         price_days=len(prices),
         catalogued=len(catalogue["datasets"]),
     )

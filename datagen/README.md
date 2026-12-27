@@ -8,10 +8,11 @@ workspace root has the layer rules.
 ## What it owns
 
 - **The databases.** The per-file SQLite databases, the `main_chain` table in
-  `chain.db`, `btc_amounts.db` and `btc_tx_size.db`. It is the only thing that
-  writes them.
-- **The published datasets.** `daily_price.json`, `daily_amounts.json` and
-  `daily_tx_size.json`, created and kept up to date.
+  `chain.db`, `btc_amounts.db`, `btc_tx_size.db`, `btc_fees.db`,
+  `btc_coins.db` and `btc_coin_age.db`. It is the only thing that writes them.
+- **The published datasets.** `daily_price.json`, `daily_amounts.json`,
+  `daily_tx_size.json`, `daily_fees.json` and `daily_coins.json`, created and
+  kept up to date.
 - **The catalogue, and the page that states it.** `catalog.json` beside the
   data, a schema per dataset, and `viewer/catalog.html` -- the one file this
   layer writes that is not data. It is written here because the catalogue it
@@ -91,6 +92,25 @@ None of the checks trusts how the databases were made:
   of coins the node lists as unspent, and their value to the satoshi. One coin
   missing anywhere in the chain shows here.
 
+### What was spent, per day
+
+```bash
+python -m datagen.spending_databases --at-once 4
+```
+
+Fees, coins created and spent, and the age of coins each need every block
+database read from end to end. They are read together, once. The first run
+covers the whole chain: measured on 2026-12-27 on 12 files spread over it, 2.6
+seconds a file at three at once and 2.1 at four, which is about four hours
+before any pause for heat. Later runs read only what changed, so every sync does
+it as part of `python -m datagen`, and the command is for a first run or a rebuild.
+
+- **It can be stopped at any moment** with Ctrl+C, and the same command goes on
+  from there.
+- **Nothing else may update the databases while it runs.** They are opened with
+  the promise that they do not change. The run looks at `chain.db` before it
+  stores anything, and stops if it is another file than at the start.
+
 ### Undo data that arrives late
 
 The node writes the coins a block spent when it connects the block, which can
@@ -162,9 +182,10 @@ for hash, with the node 1614 blocks further along. The whole fetch took 8.2
 seconds at some 128000 hashes a second.
 
 A day works the same way. `node_day.py` sums every output of every transaction
-in the day's blocks and files each transaction by its total, taking both
-definitions from the datasets that publish them, and asks only the node. Three
-days from different eras, measured the same day:
+in the day's blocks, files each transaction by its total, works out the fees and
+their median rate, and counts the coins created and spent. It takes the
+definitions from what publishes them, and asks only the node. Three days from
+different eras, measured the same day:
 
 | Day | Blocks | Transactions | Bands | Total |
 |---|---|---|---|---|
@@ -175,6 +196,14 @@ days from different eras, measured the same day:
 Exact to the satoshi, both numbers, against both published datasets. Amounts
 arrive as decimal strings and stay decimal the whole way; a float would have
 lost the last digits of those totals.
+
+The fees and the coins, measured on 2026-12-27, all equal the published ones:
+
+| Day | Fees | Median rate | Coins created | Coins spent |
+|---|---|---|---|---|
+| 2012-06-15 | 33.56188777 BTC | 193 sat/vB | 120,938 | 117,765 |
+| 2017-12-22 | 1495.94647734 BTC | 1000 sat/vB | 1,051,050 | 761,980 |
+| 2026-12-25 | 2.08057602 BTC | 0.176 sat/vB | 1,045,687 | 1,069,073 |
 
 ## What it does not own
 
@@ -265,7 +294,7 @@ on a loopback port: what it checks is the conversation, not the chain.
 
 | Module | What it does | Tests |
 |---|---|---|
-| `paths.py` | every path this layer reads or writes, configured by environment | 17 |
+| `paths.py` | every path this layer reads or writes, configured by environment | 22 |
 | `validation.py` | the field checks and file mechanics the writers share | — |
 | `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
 | `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
@@ -276,16 +305,22 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |
+| `fees_database.py` | per-day fees and the median fee rate | 25 |
+| `coins_database.py` | how many coins each day created and spent | 11 |
+| `coin_age_database.py` | how much bitcoin each day spent, by the day it was created, and how much it created | 14 |
+| `spending_databases.py` | brings those three up to date together | 19 |
 | `addresses.py` | an output's script into the address it pays to, or none | 23 |
 | `daily_price.py` | the price dataset: read, and updated from the exchange | 71 |
 | `daily_amounts.py` | the amounts dataset: read and published | 29 |
 | `daily_tx_size.py` | the band dataset: read and published, and the band definitions | 36 |
+| `daily_fees.py` | the fees dataset: read and published | 23 |
+| `daily_coins.py` | the coins dataset: read and published | 19 |
 | `binance_candles.py` | the exchange conversation | 65 |
 | `node_rpc.py` | the node conversation | 47 |
-| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 24 |
+| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 35 |
 | `catalog_page.py` | the catalogue stated as `viewer/catalog.html` | 12 |
 | `structured_data.py` | the same datasets stated again in schema.org, for a reader that indexes | 14 |
-| `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 15 |
+| `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 20 |
 
 Three tools exist to check the generated data against something that did not
 produce it, and are run by hand rather than by the pipeline:
@@ -295,11 +330,11 @@ produce it, and are run by hand rather than by the pipeline:
 | `verify_databases.py` | the databases against the rules on money, and against the node | 29 |
 | `node_main_chain.py` | the node's own main-chain hash list, to compare against the derived one | 41 |
 | `tx_size_from_files.py` | the band counts rebuilt from the `.dat` files, with no database involved | 51 |
-| `node_day.py` | one UTC day recomputed from the node, with no file and no database | 53 |
+| `node_day.py` | one UTC day recomputed from the node, with no file and no database | 69 |
 
-One invariant neither reader can check on its own is covered by a test: the two
-on-chain datasets are built from the same main chain, so they hold exactly the
-same days. That is what a truncated export breaks, and a per-file check cannot
+One invariant neither reader can check on its own is covered by a test: the
+on-chain datasets are built from the same main chain, so they hold the same
+days. That is what a truncated export breaks, and a per-file check cannot
 see it.
 
 ## What the schema.org markup leaves out, and why
@@ -330,7 +365,7 @@ which is the same reason the sitemap states no `lastmod` from git.
 **The DOI is stated of the catalogue, not of a dataset.** An `identifier` on
 a `Dataset` says that the DOI identifies that dataset. This one does not: it
 identifies a dated snapshot of the whole repository -- code, articles and all
-three files, the price series included -- so it sits on the `DataCatalog` the
+the data files, the price series included -- so it sits on the `DataCatalog` the
 datasets belong to, which is true and still leads a reader to the archive that
 holds them. A reader wanting the exact bytes behind a figure has the pinned
 URL, which is a better answer to that question anyway: the DOI names a day and

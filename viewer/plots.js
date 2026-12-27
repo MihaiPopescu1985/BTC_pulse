@@ -197,6 +197,24 @@ export function lineChart({ data, colour, format, view, scale, unit, zoom = true
 }
 
 /**
+ * A line that goes either side of zero, such as a change from day to day.
+ *
+ * Always linear: a log axis has no zero and nothing below it. Zero is drawn,
+ * because which side of it the line is on is what the chart is read for, and
+ * the days stay at the bottom rather than following it up the plot.
+ */
+export function changeChart(options) {
+  const chart = lineChart({ ...options, scale: "linear" });
+  chart.xAxis.axisLine.onZero = false;
+  chart.series[0].markLine = {
+    silent: true, symbol: "none", label: { show: false },
+    lineStyle: { color: token("--muted"), type: "solid", width: 1 },
+    data: [{ yAxis: 0 }],
+  };
+  return chart;
+}
+
+/**
  * How much room to leave above the highest point and below the lowest.
  *
  * A log axis left to itself rounds out to whole powers of ten: sixty days of a

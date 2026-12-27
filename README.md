@@ -19,7 +19,7 @@ thing for a machine.
 | | Language | Produces |
 |---|---|---|
 | `crawler/` | C | text, parsed out of the block files |
-| `datagen/` | Python | SQLite databases, and the three datasets below |
+| `datagen/` | Python | SQLite databases, and the datasets below |
 | `datasets/` | JSON | the published data: the only data in the repository |
 | `articles/` | Python, Markdown | one question's answer, text and figures together |
 | `viewer/` | JavaScript | the charts, computed in the browser |
@@ -38,7 +38,7 @@ Nothing in the chain depends on any of them.
 
 ## What is published
 
-Three files, described in `datasets/catalog.json`, which `datagen` writes
+The files are described in `datasets/catalog.json`, which `datagen` writes
 beside them every time it publishes: every column with its unit, the day
 boundary, the coverage, how each file is checked against a node, its licence,
 the definitions that surprise readers, and the days that look odd. It is read
@@ -53,7 +53,7 @@ and this section held a table claiming 6547 days for a week after there were
 
 These are committed deliberately: Pages serves the repository, so a dataset
 that is not committed is a chart that does not load. Nothing else here is data.
-Anything derived from these three is computed where it is used and never
+Anything derived from these is computed where it is used and never
 stored, which is the rule that keeps a chart from quietly disagreeing with the
 numbers under it. One exception: an article answers its question offline, in
 Python, and the results it computed are committed beside its text. They are
@@ -99,8 +99,8 @@ pause is not a hang.
 Tests:
 
 ```bash
-python -m pytest datagen -q                    # 782, warnings are errors
-cd viewer && node --test tests/                # 79, no dependencies
+python -m pytest datagen -q                    # 918, warnings are errors
+cd viewer && node --test tests/                # 735, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline end to end, after make in crawler/
 ```
 
@@ -165,7 +165,7 @@ citation usually wants. Each release also has its own, which never moves --
 `v2026.12.22` is <https://doi.org/10.5281/zenodo.25541213> -- and that is the
 one to quote when the release itself is the point.
 
-The on-chain datasets are also copied to
+The amounts and the value bands are also copied to
 [Hugging Face](https://huggingface.co/datasets/mihaineken/btc-pulse), as CSVs
 beside the published JSON, for readers who arrive from there. That copy is a
 snapshot naming the commit it was taken at; the addresses in `datasets/` are
@@ -181,7 +181,7 @@ description gives all three positions, the price series included.
 | What | SPDX | Where |
 |---|---|---|
 | Our code: `crawler/`, `datagen/`, `viewer/`, each article's `analysis.py`, the tests, the tooling | `MIT` | `LICENSE` |
-| `datasets/daily_amounts.json`, `datasets/daily_tx_size.json` | `CC0-1.0` | `LICENSE-DATA` |
+| `datasets/daily_amounts.json`, `datasets/daily_tx_size.json`, `datasets/daily_fees.json`, `datasets/daily_coins.json` | `CC0-1.0` | `LICENSE-DATA` |
 | Article text, `QUESTION.md`, each article's `results.json` | `CC0-1.0` | `LICENSE-DATA` |
 | `datasets/daily_price.json` | `NOASSERTION` | see below |
 | Vendored libraries | their own | `THIRD-PARTY-NOTICES.md` |

@@ -22,6 +22,8 @@ def test_the_datasets_sit_beside_the_subprojects():
         ("DAILY_PRICE_JSON", "daily_price.json"),
         ("DAILY_AMOUNTS_JSON", "daily_amounts.json"),
         ("DAILY_TX_SIZE_JSON", "daily_tx_size.json"),
+        ("DAILY_FEES_JSON", "daily_fees.json"),
+        ("DAILY_COINS_JSON", "daily_coins.json"),
     ],
 )
 def test_each_dataset_is_named_after_its_file(constant, filename):
@@ -34,7 +36,8 @@ def test_each_dataset_is_named_after_its_file(constant, filename):
 def test_the_published_datasets_are_present():
     missing = [
         path.name
-        for path in (paths.DAILY_PRICE_JSON, paths.DAILY_AMOUNTS_JSON, paths.DAILY_TX_SIZE_JSON)
+        for path in (paths.DAILY_PRICE_JSON, paths.DAILY_AMOUNTS_JSON,
+                     paths.DAILY_TX_SIZE_JSON, paths.DAILY_FEES_JSON, paths.DAILY_COINS_JSON)
         if not path.is_file()
     ]
 
@@ -84,7 +87,10 @@ def test_the_environment_is_read_on_call_not_at_import(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize(
     "accessor, filename",
-    [("crawl_binary", "crawl"), ("amounts_db", "btc_amounts.db"), ("chain_db", "chain.db")],
+    [("crawl_binary", "crawl"), ("amounts_db", "btc_amounts.db"),
+     ("fees_db", "btc_fees.db"), ("coins_db", "btc_coins.db"),
+     ("coin_age_db", "btc_coin_age.db"),
+     ("chain_db", "chain.db")],
 )
 def test_the_database_files_follow_the_configured_directory(
     monkeypatch, tmp_path, accessor, filename

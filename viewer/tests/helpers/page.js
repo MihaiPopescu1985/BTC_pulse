@@ -15,21 +15,25 @@ import { readFileSync } from "node:fs";
 
 const MS_PER_DAY = 86400000;
 
-/** A run of days from a start, as the three datasets each spell them. */
+/** A run of days from a start, as the datasets each spell them. */
 export function sampleData({ first = "2024-01-01", days = 400 } = {}) {
   const day = (index) => new Date(Date.parse(`${first}T00:00:00Z`) + index * MS_PER_DAY)
     .toISOString().slice(0, 10);
   const price = [];
   const amounts = {};
+  const fees = [];
+  const coins = [];
   const txSize = [["date", "0-0.001 BTC", "0.001-0.01 BTC", "1000+ BTC"]];
   for (let index = 0; index < days; index += 1) {
     const date = day(index);
     const close = 20000 + index * 10;
     price.push({ timestamp: date, open: close - 5, high: close + 9, low: close - 9, close, volume: 1 });
     amounts[date] = 100000 + index;
+    fees.push({ date, fees: 10 + index, median_rate: 1 + index / 100 });
+    coins.push({ date, created: 1000 + index, spent: 1200 });
     txSize.push([date, 100 + index, 50 + index, 1 + (index % 7)]);
   }
-  return { price, amounts, txSize, first, last: day(days - 1) };
+  return { price, amounts, txSize, fees, coins, first, last: day(days - 1) };
 }
 
 /**
@@ -95,10 +99,10 @@ const element = (id) => ({
 
 const IDS = [
   "amounts-sub", "bands-sub", "charts", "copy", "coverage", "fig-amount",
-  "fig-amount-under",
+  "fig-amount-under", "fees-sub", "coins-sub",
   "fig-price", "fig-price-under", "fig-transactions", "fig-transactions-under",
-  "panel-amounts", "panel-bands", "panel-price", "panel-similar", "panels",
-  "pinned", "plot-amounts", "plot-bands", "plot-price", "presets", "price-sub",
+  "panel-amounts", "panel-bands", "panel-coins", "panel-fees", "panel-price", "panel-similar", "panels",
+  "pinned", "plot-amounts", "plot-bands", "plot-coins", "plot-fees", "plot-price", "presets", "price-sub",
   "problem", "running", "synced",
   "scale", "similar-day", "similar-latest", "similar-length", "similar-list",
   "similar-sub", "theme", "through",
@@ -212,6 +216,9 @@ export async function mount({
     "daily_price.json": data.price,
     "daily_amounts.json": data.amounts,
     "daily_tx_size.json": data.txSize,
+    // Left out where a sample has none, which is a commit older than the dataset.
+    ...(data.coins ? { "daily_coins.json": data.coins } : {}),
+    ...(data.fees ? { "daily_fees.json": data.fees } : {}),
   };
   // The catalogue, which is where the page learns when the datasets were
   // written. `generated: null` is a host that serves one without the field,

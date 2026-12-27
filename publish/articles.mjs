@@ -30,7 +30,7 @@ import {
 } from "../viewer/articles.js";
 import { SITE } from "./site.mjs";
 import { block as schemaBlock, pageNode } from "./structured-data.mjs";
-import { DATASET_FILES, loadPublished } from "../viewer/data.js";
+import { loadPublished } from "../viewer/data.js";
 import { marked } from "../viewer/lib/marked.esm.js";
 
 const ROOT = new URL("../", import.meta.url);
@@ -56,14 +56,15 @@ const git = (...args) => execFileSync("git", args, {
  * the page every time it was generated.
  */
 async function pinnedData(commit) {
-  const at = (file) => git("show", `${commit}:datasets/${file}`);
-  const bodies = Object.fromEntries(
-    Object.values(DATASET_FILES).map((file) => [file, JSON.parse(at(file))]),
-  );
   const when = git("show", "--no-patch", "--format=%cI", commit).trim();
   const loaded = await loadPublished({
     clock: new Date(when),
-    read: async (path) => ({ json: bodies[path.split("/").pop()], modified: null }),
+    // Read as they are asked for: a commit holds the datasets there were on
+    // that day, and a file published since is not in it.
+    read: async (path) => ({
+      json: JSON.parse(git("show", `${commit}:datasets/${path.split("/").pop()}`)),
+      modified: null,
+    }),
   });
   // Said plainly, because the loader's own answer -- whichever host it would
   // have asked -- is not where this came from, and a page must not be built on

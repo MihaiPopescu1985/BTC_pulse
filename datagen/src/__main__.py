@@ -29,7 +29,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("-q", "--quiet", action="store_true", help="no progress output")
     parser.add_argument(
         "--at-once", type=int, default=1, metavar="N",
-        help="load N block files at the same time (default: 1)",
+        help="load N block files, or read N databases, at the same time (default: 1)",
     )
     arguments = parser.parse_args(argv)
 

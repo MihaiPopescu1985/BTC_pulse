@@ -12,18 +12,20 @@ please name BTC_pulse and the commit you read, so the answer can be checked.
 ## Data
 
 [catalog.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/catalog.json)
-describes all three in one file: every column with its unit, the day boundary,
+describes all of them in one file: every column with its unit, the day boundary,
 the coverage, the script that writes it, how it is checked against a node, its
 licence, the definitions that surprise readers, and the days that look odd with
 what the data shows about them. A JSON Schema for each sits in
 [datasets/schema/](https://github.com/MihaiPopescu1985/BTC_pulse/tree/main/datasets/schema).
-Read that first and these three need no explaining.
+Read that first and these need no explaining.
 
 Pin any of these to a commit by replacing `main` with a 40-character commit:
 `https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/<commit>/datasets/<file>`
 
 - [daily_amounts.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/daily_amounts.json): the total value of every output created each UTC day, in BTC. A JSON object keyed by day. Gross output value, so change and newly mined coins are included. CC0 1.0.
 - [daily_tx_size.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/daily_tx_size.json): how many transactions fell into each of eight value bands each UTC day. A JSON array whose first element is the header row and whose rest are one row per day. Counted by a transaction's total output value. CC0 1.0.
+- [daily_fees.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/daily_fees.json): what all transactions of each UTC day paid in fees, in BTC, and the median fee rate, in satoshi per virtual byte, each transaction counting once. A JSON array of objects keyed `date`. Newly mined coins are not included. A null median means the day had only mining rewards. CC0 1.0.
+- [daily_coins.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/daily_coins.json): how many coins each UTC day created and how many it spent. A coin is one transaction output that can be spent, whatever it is worth, so these are counts and not amounts. A JSON array of objects keyed `date`. CC0 1.0.
 - [daily_price.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/datasets/daily_price.json): daily open, high, low, close and volume; volume counts bitcoin, not money. A JSON array of objects keyed `timestamp`. Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to Binance's terms.
 
 ## Docs

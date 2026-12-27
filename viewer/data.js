@@ -9,13 +9,15 @@
  * while the site's front door sits at the root and reaches down. Two literal
  * path maps would be two places for a renamed file to be missed.
  */
-/** Beside the three, and not one of them: it describes them. */
+/** Beside the datasets, and not one of them: it describes them. */
 export const CATALOG_FILE = "catalog.json";
 
 export const DATASET_FILES = {
   price: "daily_price.json",
   amounts: "daily_amounts.json",
   txSize: "daily_tx_size.json",
+  fees: "daily_fees.json",
+  coins: "daily_coins.json",
 };
 
 /** Where the published files are, resolved against this module rather than
@@ -88,8 +90,11 @@ export function sourcesFor(commit) {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export class DataError extends Error {
-  constructor(message) {
+  constructor(message, { status = null } = {}) {
     super(message);
+    // What the host answered, for a caller that has to tell a file that was
+    // never there from one that could not be fetched.
+    this.status = status;
     // Without this the console reports a plain "Error", which hides that the
     // file was the problem rather than the code reading it.
     this.name = "DataError";
@@ -113,7 +118,8 @@ export async function fetchJson(path) {
 export async function fetchDataset(path) {
   const response = await fetch(path, { cache: "no-store" });
   if (!response.ok) {
-    throw new DataError(`${path}: ${response.status} ${response.statusText}`);
+    throw new DataError(`${path}: ${response.status} ${response.statusText}`,
+      { status: response.status });
   }
   const stamped = response.headers?.get?.("last-modified") ?? null;
   const modified = stamped === null ? null : new Date(stamped);
@@ -195,6 +201,45 @@ export function readTxSize(payload, where = DATASETS.txSize) {
   });
   return { labels, rows };
 }
+
+/**
+ * daily_fees.json: one record per day. `medianRate` is null on a day whose
+ * blocks held only mining rewards, which is not a day that paid nothing.
+ */
+export function readFees(payload, where = DATASETS.fees) {
+  if (!Array.isArray(payload)) {
+    throw new DataError(`${where} must be an array of daily records.`);
+  }
+  return payload.map((record, index) => {
+    const day = record?.date;
+    if (!DAY.test(day)) throw new DataError(`${where} record ${index}: "${day}" is not a day.`);
+    const { fees, median_rate: medianRate } = record;
+    if (!Number.isFinite(fees)) throw new DataError(`${where} ${day}: fees is not a number.`);
+    if (medianRate !== null && !Number.isFinite(medianRate)) {
+      throw new DataError(`${where} ${day}: median_rate is not a number or null.`);
+    }
+    return { date: day, fees, medianRate };
+  });
+}
+
+/** daily_coins.json: how many coins each day created and how many it spent. */
+export function readCoins(payload, where = DATASETS.coins) {
+  if (!Array.isArray(payload)) {
+    throw new DataError(`${where} must be an array of daily records.`);
+  }
+  return payload.map((record, index) => {
+    const day = record?.date;
+    if (!DAY.test(day)) throw new DataError(`${where} record ${index}: "${day}" is not a day.`);
+    const { created, spent } = record;
+    for (const [name, count] of Object.entries({ created, spent })) {
+      if (!Number.isInteger(count)) throw new DataError(`${where} ${day}: ${name} is not a count.`);
+    }
+    return { date: day, created, spent };
+  });
+}
+
+/** The datasets a page has to ask for by name, and what reads each. */
+const ALSO = { fees: readFees, coins: readCoins };
 
 /**
  * The UTC day a clock is in. Everything here is reckoned in UTC because the
@@ -302,10 +347,15 @@ export function coverage(rows) {
  * Everything the dashboard draws, fetched together, with the part-day removed
  * and the coverage reported.
  *
+ * `also` names the datasets of `ALSO` this page draws; the others are not
+ * fetched and come back null. So does one that a commit is older than: a link
+ * pinned before a dataset was published still has to open on everything it was
+ * made to show.
+ *
  * @param {{clock?: Date, read?: (path: string) => Promise<unknown>}} options
  */
 export async function loadPublished({
-  clock = new Date(), read = fetchDataset, commit = null, describing = false,
+  clock = new Date(), read = fetchDataset, commit = null, describing = false, also = [],
 } = {}) {
   const today = utcDay(clock);
 
@@ -315,10 +365,14 @@ export async function loadPublished({
   const refused = [];
   for (const candidate of sourcesFor(commit)) {
     try {
-      const [onePrice, oneAmounts, oneTxSize, described] = await Promise.all([
+      const [onePrice, oneAmounts, oneTxSize, added, described] = await Promise.all([
         read(candidate.paths.price),
         read(candidate.paths.amounts),
         read(candidate.paths.txSize),
+        Promise.all(also.map((key) => read(candidate.paths[key]).catch((failure) => {
+          if (commit !== null && failure.status === 404) return null;
+          throw failure;
+        }))),
         // Asked for only by a page that says something about the data as a
         // whole, which is the dashboard. An article draws a chart of the
         // datasets and says nothing about when they were written, and
@@ -332,7 +386,7 @@ export async function loadPublished({
           ? read(candidate.paths.catalog).then((one) => one.json, () => null)
           : null,
       ]);
-      payloads = [onePrice, oneAmounts, oneTxSize];
+      payloads = [onePrice, oneAmounts, oneTxSize, ...added];
       catalogue = described;
       source = candidate;
       break;
@@ -343,7 +397,7 @@ export async function loadPublished({
     }
   }
   if (!payloads) throw new DataError(`could not read the datasets. ${refused.join("; ")}`);
-  const [price, amounts, txSize] = payloads.map((one) => one.json);
+  const [price, amounts, txSize, ...added] = payloads.map((one) => one?.json ?? null);
   // When the datasets were actually written, which only they can say.
   //
   // This was read from the `last-modified` header until 2026-12-23, and that
@@ -357,7 +411,7 @@ export async function loadPublished({
   // The header is still read and still reported, because when the host last
   // served a new copy is a real thing; it is simply not this one.
   const stampedAt = commit === null
-    ? payloads.map((one) => one.modified).filter(Boolean).map((when) => when.getTime())
+    ? payloads.map((one) => one?.modified).filter(Boolean).map((when) => when.getTime())
     : [];
   const modified = stampedAt.length > 0 ? new Date(Math.max(...stampedAt)) : null;
   const generated = new Date(catalogue?.generated ?? NaN);
@@ -369,11 +423,14 @@ export async function loadPublished({
     amounts: readAmounts(amounts),
     bands: bands.rows,
   };
+  const present = also.filter((key, index) => added[index] !== null);
+  for (const key of present) all[key] = ALSO[key](added[also.indexOf(key)]);
   const rows = {
     price: completeDays(all.price, today, source.paths.price),
     amounts: completeDays(all.amounts, today, source.paths.amounts),
     bands: completeDays(all.bands, today, source.paths.txSize),
   };
+  for (const key of present) rows[key] = completeDays(all[key], today, source.paths[key]);
   // Kept apart from the rows above and never merged into them, so that what is
   // computed is computed from finished days whatever a chart chooses to draw.
   const running = {
@@ -381,14 +438,13 @@ export async function loadPublished({
     amounts: runningDay(all.amounts, today),
     bands: runningDay(all.bands, today),
   };
+  for (const key of Object.keys(ALSO)) running[key] = all[key] ? runningDay(all[key], today) : null;
   const labels = bands.labels;
 
-  const each = {
-    price: coverage(rows.price),
-    amounts: coverage(rows.amounts),
-    bands: coverage(rows.bands),
-  };
-  const lasts = Object.values(each).map((one) => one.last).filter(Boolean);
+  const each = Object.fromEntries(
+    Object.entries(rows).map(([key, kept]) => [key, coverage(kept)]),
+  );
+  const lasts = Object.values(each).map((one) => one.last);
   const ahead = Object.values(rows).filter((kept) => kept.ahead)
     .map((kept) => `${kept.where} reaches ${kept.ahead} day(s) past ${today}`);
 
@@ -396,13 +452,14 @@ export async function loadPublished({
     price: rows.price,
     amounts: rows.amounts,
     bands: { labels, rows: rows.bands },
+    ...Object.fromEntries(Object.keys(ALSO).map((key) => [key, rows[key] ?? null])),
     running,
     source: { host: source.host, commit: source.commit, modified, written },
     coverage: {
       ...each,
-      // The day every chart can honestly be drawn through: the earliest of the
-      // three last days, not the latest.
-      through: lasts.length === 3 ? lasts.reduce((a, b) => (a < b ? a : b)) : null,
+      // The day every chart can honestly be drawn through: the earliest of
+      // the last days, not the latest.
+      through: lasts.every(Boolean) ? lasts.reduce((a, b) => (a < b ? a : b)) : null,
       today,
       issues: ahead,
     },
