@@ -80,6 +80,10 @@ SPENDABLE = f"""
 """
 
 
+# The node reads its whole list of unspent coins for one answer, which takes minutes.
+NODE_TIMEOUT = 3600
+
+
 class Coins(NamedTuple):
     """A number of coins, and what they are worth in satoshi."""
 
@@ -286,7 +290,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if blocks != len(settled):
         print(f"WRONG: {blocks} blocks checked, {len(settled)} on the main chain")
         wrong += 1
-    with node_rpc.Node(datadir=arguments.datadir) as node:
+    with node_rpc.Node(datadir=arguments.datadir, timeout=NODE_TIMEOUT) as node:
         wrong += compare_with_node(node, settled, Coins(count, satoshi), sample=arguments.sample)
     print("everything agrees" if not wrong else f"{wrong} things are wrong")
     return 1 if wrong else 0
