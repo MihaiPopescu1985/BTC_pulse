@@ -114,3 +114,13 @@ def test_a_cheap_week_is_one_that_is_cheap_for_the_year_before_it(analysis):
     assert counts["cheap"] == {"weeks": 1, "merging": 1, "share": 1.0}
     assert counts["expensive"] == {"weeks": 1, "merging": 0, "share": 0.0}
     assert counts["all"]["weeks"] == 3
+
+
+def test_the_figure_draws_the_counts_the_text_cites(analysis):
+    results = json.loads(RESULTS.read_text("utf-8"))
+    counts = results["numbers"]["counts"]
+    assert results["charts"]["shares"]["groups"] == [
+        ["Cheap weeks", counts["cheap"]["merging"], counts["cheap"]["weeks"]],
+        ["All weeks", counts["all"]["merging"], counts["all"]["weeks"]],
+        ["Expensive weeks", counts["expensive"]["merging"], counts["expensive"]["weeks"]],
+    ]

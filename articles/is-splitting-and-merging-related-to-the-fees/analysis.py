@@ -232,6 +232,17 @@ def cheap_and_expensive(fee: numpy.ndarray, splitting: numpy.ndarray) -> dict:
     }
 
 
+def shares(counts: dict, rows: list[dict]) -> dict:
+    """The same counts, as the article's figure draws them."""
+    first, last = rows[YEAR * DAYS][DAY_FIELD], rows[-1][DAY_FIELD]
+    names = {"cheap": "Cheap weeks", "all": "All weeks", "expensive": "Expensive weeks"}
+    return {
+        "of": f"weeks when more coins were spent than created, {first} to {last} (UTC)",
+        "groups": [[name, counts[key]["merging"], counts[key]["weeks"]]
+                   for key, name in names.items()],
+    }
+
+
 def unrelated(fee: numpy.ndarray, splitting: numpy.ndarray, r: float) -> dict:
     """The same correlation where no week meets its own fee."""
     shifted = numpy.asarray([
@@ -341,11 +352,12 @@ def main(out: Path | None = None) -> int:
     """Compute everything the article claims, and write it down."""
     pinned()
     rows = daily_rows()
+    numbers = measure(rows)
     results = write(
         out or HERE / "results.json",
         rows=rows,
-        numbers=measure(rows),
-        charts={},
+        numbers=numbers,
+        charts={"shares": shares(numbers["counts"], rows)},
         libraries={
             "numpy": numpy.__version__,
             "scipy": scipy.__version__,

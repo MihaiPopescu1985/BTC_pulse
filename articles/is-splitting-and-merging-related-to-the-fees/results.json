@@ -1,5 +1,26 @@
 {
-  "charts": {},
+  "charts": {
+    "shares": {
+      "groups": [
+        [
+          "Cheap weeks",
+          79,
+          158
+        ],
+        [
+          "All weeks",
+          168,
+          468
+        ],
+        [
+          "Expensive weeks",
+          21,
+          99
+        ]
+      ],
+      "of": "weeks when more coins were spent than created, 2018-01-01 to 2026-12-20 (UTC)"
+    }
+  },
   "meta": {
     "dataset_commit": "dafff30ca1da870dc2bc5322175e3bda7ccc3937",
     "first_day": "2017-01-02",

@@ -1,15 +1,16 @@
-// The two chart kinds a distribution wants, which a time series does not.
+// The chart kinds an article's own results want, which a time series does not.
 //
 // Everything in plots.js plots a value against a day. These plot a value
-// against a number: a density against the return it was measured at, and an
-// autocorrelation against the lag it was measured at. Nothing else about them
+// against a number or a name: a density against the return it was measured at,
+// an autocorrelation against the lag it was measured at, and a share against
+// the group it was counted in. Nothing else about them
 // is different -- same tokens, same frame, no animation, no zoom -- and like
 // the builders next door they take points and return a plain ECharts option,
 // so nothing here knows what an article or a dataset is.
 //
-// Both are drawn from figures an analysis measured once and wrote down. There
+// All are drawn from figures an analysis measured once and wrote down. There
 // is no window to move and no dashboard chart that shows the same thing, which
-// is why neither of them carries a link out.
+// is why none of them carries a link out.
 
 import { frame, token } from "./plots.js";
 
@@ -163,5 +164,42 @@ export function acfChart({ points, band = "95% band", width = 900 }) {
         itemStyle: { color: token("--muted") },
       },
     ],
+  };
+}
+
+/**
+ * One bar per group, saying what part of it was counted.
+ *
+ * The axis is the whole of a group, so half reads as half. Every bar carries
+ * its own figure, because three numbers are not worth hovering for.
+ *
+ * @param {Array<[string, number, number]>} groups  name, how many, out of how many
+ */
+export function sharesChart({ groups, width = 900 }) {
+  const percent = (share) => `${decimals(0).format(share * 100)}%`;
+  return {
+    ...frame(),
+    tooltip: { show: false },
+    grid: { left: width < 480 ? 104 : 128, right: 24, top: 12, bottom: 28 },
+    xAxis: {
+      ...numberAxis({ format: percent, min: 0, max: 1 }),
+      splitLine: { lineStyle: { color: token("--line") } },
+    },
+    yAxis: {
+      type: "category", inverse: true, data: groups.map(([name]) => name),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: token("--line") } },
+      axisLabel: { color: token("--muted"), fontSize: 12 },
+    },
+    dataZoom: [],
+    series: [{
+      type: "bar", barWidth: "50%",
+      data: groups.map(([, counted, total]) => counted / total),
+      itemStyle: { color: token("--accent") },
+      label: {
+        show: true, position: "right", color: token("--ink"), fontSize: 14,
+        formatter: ({ value }) => percent(value),
+      },
+    }],
   };
 }

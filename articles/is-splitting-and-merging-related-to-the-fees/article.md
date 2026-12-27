@@ -2,18 +2,138 @@
 title: Is splitting and merging coins related to the fees?
 date: 2026-12-27
 status: draft
-summary: Merging coins is cheapest when fees are low. Whether people wait for that is a question for the data, and the rules for answering it are written down first.
+summary: Merging coins costs least when fees are low. We checked ten years of weeks to see whether it follows the fee, with the rules for the answer written down first.
 question: When it is cheaper to use Bitcoin, do people merge more of their coins?
+answer: No relation found from one week to the next. Cheap weeks did have more merging than expensive ones, but that count was not the test and does not settle it.
 data: dafff30ca1da870dc2bc5322175e3bda7ccc3937
 written: Claude Opus 5.6
 ---
 
-A payment uses up whole coins and creates new ones. Some days end with more
-coins than they began with, and some with fewer. Every coin used makes a
-transaction bigger, and the fee is paid by size, so merging many coins into one
-costs least when fees are low.
+A bitcoin coin works like a banknote that can have any value. A payment uses up
+whole coins and creates new ones.
 
-This draft asks whether that shows. The method, and what would count as a yes, a
-no or neither, are in `QUESTION.md` beside this text. They were written before
-the two series were compared. The analysis has been run since, and its results
-are in `results.json`; the text about them is still to be written.
+Paying with one coin often leaves two: one for the person you paid, and one that
+comes back to you as change. That is **splitting**. Sending five small coins to
+yourself as one is **merging**. The amount of bitcoin stays the same, apart from
+the fee. Only the number of pieces changes.
+
+The fee depends on the size of a transaction, and every coin it uses makes it
+bigger. So merging many small coins costs least when fees are low. **Do people
+wait for that?**
+
+## How we checked
+
+We compared `#numbers.weeks count` whole weeks, from `#meta.first_day date` to
+`#meta.last_day date`. For each week we took two things:
+
+- **The fee:** what a typical transaction paid for its size.
+- **Splitting or merging:** how many coins were created for every coin used up.
+
+Then we looked at how each one changed from one week to the next. If people
+react to the fee, a week that gets cheaper should also move towards merging.
+
+We looked at changes because two things that drift over ten years can look
+related when they are not. We used whole weeks because fees and activity both
+follow the days of the week, which has the same effect.
+
+The rules for the answer were written down and committed before we calculated
+anything. They are in `QUESTION.md`, beside this text.
+
+```method
+{"method": "weekly"}
+```
+
+## The answer: no relation found
+
+The result is one number, a correlation. At 1 the two always move together, at 0
+there is no relation, and at −1 they always move in opposite directions.
+
+It came out at **`#numbers.correlation.r 2`**, and the range around it goes from
+`#numbers.correlation.low 2` to `#numbers.correlation.high 2`. That range
+includes zero, so we cannot tell this result from no relation at all.
+
+It is close, though: zero is only just inside. But even if there is a relation,
+it looks small. Before starting, we chose `#numbers.matters 1` as the point where
+a relation begins to matter, and the range ends just above it.
+
+It was not steady either: `#numbers.halves.first 2` in the first half of the
+period, and `#numbers.halves.second 2` in the second.
+
+```method
+{"method": "rank_slopes"}
+```
+
+```method
+{"method": "answer"}
+```
+
+## A count that points the other way
+
+We also counted something simpler. We called a week cheap if its fee was in the
+lowest fifth compared with the year before it, and expensive if it was in the
+highest fifth. Then we counted the weeks when more coins were used up than
+created.
+
+```chart
+{"chart": "shares"}
+```
+
+Merging won in `#numbers.counts.cheap.share percent 0` of the cheap weeks, and in
+`#numbers.counts.expensive.share percent 0` of the expensive ones. That is a big
+difference, and it is what you would expect if people did wait for low fees.
+
+It does not change the answer, for two reasons:
+
+- **It was not the test.** We said beforehand that this count would be reported
+  and would not decide anything. Choosing it now, because it looks better, would
+  be choosing the answer.
+- **Weeks are not separate from each other.** Fees can stay low for months. Many
+  cheap weeks in a row may really be one cheap period, and something else that
+  happened in that period could explain the merging.
+
+Both results can be true. People may not react to this week's fee, and still
+merge more during a long cheap period. Our test compares each week only with the
+one before it, so it cannot see that. It would take another article, with its own
+rules written first.
+
+```method
+{"method": "cheap_and_expensive"}
+```
+
+## Two more checks
+
+**Busy weeks.** Busy weeks are usually more expensive, so we looked at the fee and
+the number of transactions together. Splitting followed the number of
+transactions more closely, at `#numbers.busy.transactions.slope 2`. The fee's own
+part was `#numbers.busy.fee.slope 2`, with a range from
+`#numbers.busy.fee.low 2` to `#numbers.busy.fee.high 2`. Here zero is just
+outside, but the number is still small.
+
+**Unrelated weeks.** We moved the fees by half a year or more, so that no week was
+compared with its own fee, and did the same calculation
+`#numbers.unrelated.shifts count` times. `#numbers.unrelated.as_large count` of
+them gave a result at least as large as the real one, in either direction. So the real result is
+larger than most accidents, but not larger than all of them.
+
+Both checks leave room for a weak relation. Neither shows one that matters.
+
+```method
+{"method": "unrelated"}
+```
+
+## What this does not tell us
+
+- **Whether fees cause anything.** Even a strong relation would not show that.
+- **What people do.** We count coins, not people. One company can merge thousands
+  of coins in an hour.
+- **What gave us the idea.** We asked this question because fees were low and
+  merging was high in December 2026. That is a reason to ask, not evidence, and
+  those few weeks are part of the data here.
+
+## How to check this
+
+Every measured number here comes from `results.json` in this article's folder.
+The `analysis.py` beside it wrote that file, and the folds above show parts of
+it. You can also see [the fees and the coins for the same
+period](index.html?charts=fees,coins&from=2017-01-02&to=2026-12-20) on the
+dashboard.
