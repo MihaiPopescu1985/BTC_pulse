@@ -62,8 +62,8 @@ about one day's data rather than a view of the current data.
 
 ## Running it
 
-Most of these are wired to buttons in `simple-runner.yml`; `datagen`'s own test
-run is the one that is not.
+The common ones are buttons in `simple-runner.yml`. Updating the data there runs
+the hourly sync, which also publishes to `main`; the command below does not.
 
 Once, to set up the environment:
 
