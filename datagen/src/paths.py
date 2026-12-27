@@ -74,6 +74,11 @@ def tx_size_db() -> Path:
     return database_dir() / "btc_tx_size.db"
 
 
+def fees_db() -> Path:
+    """Database of per-day fees and fee rates."""
+    return database_dir() / "btc_fees.db"
+
+
 def chain_db() -> Path:
     """Database of block headers and the resolved main chain."""
     return database_dir() / "chain.db"

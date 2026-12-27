@@ -8,8 +8,8 @@ workspace root has the layer rules.
 ## What it owns
 
 - **The databases.** The per-file SQLite databases, the `main_chain` table in
-  `chain.db`, `btc_amounts.db` and `btc_tx_size.db`. It is the only thing that
-  writes them.
+  `chain.db`, `btc_amounts.db`, `btc_tx_size.db` and `btc_fees.db`. It is the
+  only thing that writes them.
 - **The published datasets.** `daily_price.json`, `daily_amounts.json` and
   `daily_tx_size.json`, created and kept up to date.
 - **The catalogue, and the page that states it.** `catalog.json` beside the
@@ -265,7 +265,7 @@ on a loopback port: what it checks is the conversation, not the chain.
 
 | Module | What it does | Tests |
 |---|---|---|
-| `paths.py` | every path this layer reads or writes, configured by environment | 17 |
+| `paths.py` | every path this layer reads or writes, configured by environment | 18 |
 | `validation.py` | the field checks and file mechanics the writers share | — |
 | `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
 | `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
@@ -276,6 +276,7 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |
+| `fees_database.py` | per-day fees and the median fee rate; not run by the pipeline yet, because its first run reads every database | 30 |
 | `addresses.py` | an output's script into the address it pays to, or none | 23 |
 | `daily_price.py` | the price dataset: read, and updated from the exchange | 71 |
 | `daily_amounts.py` | the amounts dataset: read and published | 29 |
