@@ -165,8 +165,24 @@ fi
 
 # The datasets are the product, so they are tested before they are published
 # rather than after somebody notices. Seconds, against a parse of hours.
+#
+# A failure here is the only thing that stops publication, so it is the one
+# place the log must say more than that something went wrong. It used to
+# discard the output and print a single line, and on 2026-12-27 that line was
+# the whole of what was known about an hour with no data: the suite had failed
+# on free disk space, which nothing in the log could have told anyone. So the
+# run is kept, and the end of it -- pytest's own summary of which tests failed
+# and why -- goes into the log, indented to mark it as quoted. The full run
+# stays in a file beside the log for the times when the summary is not
+# enough; the STOP line names the path, which is where it is wanted, and the
+# next successful check removes it so a stale one cannot be read as current.
 say "checking the datasets"
-"$PYTHON" -m pytest datagen -q >/dev/null || stop "datagen's tests fail; publishing nothing"
+REPORT="$LOG.failed-tests"
+if ! "$PYTHON" -m pytest datagen -q -rf --tb=line >"$REPORT" 2>&1; then
+  tail -n 20 "$REPORT" | sed 's/^/    /'
+  stop "datagen's tests fail; publishing nothing. The whole run is in $REPORT"
+fi
+rm -f "$REPORT"
 
 LAST="$("$PYTHON" -c '
 import json
