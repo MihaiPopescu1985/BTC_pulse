@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from datagen import catalog, catalog_page, daily_tx_size, structured_data
+from datagen import catalog, catalog_page, daily_fees, daily_tx_size, structured_data
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VIEWER = REPO_ROOT / "viewer"
@@ -26,7 +26,7 @@ PAGE_URL = "https://example.invalid/viewer/catalog.html"
 
 @pytest.fixture
 def sample():
-    """Three small datasets, enough to be described."""
+    """Small datasets, enough to be described."""
     days = [f"2024-04-{day:02d}" for day in range(1, 31)]
     totals = {day: 1000.0 for day in days}
     buckets = {day: [1] * len(daily_tx_size.BUCKET_LABELS) for day in days}
@@ -37,6 +37,7 @@ def sample():
     ]
     return catalog.build(
         totals=totals, buckets=buckets, records=records,
+        fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
         written=datetime(2024, 5, 1, 12, 0, 0, tzinfo=timezone.utc),
     )
 
@@ -89,7 +90,7 @@ def test_the_price_grants_nothing_and_says_so(blocks):
 
 def test_what_the_project_licenses_names_one_version(blocks):
     """A licence URL without a version identifies a family, not a licence."""
-    for anchor in ("daily_amounts", "daily_tx_size"):
+    for anchor in ("daily_amounts", "daily_tx_size", "daily_fees"):
         licence = blocks[anchor]["license"]
         assert licence == "https://creativecommons.org/publicdomain/zero/1.0/", anchor
         assert blocks[anchor]["creator"] == structured_data.CREATOR, anchor
@@ -205,7 +206,7 @@ def test_the_doi_identifies_the_catalogue_and_never_one_dataset(sample, blocks):
     """A DOI on a `Dataset` would claim it identifies that dataset.
 
     It does not. It identifies a dated snapshot of the whole repository --
-    code, articles and all three files, the series this project licenses
+    code, articles and every data file, the series this project licenses
     nothing over included. Said of the catalogue the datasets belong to, it is
     true and still leads a reader to the archive that holds them.
     """

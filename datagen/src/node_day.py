@@ -2,12 +2,14 @@
 
 Nothing else here takes part: no crawler, no block files, no databases. For
 every main-chain block whose timestamp falls on the day, every output of every
-transaction is summed, and each transaction is put in the value band its total
-falls into. Those are the two definitions the published datasets use, worked out
-from the node's own blocks instead, so a day that agrees agrees twice.
+transaction is summed, each transaction is put in the value band its total falls
+into, and the fee and the size the node gives for it make its fee rate. Those
+are the definitions the published datasets use, worked out from the node's own
+blocks instead.
 
 The bands come from the dataset that publishes them, so a band cannot be checked
-against a different band than the one it was filed under.
+against a different band than the one it was filed under. The median is taken
+the way the fees are aggregated, for the same reason.
 
 Which blocks belong to the day is found by searching the block times. They do
 not strictly increase -- a block only has to be later than the median of the
@@ -23,17 +25,18 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, NamedTuple, Sequence
 
-from datagen import daily_tx_size, node_rpc, validation
+from datagen import daily_tx_size, fees_database, node_rpc, validation
 
 SATOSHI_PER_BTC = 100_000_000
 SECONDS_PER_DAY = 86_400
 
 # How much of the day's own blocks the node is asked for at once: a verbosity
-# that includes every transaction's outputs.
+# that includes every transaction's outputs, its size and its fee.
 BLOCK_VERBOSITY = 2
 
 # Block times may run ahead of or behind real time, so the search starts from a
@@ -52,6 +55,8 @@ class Day(NamedTuple):
     transactions: int
     satoshi: int
     counts: list[int]
+    fees: int
+    median_rate: float | None
     first_height: int
     last_height: int
 
@@ -59,6 +64,11 @@ class Day(NamedTuple):
     def btc(self) -> Decimal:
         """The day's total output value, exactly."""
         return Decimal(self.satoshi) / SATOSHI_PER_BTC
+
+    @property
+    def fees_btc(self) -> Decimal:
+        """The fees the day's transactions paid, exactly."""
+        return Decimal(self.fees) / SATOSHI_PER_BTC
 
 
 class Window(NamedTuple):
@@ -80,7 +90,8 @@ def verify(
 
     Raises:
         ValueError: the day is not spelled ``YYYY-MM-DD``, or the node answered
-            with an amount that is not a whole number of satoshi.
+            with an amount that is not a whole number of satoshi, or without a
+            transaction's fee.
         node_rpc.RpcError: the node could not be reached or refused a call.
         RuntimeError: the day's blocks could not be bracketed.
     """
@@ -93,7 +104,8 @@ def verify(
         tip = connection.call("getblockcount")
         window = bracket(connection, start, end, tip)
 
-        blocks = transactions = satoshi = 0
+        blocks = transactions = satoshi = fees = 0
+        rates: Counter[int] = Counter()
         counts = [0] * len(daily_tx_size.BUCKETS)
         for height, block_hash, block_time in zip(
             range(window.first_height, window.last_height + 1),
@@ -115,6 +127,14 @@ def verify(
                 satoshi += total
                 transactions += 1
                 counts[band_of(total)] += 1
+                # The first one collects the reward, and pays no fee.
+                if number > 0:
+                    fee = as_satoshi(
+                        transaction.get("fee"),
+                        where=f"Block {height} transaction {number} fee",
+                    )
+                    fees += fee
+                    rates[rate_of(fee, transaction["vsize"])] += 1
             del block
     finally:
         if node is None:
@@ -126,6 +146,8 @@ def verify(
         transactions=transactions,
         satoshi=satoshi,
         counts=counts,
+        fees=fees,
+        median_rate=fees_database.median(sorted(rates.items())),
         first_height=window.first_height,
         last_height=window.last_height,
     )
@@ -211,6 +233,11 @@ def band_of(satoshi: int) -> int:
     )
 
 
+def rate_of(fee: int, virtual_bytes: int) -> int:
+    """A fee as satoshi per 1000 virtual bytes, rounded the way they are stored."""
+    return fees_database.rounded((2_000 * fee + virtual_bytes) // (2 * virtual_bytes))
+
+
 def as_satoshi(value: Any, *, where: str) -> int:
     """An amount the node gave in BTC, as a whole number of satoshi.
 
@@ -236,11 +263,16 @@ def describe(result: Day) -> str:
         f"{label}: {count}"
         for label, count in zip(daily_tx_size.BUCKET_LABELS, result.counts)
     )
+    if result.median_rate is None:
+        median = "none, there are only rewards"
+    else:
+        median = f"{result.median_rate / 1_000} sat/vB"
     return (
         f"UTC day {result.day}  (scanned heights {result.first_height}.."
         f"{result.last_height})\n"
         f"blocks: {result.blocks}   transactions: {result.transactions}\n"
         f"total outputs: {result.btc} BTC\n"
+        f"fees: {result.fees_btc} BTC   median rate: {median}\n"
         f"transactions by value band: {bands}"
     )
 

@@ -78,10 +78,11 @@ with node_rpc.Node('http://127.0.0.1:18443', cookie='c1/fake_datadir/.cookie') a
     got = node_day.verify('$DAY', node=node, verbose=False)
 exp = bg.expected_results('c1/blocks', 0)
 sys.exit(0 if got.satoshi == exp['amounts_satoshi']['$DAY']
-            and got.counts == exp['sizes']['$DAY'] else 1)"; then
-  echo "OK   day total and bands match expected"
+            and got.counts == exp['sizes']['$DAY']
+            and [got.fees, got.median_rate] == exp['fees']['$DAY'] else 1)"; then
+  echo "OK   day total, bands and fees match expected"
 else
-  echo "FAIL day total or bands do not match expected"; FAIL=1
+  echo "FAIL day total, bands or fees do not match expected"; FAIL=1
 fi
 kill $NODE 2>/dev/null
 echo; [ $FAIL = 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED"; rm -rf "$W"; exit $FAIL

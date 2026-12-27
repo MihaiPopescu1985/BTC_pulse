@@ -16,7 +16,9 @@ import glob
 import hashlib
 import json
 import os
+import statistics
 import struct
+from decimal import ROUND_HALF_UP, Decimal
 
 MAGIC = bytes([0xF9, 0xBE, 0xB4, 0xD9])
 DEFAULT_KEY = bytes.fromhex("92790676bfcf3f03")
@@ -129,7 +131,7 @@ def utc_ts(year, month, day, hour=0, minute=0, second=0):
 
 
 def transactions(raw_block):
-    """(txid, [(previous txid, position)], output total) of each legacy transaction."""
+    """(txid, [(previous txid, position)], output total, size) of each legacy transaction."""
     ntx, i = read_varint(raw_block, 80)
     found = []
     for _ in range(ntx):
@@ -150,13 +152,29 @@ def transactions(raw_block):
             pl, i = read_varint(raw_block, i)
             i += pl
         i += 4
-        found.append((dsha(raw_block[start:i]), inputs, total))
+        found.append((dsha(raw_block[start:i]), inputs, total, i - start))
     return found
 
 
 def tx_totals(raw_block):
     """Output totals (satoshi) of each transaction in a legacy-format block."""
-    return [total for _, _, total in transactions(raw_block)]
+    return [total for _, _, total, _ in transactions(raw_block)]
+
+
+def tx_fees(raw_block):
+    """(fee, size) of each transaction but the coinbase, which pays none.
+
+    Without witness data a virtual byte is a byte, so the size is both.
+    """
+    return [(sum(coin_spent_by(prev_txid)[0] for prev_txid, _ in inputs) - total, size)
+            for _, inputs, total, size in transactions(raw_block)[1:]]
+
+
+def stored_rate(fee, size):
+    """Satoshi per 1000 bytes, to the unit and then to three digits, halves up."""
+    rate = int((Decimal(fee) * 1000 / size).quantize(Decimal(1), ROUND_HALF_UP))
+    unit = Decimal(10) ** max(0, len(str(rate)) - 3)
+    return int((rate / unit).quantize(Decimal(1), ROUND_HALF_UP) * unit)
 
 
 # --- undo data (rev*.dat) ---------------------------------------------------
@@ -166,11 +184,13 @@ def coin_spent_by(prev_txid):
     """The coin an input spends: (amount, script, height, coinbase).
 
     No transaction in the synthetic chain created it, so it is made up from the
-    txid the input names, and the same input always spends the same coin.
+    txid the input names, and the same input always spends the same coin. It is
+    worth more than any transaction here creates, so no fee is negative, and it
+    names a height that even the shortest of these chains has.
     """
     seed = int.from_bytes(prev_txid[:8], "little")
     script = bytes([0x76, 0xA9, 0x14]) + hashlib.sha256(prev_txid).digest()[:20] + bytes([0x88, 0xAC])
-    return (seed * 12_345 + 1) * 10 ** (seed % 4), script, seed % 900 + 1, seed % 2
+    return 100_000_000_000 + (seed * 12_345 + 1) * 10 ** (seed % 4), script, seed % 50 + 1, seed % 2
 
 
 def core_varint(n):
@@ -198,7 +218,7 @@ def undo_record(raw_block):
     """What the node writes to rev*.dat when it connects this block, framed."""
     spending = transactions(raw_block)[1:]                 # the first one is the coinbase
     payload = varint(len(spending))
-    for _, inputs, _ in spending:
+    for _, inputs, _, _ in spending:
         payload += varint(len(inputs))
         for prev_txid, _ in inputs:
             amount, script, height, coinbase = coin_spent_by(prev_txid)
@@ -259,7 +279,7 @@ def expected_results(blocks_dir, confirmations=6, key=DEFAULT_KEY):
         h = parent[h]
     chain = chain[::-1]
     chain = chain[:max(0, len(chain) - confirmations)]
-    sizes, amounts, spent = {}, {}, []
+    sizes, amounts, spent, fees = {}, {}, [], {}
     for h in chain:
         b = blocks[h]
         day = utc_day(struct.unpack("<I", b[68:72])[0])
@@ -267,7 +287,8 @@ def expected_results(blocks_dir, confirmations=6, key=DEFAULT_KEY):
         for total in tx_totals(b):
             row[max(k for k in range(8) if total >= LOW[k])] += 1
             amounts[day] = amounts.get(day, 0) + total
-        for txid, inputs, _ in transactions(b)[1:]:
+        fees.setdefault(day, []).extend(tx_fees(b))
+        for txid, inputs, _, _ in transactions(b)[1:]:
             for index, (prev_txid, position) in enumerate(inputs):
                 amount, script, created, coinbase = coin_spent_by(prev_txid)
                 spent.append([txid[::-1].hex(), index, prev_txid[::-1].hex(), position,
@@ -277,6 +298,9 @@ def expected_results(blocks_dir, confirmations=6, key=DEFAULT_KEY):
         "sizes": sizes,
         "amounts_satoshi": amounts,
         "spent": sorted(spent),
+        "fees": {d: [sum(fee for fee, _ in paid),
+                     statistics.median(stored_rate(*one) for one in paid) if paid else None]
+                 for d, paid in fees.items()},
         "amounts": {d: a / 100_000_000 for d, a in amounts.items()},
     }
 

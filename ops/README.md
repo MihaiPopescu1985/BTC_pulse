@@ -192,7 +192,7 @@ sync, a person makes it on `dev` like any other change.
 ## When `datasets/catalog.json` conflicts
 
 One file in `datasets/` has two writers, and it is worth knowing which before a
-merge surprises somebody. The three `daily_*.json` are written only by this
+merge surprises somebody. The `daily_*.json` are written only by this
 job. The schemas under `datasets/schema/` are written only by a code commit.
 `catalog.json` is written by both: this job rewrites it every hour because the
 coverage moved, and a change to `datagen/src/catalog.py` rewrites it because
@@ -202,7 +202,7 @@ So a pull request that touched the catalogue can conflict there, and only
 there. Never hand-merge it. It is generated, so:
 
 ```bash
-git checkout --theirs -- datasets/daily_amounts.json datasets/daily_tx_size.json datasets/daily_price.json
+git checkout --theirs -- datasets/daily_amounts.json datasets/daily_tx_size.json datasets/daily_fees.json datasets/daily_price.json
 python -m datagen.catalog
 python -m datagen.catalog_page
 git add datasets viewer/catalog.html
@@ -212,7 +212,7 @@ Take the data from `main`, which owns it, then rebuild the description from
 that data and the merged code.
 
 **Not `python -m datagen datasets`**, which this said until 2026-12-24 and
-which undoes the line above it: that command rebuilds the three datasets from
+which undoes the line above it: that command rebuilds the datasets from
 *this* checkout's databases and from Binance, so a work clone a parse behind
 the sync publishes data older than `main`'s and the merge commits the
 regression. It also stamps `generated` from its own clock, which is the truth

@@ -17,7 +17,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from datagen import catalog, daily_tx_size
+from datagen import catalog, daily_fees, daily_tx_size
 
 #: Any fixed time. What matters in these tests is never which one, only
 #: that it was given rather than read: a catalogue that reads the clock
@@ -30,7 +30,7 @@ DATASETS = REPO_ROOT / "datasets"
 
 @pytest.fixture
 def sample():
-    """Three small datasets, enough to be described."""
+    """Small datasets, enough to be described."""
     days = [f"2024-04-{day:02d}" for day in range(1, 29)] + ["2024-04-29", "2024-04-30"]
     totals = {day: 1000.0 for day in days}
     totals["2024-04-29"] = 10.0
@@ -41,7 +41,8 @@ def sample():
         for day in days
     ]
     return catalog.build(
-        totals=totals, buckets=buckets, records=records, written=WRITTEN
+        totals=totals, buckets=buckets, records=records, written=WRITTEN,
+        fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
     )
 
 
@@ -50,6 +51,7 @@ def _fixtures():
     return {
         "totals": {day: 1000.0 for day in days},
         "buckets": {day: [1] * len(daily_tx_size.BUCKET_LABELS) for day in days},
+        "fees": {day: daily_fees.DayFees(2.0, 1.5) for day in days},
         "records": [
             {"timestamp": day, "open": 1.0, "high": 2.0, "low": 0.5, "close": 1.5,
              "volume": 3.0}
@@ -195,7 +197,9 @@ def test_the_time_written_is_utc_whatever_clock_was_handed_in():
 
 def test_every_dataset_is_described(sample):
     files = [entry["file"] for entry in sample["datasets"]]
-    assert files == ["daily_amounts.json", "daily_tx_size.json", "daily_price.json"]
+    assert files == [
+        "daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_price.json",
+    ]
     for entry in sample["datasets"]:
         assert entry["meaning"]
         assert entry["produced_by"]
@@ -223,6 +227,7 @@ def test_coverage_is_read_and_not_typed(sample):
     shorter = catalog.build(
         totals={"2024-04-01": 5.0},
         buckets={"2024-04-01": [0] * len(daily_tx_size.BUCKET_LABELS)},
+        fees={"2024-04-01": daily_fees.DayFees(0.0, None)},
         records=[{"timestamp": "2024-04-01", "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0}],
         written=WRITTEN,
@@ -240,10 +245,10 @@ def test_the_bands_described_are_the_bands_published(sample):
 
 
 def test_the_price_is_labelled_and_not_licensed(sample):
-    price = sample["datasets"][2]
+    price = sample["datasets"][3]
     assert price["license"] == "NOASSERTION"
     assert price["license_note"] == catalog.PRICE_TERMS
-    for entry in sample["datasets"][:2]:
+    for entry in sample["datasets"][:3]:
         assert entry["license"] == "CC0-1.0"
         assert "license_note" not in entry
 
@@ -264,10 +269,10 @@ def test_no_keyword_claims_what_the_licence_and_the_source_deny(sample):
     price is not on the chain and is not ours to give away, so "on-chain data"
     and "open data" are wrong there in the two ways this project cares about
     most -- and they are exactly the words that a shared list of keywords,
-    written once for all three, would have put there.
+    written once for all of them, would have put there.
     """
-    amounts, tx_size, price = sample["datasets"]
-    for entry in (amounts, tx_size):
+    amounts, tx_size, fees, price = sample["datasets"]
+    for entry in (amounts, tx_size, fees):
         assert "on-chain data" in entry["keywords"], entry["file"]
         assert "open data" in entry["keywords"], entry["file"]
     assert "on-chain data" not in price["keywords"]
@@ -303,6 +308,7 @@ def test_the_unfinished_last_day_is_never_notable():
     built = catalog.build(
         totals=totals,
         buckets={day: [1] * len(daily_tx_size.BUCKET_LABELS) for day in days},
+        fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
         records=[{"timestamp": day, "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0} for day in days],
         written=WRITTEN,
@@ -330,6 +336,7 @@ def test_publishing_writes_a_schema_for_every_dataset(tmp_path, sample):
     written = sorted(path.name for path in (tmp_path / "schema").iterdir())
     assert written == [
         "daily_amounts.schema.json",
+        "daily_fees.schema.json",
         "daily_price.schema.json",
         "daily_tx_size.schema.json",
     ]
@@ -345,7 +352,7 @@ def _published(name):
 
 @pytest.mark.parametrize(
     "dataset",
-    ["daily_amounts.json", "daily_tx_size.json", "daily_price.json"],
+    ["daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_price.json"],
 )
 def test_each_published_dataset_matches_its_published_schema(dataset):
     """The check the schemas exist for.
@@ -495,11 +502,12 @@ def test_the_archive_doi_is_one_doi_said_in_three_places():
     assert catalog.load()["archive"] == catalog.ARCHIVE_URL
 
 
-def test_a_copy_elsewhere_exists_only_for_what_this_project_licenses(sample):
+def test_a_copy_elsewhere_is_named_only_where_there_is_one(sample):
     """A copy on another host is a copy published under a licence.
 
     The series this project grants nothing over is published nowhere else, and
-    the catalogue says so by listing no copy rather than by omitting the key.
+    a dataset nobody has uploaded yet has no copy either. The catalogue says so
+    by listing none rather than by omitting the key.
 
     Checked on a catalogue built now as well as on the committed one: the
     committed file is rewritten by the hourly sync, so a change to the rule
@@ -510,6 +518,9 @@ def test_a_copy_elsewhere_exists_only_for_what_this_project_licenses(sample):
         mirrors = entry["mirrors"]
         if entry["license"] == catalog.NOT_OURS:
             assert mirrors == [], f"{entry['file']} is not ours to copy elsewhere"
+            continue
+        if entry["file"] not in catalog.MIRRORED:
+            assert mirrors == [], f"{entry['file']} names a copy nobody made"
             continue
 
         assert mirrors, f"{entry['file']} names no copy"

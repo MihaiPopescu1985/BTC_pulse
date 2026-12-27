@@ -294,6 +294,120 @@
       </script>
     </div>
 
+    <div class="panel dataset" id="daily_fees">
+      <h2>Transaction fees</h2>
+      <p class="cover">6,563 days, 2009-01-03 to 2026-12-27</p>
+      <p>What people paid to have their transactions included on each UTC day: the fees of all main-chain transactions added up, and the median fee rate. A transaction's fee is the value it spends less the value it creates.</p>
+      <p class="note">A JSON array of objects, one per day, in day order.</p>
+      <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_fees.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_fees.json</code></a></p>
+      <p class="address"><span class="what">Pinned to a commit</span><code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_fees.json</code></p>
+      <div class="entry">
+        <h3>Columns</h3>
+        <ul>
+          <li><code>date</code><span class="unit">date</span> the UTC day, YYYY-MM-DD</li>
+          <li><code>fees</code><span class="unit">BTC</span> all the day's fees added up</li>
+          <li><code>median_rate</code><span class="unit">satoshi per virtual byte</span> half of the day's transactions paid this rate or less, each counting once whatever its size; null on a day with no transactions that could pay a fee</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days and times</h3>
+        <p>UTC. The block header's own timestamp, taken as a UTC day, the same as the amounts.</p>
+      </div>
+      <div class="entry">
+        <h3>Where it comes from</h3>
+        <p>This project's own Bitcoin node, through its block files and the undo files beside them, which hold the coins each block spent.</p>
+      </div>
+      <div class="entry">
+        <h3>How it is checked</h3>
+        <p>The same day's fees and median rate worked out from the fee and the size a running node gives for each transaction, with no block files and no databases taking part. The total is compared exactly, in satoshi. (datagen/src/node_day.py)</p>
+      </div>
+      <div class="entry">
+        <h3>Worth knowing</h3>
+        <ul>
+          <li>Only what senders paid. The new coins a miner also receives for a block are not in it.</li>
+          <li>In the median every transaction counts once, so it says what a typical transaction paid and not what most of the block space cost.</li>
+          <li>A median of 0 is a real figure: in the first years most transactions paid nothing. Null is different: that day's blocks hold only mining rewards, which pay no fee.</li>
+          <li>Each rate is rounded to three digits before the median is taken, so the median is good to three digits and no further.</li>
+          <li>A virtual byte is a quarter of the transaction's weight, rounded up. For a transaction without witness data it is the same as a byte.</li>
+          <li>The last day may still be in progress: its total will grow, and its median can move either way.</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days that look odd</h3>
+        <ul>
+          <li><strong>2012-11-28</strong> block 210,000, the first halving. 43.59397 BTC, against a median of 25.646027 over the 28 days before it: 1.70 times the usual level.</li>
+          <li><strong>2016-07-09</strong> block 420,000, the second halving. 47.400405 BTC, against a median of 61.735304 over the 28 days before it: 0.77 of the usual level.</li>
+          <li><strong>2020-05-11</strong> block 630,000, the third halving. 88.604424 BTC, against a median of 32.851116 over the 28 days before it: 2.70 times the usual level.</li>
+          <li><strong>2023-05-07</strong> 403.91904 BTC, against a median of 26.325584 over the 28 days before it: 15.34 times the usual level.</li>
+          <li><strong>2023-05-08</strong> 635.3538 BTC, against a median of 27.227797 over the 28 days before it: 23.33 times the usual level.</li>
+          <li><strong>2024-04-20</strong> block 840,000, the fourth halving. 1,257.7154 BTC, against a median of 30.267992 over the 28 days before it: 41.55 times the usual level.</li>
+        </ul>
+      </div>
+      <p class="terms">CC0-1.0. Use it for anything; citation is requested, not required.</p>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "@id": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_fees",
+        "name": "BTC_pulse: Transaction fees",
+        "description": "What people paid to have their transactions included on each UTC day: the fees of all main-chain transactions added up, and the median fee rate. A transaction's fee is the value it spends less the value it creates. A JSON array of objects, one per day, in day order. The block header's own timestamp, taken as a UTC day, the same as the amounts.",
+        "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+        "keywords": [
+          "bitcoin",
+          "blockchain",
+          "on-chain data",
+          "transaction fees",
+          "fee rate",
+          "sat/vB",
+          "daily totals",
+          "UTC days",
+          "time series",
+          "open data"
+        ],
+        "creator": {
+          "@type": "Person",
+          "name": "Mihai Popescu"
+        },
+        "isAccessibleForFree": true,
+        "variableMeasured": [
+          {
+            "@type": "PropertyValue",
+            "name": "date",
+            "unitText": "date",
+            "description": "the UTC day, YYYY-MM-DD"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "fees",
+            "unitText": "BTC",
+            "description": "all the day's fees added up"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "median_rate",
+            "unitText": "satoshi per virtual byte",
+            "description": "half of the day's transactions paid this rate or less, each counting once whatever its size; null on a day with no transactions that could pay a fee"
+          }
+        ],
+        "distribution": [
+          {
+            "@type": "DataDownload",
+            "contentUrl": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_fees.json",
+            "encodingFormat": "application/json"
+          }
+        ],
+        "includedInDataCatalog": {
+          "@type": "DataCatalog",
+          "name": "BTC_pulse",
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+          "identifier": "https://doi.org/10.5281/zenodo.25541212"
+        },
+        "temporalCoverage": "2009-01-03/2026-12-27",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+      </script>
+    </div>
+
     <div class="panel dataset" id="daily_price">
       <h2>Daily price</h2>
       <p class="cover">3,420 days, 2017-08-17 to 2026-12-27</p>

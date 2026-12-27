@@ -5,7 +5,7 @@ so the checks that need a node can run without one.
 
     python3 fake_node.py CHAIN_DIR [--port 18443]     (writes CHAIN_DIR/fake_datadir/.cookie)
 
-Supports: getblockcount, getblockhash, getblockheader, getblock <hash> 2 (vout values).
+Supports: getblockcount, getblockhash, getblockheader, getblock <hash> 2 (vout values, sizes and fees).
 """
 import argparse, glob, http.server, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,7 +20,10 @@ def main():
     chain = exp["main_chain"]
     def block_json(h):
         r = raw[h]; t = int.from_bytes(r[68:72], "little")
-        return {"hash": h, "time": t, "tx": [{"vout": [{"value": tot / 1e8}]} for tot in bg.tx_totals(r)]}
+        txs = [{"vout": [{"value": tot / 1e8}]} for tot in bg.tx_totals(r)]
+        for tx, (fee, size) in zip(txs[1:], bg.tx_fees(r)):
+            tx.update(fee=fee / 1e8, vsize=size)
+        return {"hash": h, "time": t, "tx": txs}
     def result(m, p):
         if m == "getblockcount": return len(chain) - 1
         if m == "getblockhash": return chain[p[0]]

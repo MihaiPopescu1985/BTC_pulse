@@ -7,7 +7,7 @@ its output may be committed. `README.md` describes the project itself.
 ## What is likely to trip you up
 
 - **`datagen` is the only writer of `datasets/`.** Do not edit those files, and
-  do not add a fourth one by hand. A computation that needs Python *and* has to
+  do not add another one by hand. A computation that needs Python *and* has to
   appear on the dashboard becomes a dataset there, with the tests that implies.
   A computation that answers one article's question does not: it belongs to
   that article, in its own `analysis.py`.
@@ -123,9 +123,9 @@ test checks it.
 ## Commands
 
 ```bash
-python -m pytest datagen -q                    # 855 tests, warnings are errors
+python -m pytest datagen -q                    # 889 tests, warnings are errors
 python -m pytest articles -q                   # reruns each analysis; needs the network
-cd viewer && node --test tests/                # 275 tests, no dependencies
+cd viewer && node --test tests/                # 711 tests, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline, synthetic, end to end
 python3 testkit/serve.py                       # then /viewer/, from this directory
 ```

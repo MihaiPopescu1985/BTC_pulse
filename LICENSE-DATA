@@ -10,6 +10,7 @@ Everything of ours in this repository that is not code:
 
   datasets/daily_amounts.json    on-chain output totals per UTC day
   datasets/daily_tx_size.json    transaction counts per UTC day and value band
+  datasets/daily_fees.json       transaction fees and median fee rate per UTC day
   articles/*/article.md          article text
   articles/*/QUESTION.md         the question each article pre-registered
   articles/*/results.json        the figures each article's analysis produced
