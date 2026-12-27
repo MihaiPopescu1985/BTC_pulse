@@ -83,6 +83,7 @@ UNDO_START = b"update block set undo = 1 where hash = X'"
 VALUES = b" values ("
 
 DATA_ONLY = b"\x6a"  # OP_RETURN: nothing after it can ever be spent
+MAX_SCRIPT_BYTES = 10_000  # nor can an output whose script is longer than this
 
 UNMATCHED_UNDO = "Rev record at byte "
 

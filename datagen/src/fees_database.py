@@ -30,7 +30,6 @@ from pathlib import Path
 from typing import NamedTuple
 
 from datagen import databases, paths, thermal_guard
-from datagen.databases import MAIN_CHAIN_JOIN
 
 # Printed on every progress line: several aggregations walk the same databases,
 # so the line has to say which of them is speaking.
@@ -65,15 +64,6 @@ SCHEMA = """
         median_rate REAL
     );
 """
-
-# The genesis block never gets undo data, and spends nothing.
-COUNTED = f"""
-    CREATE TEMP TABLE counted AS
-    SELECT b.id AS block_id, date(b.time, 'unixepoch') AS day
-    FROM block AS b {MAIN_CHAIN_JOIN}
-    WHERE b.undo = 1 OR m.height = 0;
-"""
-COUNTED_INDEX = "CREATE UNIQUE INDEX temp.counted_block ON counted(block_id)"
 
 # CROSS JOIN keeps SQLite to the order written: there is no index that finds the
 # transactions of a block. A virtual byte is four units of weight, rounded up.
@@ -170,11 +160,7 @@ def daily_fees(block_database: Path) -> Fees:
     A day whose blocks hold only mining rewards is there, with no fees.
     """
     with databases.open_read_only(block_database) as connection:
-        connection.execute(COUNTED, {"db_file": block_database.name})
-        connection.execute(COUNTED_INDEX)
-        blocks_by_day = dict(
-            connection.execute("SELECT day, count(*) FROM counted GROUP BY day ORDER BY day")
-        )
+        blocks_by_day = databases.count_blocks_with_coins(connection, block_database.name)
         satoshi: Counter[str] = Counter()
         rates: dict[str, Counter[int]] = {day: Counter() for day in blocks_by_day}
         for day, rate, transactions, fees in connection.execute(RATES):

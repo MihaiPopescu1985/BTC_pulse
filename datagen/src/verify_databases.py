@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Iterator, NamedTuple, Sequence
 
 from datagen import databases, node_rpc, paths, thermal_guard
-from datagen.block_database import DATA_ONLY
+from datagen.block_database import DATA_ONLY, MAX_SCRIPT_BYTES
 from datagen.databases import MAIN_CHAIN_JOIN
 from datagen.node_day import as_satoshi
 
@@ -31,10 +31,6 @@ MATURITY = 100
 # Two rewards were each paid by two blocks with the same transaction, which is
 # stored once. So one block of each pair has no reward here.
 REPEATED_REWARDS = frozenset({91722, 91812, 91842, 91880})
-
-# The node leaves out of its unspent coins what can never be spent: scripts that
-# carry data or are longer than this, and the output of the genesis block.
-MAX_SCRIPT_BYTES = 10_000
 
 # CROSS JOIN keeps SQLite to the order written. Left to choose, it looked for the
 # transactions of each block in turn, which the databases have no index for.
@@ -72,6 +68,8 @@ COINS = f"""
     LEFT JOIN out AS o ON o.tx_id = made.id AND o.position = s.prev_position
 """
 
+# What the node counts as a coin: not an output that only carries data, one with
+# a script too long to run, or the output of the genesis block.
 SPENDABLE = f"""
     SELECT count(*), ifnull(sum(o.amount), 0)
     FROM out AS o CROSS JOIN tx AS t ON t.id = o.tx_id

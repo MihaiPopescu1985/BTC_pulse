@@ -79,6 +79,11 @@ def fees_db() -> Path:
     return database_dir() / "btc_fees.db"
 
 
+def coins_db() -> Path:
+    """Database of the coins created and spent per day."""
+    return database_dir() / "btc_coins.db"
+
+
 def chain_db() -> Path:
     """Database of block headers and the resolved main chain."""
     return database_dir() / "chain.db"
