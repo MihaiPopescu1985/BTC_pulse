@@ -58,7 +58,7 @@
       <div class="group" id="presets" role="group" aria-label="Period"></div>
       <div class="group" id="charts" role="group" aria-label="Charts shown"></div>
       <button id="scale" type="button" aria-pressed="true">Log scale</button>
-      <span class="hint">Ctrl and the wheel zooms a chart</span>
+      <span class="hint">Ctrl + wheel zooms</span>
       <span class="spacer"></span>
       <button id="copy" type="button" aria-live="polite"
               title="Copies a link to this view with the data pinned to the commit it came from, so it shows these numbers however long from now">Copy link</button>
@@ -91,6 +91,13 @@
       <div class="sub" id="fees-sub">Median fee rate per UTC day, in satoshi per virtual byte.</div>
       <div class="plot" id="plot-fees" role="img"
            aria-label="Median transaction fee rate per UTC day, in satoshi per virtual byte"></div>
+    </section>
+
+    <section class="panel" id="panel-coins">
+      <h2>Are people splitting or merging coins?</h2>
+      <div class="sub" id="coins-sub">Coins created less coins spent, per UTC day.</div>
+      <div class="plot" id="plot-coins" role="img"
+           aria-label="Coins created less coins spent per UTC day, above and below zero"></div>
     </section>
     </div>
 

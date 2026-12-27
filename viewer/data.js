@@ -17,6 +17,7 @@ export const DATASET_FILES = {
   amounts: "daily_amounts.json",
   txSize: "daily_tx_size.json",
   fees: "daily_fees.json",
+  coins: "daily_coins.json",
 };
 
 /** Where the published files are, resolved against this module rather than
@@ -221,6 +222,25 @@ export function readFees(payload, where = DATASETS.fees) {
   });
 }
 
+/** daily_coins.json: how many coins each day created and how many it spent. */
+export function readCoins(payload, where = DATASETS.coins) {
+  if (!Array.isArray(payload)) {
+    throw new DataError(`${where} must be an array of daily records.`);
+  }
+  return payload.map((record, index) => {
+    const day = record?.date;
+    if (!DAY.test(day)) throw new DataError(`${where} record ${index}: "${day}" is not a day.`);
+    const { created, spent } = record;
+    for (const [name, count] of Object.entries({ created, spent })) {
+      if (!Number.isInteger(count)) throw new DataError(`${where} ${day}: ${name} is not a count.`);
+    }
+    return { date: day, created, spent };
+  });
+}
+
+/** The datasets a page has to ask for by name, and what reads each. */
+const ALSO = { fees: readFees, coins: readCoins };
+
 /**
  * The UTC day a clock is in. Everything here is reckoned in UTC because the
  * datasets are: a reader in Bucharest and a reader in Los Angeles must be told
@@ -327,14 +347,15 @@ export function coverage(rows) {
  * Everything the dashboard draws, fetched together, with the part-day removed
  * and the coverage reported.
  *
- * The fees are read only for a page that draws them, `withFees`, and come back
- * null from a commit older than they are. A link pinned before the fees were
- * published still has to open on everything else it was made to show.
+ * `also` names the datasets of `ALSO` this page draws; the others are not
+ * fetched and come back null. So does one that a commit is older than: a link
+ * pinned before a dataset was published still has to open on everything it was
+ * made to show.
  *
  * @param {{clock?: Date, read?: (path: string) => Promise<unknown>}} options
  */
 export async function loadPublished({
-  clock = new Date(), read = fetchDataset, commit = null, describing = false, withFees = false,
+  clock = new Date(), read = fetchDataset, commit = null, describing = false, also = [],
 } = {}) {
   const today = utcDay(clock);
 
@@ -344,16 +365,14 @@ export async function loadPublished({
   const refused = [];
   for (const candidate of sourcesFor(commit)) {
     try {
-      const [onePrice, oneAmounts, oneTxSize, oneFees, described] = await Promise.all([
+      const [onePrice, oneAmounts, oneTxSize, added, described] = await Promise.all([
         read(candidate.paths.price),
         read(candidate.paths.amounts),
         read(candidate.paths.txSize),
-        withFees
-          ? read(candidate.paths.fees).catch((failure) => {
-            if (commit !== null && failure.status === 404) return null;
-            throw failure;
-          })
-          : null,
+        Promise.all(also.map((key) => read(candidate.paths[key]).catch((failure) => {
+          if (commit !== null && failure.status === 404) return null;
+          throw failure;
+        }))),
         // Asked for only by a page that says something about the data as a
         // whole, which is the dashboard. An article draws a chart of the
         // datasets and says nothing about when they were written, and
@@ -367,7 +386,7 @@ export async function loadPublished({
           ? read(candidate.paths.catalog).then((one) => one.json, () => null)
           : null,
       ]);
-      payloads = [onePrice, oneAmounts, oneTxSize, oneFees];
+      payloads = [onePrice, oneAmounts, oneTxSize, ...added];
       catalogue = described;
       source = candidate;
       break;
@@ -378,7 +397,7 @@ export async function loadPublished({
     }
   }
   if (!payloads) throw new DataError(`could not read the datasets. ${refused.join("; ")}`);
-  const [price, amounts, txSize, fees] = payloads.map((one) => one?.json ?? null);
+  const [price, amounts, txSize, ...added] = payloads.map((one) => one?.json ?? null);
   // When the datasets were actually written, which only they can say.
   //
   // This was read from the `last-modified` header until 2026-12-23, and that
@@ -403,22 +422,23 @@ export async function loadPublished({
     price: readPrice(price),
     amounts: readAmounts(amounts),
     bands: bands.rows,
-    ...(fees === null ? {} : { fees: readFees(fees) }),
   };
+  const present = also.filter((key, index) => added[index] !== null);
+  for (const key of present) all[key] = ALSO[key](added[also.indexOf(key)]);
   const rows = {
     price: completeDays(all.price, today, source.paths.price),
     amounts: completeDays(all.amounts, today, source.paths.amounts),
     bands: completeDays(all.bands, today, source.paths.txSize),
-    ...(all.fees ? { fees: completeDays(all.fees, today, source.paths.fees) } : {}),
   };
+  for (const key of present) rows[key] = completeDays(all[key], today, source.paths[key]);
   // Kept apart from the rows above and never merged into them, so that what is
   // computed is computed from finished days whatever a chart chooses to draw.
   const running = {
     price: runningDay(all.price, today),
     amounts: runningDay(all.amounts, today),
     bands: runningDay(all.bands, today),
-    fees: all.fees ? runningDay(all.fees, today) : null,
   };
+  for (const key of Object.keys(ALSO)) running[key] = all[key] ? runningDay(all[key], today) : null;
   const labels = bands.labels;
 
   const each = Object.fromEntries(
@@ -432,7 +452,7 @@ export async function loadPublished({
     price: rows.price,
     amounts: rows.amounts,
     bands: { labels, rows: rows.bands },
-    fees: rows.fees ?? null,
+    ...Object.fromEntries(Object.keys(ALSO).map((key) => [key, rows[key] ?? null])),
     running,
     source: { host: source.host, commit: source.commit, modified, written },
     coverage: {

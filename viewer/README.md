@@ -257,6 +257,7 @@ url-state.js      the URL, which is the whole view state, for both of the
 periods.js        the period presets and their arithmetic
 buckets.js        grouping days into weeks and months for the stack
 bands.js          the stacked chart's points, and the tooltip that reads them
+coins.js          whether bitcoin was being split into more coins or merged
 fees.js           whether a day's fee rate was high or low, against the year
                   before it
 similar.js        earlier windows whose candles resembled a chosen one,

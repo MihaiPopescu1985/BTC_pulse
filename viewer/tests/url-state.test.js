@@ -6,7 +6,7 @@ import {
   readState, sameState, writeSearch,
 } from "../url-state.js";
 
-const KNOWN = ["price", "amounts", "bands", "fees", "explore"];
+const KNOWN = ["price", "amounts", "bands", "fees", "coins", "explore"];
 const SHA_FULL = "849be5d4b0a0fb7848d166d35c50f06ffd31ebef";
 
 test("an empty query is the default view", () => {

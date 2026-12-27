@@ -1,14 +1,15 @@
-// The dashboard: four charts on one time axis, drawn from the published
+// The dashboard: five charts on one time axis, drawn from the published
 // datasets every time the page is opened.
 //
 // Nothing here is stored or precomputed. The page fetches the files,
 // drops the day still being filled, and draws what is left.
 
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
+import { changeText, describeCoins } from "./coins.js";
 import { loadPublished, timeSince, timeSinceBrief } from "./data.js";
 import { describeFees, rateText } from "./fees.js";
 import { DEFAULT_PERIOD, PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
-import { at, bandsChart, candleChart, compact, grouped, lineChart, token } from "./plots.js";
+import { at, bandsChart, candleChart, changeChart, compact, grouped, lineChart, token } from "./plots.js";
 import { installCopyLink, showPinned } from "./pin.js";
 import { describeSearch, mostSimilar, queryWindow } from "./similar.js";
 import { installTheme } from "./theme.js";
@@ -36,18 +37,20 @@ if (asked.issues.length > 0) {
   note.textContent = `This link was not fully understood: ${asked.issues.join("; ")}.`;
 }
 
-const published = await loadPublished({ commit: asked.state.data, describing: true, withFees: true });
+// The datasets that came after the first links to this page were copied.
+const LATER = ["fees", "coins"];
+const published = await loadPublished({ commit: asked.state.data, describing: true, also: LATER });
 const { coverage } = published;
 
-// A commit from before the fees were published has none, and its links still
-// open: the page then has no fees chart and no button for one.
-const available = DEFAULT_CHARTS.filter((id) => id !== "fees" || published.fees !== null);
+// A commit from before one of those was published does not have it, and its
+// links still open: the page then has no such chart and no button for one.
+const available = DEFAULT_CHARTS.filter((id) => !LATER.includes(id) || published[id] !== null);
 
 // The day in progress, where there is one. Drawn on every chart and counted on
 // none: `published.price` and the rest hold only days that are over, so the
 // similarity search still compares five finished days with five finished days.
 const { running } = published;
-const runningDay = running.price || running.amounts || running.bands || running.fees
+const runningDay = Object.values(running).some(Boolean)
   ? coverage.today
   : null;
 // The charts reach to the day being drawn, not to the last one that finished,
@@ -183,6 +186,14 @@ const BUILDERS = {
     unit: rateText,
     view, scale, running: shaded(running.fees),
   }),
+  coins: () => changeChart({
+    data: withRunning(published.coins, running.coins)
+      .map((row) => [at(row.date), row.created - row.spent]),
+    colour: token("--ink"),
+    format: compact,
+    unit: changeText,
+    view, running: shaded(running.coins),
+  }),
 };
 
 // The stack holds the window, not the history. Bucketing alone is not enough:
@@ -204,7 +215,7 @@ function windowBuckets() {
 
 const charts = [];
 const panels = new Map();
-document.getElementById("panel-fees").hidden = !available.includes("fees");
+for (const id of LATER) document.getElementById(`panel-${id}`).hidden = !available.includes(id);
 for (const id of available) {
   const build = BUILDERS[id];
   const chart = echarts.init(document.getElementById(`plot-${id}`));
@@ -273,6 +284,16 @@ function describeFeeRate() {
     + stillRunning());
 }
 describeFeeRate();
+
+// Said once: neither the period nor the scale button changes any of it, a log
+// scale having nothing below zero.
+if (available.includes("coins")) {
+  say("coins-sub",
+    `${describeCoins(published.coins, longDay)} The line is the coins created less the coins spent, `
+    + "per UTC day: above zero is splitting, below is merging. A coin is one output that can be "
+    + "spent, whatever it is worth. Always on a linear scale."
+    + stillRunning());
+}
 
 // The stack is rebuilt for the window the reader is looking at: a new level of
 // detail when the span crosses a threshold, and new data whenever the window
@@ -389,11 +410,11 @@ for (const name of PRESET_NAMES) {
 
 let shown = asked.state.charts.filter((id) => available.includes(id));
 if (shown.length === 0) {
-  // The link asked for the fees alone, from data that has none.
+  // The link asked only for charts of data that its commit does not have.
   shown = [...available];
   const note = document.getElementById("problem");
   note.hidden = false;
-  note.textContent = "The data this link is pinned to is older than the fees, so it shows the other charts.";
+  note.textContent = "The data this link is pinned to is older than the chart it asks for, so it shows the others.";
 }
 
 // Declared up here rather than beside the panel below, so that writeUrl can
@@ -456,7 +477,7 @@ function applyLayout() {
   }
 }
 
-const LABELS = { price: "Price", amounts: "Amounts", bands: "Bands", fees: "Fees" };
+const LABELS = { price: "Price", amounts: "Amounts", bands: "Bands", fees: "Fees", coins: "Coins" };
 const chartButtons = new Map();
 const chartControls = document.getElementById("charts");
 for (const id of available) {
@@ -485,7 +506,7 @@ scaleButton.addEventListener("click", () => {
   scale = scale === "log" ? "linear" : "log";
   reflectScale();
   redraw(charts);
-  // All of them say which scale they are on. A count of transactions, a price
+  // All that follow the button say which scale they are on. A count of transactions, a price
   // and an amount of bitcoin are none of them the same number read off a log
   // axis as off a linear one, and by here the button is panels away.
   //

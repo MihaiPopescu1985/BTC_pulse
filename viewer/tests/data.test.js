@@ -8,7 +8,7 @@ import {
   coverage,
   isComplete,
   loadPublished,
-  readFees, readAmounts,
+  readCoins, readFees, readAmounts,
   readPrice,
   readTxSize,
   runningDay,
@@ -264,7 +264,7 @@ test("every source names every file", () => {
     // beside it, not today's, or it reports when the live sync last ran as
     // though it were when the snapshot was written.
     assert.deepEqual(Object.keys(source.paths).sort(),
-      ["amounts", "catalog", "fees", "price", "txSize"]);
+      ["amounts", "catalog", "coins", "fees", "price", "txSize"]);
   }
 });
 
@@ -385,7 +385,7 @@ test("the fees are fetched only for a page that draws them", async () => {
   const without = await loadPublished({ clock: CLOCK, read: served(PAYLOADS) });
   assert.equal(without.fees, null);
 
-  const loaded = await loadPublished({ clock: CLOCK, read: served(bodies), withFees: true });
+  const loaded = await loadPublished({ clock: CLOCK, read: served(bodies), also: ["fees"] });
   assert.deepEqual(loaded.fees.map((row) => row.date), ["2026-12-11", "2026-12-12"]);
   assert.equal(loaded.running.fees.date, "2026-12-13");
   assert.equal(loaded.coverage.fees.last, "2026-12-12");
@@ -398,15 +398,35 @@ const refusingFees = (status) => async (path) => {
 
 test("a commit without the fees still loads, and any other failure does not pass for it", async () => {
   const old = await loadPublished({
-    clock: CLOCK, commit: "849be5d", read: refusingFees(404), withFees: true,
+    clock: CLOCK, commit: "849be5d", read: refusingFees(404), also: ["fees"],
   });
   assert.equal(old.fees, null);
   assert.equal(old.coverage.through, "2026-12-12");
 
   await assert.rejects(() => loadPublished({
-    clock: CLOCK, commit: "849be5d", read: refusingFees(503), withFees: true,
+    clock: CLOCK, commit: "849be5d", read: refusingFees(503), also: ["fees"],
   }), /daily_fees/);
   await assert.rejects(() => loadPublished({
-    clock: CLOCK, read: served(PAYLOADS), withFees: true,
+    clock: CLOCK, read: served(PAYLOADS), also: ["fees"],
   }), /daily_fees/, "today's data always has them");
+});
+
+test("the coins are read as counts, and anything else is named", () => {
+  const row = { date: "2026-12-12", created: 5, spent: 7 };
+  assert.deepEqual(readCoins([row]), [row]);
+  assert.throws(() => readCoins({}), /daily_coins\.json must be an array/);
+  assert.throws(() => readCoins([{ ...row, date: "12 Dec" }]), /record 0: "12 Dec" is not a day/);
+  assert.throws(() => readCoins([{ ...row, spent: 1.5 }]), /2026-12-12: spent is not a count/);
+  assert.throws(() => readCoins([{ date: "2026-12-12", spent: 1 }]), /created is not a count/);
+});
+
+test("a page gets the datasets it names, each on its own", async () => {
+  const coins = [{ date: "2026-12-12", created: 5, spent: 7 }];
+  const bodies = { ...PAYLOADS, [DATASETS.fees]: FEES, [DATASETS.coins]: coins };
+  const both = await loadPublished({ clock: CLOCK, read: served(bodies), also: ["fees", "coins"] });
+  assert.deepEqual(both.coins, coins);
+  assert.equal(both.fees.length, 2);
+
+  const one = await loadPublished({ clock: CLOCK, read: served(bodies), also: ["coins"] });
+  assert.deepEqual([one.coins, one.fees, one.running.fees], [coins, null, null]);
 });
