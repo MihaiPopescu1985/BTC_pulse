@@ -14,6 +14,7 @@ from datagen import (
     __main__,
     amounts_database,
     daily_amounts,
+    daily_coins,
     daily_fees,
     daily_price,
     daily_tx_size,
@@ -56,6 +57,10 @@ def calls(monkeypatch):
     monkeypatch.setattr(
         "datagen.daily_fees.publish",
         record("fees json", {f"2020-01-0{day}": None for day in (1, 2, 3)}),
+    )
+    monkeypatch.setattr(
+        "datagen.daily_coins.publish",
+        record("coins json", {f"2020-01-0{day}": None for day in (1, 2, 3, 4)}),
     )
     monkeypatch.setattr(
         "datagen.daily_amounts.publish", record("amounts json", {"2020-01-01": 1.0})
@@ -128,7 +133,7 @@ def test_the_price_dataset_is_fetched_last(calls):
     pipeline.publish_datasets(verbose=False)
 
     assert names(calls) == [
-        "amounts json", "tx size json", "fees json", "price json", "catalog", "catalog page",
+        "amounts json", "tx size json", "fees json", "coins json", "price json", "catalog", "catalog page",
     ]
 
 
@@ -141,14 +146,14 @@ def test_a_failed_price_fetch_leaves_the_on_chain_datasets_published(monkeypatch
     with pytest.raises(RuntimeError, match="no network"):
         pipeline.publish_datasets(verbose=False)
 
-    assert names(calls) == ["amounts json", "tx size json", "fees json"]
+    assert names(calls) == ["amounts json", "tx size json", "fees json", "coins json"]
 
 
 def test_the_second_phase_reports_how_many_days_each_dataset_holds(calls):
     result = pipeline.publish_datasets(verbose=False)
 
     assert result == pipeline.Datasets(
-        amount_days=1, tx_size_days=2, fee_days=3, price_days=1, catalogued=3
+        amount_days=1, tx_size_days=2, fee_days=3, coin_days=4, price_days=1, catalogued=3
     )
 
 
@@ -191,6 +196,7 @@ def test_each_dataset_is_written_where_its_module_says(calls, capsys):
     assert daily_amounts.DEFAULT_PATH in printed
     assert daily_tx_size.DEFAULT_PATH in printed
     assert daily_fees.DEFAULT_PATH in printed
+    assert daily_coins.DEFAULT_PATH in printed
     assert daily_price.DEFAULT_PATH in printed
 
 
@@ -208,7 +214,7 @@ def test_both_phases_run_when_no_phase_is_named(calls):
 
     assert names(calls) == [
         "parse", "chain", "amounts db", "tx size db", "spending dbs",
-        "amounts json", "tx size json", "fees json", "price json", "catalog", "catalog page",
+        "amounts json", "tx size json", "fees json", "coins json", "price json", "catalog", "catalog page",
     ]
 
 
@@ -222,7 +228,7 @@ def test_only_the_datasets_are_published_when_asked(calls):
     __main__.main(["datasets", "--quiet"])
 
     assert names(calls) == [
-        "amounts json", "tx size json", "fees json", "price json", "catalog", "catalog page",
+        "amounts json", "tx size json", "fees json", "coins json", "price json", "catalog", "catalog page",
     ]
 
 

@@ -408,6 +408,122 @@
       </script>
     </div>
 
+    <div class="panel dataset" id="daily_coins">
+      <h2>Coins created and spent</h2>
+      <p class="cover">6,563 days, 2009-01-03 to 2026-12-27</p>
+      <p>How many coins the main-chain transactions of each UTC day created and how many they spent. A coin is one transaction output that can be spent, whatever it is worth. A payment uses up whole coins and makes new ones.</p>
+      <p class="note">A JSON array of objects, one per day, in day order.</p>
+      <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_coins.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_coins.json</code></a></p>
+      <p class="address"><span class="what">Pinned to a commit</span><code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_coins.json</code></p>
+      <div class="entry">
+        <h3>Columns</h3>
+        <ul>
+          <li><code>date</code><span class="unit">date</span> the UTC day, YYYY-MM-DD</li>
+          <li><code>created</code><span class="unit">coins</span> outputs created that day that can be spent</li>
+          <li><code>spent</code><span class="unit">coins</span> outputs spent that day, whenever they were created</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days and times</h3>
+        <p>UTC. The block header's own timestamp, taken as a UTC day, the same as the amounts.</p>
+      </div>
+      <div class="entry">
+        <h3>Where it comes from</h3>
+        <p>This project's own Bitcoin node, through its block files and the undo files beside them, which hold the coins each block spent.</p>
+      </div>
+      <div class="entry">
+        <h3>How it is checked</h3>
+        <p>The same day's outputs and inputs counted in a running node's blocks, with no block files and no databases taking part, against both published counts. Compared exactly. (datagen/src/node_day.py)</p>
+      </div>
+      <div class="entry">
+        <h3>Worth knowing</h3>
+        <ul>
+          <li>These are numbers of coins, not amounts of bitcoin. A coin of one satoshi counts the same as a coin of a thousand bitcoin.</li>
+          <li>More created than spent means that bitcoin was split into more coins that day; more spent than created means that coins were merged.</li>
+          <li>Everything created less everything spent, from the first day to any other, is how many coins existed at the end of that day.</li>
+          <li>Outputs that can never be spent are not counted: those that only carry data, those with a script longer than 10,000 bytes, and the one in the first block. This is the node's own rule. So a day can have many more outputs than coins created.</li>
+          <li>A coin created and spent on the same day is in both counts, and the coins that pay a miner's reward are among those created.</li>
+          <li>The last day may still be in progress.</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days that look odd</h3>
+        <ul>
+          <li><strong>2012-11-28</strong> block 210,000, the first halving. 90,213 coins created, against a median of 77,568 over the 28 days before it: 1.16 times the usual level.</li>
+          <li><strong>2016-07-09</strong> block 420,000, the second halving. 505,922 coins created, against a median of 582,464 over the 28 days before it: 0.87 of the usual level.</li>
+          <li><strong>2020-05-11</strong> block 630,000, the third halving. 828,772 coins created, against a median of 819,186 over the 28 days before it: 1.01 times the usual level.</li>
+          <li><strong>2023-05-01</strong> 1,678,403 coins created, against a median of 996,149 over the 28 days before it: 1.68 times the usual level.</li>
+          <li><strong>2023-11-04</strong> 1,793,372 coins created, against a median of 907,822 over the 28 days before it: 1.98 times the usual level.</li>
+          <li><strong>2023-11-05</strong> 1,622,392 coins created, against a median of 913,750.5 over the 28 days before it: 1.78 times the usual level.</li>
+          <li><strong>2024-04-20</strong> block 840,000, the fourth halving. 1,388,372 coins created, against a median of 1,338,927 over the 28 days before it: 1.04 times the usual level.</li>
+        </ul>
+      </div>
+      <p class="terms">CC0-1.0. Use it for anything; citation is requested, not required.</p>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "@id": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_coins",
+        "name": "BTC_pulse: Coins created and spent",
+        "description": "How many coins the main-chain transactions of each UTC day created and how many they spent. A coin is one transaction output that can be spent, whatever it is worth. A payment uses up whole coins and makes new ones. A JSON array of objects, one per day, in day order. The block header's own timestamp, taken as a UTC day, the same as the amounts.",
+        "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+        "keywords": [
+          "bitcoin",
+          "blockchain",
+          "on-chain data",
+          "UTXO",
+          "unspent outputs",
+          "outputs created",
+          "outputs spent",
+          "daily totals",
+          "UTC days",
+          "time series",
+          "open data"
+        ],
+        "creator": {
+          "@type": "Person",
+          "name": "Mihai Popescu"
+        },
+        "isAccessibleForFree": true,
+        "variableMeasured": [
+          {
+            "@type": "PropertyValue",
+            "name": "date",
+            "unitText": "date",
+            "description": "the UTC day, YYYY-MM-DD"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "created",
+            "unitText": "coins",
+            "description": "outputs created that day that can be spent"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "spent",
+            "unitText": "coins",
+            "description": "outputs spent that day, whenever they were created"
+          }
+        ],
+        "distribution": [
+          {
+            "@type": "DataDownload",
+            "contentUrl": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_coins.json",
+            "encodingFormat": "application/json"
+          }
+        ],
+        "includedInDataCatalog": {
+          "@type": "DataCatalog",
+          "name": "BTC_pulse",
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+          "identifier": "https://doi.org/10.5281/zenodo.25541212"
+        },
+        "temporalCoverage": "2009-01-03/2026-12-27",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+      </script>
+    </div>
+
     <div class="panel dataset" id="daily_price">
       <h2>Daily price</h2>
       <p class="cover">3,420 days, 2017-08-17 to 2026-12-27</p>

@@ -38,7 +38,7 @@ Nothing in the chain depends on any of them.
 
 ## What is published
 
-Four files, described in `datasets/catalog.json`, which `datagen` writes
+The files are described in `datasets/catalog.json`, which `datagen` writes
 beside them every time it publishes: every column with its unit, the day
 boundary, the coverage, how each file is checked against a node, its licence,
 the definitions that surprise readers, and the days that look odd. It is read
@@ -99,7 +99,7 @@ pause is not a hang.
 Tests:
 
 ```bash
-python -m pytest datagen -q                    # 889, warnings are errors
+python -m pytest datagen -q                    # 918, warnings are errors
 cd viewer && node --test tests/                # 727, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline end to end, after make in crawler/
 ```
@@ -181,7 +181,7 @@ description gives all three positions, the price series included.
 | What | SPDX | Where |
 |---|---|---|
 | Our code: `crawler/`, `datagen/`, `viewer/`, each article's `analysis.py`, the tests, the tooling | `MIT` | `LICENSE` |
-| `datasets/daily_amounts.json`, `datasets/daily_tx_size.json`, `datasets/daily_fees.json` | `CC0-1.0` | `LICENSE-DATA` |
+| `datasets/daily_amounts.json`, `datasets/daily_tx_size.json`, `datasets/daily_fees.json`, `datasets/daily_coins.json` | `CC0-1.0` | `LICENSE-DATA` |
 | Article text, `QUESTION.md`, each article's `results.json` | `CC0-1.0` | `LICENSE-DATA` |
 | `datasets/daily_price.json` | `NOASSERTION` | see below |
 | Vendored libraries | their own | `THIRD-PARTY-NOTICES.md` |

@@ -16,8 +16,9 @@ DAY = "2013-03-16"
 MIDNIGHT = node_day.day_start(DAY)
 COIN = node_day.SATOSHI_PER_BTC
 
-# What every transaction but a block's first one pays, and its size.
-FEE, VSIZE = 300, 200
+# What every transaction but a block's first one pays, its size, and how
+# many coins it spends.
+FEE, VSIZE, INPUTS = 300, 200, 2
 
 
 def hash_of(height: int) -> str:
@@ -41,8 +42,9 @@ def chain(fake_node):
             "hash": params[0],
             "time": times[at[params[0]]],
             "tx": [
-                {"vout": [{"value": amount / COIN} for amount in outputs]}
-                | ({"fee": FEE / COIN, "vsize": VSIZE} if number else {})
+                {"vout": [{"value": amount / COIN, "scriptPubKey": {"hex": "51"}}
+                          for amount in outputs]}
+                | ({"fee": FEE / COIN, "vsize": VSIZE, "vin": [{}] * INPUTS} if number else {})
                 for number, outputs in enumerate(blocks[at[params[0]]][1])
             ],
         }
@@ -195,6 +197,8 @@ def test_a_day_with_no_blocks_is_all_zeros(chain, node):
         counts=[0] * len(daily_tx_size.BUCKETS),
         fees=0,
         median_rate=None,
+        created=0,
+        spent=0,
         first_height=result.first_height,
         last_height=result.last_height,
     )
@@ -322,10 +326,41 @@ def test_a_rate_is_rounded_the_way_it_is_stored(fee, size, rate):
 def test_a_fee_the_node_does_not_give_is_refused(chain, node, fake_node):
     """A node without the undo data leaves the fee out, and zero would be a lie."""
     chain([(day_of(-1), []), (day_of(2), []), (day_of(30), [])])
-    fake_node.answers["getblock"] = lambda _: {"tx": [{"vout": []}, {"vout": [], "vsize": 1}]}
+    fake_node.answers["getblock"] = lambda _: {"tx": [{"vout": []}, {"vout": [], "vin": [], "vsize": 1}]}
 
     with pytest.raises(ValueError, match="transaction 1 fee"):
         node_day.verify(DAY, node=node, verbose=False)
+
+
+# --- the coins --------------------------------------------------------------
+
+
+def test_every_output_is_a_coin_and_every_input_spends_one(chain, node, capsys):
+    chain([
+        (day_of(-1), [[1], [1]]),
+        (day_of(2), [[50 * COIN], [1, 2, 3]]),
+        (day_of(4), [[50 * COIN], [0], [5]]),
+        (day_of(30), [[1], [1]]),
+    ])
+
+    result = node_day.verify(DAY, node=node)
+
+    assert (result.created, result.spent) == (7, 3 * INPUTS)
+    assert "coins created: 7   spent: 6" in capsys.readouterr().out
+
+
+def test_the_genesis_block_creates_no_coin(chain, node):
+    chain([(day_of(1), [[50 * COIN]]), (day_of(2), [[50 * COIN]]), (day_of(30), [])])
+
+    assert node_day.verify(DAY, node=node, verbose=False).created == 1
+
+
+@pytest.mark.parametrize("script, coin", [
+    ("", True), ("51", True), ("6a", False), ("6a0400000000", False),
+    ("51" * 10_000, True), ("51" * 10_001, False),
+])
+def test_what_can_never_be_spent_is_not_a_coin(script, coin):
+    assert node_day.is_a_coin({"scriptPubKey": {"hex": script}}) is coin
 
 
 # --- the search window ------------------------------------------------------

@@ -11,7 +11,8 @@ workspace root has the layer rules.
   `chain.db`, `btc_amounts.db`, `btc_tx_size.db`, `btc_fees.db`,
   `btc_coins.db` and `btc_coin_age.db`. It is the only thing that writes them.
 - **The published datasets.** `daily_price.json`, `daily_amounts.json`,
-  `daily_tx_size.json` and `daily_fees.json`, created and kept up to date.
+  `daily_tx_size.json`, `daily_fees.json` and `daily_coins.json`, created and
+  kept up to date.
 - **The catalogue, and the page that states it.** `catalog.json` beside the
   data, a schema per dataset, and `viewer/catalog.html` -- the one file this
   layer writes that is not data. It is written here because the catalogue it
@@ -181,9 +182,10 @@ for hash, with the node 1614 blocks further along. The whole fetch took 8.2
 seconds at some 128000 hashes a second.
 
 A day works the same way. `node_day.py` sums every output of every transaction
-in the day's blocks files each transaction by its total, and works out the fees and their median
-rate, taking the definitions from what publishes them, and asks only the node. Three
-days from different eras, measured the same day:
+in the day's blocks, files each transaction by its total, works out the fees and
+their median rate, and counts the coins created and spent. It takes the
+definitions from what publishes them, and asks only the node. Three days from
+different eras, measured the same day:
 
 | Day | Blocks | Transactions | Bands | Total |
 |---|---|---|---|---|
@@ -195,13 +197,13 @@ Exact to the satoshi, both numbers, against both published datasets. Amounts
 arrive as decimal strings and stay decimal the whole way; a float would have
 lost the last digits of those totals.
 
-The fees, measured on 2026-12-27, equal the published ones, total and median:
+The fees and the coins, measured on 2026-12-27, all equal the published ones:
 
-| Day | Fees | Median rate |
-|---|---|---|
-| 2012-06-15 | 33.56188777 BTC | 193 sat/vB |
-| 2017-12-22 | 1495.94647734 BTC | 1000 sat/vB |
-| 2026-12-25 | 2.08057602 BTC | 0.176 sat/vB |
+| Day | Fees | Median rate | Coins created | Coins spent |
+|---|---|---|---|---|
+| 2012-06-15 | 33.56188777 BTC | 193 sat/vB | 120,938 | 117,765 |
+| 2017-12-22 | 1495.94647734 BTC | 1000 sat/vB | 1,051,050 | 761,980 |
+| 2026-12-25 | 2.08057602 BTC | 0.176 sat/vB | 1,045,687 | 1,069,073 |
 
 ## What it does not own
 
@@ -292,7 +294,7 @@ on a loopback port: what it checks is the conversation, not the chain.
 
 | Module | What it does | Tests |
 |---|---|---|
-| `paths.py` | every path this layer reads or writes, configured by environment | 21 |
+| `paths.py` | every path this layer reads or writes, configured by environment | 22 |
 | `validation.py` | the field checks and file mechanics the writers share | — |
 | `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
 | `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
@@ -312,9 +314,10 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `daily_amounts.py` | the amounts dataset: read and published | 29 |
 | `daily_tx_size.py` | the band dataset: read and published, and the band definitions | 36 |
 | `daily_fees.py` | the fees dataset: read and published | 23 |
+| `daily_coins.py` | the coins dataset: read and published | 19 |
 | `binance_candles.py` | the exchange conversation | 65 |
 | `node_rpc.py` | the node conversation | 47 |
-| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 34 |
+| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 35 |
 | `catalog_page.py` | the catalogue stated as `viewer/catalog.html` | 12 |
 | `structured_data.py` | the same datasets stated again in schema.org, for a reader that indexes | 14 |
 | `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 20 |
@@ -327,7 +330,7 @@ produce it, and are run by hand rather than by the pipeline:
 | `verify_databases.py` | the databases against the rules on money, and against the node | 29 |
 | `node_main_chain.py` | the node's own main-chain hash list, to compare against the derived one | 41 |
 | `tx_size_from_files.py` | the band counts rebuilt from the `.dat` files, with no database involved | 51 |
-| `node_day.py` | one UTC day recomputed from the node, with no file and no database | 61 |
+| `node_day.py` | one UTC day recomputed from the node, with no file and no database | 69 |
 
 One invariant neither reader can check on its own is covered by a test: the
 on-chain datasets are built from the same main chain, so they hold the same

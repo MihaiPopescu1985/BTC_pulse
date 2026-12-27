@@ -30,7 +30,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from datagen import daily_amounts, daily_fees, daily_price, daily_tx_size
+from datagen import daily_amounts, daily_coins, daily_fees, daily_price, daily_tx_size
+from datagen.coins_database import DayCoins
 from datagen.paths import DATASETS_DIR
 from datagen.validation import write_json_file
 
@@ -92,6 +93,11 @@ TX_SIZE_KEYWORDS = (
 FEES_KEYWORDS = (
     "bitcoin", "blockchain", "on-chain data", "transaction fees", "fee rate",
     "sat/vB", "daily totals", "UTC days", "time series", "open data",
+)
+COINS_KEYWORDS = (
+    "bitcoin", "blockchain", "on-chain data", "UTXO", "unspent outputs",
+    "outputs created", "outputs spent", "daily totals", "UTC days",
+    "time series", "open data",
 )
 PRICE_KEYWORDS = (
     "bitcoin", "price", "BTCUSDT", "OHLC candles", "daily candles",
@@ -457,6 +463,75 @@ def _fees_entry(fees: dict[str, daily_fees.DayFees]) -> dict[str, Any]:
     }
 
 
+def _coins_entry(coins: dict[str, DayCoins]) -> dict[str, Any]:
+    days = sorted(coins)
+    return {
+        "file": daily_coins.DAILY_COINS_JSON.name,
+        "title": "Coins created and spent",
+        "meaning": (
+            "How many coins the main-chain transactions of each UTC day created "
+            "and how many they spent. A coin is one transaction output that can "
+            "be spent, whatever it is worth. A payment uses up whole coins and "
+            "makes new ones."
+        ),
+        "shape": "A JSON array of objects, one per day, in day order.",
+        "keywords": list(COINS_KEYWORDS),
+        "fields": [
+            {"name": "date", "unit": "date", "what": "the UTC day, YYYY-MM-DD"},
+            {
+                "name": "created",
+                "unit": "coins",
+                "what": "outputs created that day that can be spent",
+            },
+            {
+                "name": "spent",
+                "unit": "coins",
+                "what": "outputs spent that day, whenever they were created",
+            },
+        ],
+        "timezone": "UTC",
+        "day_boundary": (
+            "The block header's own timestamp, taken as a UTC day, the same as "
+            "the amounts."
+        ),
+        "coverage": _coverage(days),
+        "produced_by": "datagen/src/daily_coins.py",
+        "source": (
+            "This project's own Bitcoin node, through its block files and the "
+            "undo files beside them, which hold the coins each block spent."
+        ),
+        "verification": {
+            "tool": "datagen/src/node_day.py",
+            "compares": (
+                "The same day's outputs and inputs counted in a running node's "
+                "blocks, with no block files and no databases taking part, "
+                "against both published counts. Compared exactly."
+            ),
+        },
+        "license": CC0,
+        "urls": _urls(daily_coins.DAILY_COINS_JSON.name),
+        "surprises": [
+            "These are numbers of coins, not amounts of bitcoin. A coin of one "
+            "satoshi counts the same as a coin of a thousand bitcoin.",
+            "More created than spent means that bitcoin was split into more "
+            "coins that day; more spent than created means that coins were "
+            "merged.",
+            "Everything created less everything spent, from the first day to "
+            "any other, is how many coins existed at the end of that day.",
+            "Outputs that can never be spent are not counted: those that only "
+            "carry data, those with a script longer than 10,000 bytes, and the "
+            "one in the first block. This is the node's own rule. So a day can "
+            "have many more outputs than coins created.",
+            "A coin created and spent on the same day is in both counts, and "
+            "the coins that pay a miner's reward are among those created.",
+            "The last day may still be in progress.",
+        ],
+        "notable_days": _notable(
+            days, [float(coins[day].created) for day in days], "coins created"
+        ),
+    }
+
+
 def _price_entry(records: list[dict[str, Any]]) -> dict[str, Any]:
     days = [str(record["timestamp"])[:10] for record in records]
     closes = [float(record["close"]) for record in records]
@@ -543,6 +618,7 @@ def build(
     totals: dict[str, float] | None = None,
     buckets: dict[str, list[int]] | None = None,
     fees: dict[str, daily_fees.DayFees] | None = None,
+    coins: dict[str, DayCoins] | None = None,
     records: list[dict[str, Any]] | None = None,
     written: datetime,
 ) -> dict[str, Any]:
@@ -562,6 +638,7 @@ def build(
     totals = daily_amounts.load_totals() if totals is None else totals
     buckets = daily_tx_size.load_buckets() if buckets is None else buckets
     fees = daily_fees.load_fees() if fees is None else fees
+    coins = daily_coins.load_coins() if coins is None else coins
     records = daily_price.load_records() if records is None else records
     counts = {day: sum(row) for day, row in buckets.items()}
 
@@ -569,6 +646,7 @@ def build(
         _amount_entry(totals, counts),
         _tx_size_entry(buckets),
         _fees_entry(fees),
+        _coins_entry(coins),
         _price_entry(records),
     ]
     # Filled from each entry's own licence rather than written beside it, so
@@ -662,6 +740,22 @@ def _schema_for(entry: dict[str, Any]) -> dict[str, Any]:
                     "date": {"type": "string", "pattern": day},
                     "fees": {"type": "number", "minimum": 0},
                     "median_rate": {"type": ["number", "null"], "minimum": 0},
+                },
+            },
+        }
+    if entry["file"] == "daily_coins.json":
+        return {
+            **base,
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": [field["name"] for field in entry["fields"]],
+                "additionalProperties": False,
+                "properties": {
+                    "date": {"type": "string", "pattern": day},
+                    "created": {"type": "integer", "minimum": 0},
+                    "spent": {"type": "integer", "minimum": 0},
                 },
             },
         }

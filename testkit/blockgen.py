@@ -131,7 +131,7 @@ def utc_ts(year, month, day, hour=0, minute=0, second=0):
 
 
 def transactions(raw_block):
-    """(txid, [(previous txid, position)], output total, size) of each legacy transaction."""
+    """(txid, [(previous txid, position)], output amounts, size) of each legacy transaction."""
     ntx, i = read_varint(raw_block, 80)
     found = []
     for _ in range(ntx):
@@ -145,20 +145,25 @@ def transactions(raw_block):
             sl, i = read_varint(raw_block, i)
             i += sl + 4
         nout, i = read_varint(raw_block, i)
-        total = 0
+        outputs = []
         for _ in range(nout):
-            total += struct.unpack("<Q", raw_block[i:i + 8])[0]
+            outputs.append(struct.unpack("<Q", raw_block[i:i + 8])[0])
             i += 8
             pl, i = read_varint(raw_block, i)
             i += pl
         i += 4
-        found.append((dsha(raw_block[start:i]), inputs, total, i - start))
+        found.append((dsha(raw_block[start:i]), inputs, outputs, i - start))
     return found
+
+
+def tx_outputs(raw_block):
+    """The amounts (satoshi) each transaction creates."""
+    return [outputs for _, _, outputs, _ in transactions(raw_block)]
 
 
 def tx_totals(raw_block):
     """Output totals (satoshi) of each transaction in a legacy-format block."""
-    return [total for _, _, total, _ in transactions(raw_block)]
+    return [sum(outputs) for outputs in tx_outputs(raw_block)]
 
 
 def tx_fees(raw_block):
@@ -166,8 +171,8 @@ def tx_fees(raw_block):
 
     Without witness data a virtual byte is a byte, so the size is both.
     """
-    return [(sum(coin_spent_by(prev_txid)[0] for prev_txid, _ in inputs) - total, size)
-            for _, inputs, total, size in transactions(raw_block)[1:]]
+    return [(sum(coin_spent_by(prev_txid)[0] for prev_txid, _ in inputs) - sum(outputs), size)
+            for _, inputs, outputs, size in transactions(raw_block)[1:]]
 
 
 def stored_rate(fee, size):
@@ -279,8 +284,8 @@ def expected_results(blocks_dir, confirmations=6, key=DEFAULT_KEY):
         h = parent[h]
     chain = chain[::-1]
     chain = chain[:max(0, len(chain) - confirmations)]
-    sizes, amounts, spent, fees = {}, {}, [], {}
-    for h in chain:
+    sizes, amounts, spent, fees, coins = {}, {}, [], {}, {}
+    for number, h in enumerate(chain):
         b = blocks[h]
         day = utc_day(struct.unpack("<I", b[68:72])[0])
         row = sizes.setdefault(day, [0] * 8)
@@ -288,6 +293,11 @@ def expected_results(blocks_dir, confirmations=6, key=DEFAULT_KEY):
             row[max(k for k in range(8) if total >= LOW[k])] += 1
             amounts[day] = amounts.get(day, 0) + total
         fees.setdefault(day, []).extend(tx_fees(b))
+        # Every output here can be spent, but for the one in the genesis block.
+        made_and_used = coins.setdefault(day, [0, 0])
+        if number > 0:
+            made_and_used[0] += sum(map(len, tx_outputs(b)))
+            made_and_used[1] += sum(len(inputs) for _, inputs, _, _ in transactions(b)[1:])
         for txid, inputs, _, _ in transactions(b)[1:]:
             for index, (prev_txid, position) in enumerate(inputs):
                 amount, script, created, coinbase = coin_spent_by(prev_txid)
@@ -298,6 +308,7 @@ def expected_results(blocks_dir, confirmations=6, key=DEFAULT_KEY):
         "sizes": sizes,
         "amounts_satoshi": amounts,
         "spent": sorted(spent),
+        "coins": coins,
         "fees": {d: [sum(fee for fee, _ in paid),
                      statistics.median(stored_rate(*one) for one in paid) if paid else None]
                  for d, paid in fees.items()},

@@ -18,6 +18,7 @@ import jsonschema
 import pytest
 
 from datagen import catalog, daily_fees, daily_tx_size
+from datagen.coins_database import DayCoins
 
 #: Any fixed time. What matters in these tests is never which one, only
 #: that it was given rather than read: a catalogue that reads the clock
@@ -43,6 +44,7 @@ def sample():
     return catalog.build(
         totals=totals, buckets=buckets, records=records, written=WRITTEN,
         fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
+        coins={day: DayCoins(5, 3) for day in days},
     )
 
 
@@ -52,6 +54,7 @@ def _fixtures():
         "totals": {day: 1000.0 for day in days},
         "buckets": {day: [1] * len(daily_tx_size.BUCKET_LABELS) for day in days},
         "fees": {day: daily_fees.DayFees(2.0, 1.5) for day in days},
+        "coins": {day: DayCoins(5, 3) for day in days},
         "records": [
             {"timestamp": day, "open": 1.0, "high": 2.0, "low": 0.5, "close": 1.5,
              "volume": 3.0}
@@ -198,7 +201,8 @@ def test_the_time_written_is_utc_whatever_clock_was_handed_in():
 def test_every_dataset_is_described(sample):
     files = [entry["file"] for entry in sample["datasets"]]
     assert files == [
-        "daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_price.json",
+        "daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_coins.json",
+        "daily_price.json",
     ]
     for entry in sample["datasets"]:
         assert entry["meaning"]
@@ -228,6 +232,7 @@ def test_coverage_is_read_and_not_typed(sample):
         totals={"2024-04-01": 5.0},
         buckets={"2024-04-01": [0] * len(daily_tx_size.BUCKET_LABELS)},
         fees={"2024-04-01": daily_fees.DayFees(0.0, None)},
+        coins={"2024-04-01": DayCoins(1, 0)},
         records=[{"timestamp": "2024-04-01", "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0}],
         written=WRITTEN,
@@ -245,10 +250,10 @@ def test_the_bands_described_are_the_bands_published(sample):
 
 
 def test_the_price_is_labelled_and_not_licensed(sample):
-    price = sample["datasets"][3]
+    price = sample["datasets"][4]
     assert price["license"] == "NOASSERTION"
     assert price["license_note"] == catalog.PRICE_TERMS
-    for entry in sample["datasets"][:3]:
+    for entry in sample["datasets"][:4]:
         assert entry["license"] == "CC0-1.0"
         assert "license_note" not in entry
 
@@ -271,8 +276,8 @@ def test_no_keyword_claims_what_the_licence_and_the_source_deny(sample):
     most -- and they are exactly the words that a shared list of keywords,
     written once for all of them, would have put there.
     """
-    amounts, tx_size, fees, price = sample["datasets"]
-    for entry in (amounts, tx_size, fees):
+    *ours, price = sample["datasets"]
+    for entry in ours:
         assert "on-chain data" in entry["keywords"], entry["file"]
         assert "open data" in entry["keywords"], entry["file"]
     assert "on-chain data" not in price["keywords"]
@@ -309,6 +314,7 @@ def test_the_unfinished_last_day_is_never_notable():
         totals=totals,
         buckets={day: [1] * len(daily_tx_size.BUCKET_LABELS) for day in days},
         fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
+        coins={day: DayCoins(5, 3) for day in days},
         records=[{"timestamp": day, "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0} for day in days],
         written=WRITTEN,
@@ -336,6 +342,7 @@ def test_publishing_writes_a_schema_for_every_dataset(tmp_path, sample):
     written = sorted(path.name for path in (tmp_path / "schema").iterdir())
     assert written == [
         "daily_amounts.schema.json",
+        "daily_coins.schema.json",
         "daily_fees.schema.json",
         "daily_price.schema.json",
         "daily_tx_size.schema.json",
@@ -352,7 +359,8 @@ def _published(name):
 
 @pytest.mark.parametrize(
     "dataset",
-    ["daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_price.json"],
+    ["daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_coins.json",
+     "daily_price.json"],
 )
 def test_each_published_dataset_matches_its_published_schema(dataset):
     """The check the schemas exist for.

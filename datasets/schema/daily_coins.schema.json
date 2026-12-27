@@ -1,0 +1,30 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Coins created and spent",
+    "description": "How many coins the main-chain transactions of each UTC day created and how many they spent. A coin is one transaction output that can be spent, whatever it is worth. A payment uses up whole coins and makes new ones.",
+    "type": "array",
+    "minItems": 1,
+    "items": {
+        "type": "object",
+        "required": [
+            "date",
+            "created",
+            "spent"
+        ],
+        "additionalProperties": false,
+        "properties": {
+            "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "created": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "spent": {
+                "type": "integer",
+                "minimum": 0
+            }
+        }
+    }
+}

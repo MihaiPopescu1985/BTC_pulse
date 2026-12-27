@@ -23,6 +23,7 @@ def test_the_datasets_sit_beside_the_subprojects():
         ("DAILY_AMOUNTS_JSON", "daily_amounts.json"),
         ("DAILY_TX_SIZE_JSON", "daily_tx_size.json"),
         ("DAILY_FEES_JSON", "daily_fees.json"),
+        ("DAILY_COINS_JSON", "daily_coins.json"),
     ],
 )
 def test_each_dataset_is_named_after_its_file(constant, filename):
@@ -36,7 +37,7 @@ def test_the_published_datasets_are_present():
     missing = [
         path.name
         for path in (paths.DAILY_PRICE_JSON, paths.DAILY_AMOUNTS_JSON,
-                     paths.DAILY_TX_SIZE_JSON, paths.DAILY_FEES_JSON)
+                     paths.DAILY_TX_SIZE_JSON, paths.DAILY_FEES_JSON, paths.DAILY_COINS_JSON)
         if not path.is_file()
     ]
 

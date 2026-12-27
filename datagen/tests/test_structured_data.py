@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from datagen import catalog, catalog_page, daily_fees, daily_tx_size, structured_data
+from datagen.coins_database import DayCoins
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VIEWER = REPO_ROOT / "viewer"
@@ -38,6 +39,7 @@ def sample():
     return catalog.build(
         totals=totals, buckets=buckets, records=records,
         fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
+        coins={day: DayCoins(5, 3) for day in days},
         written=datetime(2024, 5, 1, 12, 0, 0, tzinfo=timezone.utc),
     )
 
@@ -90,7 +92,7 @@ def test_the_price_grants_nothing_and_says_so(blocks):
 
 def test_what_the_project_licenses_names_one_version(blocks):
     """A licence URL without a version identifies a family, not a licence."""
-    for anchor in ("daily_amounts", "daily_tx_size", "daily_fees"):
+    for anchor in ("daily_amounts", "daily_tx_size", "daily_fees", "daily_coins"):
         licence = blocks[anchor]["license"]
         assert licence == "https://creativecommons.org/publicdomain/zero/1.0/", anchor
         assert blocks[anchor]["creator"] == structured_data.CREATOR, anchor

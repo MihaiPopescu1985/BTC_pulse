@@ -3,9 +3,9 @@
 Nothing else here takes part: no crawler, no block files, no databases. For
 every main-chain block whose timestamp falls on the day, every output of every
 transaction is summed, each transaction is put in the value band its total falls
-into, and the fee and the size the node gives for it make its fee rate. Those
-are the definitions the published datasets use, worked out from the node's own
-blocks instead.
+into, the fee and the size the node gives for it make its fee rate, and the coins
+it creates and spends are counted. Those are the definitions the published
+datasets use, worked out from the node's own blocks instead.
 
 The bands come from the dataset that publishes them, so a band cannot be checked
 against a different band than the one it was filed under. The median is taken
@@ -31,6 +31,7 @@ from decimal import Decimal
 from typing import Any, NamedTuple, Sequence
 
 from datagen import daily_tx_size, fees_database, node_rpc, validation
+from datagen.block_database import DATA_ONLY, MAX_SCRIPT_BYTES
 
 SATOSHI_PER_BTC = 100_000_000
 SECONDS_PER_DAY = 86_400
@@ -57,6 +58,8 @@ class Day(NamedTuple):
     counts: list[int]
     fees: int
     median_rate: float | None
+    created: int
+    spent: int
     first_height: int
     last_height: int
 
@@ -104,7 +107,7 @@ def verify(
         tip = connection.call("getblockcount")
         window = bracket(connection, start, end, tip)
 
-        blocks = transactions = satoshi = fees = 0
+        blocks = transactions = satoshi = fees = created = spent = 0
         rates: Counter[int] = Counter()
         counts = [0] * len(daily_tx_size.BUCKETS)
         for height, block_hash, block_time in zip(
@@ -127,8 +130,13 @@ def verify(
                 satoshi += total
                 transactions += 1
                 counts[band_of(total)] += 1
-                # The first one collects the reward, and pays no fee.
+                # The output of the genesis block can never be spent.
+                if height > 0:
+                    created += sum(map(is_a_coin, transaction.get("vout", ())))
+                # The first one collects the reward: it spends nothing and pays no
+                # fee.
                 if number > 0:
+                    spent += len(transaction["vin"])
                     fee = as_satoshi(
                         transaction.get("fee"),
                         where=f"Block {height} transaction {number} fee",
@@ -148,6 +156,8 @@ def verify(
         counts=counts,
         fees=fees,
         median_rate=fees_database.median(sorted(rates.items())),
+        created=created,
+        spent=spent,
         first_height=window.first_height,
         last_height=window.last_height,
     )
@@ -233,6 +243,12 @@ def band_of(satoshi: int) -> int:
     )
 
 
+def is_a_coin(output: dict[str, Any]) -> bool:
+    """Whether an output can be spent, by the rule the node lists coins by."""
+    script = bytes.fromhex(output["scriptPubKey"]["hex"])
+    return not script.startswith(DATA_ONLY) and len(script) <= MAX_SCRIPT_BYTES
+
+
 def rate_of(fee: int, virtual_bytes: int) -> int:
     """A fee as satoshi per 1000 virtual bytes, rounded the way they are stored."""
     return fees_database.rounded((2_000 * fee + virtual_bytes) // (2 * virtual_bytes))
@@ -273,6 +289,7 @@ def describe(result: Day) -> str:
         f"blocks: {result.blocks}   transactions: {result.transactions}\n"
         f"total outputs: {result.btc} BTC\n"
         f"fees: {result.fees_btc} BTC   median rate: {median}\n"
+        f"coins created: {result.created}   spent: {result.spent}\n"
         f"transactions by value band: {bands}"
     )
 

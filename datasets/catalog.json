@@ -308,6 +308,99 @@
             "mirrors": []
         },
         {
+            "file": "daily_coins.json",
+            "title": "Coins created and spent",
+            "meaning": "How many coins the main-chain transactions of each UTC day created and how many they spent. A coin is one transaction output that can be spent, whatever it is worth. A payment uses up whole coins and makes new ones.",
+            "shape": "A JSON array of objects, one per day, in day order.",
+            "keywords": [
+                "bitcoin",
+                "blockchain",
+                "on-chain data",
+                "UTXO",
+                "unspent outputs",
+                "outputs created",
+                "outputs spent",
+                "daily totals",
+                "UTC days",
+                "time series",
+                "open data"
+            ],
+            "fields": [
+                {
+                    "name": "date",
+                    "unit": "date",
+                    "what": "the UTC day, YYYY-MM-DD"
+                },
+                {
+                    "name": "created",
+                    "unit": "coins",
+                    "what": "outputs created that day that can be spent"
+                },
+                {
+                    "name": "spent",
+                    "unit": "coins",
+                    "what": "outputs spent that day, whenever they were created"
+                }
+            ],
+            "timezone": "UTC",
+            "day_boundary": "The block header's own timestamp, taken as a UTC day, the same as the amounts.",
+            "coverage": {
+                "first_day": "2009-01-03",
+                "last_day": "2026-12-27",
+                "days": 6563
+            },
+            "produced_by": "datagen/src/daily_coins.py",
+            "source": "This project's own Bitcoin node, through its block files and the undo files beside them, which hold the coins each block spent.",
+            "verification": {
+                "tool": "datagen/src/node_day.py",
+                "compares": "The same day's outputs and inputs counted in a running node's blocks, with no block files and no databases taking part, against both published counts. Compared exactly."
+            },
+            "license": "CC0-1.0",
+            "urls": {
+                "live": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_coins.json",
+                "pinned": "https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_coins.json"
+            },
+            "surprises": [
+                "These are numbers of coins, not amounts of bitcoin. A coin of one satoshi counts the same as a coin of a thousand bitcoin.",
+                "More created than spent means that bitcoin was split into more coins that day; more spent than created means that coins were merged.",
+                "Everything created less everything spent, from the first day to any other, is how many coins existed at the end of that day.",
+                "Outputs that can never be spent are not counted: those that only carry data, those with a script longer than 10,000 bytes, and the one in the first block. This is the node's own rule. So a day can have many more outputs than coins created.",
+                "A coin created and spent on the same day is in both counts, and the coins that pay a miner's reward are among those created.",
+                "The last day may still be in progress."
+            ],
+            "notable_days": [
+                {
+                    "day": "2012-11-28",
+                    "note": "block 210,000, the first halving. 90,213 coins created, against a median of 77,568 over the 28 days before it: 1.16 times the usual level."
+                },
+                {
+                    "day": "2016-07-09",
+                    "note": "block 420,000, the second halving. 505,922 coins created, against a median of 582,464 over the 28 days before it: 0.87 of the usual level."
+                },
+                {
+                    "day": "2020-05-11",
+                    "note": "block 630,000, the third halving. 828,772 coins created, against a median of 819,186 over the 28 days before it: 1.01 times the usual level."
+                },
+                {
+                    "day": "2023-05-01",
+                    "note": "1,678,403 coins created, against a median of 996,149 over the 28 days before it: 1.68 times the usual level."
+                },
+                {
+                    "day": "2023-11-04",
+                    "note": "1,793,372 coins created, against a median of 907,822 over the 28 days before it: 1.98 times the usual level."
+                },
+                {
+                    "day": "2023-11-05",
+                    "note": "1,622,392 coins created, against a median of 913,750.5 over the 28 days before it: 1.78 times the usual level."
+                },
+                {
+                    "day": "2024-04-20",
+                    "note": "block 840,000, the fourth halving. 1,388,372 coins created, against a median of 1,338,927 over the 28 days before it: 1.04 times the usual level."
+                }
+            ],
+            "mirrors": []
+        },
+        {
             "file": "daily_price.json",
             "title": "Daily price",
             "meaning": "One daily candle per UTC day: the open, high, low and close of BTCUSDT on Binance, and the volume traded.",

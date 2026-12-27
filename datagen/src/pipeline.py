@@ -19,6 +19,7 @@ from datagen import (
     catalog,
     catalog_page,
     daily_amounts,
+    daily_coins,
     daily_fees,
     daily_price,
     daily_tx_size,
@@ -44,6 +45,7 @@ class Datasets(NamedTuple):
     amount_days: int
     tx_size_days: int
     fee_days: int
+    coin_days: int
     price_days: int
     catalogued: int
 
@@ -99,6 +101,9 @@ def publish_datasets(
     fees = daily_fees.publish()
     _say(verbose, f"{len(fees)} days in {daily_fees.DEFAULT_PATH}")
 
+    coins = daily_coins.publish()
+    _say(verbose, f"{len(coins)} days in {daily_coins.DEFAULT_PATH}")
+
     prices = daily_price.update()
     _say(verbose, f"{len(prices)} days in {daily_price.DEFAULT_PATH}")
 
@@ -114,6 +119,7 @@ def publish_datasets(
         amount_days=len(amounts),
         tx_size_days=len(tx_sizes),
         fee_days=len(fees),
+        coin_days=len(coins),
         price_days=len(prices),
         catalogued=len(catalogue["datasets"]),
     )

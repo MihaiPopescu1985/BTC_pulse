@@ -26,13 +26,14 @@ class Datagen:
         os.environ["DATAGEN_BLOCKS_DIR"] = str(Path(chain_dir).resolve() / "blocks")
         os.environ["DATAGEN_DATABASE_DIR"] = str(work / "db")
         from datagen import (amounts_database, block_files, chain_database, daily_amounts,
-                             daily_fees, daily_tx_size, databases, main_chain,
-                             spending_databases, thermal_guard, tx_size_database)
+                             daily_coins, daily_fees, daily_tx_size, databases,
+                             main_chain, spending_databases, thermal_guard,
+                             tx_size_database)
         thermal_guard.wait_until_cool = lambda **_: None   # no drive to protect
         self.d = SimpleNamespace(
             amounts_database=amounts_database, block_files=block_files,
             chain_database=chain_database, daily_amounts=daily_amounts,
-            daily_fees=daily_fees, daily_tx_size=daily_tx_size,
+            daily_coins=daily_coins, daily_fees=daily_fees, daily_tx_size=daily_tx_size,
             spending_databases=spending_databases, databases=databases, chain=main_chain, tx_size_database=tx_size_database)
 
     def load(self):       self.d.block_files.parse_pending(verbose=False)
@@ -47,6 +48,7 @@ class Datagen:
         self.d.daily_amounts.publish(out / "daily_amounts.json")
         self.d.daily_tx_size.publish(out / "daily_tx_size.json")
         self.d.daily_fees.publish(out / "daily_fees.json")
+        self.d.daily_coins.publish(out / "daily_coins.json")
 
     def awaiting(self): return sum(self.d.chain_database.awaiting_undo().values())
 
@@ -76,6 +78,8 @@ class Datagen:
 
 def read_sizes(out):   return {r[0]: r[1:] for r in json.load(open(out / "daily_tx_size.json"))[1:]}
 def read_amounts(out): return json.load(open(out / "daily_amounts.json"))
+def read_coins(out):
+    return {r["date"]: [r["created"], r["spent"]] for r in json.load(open(out / "daily_coins.json"))}
 def read_fees(out):
     """Back in satoshi, and satoshi per 1000 virtual bytes, as they are expected."""
     return {r["date"]: [round(r["fees"] * 1e8),
@@ -118,6 +122,11 @@ def main():
     print(f"{'OK  ' if fees_ok else 'FAIL'} daily_fees "
           f"{'leaves out what is awaited' if a.awaiting else 'matches expected'}")
     if not fees_ok: print("  got", read_fees(work / "out"), "\n  exp", exp["fees"])
+    # The same goes for the coins of that block, created as well as spent.
+    coins_ok = (read_coins(work / "out") == exp["coins"]) == (a.awaiting == 0)
+    print(f"{'OK  ' if coins_ok else 'FAIL'} daily_coins "
+          f"{'leaves out what is awaited' if a.awaiting else 'matches expected'}")
+    if not coins_ok: print("  got", read_coins(work / "out"), "\n  exp", exp["coins"])
     # With undo data still to come the coins are fewer, but none may be wrong.
     awaiting, spent = under_test.awaiting(), under_test.spent()
     missing = [coin for coin in exp["spent"] if coin not in spent]
@@ -125,7 +134,7 @@ def main():
                 and all(coin in exp["spent"] for coin in spent) and len(spent) + len(missing) == len(exp["spent"]))
     print(f"{'OK  ' if spent_ok else 'FAIL'} spent coins match expected: {len(spent)} of {len(exp['spent'])}, "
           f"{awaiting} blocks awaiting undo data")
-    sys.exit(0 if sizes_ok and amounts_ok and fees_ok and spent_ok else 1)
+    sys.exit(0 if sizes_ok and amounts_ok and fees_ok and coins_ok and spent_ok else 1)
 
 if __name__ == "__main__":
     main()
