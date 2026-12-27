@@ -39,6 +39,19 @@ LOG="${BTC_PULSE_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/btc-pulse-sync.log}"
 : "${BTC_PULSE_SSH_KEY:=$HOME/.ssh/btc_pulse_sync}"
 export BTC_PULSE_SSH_KEY
 
+# Temporary files go on the drive that has room, not on the root filesystem.
+# Cron sets no TMPDIR, so everything the run makes -- pytest's trees above
+# all -- lands in /tmp, and here / is a 34 GB partition that is normally two
+# thirds full. A person running this by hand has a TMPDIR already and never
+# sees it; cron does, which is the worst way round. It is set here rather
+# than in sync.sh because it is a fact about this machine, and this file is
+# the one that already holds those.
+: "${BTC_PULSE_TMPDIR:=/mnt/data/mihai/tmp}"
+if mkdir -p "$BTC_PULSE_TMPDIR" 2>/dev/null; then
+  TMPDIR="$BTC_PULSE_TMPDIR"
+  export TMPDIR
+fi
+
 # Cron's run is the silent one, so it is the one that goes to the log. A run
 # with arguments is a person watching, and talks to them.
 if [ "$#" -eq 0 ]; then

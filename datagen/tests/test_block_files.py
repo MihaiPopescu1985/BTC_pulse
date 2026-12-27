@@ -23,6 +23,16 @@ def temporary_drives(monkeypatch, tmp_path):
     monkeypatch.setenv(paths.BLOCKS_DIR_VARIABLE, str(blocks))
     monkeypatch.setenv(paths.DATABASE_DIR_VARIABLE, str(database))
     monkeypatch.setattr(thermal_guard, "wait_until_cool", lambda **_: None)
+    # The "drive" here is tmp_path, which is not a database drive and holds
+    # whatever room the machine happens to have. Left in place, the real
+    # floor makes every test in this file depend on the free space of
+    # whichever filesystem TMPDIR points at -- and on 2026-12-27 it did:
+    # cron has no TMPDIR, /tmp sat on a 34 GB root with 13 GB free, and
+    # eight tests about parsing and resuming failed reporting a disk none of
+    # them writes to. The sync read that as "the datasets are bad" and
+    # published nothing for an hour. The test that is about the floor sets
+    # its own value and is unaffected.
+    monkeypatch.setattr(block_files, "MIN_FREE_BYTES", 0)
     return blocks, database
 
 
@@ -336,6 +346,17 @@ def test_a_failure_among_several_keeps_what_came_before_and_can_be_resumed(crawl
     block_files.parse_pending(at_once=3, verbose=False)
     assert _rows(paths.chain_db(), "SELECT count(*) FROM block") == [(5,)]
     assert sync_progress.load()[sync_progress.LAST_DAT_FILE].endswith("blk00004.dat")
+
+
+def test_these_tests_do_not_depend_on_the_machine_s_free_space(temporary_drives):
+    """Pinned, because removing it fails nothing where there is room.
+
+    A test file that consults the real drive passes on a roomy machine and
+    fails on a full one, and the only thing that notices is whatever reads
+    the suite's verdict -- here the hourly sync, which refuses to publish
+    and does not say why.
+    """
+    assert block_files.MIN_FREE_BYTES == 0
 
 
 @pytest.mark.parametrize("at_once", [1, 2])

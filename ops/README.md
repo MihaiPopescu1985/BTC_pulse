@@ -117,6 +117,16 @@ line no longer carries them, and passes arguments through: `btc-pulse-sync
 nothing should -- a job that updates itself from a checkout is the failure the
 launcher exists to prevent. It is built to change almost never.
 
+The temporary directory is named for the same kind of reason: **cron has no
+`TMPDIR`**, so without one everything a run makes lands in `/tmp`, and here `/`
+is a 34 GB partition that is normally two thirds full. On 2026-12-27 that
+stopped the sync for an hour: `pytest datagen` builds its fixtures under
+`TMPDIR`, `datagen` keeps 20 GB free on the drive it writes databases to, and
+eight tests that parse nothing real failed reporting a disk none of them
+touches. The run read that as "the datasets are bad" and published nothing.
+Anyone running the job by hand has a `TMPDIR` already and sees none of it,
+which is the worst way round for a fault to sit.
+
 The key is named because **cron has no ssh-agent**. A desktop session can push
 with a key a keyring is holding and a name ssh would never try on its own; cron
 has neither, and fails with `Permission denied (publickey)`. Naming it in
