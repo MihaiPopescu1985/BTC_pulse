@@ -8,7 +8,7 @@ import {
   coverage,
   isComplete,
   loadPublished,
-  readAmounts,
+  readFees, readAmounts,
   readPrice,
   readTxSize,
   runningDay,
@@ -258,13 +258,13 @@ test("a commit gives both hosts, the faster one first", () => {
     "https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/849be5d/datasets/daily_tx_size.json");
 });
 
-test("every source names all three files", () => {
+test("every source names every file", () => {
   for (const source of sourcesFor("849be5d")) {
     // The catalogue among them: a snapshot has to read the catalogue pinned
     // beside it, not today's, or it reports when the live sync last ran as
     // though it were when the snapshot was written.
     assert.deepEqual(Object.keys(source.paths).sort(),
-      ["amounts", "catalog", "price", "txSize"]);
+      ["amounts", "catalog", "fees", "price", "txSize"]);
   }
 });
 
@@ -358,4 +358,55 @@ test("an unpinned load says it came from this site", async () => {
   const loaded = await loadPublished({ clock: CLOCK, read: served(PAYLOADS) });
   assert.deepEqual(loaded.source,
     { host: "this site", commit: null, modified: null, written: null });
+});
+
+// ---- the fees ---------------------------------------------------------------
+
+const FEES = [
+  { date: "2026-12-11", fees: 0, median_rate: null },
+  { date: "2026-12-12", fees: 2.5, median_rate: 0.16 },
+  { date: "2026-12-13", fees: 1, median_rate: 0.2 },
+];
+
+test("the fees are read as rows, and no median stays apart from zero", () => {
+  assert.deepEqual(readFees(FEES)[0], { date: "2026-12-11", fees: 0, medianRate: null });
+  assert.deepEqual(readFees(FEES)[1], { date: "2026-12-12", fees: 2.5, medianRate: 0.16 });
+});
+
+test("a fees file that cannot be read is named with the row at fault", () => {
+  assert.throws(() => readFees({}), /daily_fees\.json must be an array/);
+  assert.throws(() => readFees([{ fees: 1, median_rate: 1 }]), /record 0: "undefined" is not a day/);
+  assert.throws(() => readFees([{ ...FEES[1], fees: null }]), /2026-12-12: fees is not a number/);
+  assert.throws(() => readFees([{ date: "2026-12-12", fees: 1 }]), /median_rate is not a number or null/);
+});
+
+test("the fees are fetched only for a page that draws them", async () => {
+  const bodies = { ...PAYLOADS, [DATASETS.fees]: FEES };
+  const without = await loadPublished({ clock: CLOCK, read: served(PAYLOADS) });
+  assert.equal(without.fees, null);
+
+  const loaded = await loadPublished({ clock: CLOCK, read: served(bodies), withFees: true });
+  assert.deepEqual(loaded.fees.map((row) => row.date), ["2026-12-11", "2026-12-12"]);
+  assert.equal(loaded.running.fees.date, "2026-12-13");
+  assert.equal(loaded.coverage.fees.last, "2026-12-12");
+});
+
+const refusingFees = (status) => async (path) => {
+  if (path.includes("daily_fees")) throw new DataError(`${path}: ${status}`, { status });
+  return pinnedRead(() => true)(path);
+};
+
+test("a commit without the fees still loads, and any other failure does not pass for it", async () => {
+  const old = await loadPublished({
+    clock: CLOCK, commit: "849be5d", read: refusingFees(404), withFees: true,
+  });
+  assert.equal(old.fees, null);
+  assert.equal(old.coverage.through, "2026-12-12");
+
+  await assert.rejects(() => loadPublished({
+    clock: CLOCK, commit: "849be5d", read: refusingFees(503), withFees: true,
+  }), /daily_fees/);
+  await assert.rejects(() => loadPublished({
+    clock: CLOCK, read: served(PAYLOADS), withFees: true,
+  }), /daily_fees/, "today's data always has them");
 });

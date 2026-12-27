@@ -3,7 +3,7 @@
 // without a browser; the page owns history.replaceState.
 //
 // Two pages hold state, and they hold different things. The dashboard shows
-// three named charts over a period, on a scale, with a window the similarity
+// four named charts over a period, on a scale, with a window the similarity
 // search asks about; the explorer shows any of seventy-eight series over a
 // period, overlaid or stacked. So a parameter is described once -- how it
 // reads and whether it is a list -- and a page names the parameters it has,
@@ -27,7 +27,7 @@
 // reader comparing one week against the history is not also forced to look at
 // one week.
 
-export const DEFAULT_CHARTS = ["price", "amounts", "bands"];
+export const DEFAULT_CHARTS = ["price", "amounts", "bands", "fees"];
 
 export const SCALES = ["log", "linear"];
 

@@ -39,10 +39,10 @@ building its own chart. A view boundary is a boundary a chart cannot cross: a
 price feature and an on-chain amount were never in the same payload, so they
 could not be drawn against each other, which is the one thing the page is for.
 
-So there is one table. `features/table.js` merges the three datasets and
-everything computed from them onto one date axis -- 78 series, on the union of
-the days rather than on the assumption that the files agree about which days
-exist -- and keeps which file each series came out of, because that is the only
+So there is one table. `features/table.js` merges the amounts, the
+bands and the price, and everything computed from them, onto one date axis --
+78 series, on the union of the days rather than on the assumption that the
+files agree about which days exist -- and keeps which file each series came out of, because that is the only
 grouping that is true before anybody measures how they relate.
 
 What the views were are named selections over that table:
@@ -98,8 +98,8 @@ which ones it could not find. `candles` is the candlestick, which is not a
 series in the table at all but four of them drawn as one.
 
 The scale is in that link too, and means something slightly different here
-than on the dashboard: there it is an instruction, because three charts of
-prices and counts can all take a log axis. Here it is a preference. A log axis
+than on the dashboard: there it is an instruction, because its charts of
+prices, counts and fee rates can all take a log axis. Here it is a preference. A log axis
 has no zero and most of this table reaches one -- a z-score is signed by
 construction, a return is negative half the time, a band count is zero on the
 days that band saw nothing -- so each chart does what it can with it and its
@@ -113,7 +113,7 @@ live data.
 ## Everything is computed here
 
 No view reads a file that something else had to produce first. The five of them
-need only the three published datasets, so the page works the same from a local
+need only the published datasets, so the page works the same from a local
 server and from a static host, and a chart cannot be stale relative to the data
 it is drawn from.
 
@@ -251,12 +251,14 @@ catalog.css       one panel per dataset, and the long addresses in them
 explore.css       the explorer's own sizes: the picker, the filter, the plot;
                   the one page that fills the window rather than a column
 
-data.js           fetching, parsing and validating the three datasets
+data.js           fetching, parsing and validating the datasets
 url-state.js      the URL, which is the whole view state, for both of the
                   pages that have one
 periods.js        the period presets and their arithmetic
 buckets.js        grouping days into weeks and months for the stack
 bands.js          the stacked chart's points, and the tooltip that reads them
+fees.js           whether a day's fee rate was high or low, against the year
+                  before it
 similar.js        earlier windows whose candles resembled a chosen one,
                   and the sentence that says what was ranked against what
 snapshot.js       which commit the live datasets came from
