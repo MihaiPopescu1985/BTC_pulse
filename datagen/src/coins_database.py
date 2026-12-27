@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from datagen import databases, paths, thermal_guard
-from datagen.block_database import MAX_SCRIPT_BYTES
+from datagen.databases import IS_A_COIN
 
 # Printed on every progress line: several aggregations walk the same databases,
 # so the line has to say which of them is speaking.
@@ -53,7 +53,7 @@ CREATED = f"""
     SELECT c.day, count(*)
     FROM out AS o CROSS JOIN tx AS t ON t.id = o.tx_id
     CROSS JOIN counted AS c ON c.block_id = t.block_id
-    WHERE o.script IS NOT NULL AND length(o.script) <= {MAX_SCRIPT_BYTES} AND c.height > 0
+    WHERE {IS_A_COIN}
     GROUP BY c.day
 """
 

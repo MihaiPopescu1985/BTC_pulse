@@ -84,6 +84,11 @@ def coins_db() -> Path:
     return database_dir() / "btc_coins.db"
 
 
+def coin_age_db() -> Path:
+    """Database of the bitcoin spent per day, by the day it was created."""
+    return database_dir() / "btc_coin_age.db"
+
+
 def chain_db() -> Path:
     """Database of block headers and the resolved main chain."""
     return database_dir() / "chain.db"

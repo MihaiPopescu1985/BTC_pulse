@@ -86,6 +86,7 @@ def test_the_environment_is_read_on_call_not_at_import(monkeypatch, tmp_path):
     "accessor, filename",
     [("crawl_binary", "crawl"), ("amounts_db", "btc_amounts.db"),
      ("fees_db", "btc_fees.db"), ("coins_db", "btc_coins.db"),
+     ("coin_age_db", "btc_coin_age.db"),
      ("chain_db", "chain.db")],
 )
 def test_the_database_files_follow_the_configured_directory(

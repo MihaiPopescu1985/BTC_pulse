@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Iterator, Mapping, NamedTuple
 
 from datagen import paths
+from datagen.block_database import MAX_SCRIPT_BYTES
 
 # Keeps a block only if it is on the main chain AND this database is the file the
 # block was first stored in. That drops stale (orphan) blocks, and counts a block
@@ -38,6 +39,10 @@ COUNTED = f"""
     WHERE b.undo = 1 OR m.height = 0;
 """
 COUNTED_INDEX = "CREATE UNIQUE INDEX temp.counted_block ON counted(block_id)"
+
+# An output, in a query that joins ``counted``, that is a coin somebody can
+# spend. This is the node's own rule for what it lists as unspent.
+IS_A_COIN = f"o.script IS NOT NULL AND length(o.script) <= {MAX_SCRIPT_BYTES} AND c.height > 0"
 
 BLOCK_DATABASE_PATTERN = "blk*.db"
 
