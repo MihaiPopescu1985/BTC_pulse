@@ -1,12 +1,13 @@
 ---
 title: How much history is enough?
 date: 2026-12-28
-status: draft
+status: published
 summary: A week of prices says almost nothing about what Bitcoin's days are like. We compared seven lengths of history with the year that followed, with the rules for the answer written down first.
 question: How many days of past prices are needed to know what the next year's days will be like?
 answer: About one year, by the limit we chose. With a slightly different limit, or other years, it would be half a year or two years. No length described the next year perfectly.
 data: 6ea1ce6a84bee9c9805740b18dc60a63b2cba3e6
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 People judge Bitcoin by its past: how much it moves on a normal day, and how bad a
