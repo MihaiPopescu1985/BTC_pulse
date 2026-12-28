@@ -139,6 +139,9 @@ def daily_price(commit: str, last_day: str) -> list[dict]:
 YEAR = 364
 # How much history, in days, shortest first. None is everything there is.
 LENGTHS = {"7": 7, "28": 28, "91": 91, "182": 182, "364": 364, "728": 728, "everything": None}
+# The same lengths as a reader would say them.
+SPOKEN = dict(zip(LENGTHS, ("1 week", "4 weeks", "13 weeks", "26 weeks", "52 weeks",
+                            "104 weeks", "everything"), strict=True))
 # The starting days: how many, and how many days apart.
 STARTS, APART = 78, 28
 # They are cut into this many groups, and each is left out once.
@@ -155,6 +158,8 @@ BAD_DAY_FROM = 91
 STRICTER, LOOSER = 0.01, 0.03
 # How often the prices in which nothing changes are made up, for the gap left by luck.
 LUCK_TRIES = 10
+# The same for prices whose calm and wild stretches come and go, which vary more.
+STRETCH_TRIES = 20
 
 
 def changes(rows: list[dict]) -> numpy.ndarray:
@@ -222,6 +227,7 @@ def by_length(means: numpy.ndarray) -> dict:
     return {
         "gaps": dict(zip(names, map(float, means), strict=True)),
         "enough": names[enough(means)],
+        "enough_spoken": SPOKEN[names[enough(means)]],
         "smallest": float(means.min()),
         "smallest_at": names[int(means.argmin())],
     }
@@ -240,11 +246,19 @@ def bad_days(change: numpy.ndarray) -> dict:
             for start, limit in zip(starts(len(change)), limits, strict=True)])
         found[name] = {
             "bad_day": float(numpy.mean(limits)),
+            "fall": -float(numpy.mean(limits)),
             "worse": float(numpy.mean(worse)),
             "least_worse": float(worse.min()),
             "most_worse": float(worse.max()),
         }
     return found
+
+
+def bad_day_by_year(change: numpy.ndarray) -> list[float]:
+    """The fall that only 5% of the days went beyond, in each whole year from the first day."""
+    whole = len(change) // YEAR
+    each = change[:whole * YEAR].reshape(whole, YEAR)
+    return [-float(limit) for limit in numpy.quantile(each, WORST, axis=1)]
 
 
 def growing(change: numpy.ndarray) -> dict:
@@ -268,8 +282,16 @@ def luck(days: int) -> dict:
     """
     random = numpy.random.default_rng(1)
     measured = [gaps(random.standard_normal(days)).mean(axis=0) for _ in range(LUCK_TRIES)]
-    return {"tries": LUCK_TRIES,
-            "gaps": dict(zip(LENGTHS, map(float, numpy.mean(measured, axis=0)), strict=True))}
+    return {"tries": LUCK_TRIES, **by_length(numpy.mean(measured, axis=0))}
+
+
+def stretches(days: int) -> dict:
+    """The mean gaps when calm and wild stretches come and go, and nothing changes for good."""
+    random = numpy.random.default_rng(2)
+    measured = [gaps(made_up(60, days, random)).mean(axis=0) for _ in range(STRETCH_TRIES)]
+    means = numpy.mean(measured, axis=0)
+    return {"tries": STRETCH_TRIES, **by_length(means),
+            "points": {name: 100 * float(mean) for name, mean in zip(LENGTHS, means, strict=True)}}
 
 
 def in_points(means: numpy.ndarray, by_luck: dict) -> dict:
@@ -285,7 +307,7 @@ def in_points(means: numpy.ndarray, by_luck: dict) -> dict:
 
 def lengths(numbers: dict) -> dict:
     """The mean gaps and what luck leaves of them, as the article's figure draws them."""
-    names = ["1 week", "4 weeks", "13 weeks", "26 weeks", "52 weeks", "104 weeks", "All days"]
+    names = [*list(SPOKEN.values())[:-1], "All days"]
     first, last = numbers["starts"]["first"], numbers["starts"]["last"]
     return {
         "of": f"gap between a history and the 364 days after it, over {STARTS} starting days, "
@@ -313,8 +335,8 @@ def measure(rows: list[dict]) -> dict:
         **by_length(full),
         "points": in_points(full, by_luck["gaps"]),
         "verdict": answer(full, without),
-        "other_limits": {"stricter": names[enough(full, STRICTER)],
-                         "looser": names[enough(full, LOOSER)]},
+        "other_limits": {"stricter": SPOKEN[names[enough(full, STRICTER)]],
+                         "looser": SPOKEN[names[enough(full, LOOSER)]]},
         "without_one_enough": {name: moved.count(name) for name in names if name in moved},
         "without_one": [
             {"first_start": days[first[k * size]], "last_start": days[first[(k + 1) * size - 1]],
@@ -322,19 +344,23 @@ def measure(rows: list[dict]) -> dict:
             for k, means in enumerate(without)],
         "groups": [
             {"first_start": days[first[k * size]], "last_start": days[first[(k + 1) * size - 1]],
-             **by_length(numpy.mean(measured[k * size:(k + 1) * size], axis=0))}
+             **by_length(numpy.mean(measured[k * size:(k + 1) * size], axis=0)),
+             "points": {name: 100 * float(share) for name, share in zip(
+                 names, numpy.mean(measured[k * size:(k + 1) * size], axis=0), strict=True)}}
             for k in range(GROUPS)],
         "old_history": {"worse_by": float(full[-1] - full.min()),
                         "hurts": bool(full[-1] - full.min() > WORTH)},
         "bad_days": bad_days(change),
+        "bad_day_by_year": bad_day_by_year(change),
         "growing": growing(change),
         "luck": by_luck,
+        "stretches": stretches(len(change)),
     }
 
 
 # --- the method on made-up prices --------------------------------------------
-# Printed and not written: it says how far to trust the method, takes most
-# of a minute, and reads no real price.
+# How often the method errs is printed and not written: it takes most of a
+# minute, and reads no real price.
 
 MADE_UP = {"nothing changes": None, "stretches half fade in two months": 60,
            "stretches half fade in a year": 364}

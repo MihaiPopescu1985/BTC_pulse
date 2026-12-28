@@ -144,3 +144,16 @@ Three things were added that decide nothing:
 - The check on made-up prices is part of `analysis.py`, so that a reader can run
   it: `python analysis.py tried`. It makes fewer tries than the table above, so
   its shares differ by a few in 100.
+
+Two more were added on the same day, after a review of the article. They decide
+nothing either:
+
+- The mean gaps on made-up prices whose wild stretches half fade in two months,
+  beside the ones where luck alone is at work.
+- The bad day of each whole year, to see which years made the full history
+  gloomy.
+
+The review also found that the text had left out three things the results already
+showed: the rule gives 364 days even when nothing changes, no group of starting
+days alone gives 364 days, and for the starting days of 2025 old history did
+hurt. The article now says all three.

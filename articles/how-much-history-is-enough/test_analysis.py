@@ -164,6 +164,19 @@ def test_a_stricter_limit_asks_for_no_less_history(analysis):
     assert [list(analysis.LENGTHS)[k] for k in found] == ["728", "364", "182"]
 
 
+def test_the_rule_gives_the_same_length_when_nothing_changes(analysis):
+    """The article warns of it, so it has to stay true of the results."""
+    numbers = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    assert numbers["enough"] == numbers["luck"]["enough"] == "364"
+
+
+def test_no_group_alone_gives_the_answer(analysis):
+    """The article counts them in words: two, three and one."""
+    groups = json.loads(RESULTS.read_text("utf-8"))["numbers"]["groups"]
+    found = [group["enough"] for group in groups]
+    assert [found.count(name) for name in ("182", "364", "728", "everything")] == [2, 0, 3, 1]
+
+
 def test_the_figure_draws_the_gaps_the_text_cites(analysis):
     results = json.loads(RESULTS.read_text("utf-8"))
     numbers, drawn = results["numbers"], results["charts"]["lengths"]
