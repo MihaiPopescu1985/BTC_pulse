@@ -1,12 +1,13 @@
 ---
 title: Has Bitcoin become calmer?
 date: 2026-12-28
-status: draft
+status: published
 summary: Bitcoin is known for wild days. We compared the size of an ordinary day's price change in nine years, with the rules for the answer written down first.
 question: Is an ordinary day's price change smaller than it used to be?
 answer: Undecided. Ordinary days look smaller than in 2018, but nine years are too few to be sure by the test we chose. A second check, using each day's high and low, does point to calmer.
 data: 6ea1ce6a84bee9c9805740b18dc60a63b2cba3e6
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 Some days the price of Bitcoin hardly moves, and some days it moves a lot. People
