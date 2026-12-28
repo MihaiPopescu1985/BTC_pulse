@@ -138,6 +138,8 @@ def daily_rows() -> list[dict]:
 
 # A year here is 52 whole weeks, so that all have the same days of the week.
 YEAR = 364
+# From the first of the nine years to the last.
+STEPS = 8
 # How much smaller, or larger, an ordinary day has to be before it matters.
 CALMER, WILDER = 0.8, 1.25
 # The size of change, about 5%, that makes a day a wild one.
@@ -166,12 +168,11 @@ def times(medians: numpy.ndarray, years: numpy.ndarray) -> dict:
     fitted = statsmodels.api.OLS(
         numpy.log(medians), statsmodels.api.add_constant(years.astype(float)),
     ).fit()
-    span = years.max() - years.min()
     low, high = fitted.conf_int()[1]
     return {
-        "times": float(numpy.exp(span * fitted.params[1])),
-        "low": float(numpy.exp(span * low)),
-        "high": float(numpy.exp(span * high)),
+        "times": float(numpy.exp(STEPS * fitted.params[1])),
+        "low": float(numpy.exp(STEPS * low)),
+        "high": float(numpy.exp(STEPS * high)),
         "p": float(fitted.pvalues[1]),
     }
 
@@ -207,27 +208,29 @@ def by_year(rows: list[dict], size: dict[str, numpy.ndarray]) -> dict:
     return years
 
 
-def without_one(medians: numpy.ndarray, years: numpy.ndarray) -> dict:
-    """The main figure with each year left out in turn, over the same eight steps."""
-    span = years.max() - years.min()
-    found = []
-    for left_out in years:
+def without_one(medians: numpy.ndarray, years: numpy.ndarray, names: list[str]) -> dict:
+    """The main figure with each year left out in turn, and the answer it would give."""
+    found = {}
+    for left_out, name in zip(years, names, strict=True):
         kept = years != left_out
-        slope = math.log(times(medians[kept], years[kept])["times"]) / numpy.ptp(years[kept])
-        found.append(float(numpy.exp(span * slope)))
-    return {"smallest": min(found), "largest": max(found),
-            "most_less": 1 - min(found), "least_less": 1 - max(found)}
+        figure = times(medians[kept], years[kept])
+        found[name] = {**figure, **in_words(figure),
+                       **answer(figure["times"], figure["low"], figure["high"])}
+    less = [figure["less"] for figure in found.values()]
+    lines = [figure["line"] for figure in found.values()]
+    return {"most_less": max(less), "least_less": min(less), "years": found,
+            "calmer": lines.count(1), "undecided": lines.count(5)}
 
 
-def tried(tries: int = 2000) -> dict:
+def tried(fades: int, tries: int = 2000) -> dict:
     """How often the method reports a change in made-up prices, by what was put there.
 
-    Their wildness comes and goes, and a stretch of it half fades in 60 days.
+    Their wildness comes and goes, and a stretch of it half fades in `fades` days.
     Once nothing else happens, and once the days end up half as large.
     """
     random = numpy.random.default_rng(1)
     years, days = 9, 9 * YEAR
-    keep, settle, spread = 0.5 ** (1 / 60), 3000, 0.45
+    keep, settle, spread = 0.5 ** (1 / fades), 3000, 0.45
     halving = 0.5 ** numpy.linspace(0, 1, days)
     reported = {"nothing": 0, "halving": 0}
     for _ in range(tries):
@@ -238,7 +241,7 @@ def tried(tries: int = 2000) -> dict:
             medians = numpy.median(moves.reshape(years, YEAR), axis=1)
             found = times(medians, numpy.arange(years))
             reported[name] += found["high"] < 1 or found["low"] > 1
-    return {"tries": tries, **{name: count / tries for name, count in reported.items()}}
+    return {"tries": tries, "fades": fades, **{name: count / tries for name, count in reported.items()}}
 
 
 def yearly(numbers: dict) -> dict:
@@ -269,6 +272,7 @@ def measure(rows: list[dict]) -> dict:
     size = sizes(rows)
     medians = {name: numpy.median(values, axis=1) for name, values in size.items()}
     years = numpy.arange(len(medians["change"]))
+    each_year = by_year(rows, size)
     main_figure, by_range = (times(medians[name], years) for name in ("change", "range"))
     return {
         "days": size["change"].size,
@@ -277,9 +281,10 @@ def measure(rows: list[dict]) -> dict:
         "verdict": answer(main_figure["times"], main_figure["low"], main_figure["high"]),
         "range": {**by_range, **in_words(by_range)},
         "range_verdict": answer(by_range["times"], by_range["low"], by_range["high"]),
-        "without_one": without_one(medians["change"], years),
-        "tried": tried(),
-        "years": by_year(rows, size),
+        "without_one": without_one(medians["change"], years, list(each_year)),
+        "range_without_one": without_one(medians["range"], years, list(each_year)),
+        "tried": {"two_months": tried(60), "a_year": tried(365)},
+        "years": each_year,
     }
 
 

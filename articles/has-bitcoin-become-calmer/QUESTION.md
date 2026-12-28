@@ -126,3 +126,12 @@ One thing was added after the result was known, on the same day: the check on
 made-up prices is now part of `analysis.py`, in `tried()`, so that a reader can
 run it. It covers stretches that half fade in two months. It does not read the
 real prices, and it decides nothing.
+
+Three more things were added on the same day, after a review of the article:
+
+- Leaving out one year each time now also records the range and the answer, and
+  not only the figure. The figure alone had hidden that the answer changes when
+  2021 is left out.
+- The same is done for the day's range.
+- The made-up prices are also tried with stretches that half fade in a year,
+  where false alarms are more common.

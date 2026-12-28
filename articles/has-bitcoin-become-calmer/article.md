@@ -14,7 +14,8 @@ call this [volatility](https://en.wikipedia.org/wiki/Volatility_(finance)).
 **Is an ordinary day quieter now than it used to be?**
 
 In short: it looks that way, but we cannot be sure. By the test we chose, the
-answer is undecided.
+answer is undecided. A second check, using each day's high and low, points to
+calmer.
 
 "Calmer" here is only about the size of the moves. A price that falls a little
 every day is calm too.
@@ -33,10 +34,13 @@ each year has the same length and the same number of weekends.
 
 Then we drew one [straight line](https://en.wikipedia.org/wiki/Linear_regression)
 through the nine years and asked how much it falls or rises. The line is fitted to
-the logarithms of the sizes, so that a halving counts the same wherever it starts.
+the [logarithms](https://en.wikipedia.org/wiki/Logarithm) of the sizes, a scale on which a halving is always
+the same step. We did not cut the years into shorter pieces, because that gave more
+false alarms on made-up prices.
 
 The [rules for the answer](https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/has-bitcoin-become-calmer/QUESTION.md)
-were [written down and saved](https://en.wikipedia.org/wiki/Preregistration_(science))
+were [written down](https://en.wikipedia.org/wiki/Preregistration_(science)) and
+[saved](https://github.com/MihaiPopescu1985/BTC_pulse/commit/09c44f8eae2feeeac19f1d09d0d76722929155b2)
 before we compared the years.
 
 ```method
@@ -68,7 +72,7 @@ far below, so we cannot say that nothing changed. That is what undecided means h
 
 The uneven years are the reason. An ordinary day moved
 `#numbers.years.2018.median percent 1` in 2018, and then
-`#numbers.years.2021.median percent 1` in 2021, the wildest of the nine. In 2026 it
+`#numbers.years.2021.median percent 1` in 2021, the largest of the nine. In 2026 it
 moved `#numbers.years.2026.median percent 1`.
 
 ```method
@@ -90,19 +94,23 @@ It does not change our answer. We decided beforehand that the close would count,
 and this would be reported beside it. Picking the one with the clearer answer now
 would be choosing the answer.
 
-It is also not separate proof, because both use the same days. But it is a reason
-to think that the calm may be real.
+It is also not separate proof, because both use the same days, and one odd trade can
+set a day's high or low. But it is a reason to think that the calm may be real.
 
 ## How much this test can miss
 
 Nine years are only nine points. To see what that means, we made up prices with
-calm and wild stretches, and ran the same test on them
-`#numbers.tried.tries count` times:
+calm and wild stretches that come and go, and ran the same test on them
+`#numbers.tried.two_months.tries count` times:
 
 - **When ordinary days had really become half as large**, it noticed in only
-  `#numbers.tried.halving percent 0` of the tries.
+  `#numbers.tried.two_months.halving percent 0` of the tries.
 - **When nothing had changed**, it reported a change anyway in
-  `#numbers.tried.nothing percent 0`.
+  `#numbers.tried.two_months.nothing percent 0`.
+
+That is for stretches that half fade in two months, which is our assumption. If they
+half fade in a year, false alarms rise to `#numbers.tried.a_year.nothing percent 0`.
+That is a reason to be careful with the high-low check too.
 
 So "undecided" is not a hidden "no". This test misses even a big change about half
 the time.
@@ -113,21 +121,28 @@ the time.
 
 ## Three more checks
 
-**Wild days.** Days that moved about 5% or more went from
-`#numbers.years.2018.wild_days count` in 2018 to
-`#numbers.years.2026.wild_days count` in 2026. In 2021 there were
-`#numbers.years.2021.wild_days count`.
+**Does one year decide it?** We left out each year in turn. The fall stayed between
+`#numbers.without_one.least_less percent 0` and
+`#numbers.without_one.most_less percent 0`, but **the answer does depend on one
+year**. Without 2021, the same rules would have said yes, calmer. The other
+`#numbers.without_one.undecided count` times it stayed undecided. The high-low check
+is no firmer: its yes became undecided `#numbers.range_without_one.undecided count`
+times out of nine.
 
-**One year deciding everything.** We left out each year in turn. The result stayed
-between `#numbers.without_one.least_less percent 0` and
-`#numbers.without_one.most_less percent 0` smaller, so it does not depend on any
-single year.
+```method
+{"method": "without_one"}
+```
 
-**Extreme days beside ordinary ones.** In each year, we compared a day near the
-top, larger than 95% of the others, with an ordinary one. In 2018 it was
-`#numbers.years.2018.shape 1` times as large, and in 2026
-`#numbers.years.2026.shape 1` times. A calmer ordinary day does not mean that big
-moves are gone.
+**Wild days.** We counted the days that moved about 5% or more, a limit we chose.
+There were `#numbers.years.2018.wild_days count` in 2018,
+`#numbers.years.2021.wild_days count` in 2021 and
+`#numbers.years.2026.wild_days count` in 2026.
+
+**Did big days shrink too?** For each year we took the size that only one day in
+twenty went above, and compared it with an ordinary day. It was always between
+`#numbers.years.2021.shape 1` and `#numbers.years.2019.shape 1` times as large. So
+big days and ordinary days shrank roughly together. Big moves are fewer, but not
+gone.
 
 ```method
 {"method": "by_year"}
@@ -151,8 +166,9 @@ moves are gone.
 ## How to check this
 
 The prices are [one daily file](https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_price)
-from one exchange, Binance, in USDT, a digital token that follows the US dollar.
-These are [the exact files we used](https://github.com/MihaiPopescu1985/BTC_pulse/tree/6ea1ce6a84bee9c9805740b18dc60a63b2cba3e6/datasets).
+from one exchange, Binance, in [USDT](https://en.wikipedia.org/wiki/Tether_(cryptocurrency)), a digital token that follows the US dollar.
+This is
+[the exact file we used](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/6ea1ce6a84bee9c9805740b18dc60a63b2cba3e6/datasets/daily_price.json).
 
 Every measured number here comes from
 [`results.json`](https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/has-bitcoin-become-calmer/results.json).

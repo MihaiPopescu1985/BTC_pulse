@@ -110,9 +110,11 @@ def test_leaving_a_year_out_still_measures_all_eight_steps(analysis):
     """Without the first or the last year the line is shorter, and the figure is not."""
     numpy = analysis.numpy
     years = numpy.arange(9)
-    found = analysis.without_one(0.02 * 0.5 ** (years / 8), years)
-    assert found["smallest"] == pytest.approx(0.5)
-    assert found["largest"] == pytest.approx(0.5)
+    noise = numpy.exp([0.01, -0.01, 0, 0.01, 0, -0.01, 0, 0.01, -0.01])
+    found = analysis.without_one(0.02 * 0.5 ** (years / 8) * noise, years, list("abcdefghi"))
+    assert found["most_less"] == pytest.approx(0.5, rel=0.03)
+    assert found["least_less"] == pytest.approx(0.5, rel=0.03)
+    assert (found["calmer"], found["undecided"]) == (9, 0)
 
 
 def test_a_change_belongs_to_the_day_it_ends_on(analysis):

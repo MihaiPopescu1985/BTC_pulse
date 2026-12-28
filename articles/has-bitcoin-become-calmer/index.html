@@ -51,7 +51,8 @@
 call this <a href="https://en.wikipedia.org/wiki/Volatility_(finance)">volatility</a>.
 <strong>Is an ordinary day quieter now than it used to be?</strong></p>
 <p>In short: it looks that way, but we cannot be sure. By the test we chose, the
-answer is undecided.</p>
+answer is undecided. A second check, using each day&#39;s high and low, points to
+calmer.</p>
 <p>&quot;Calmer&quot; here is only about the size of the moves. A price that falls a little
 every day is calm too.</p>
 <h2>How we checked</h2>
@@ -67,11 +68,14 @@ the average, because a few extreme days can pull it up.</li>
 </ul>
 <p>Then we drew one <a href="https://en.wikipedia.org/wiki/Linear_regression">straight line</a>
 through the nine years and asked how much it falls or rises. The line is fitted to
-the logarithms of the sizes, so that a halving counts the same wherever it starts.</p>
+the <a href="https://en.wikipedia.org/wiki/Logarithm">logarithms</a> of the sizes, a scale on which a halving is always
+the same step. We did not cut the years into shorter pieces, because that gave more
+false alarms on made-up prices.</p>
 <p>The <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/has-bitcoin-become-calmer/QUESTION.md">rules for the answer</a>
-were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written down and saved</a>
+were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written down</a> and
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/09c44f8eae2feeeac19f1d09d0d76722929155b2">saved</a>
 before we compared the years.</p>
-<details class="method"><summary>sizes(), from analysis.py, lines 149 to 158</summary><pre><code class="language-python">def sizes(rows: list[dict]) -&gt; dict[str, numpy.ndarray]:
+<details class="method"><summary>sizes(), from analysis.py, lines 151 to 160</summary><pre><code class="language-python">def sizes(rows: list[dict]) -&gt; dict[str, numpy.ndarray]:
     &quot;&quot;&quot;How far each day moved, one line per year: from close to close, and within the day.&quot;&quot;&quot;
     close, high, low = (
         numpy.asarray([row[field] for row in rows], dtype=float)
@@ -81,7 +85,7 @@ before we compared the years.</p>
         &quot;change&quot;: numpy.abs(numpy.diff(numpy.log(close))).reshape(-1, YEAR),
         &quot;range&quot;: numpy.log(high / low)[1:].reshape(-1, YEAR),
     }</code></pre></details>
-<details class="method"><summary>times(), from analysis.py, lines 161 to 176</summary><pre><code class="language-python">def times(medians: numpy.ndarray, years: numpy.ndarray) -&gt; dict:
+<details class="method"><summary>times(), from analysis.py, lines 163 to 177</summary><pre><code class="language-python">def times(medians: numpy.ndarray, years: numpy.ndarray) -&gt; dict:
     &quot;&quot;&quot;How many times larger an ordinary day became, from the first year to the last.
 
     A straight line through the logarithms of the medians, and its 95% interval.
@@ -89,12 +93,11 @@ before we compared the years.</p>
     fitted = statsmodels.api.OLS(
         numpy.log(medians), statsmodels.api.add_constant(years.astype(float)),
     ).fit()
-    span = years.max() - years.min()
     low, high = fitted.conf_int()[1]
     return {
-        &quot;times&quot;: float(numpy.exp(span * fitted.params[1])),
-        &quot;low&quot;: float(numpy.exp(span * low)),
-        &quot;high&quot;: float(numpy.exp(span * high)),
+        &quot;times&quot;: float(numpy.exp(STEPS * fitted.params[1])),
+        &quot;low&quot;: float(numpy.exp(STEPS * low)),
+        &quot;high&quot;: float(numpy.exp(STEPS * high)),
         &quot;p&quot;: float(fitted.pvalues[1]),
     }</code></pre></details>
 <h2>The answer: undecided</h2>
@@ -111,9 +114,9 @@ which values fit the data reasonably well.</p>
 far below, so we cannot say that nothing changed. That is what undecided means here.</p>
 <p>The uneven years are the reason. An ordinary day moved
 1.9% in 2018, and then
-2.4% in 2021, the wildest of the nine. In 2026 it
+2.4% in 2021, the largest of the nine. In 2026 it
 moved 1.2%.</p>
-<details class="method"><summary>answer(), from analysis.py, lines 179 to 189</summary><pre><code class="language-python">def answer(change: float, low: float, high: float) -&gt; dict:
+<details class="method"><summary>answer(), from analysis.py, lines 180 to 190</summary><pre><code class="language-python">def answer(change: float, low: float, high: float) -&gt; dict:
     &quot;&quot;&quot;The first line of the table in QUESTION.md that fits.&quot;&quot;&quot;
     if high &lt; 1 and change &lt;= CALMER:
         return {&quot;line&quot;: 1, &quot;answer&quot;: &quot;yes, calmer&quot;}
@@ -135,11 +138,11 @@ calmer.</strong></p>
 <p>It does not change our answer. We decided beforehand that the close would count,
 and this would be reported beside it. Picking the one with the clearer answer now
 would be choosing the answer.</p>
-<p>It is also not separate proof, because both use the same days. But it is a reason
-to think that the calm may be real.</p>
+<p>It is also not separate proof, because both use the same days, and one odd trade can
+set a day&#39;s high or low. But it is a reason to think that the calm may be real.</p>
 <h2>How much this test can miss</h2>
 <p>Nine years are only nine points. To see what that means, we made up prices with
-calm and wild stretches, and ran the same test on them
+calm and wild stretches that come and go, and ran the same test on them
 2,000 times:</p>
 <ul>
 <li><strong>When ordinary days had really become half as large</strong>, it noticed in only
@@ -147,17 +150,20 @@ calm and wild stretches, and ran the same test on them
 <li><strong>When nothing had changed</strong>, it reported a change anyway in
 7%.</li>
 </ul>
+<p>That is for stretches that half fade in two months, which is our assumption. If they
+half fade in a year, false alarms rise to 26%.
+That is a reason to be careful with the high-low check too.</p>
 <p>So &quot;undecided&quot; is not a hidden &quot;no&quot;. This test misses even a big change about half
 the time.</p>
-<details class="method"><summary>tried(), from analysis.py, lines 222 to 241</summary><pre><code class="language-python">def tried(tries: int = 2000) -&gt; dict:
+<details class="method"><summary>tried(), from analysis.py, lines 225 to 244</summary><pre><code class="language-python">def tried(fades: int, tries: int = 2000) -&gt; dict:
     &quot;&quot;&quot;How often the method reports a change in made-up prices, by what was put there.
 
-    Their wildness comes and goes, and a stretch of it half fades in 60 days.
+    Their wildness comes and goes, and a stretch of it half fades in `fades` days.
     Once nothing else happens, and once the days end up half as large.
     &quot;&quot;&quot;
     random = numpy.random.default_rng(1)
     years, days = 9, 9 * YEAR
-    keep, settle, spread = 0.5 ** (1 / 60), 3000, 0.45
+    keep, settle, spread = 0.5 ** (1 / fades), 3000, 0.45
     halving = 0.5 ** numpy.linspace(0, 1, days)
     reported = {&quot;nothing&quot;: 0, &quot;halving&quot;: 0}
     for _ in range(tries):
@@ -168,22 +174,37 @@ the time.</p>
             medians = numpy.median(moves.reshape(years, YEAR), axis=1)
             found = times(medians, numpy.arange(years))
             reported[name] += found[&quot;high&quot;] &lt; 1 or found[&quot;low&quot;] &gt; 1
-    return {&quot;tries&quot;: tries, **{name: count / tries for name, count in reported.items()}}</code></pre></details>
+    return {&quot;tries&quot;: tries, &quot;fades&quot;: fades, **{name: count / tries for name, count in reported.items()}}</code></pre></details>
 <h2>Three more checks</h2>
-<p><strong>Wild days.</strong> Days that moved about 5% or more went from
-74 in 2018 to
-23 in 2026. In 2021 there were
-73.</p>
-<p><strong>One year deciding everything.</strong> We left out each year in turn. The result stayed
-between 33% and
-43% smaller, so it does not depend on any
-single year.</p>
-<p><strong>Extreme days beside ordinary ones.</strong> In each year, we compared a day near the
-top, larger than 95% of the others, with an ordinary one. In 2018 it was
-5.2 times as large, and in 2026
-4.6 times. A calmer ordinary day does not mean that big
-moves are gone.</p>
-<details class="method"><summary>by_year(), from analysis.py, lines 192 to 207</summary><pre><code class="language-python">def by_year(rows: list[dict], size: dict[str, numpy.ndarray]) -&gt; dict:
+<p><strong>Does one year decide it?</strong> We left out each year in turn. The fall stayed between
+33% and
+43%, but <strong>the answer does depend on one
+year</strong>. Without 2021, the same rules would have said yes, calmer. The other
+8 times it stayed undecided. The high-low check
+is no firmer: its yes became undecided 3
+times out of nine.</p>
+<details class="method"><summary>without_one(), from analysis.py, lines 211 to 222</summary><pre><code class="language-python">def without_one(medians: numpy.ndarray, years: numpy.ndarray, names: list[str]) -&gt; dict:
+    &quot;&quot;&quot;The main figure with each year left out in turn, and the answer it would give.&quot;&quot;&quot;
+    found = {}
+    for left_out, name in zip(years, names, strict=True):
+        kept = years != left_out
+        figure = times(medians[kept], years[kept])
+        found[name] = {**figure, **in_words(figure),
+                       **answer(figure[&quot;times&quot;], figure[&quot;low&quot;], figure[&quot;high&quot;])}
+    less = [figure[&quot;less&quot;] for figure in found.values()]
+    lines = [figure[&quot;line&quot;] for figure in found.values()]
+    return {&quot;most_less&quot;: max(less), &quot;least_less&quot;: min(less), &quot;years&quot;: found,
+            &quot;calmer&quot;: lines.count(1), &quot;undecided&quot;: lines.count(5)}</code></pre></details>
+<p><strong>Wild days.</strong> We counted the days that moved about 5% or more, a limit we chose.
+There were 74 in 2018,
+73 in 2021 and
+23 in 2026.</p>
+<p><strong>Did big days shrink too?</strong> For each year we took the size that only one day in
+twenty went above, and compared it with an ordinary day. It was always between
+3.9 and 5.5 times as large. So
+big days and ordinary days shrank roughly together. Big moves are fewer, but not
+gone.</p>
+<details class="method"><summary>by_year(), from analysis.py, lines 193 to 208</summary><pre><code class="language-python">def by_year(rows: list[dict], size: dict[str, numpy.ndarray]) -&gt; dict:
     &quot;&quot;&quot;What each year looked like, under the calendar year most of it falls in.&quot;&quot;&quot;
     days = [date.fromisoformat(row[DAY_FIELD]) for row in rows[1:]]
     years = {}
@@ -216,8 +237,9 @@ So this tests an impression we already had.</li>
 </ul>
 <h2>How to check this</h2>
 <p>The prices are <a href="https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_price">one daily file</a>
-from one exchange, Binance, in USDT, a digital token that follows the US dollar.
-These are <a href="https://github.com/MihaiPopescu1985/BTC_pulse/tree/6ea1ce6a84bee9c9805740b18dc60a63b2cba3e6/datasets">the exact files we used</a>.</p>
+from one exchange, Binance, in <a href="https://en.wikipedia.org/wiki/Tether_(cryptocurrency)">USDT</a>, a digital token that follows the US dollar.
+This is
+<a href="https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/6ea1ce6a84bee9c9805740b18dc60a63b2cba3e6/datasets/daily_price.json">the exact file we used</a>.</p>
 <p>Every measured number here comes from
 <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/has-bitcoin-become-calmer/results.json"><code>results.json</code></a>.
 It was written by

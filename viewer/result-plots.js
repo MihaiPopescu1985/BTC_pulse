@@ -220,7 +220,12 @@ export function yearsChart({ groups, line, width = 900 }) {
     tooltip: { show: false },
     grid: { left: narrow ? 40 : 56, right: 16, top: 44, bottom: 28 },
     legend: {
-      top: 0, data: ["measured", "fitted line"],
+      top: 0,
+      data: [
+        { name: "each year", icon: "rect" },
+        // Two dashes: the default draws a dot the line does not have.
+        { name: "fitted line", icon: "path://M0,0h10v3h-10z M14,0h10v3h-10z" },
+      ],
       textStyle: { color: token("--muted"), fontSize: 12 },
       inactiveColor: token("--line"),
     },
@@ -234,7 +239,7 @@ export function yearsChart({ groups, line, width = 900 }) {
     dataZoom: [],
     series: [
       {
-        name: "measured", type: "bar", barWidth: narrow ? "80%" : "60%",
+        name: "each year", type: "bar", barWidth: narrow ? "80%" : "60%",
         data: groups.map(([, value]) => value),
         // Light, so that the line can be followed across the bars.
         itemStyle: { color: token("--accent"), opacity: 0.35 },
