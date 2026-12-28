@@ -195,7 +195,9 @@ Three things an article may write that ordinary Markdown does not:
   days in `from` and `to`, and `scale` of `log` or `linear`. From the article's
   **own results**: `distribution`,
   `acf` -- which takes `of`, either `returns` or `absolute_returns` --
-  `volatility`, and `shares`, a bar for each group the analysis counted. A result chart takes no window, because the window is the one
+  `volatility`, `shares`, a bar for each group the analysis counted, and
+  `years`, a bar for each year with the fitted line over them. A result chart
+  takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.
 
