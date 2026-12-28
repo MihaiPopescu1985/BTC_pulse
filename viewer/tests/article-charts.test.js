@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -220,6 +220,25 @@ test("a chart of years says every size, and will not draw a line of another leng
   const short = { ...RESULTS, charts: { years: { ...RESULTS.charts.years, line: [0.02] } } };
   assert.match(figureFor({ chart: "years" }, { published: null, results: short }).why,
     /hold no yearly sizes/);
+});
+
+test("a chart of lengths says every gap beside what luck leaves of it", () => {
+  assert.deepEqual(readChartSpec('{"chart": "lengths"}'), { chart: "lengths" });
+  assert.throws(() => readChartSpec('{"chart": "lengths", "scale": "log"}'),
+    /"scale" is not something a lengths block says/);
+
+  const lengths = {
+    of: "gap over 3 starting days (UTC)",
+    groups: [["1 week", 0.31], ["All days", 0.0856]], line: [0.311, 0.05],
+  };
+  const results = { ...RESULTS, charts: { lengths } };
+  assert.equal(figureFor({ chart: "lengths" }, { published: null, results }).about,
+    "Mean gap over 3 starting days (UTC), in points. In brackets and as the dashed line, "
+    + "the gap luck alone leaves. 1 week: 31.0 (31.1). All days: 8.6 (5.0).");
+
+  const short = { ...RESULTS, charts: { lengths: { ...lengths, line: [0.3] } } };
+  assert.match(figureFor({ chart: "lengths" }, { published: null, results: short }).why,
+    /hold no gaps by length/);
 });
 
 test("asking for the drawing is what needs a browser", () => {

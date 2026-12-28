@@ -156,3 +156,19 @@ def test_the_dates_are_the_ones_the_rules_name(analysis):
 def test_the_boxes_of_the_growing_picture_hold_every_day(analysis):
     for picture in json.loads(RESULTS.read_text("utf-8"))["numbers"]["growing"].values():
         assert sum(v for k, v in picture.items() if k != "days") == pytest.approx(1)
+
+
+def test_a_stricter_limit_asks_for_no_less_history(analysis):
+    found = [analysis.enough(means(analysis, 30, 16, 12.4, 11, 9.9, 8.8, 8.5), worth)
+             for worth in (0.01, 0.02, 0.03)]
+    assert [list(analysis.LENGTHS)[k] for k in found] == ["728", "364", "182"]
+
+
+def test_the_figure_draws_the_gaps_the_text_cites(analysis):
+    results = json.loads(RESULTS.read_text("utf-8"))
+    numbers, drawn = results["numbers"], results["charts"]["lengths"]
+    cited = numbers["points"]
+    for name, (_, share), by_luck in zip(
+            analysis.LENGTHS, drawn["groups"], drawn["line"], strict=True):
+        assert cited["gaps"][name] == pytest.approx(100 * share)
+        assert cited["luck"][name] == pytest.approx(100 * by_luck)

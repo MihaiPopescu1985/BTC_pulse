@@ -135,10 +135,12 @@ prefers other limits can apply them.
 
 The method is unchanged. The analysis was run on 2026-12-28, as written above.
 
-Two things were added that decide nothing:
+Three things were added that decide nothing:
 
 - The mean gaps of each group of starting days alone, beside the ones that leave
   it out.
+- After the result was known, what "enough" would be with a limit of 1 point and
+  of 3 points instead of 2.
 - The check on made-up prices is part of `analysis.py`, so that a reader can run
   it: `python analysis.py tried`. It makes fewer tries than the table above, so
   its shares differ by a few in 100.

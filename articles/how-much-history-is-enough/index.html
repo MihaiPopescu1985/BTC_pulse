@@ -47,15 +47,258 @@
 
       <div class="video" id="video" hidden></div>
 
-      <article class="prose" id="prose"><p>People judge Bitcoin by its past. This draft asks how much of that past is
-needed: a week, a year, or everything there is.</p>
-<p>The method, and what would count as an answer, are in <code>QUESTION.md</code> beside this
-text. They were written before any length was compared. The analysis has been run,
-and its results are beside this text too. The article itself is still to come.</p>
+      <article class="prose" id="prose"><p>People judge Bitcoin by its past: how much it moves on a normal day, and how bad a
+bad day can be. <strong>But how much of the past do you need to look at?</strong> A week? A year?
+Everything?</p>
+<p>In short: about one year. A week says almost nothing. More than a year helps, but
+only a little. And even all the history there is does not describe the next year
+perfectly.</p>
+<p>This is about what the days are like, not about where the price will go.</p>
+<h2>What a week looks like</h2>
+<p>Take each day&#39;s change in price, up or down, from one day&#39;s close to the next. The
+close is the last price of the day, at midnight UTC. Then sort the days by the size
+of their change. The result is called a
+<a href="https://en.wikipedia.org/wiki/Frequency_(statistics)">distribution</a>: it
+shows which days are common and which are rare.</p>
+<p>This is how the picture grows, starting from the first day in our data,
+18 August 2017. The last column holds all
+3,419 days:</p>
+<table>
+<thead>
+<tr>
+<th>Share of days that</th>
+<th>1 week</th>
+<th>13 weeks</th>
+<th>52 weeks</th>
+<th>All</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>fell by about 5% or more</td>
+<td>0%</td>
+<td>11%</td>
+<td>14%</td>
+<td>6%</td>
+</tr>
+<tr>
+<td>moved less than about 0.5%</td>
+<td>0%</td>
+<td>12%</td>
+<td>11%</td>
+<td>21%</td>
+</tr>
+<tr>
+<td>rose by about 5% or more</td>
+<td>0%</td>
+<td>14%</td>
+<td>12%</td>
+<td>6%</td>
+</tr>
+</tbody></table>
+<p>The first week had no very bad day and no very quiet one. Somebody who saw only that
+week would not know that either exists.</p>
+<p>But this table cannot tell us when to stop. The last column contains all the others,
+so the columns must become more alike as they grow. We need a fairer test.</p>
+<details class="method"><summary>growing(), from analysis.py, lines 250 to 260</summary><pre><code class="language-python">def growing(change: numpy.ndarray) -&gt; dict:
+    &quot;&quot;&quot;The distribution of the first days, as shares of days by the size of their change.&quot;&quot;&quot;
+    edges = numpy.asarray([-0.05, -0.02, -0.005, 0.005, 0.02, 0.05])
+    names = [&quot;fell_5_or_more&quot;, &quot;fell_2_to_5&quot;, &quot;fell_half_to_2&quot;, &quot;about_the_same&quot;,
+             &quot;rose_half_to_2&quot;, &quot;rose_2_to_5&quot;, &quot;rose_5_or_more&quot;]
+    found = {}
+    for name, days in ((&quot;7&quot;, 7), (&quot;91&quot;, 91), (&quot;364&quot;, 364), (&quot;everything&quot;, len(change))):
+        counted, _ = numpy.histogram(change[:days], bins=[-numpy.inf, *edges, numpy.inf])
+        found[name] = {
+            &quot;days&quot;: days, **{box: int(n) / days for box, n in zip(names, counted, strict=True)}}
+    return found</code></pre></details>
+<h2>A fairer test: the year that came next</h2>
+<p>We stood on 78 different days of the past, one every four weeks,
+from 3 February 2020 to 29 December 2025. On each one we looked
+back over seven lengths of history: 1, 4, 13, 26, 52 and 104 weeks, and everything.
+Then we compared each history with <strong>the 52 weeks that came after</strong>, which it had not
+seen.</p>
+<p>To compare them we used <strong>the gap</strong>. Pick any size of change, for example a fall of
+2%. Count the share of days below it in the history, and in the year that followed.
+The gap is the largest difference you can find this way, over all sizes. A gap of 10
+points means that 10 days in 100 were on the wrong side. Statisticians call it the
+<a href="https://en.wikipedia.org/wiki/Kolmogorov%E2%80%93Smirnov_test">Kolmogorov–Smirnov statistic</a>.
+We chose it because it looks at the whole distribution and not only at the average.</p>
+<p><strong>Enough</strong> is the shortest history that no longer one beats by more than
+2% of days, which is 2 points. That limit is our own
+choice. The
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/how-much-history-is-enough/QUESTION.md">rules</a>
+were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written down</a> and
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/15f96bc1795bc407fdfe07313592e26557da422e">saved</a>
+before we compared any lengths.</p>
+<details class="method"><summary>gap(), from analysis.py, lines 180 to 183</summary><pre><code class="language-python">def gap(before: numpy.ndarray, after: numpy.ndarray) -&gt; float:
+    &quot;&quot;&quot;The largest difference between the shares of days below any size of change.&quot;&quot;&quot;
+    # The method only changes the p-value, which is not used.
+    return float(stats.ks_2samp(before, after, method=&quot;asymp&quot;).statistic)</code></pre></details>
+<details class="method"><summary>gaps(), from analysis.py, lines 186 to 192</summary><pre><code class="language-python">def gaps(change: numpy.ndarray) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;One row for each starting day, one column for each length.&quot;&quot;&quot;
+    return numpy.asarray([
+        [gap(history(change, start, length), change[start:start + YEAR])
+         for length in LENGTHS.values()]
+        for start in starts(len(change))
+    ])</code></pre></details>
+<details class="method"><summary>enough(), from analysis.py, lines 195 to 197</summary><pre><code class="language-python">def enough(means: numpy.ndarray, worth: float = WORTH) -&gt; int:
+    &quot;&quot;&quot;The shortest length that no longer one beats by more than `worth`.&quot;&quot;&quot;
+    return next(k for k in range(len(means)) if means[k] - means[k:].min() &lt;= worth)</code></pre></details>
+<h2>The answer: about one year</h2>
+<p>The gap shrinks quickly at first, and then hardly at all. Each bar is the average gap
+for one length of history, and lower is better.</p>
+<figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="Mean gap between a history and the 364 days after it, over 78 starting days, 2020-02-03 to 2025-12-29 (UTC), in points. In brackets and as the dashed line, the gap luck alone leaves. 1 week: 31.0 (31.1). 4 weeks: 17.7 (16.2). 13 weeks: 12.6 (9.9). 26 weeks: 11.0 (7.6). 52 weeks: 9.9 (6.4). 104 weeks: 8.8 (5.7). All days: 8.6 (5.0)."></div><p class="sub">Mean gap between a history and the 364 days after it, over 78 starting days, 2020-02-03 to 2025-12-29 (UTC), in points. In brackets and as the dashed line, the gap luck alone leaves. 1 week: 31.0 (31.1). 4 weeks: 17.7 (16.2). 13 weeks: 12.6 (9.9). 26 weeks: 11.0 (7.6). 52 weeks: 9.9 (6.4). 104 weeks: 8.8 (5.7). All days: 8.6 (5.0).</p></figure>
+<p>The dashed line is luck. Even if Bitcoin never changed, two groups of days would
+differ a little by chance, and small groups would differ more. We measured this on
+made-up prices where nothing changes.</p>
+<ul>
+<li><strong>One week</strong> had a gap of 31.0 points. Luck alone leaves
+31.1, so nearly all of the gap comes from having only seven
+days.</li>
+<li><strong>52 weeks</strong> had a gap of 9.9 points. No longer history was
+better by more than 1.3 points, which is under our
+limit. <strong>So 52 weeks is the answer.</strong></li>
+<li><strong>Everything</strong> had the smallest gap, 8.6 points, but
+luck alone would leave only 5.0. The rest
+suggests that Bitcoin&#39;s days do change from year to year, and a longer history
+cannot remove that.</li>
+</ul>
+<details class="method"><summary>answer(), from analysis.py, lines 206 to 216</summary><pre><code class="language-python">def answer(full: numpy.ndarray, without: list[numpy.ndarray]) -&gt; dict:
+    &quot;&quot;&quot;The first line of the table in QUESTION.md that fits.&quot;&quot;&quot;
+    bad = [bool(means.min() &gt; BAD) for means in (full, *without)]
+    found = enough(full)
+    if all(bad):
+        return {&quot;line&quot;: 1, &quot;answer&quot;: &quot;no length is enough&quot;}
+    if any(bad) or max(abs(enough(means) - found) for means in without) &gt; 1:
+        return {&quot;line&quot;: 2, &quot;answer&quot;: &quot;undecided&quot;}
+    if found == len(full) - 1:
+        return {&quot;line&quot;: 3, &quot;answer&quot;: &quot;there is not enough yet&quot;}
+    return {&quot;line&quot;: 4, &quot;answer&quot;: &quot;about that length&quot;}</code></pre></details>
+<details class="method"><summary>luck(), from analysis.py, lines 263 to 272</summary><pre><code class="language-python">def luck(days: int) -&gt; dict:
+    &quot;&quot;&quot;The mean gaps when nothing changes, which luck alone leaves.
+
+    The gap depends only on the order of the sizes, so any distribution that
+    stays the same gives these.
+    &quot;&quot;&quot;
+    random = numpy.random.default_rng(1)
+    measured = [gaps(random.standard_normal(days)).mean(axis=0) for _ in range(LUCK_TRIES)]
+    return {&quot;tries&quot;: LUCK_TRIES,
+            &quot;gaps&quot;: dict(zip(LENGTHS, map(float, numpy.mean(measured, axis=0)), strict=True))}</code></pre></details>
+<h2>How sure is &quot;one year&quot;?</h2>
+<p>It is a rough answer. We checked it in two ways.</p>
+<p><strong>Leaving out part of the data.</strong> We cut the starting days into six groups and left out
+each one in turn. The answer stayed at 52 weeks 4
+times out of six. Once it became 26 weeks, and once 104 weeks. Our rules allowed a move of
+one step like this. A bigger one would have made the answer &quot;undecided&quot;.</p>
+<p><strong>Another limit.</strong> With a limit of 1 point instead of 2, the answer would be
+728 days, or two years. With 3 points it would be
+182 days, or half a year. We added this check after seeing
+the result. So &quot;one year&quot; depends on what you call a small difference.</p>
+<p>Before using the method, we also tried it on made-up prices with calm and wild
+stretches. When it named a length, that was usually right or one step away. When
+the stretches lasted long, it often could not decide. The numbers are in the rules.</p>
+<details class="method"><summary>left_out(), from analysis.py, lines 200 to 203</summary><pre><code class="language-python">def left_out(measured: numpy.ndarray) -&gt; list[numpy.ndarray]:
+    &quot;&quot;&quot;The mean gaps without each group of starting days in turn.&quot;&quot;&quot;
+    group = numpy.repeat(numpy.arange(GROUPS), STARTS // GROUPS)
+    return [numpy.mean(measured[group != one], axis=0) for one in range(GROUPS)]</code></pre></details>
+<h2>Bad days are harder</h2>
+<p>Many people look at the past to learn how bad a day can be. So we asked each history
+for its <strong>bad day</strong>: the fall that only 5 days in 100 went beyond. If the history is a
+good guide, about 5 days in 100 of the next year should go beyond it too.</p>
+<table>
+<thead>
+<tr>
+<th>History</th>
+<th>Average share of days that were worse</th>
+<th>Lowest and highest</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>13 weeks</td>
+<td>6.6%</td>
+<td>1.1% to 18.1%</td>
+</tr>
+<tr>
+<td>26 weeks</td>
+<td>5.8%</td>
+<td>0.5% to 12.6%</td>
+</tr>
+<tr>
+<td>52 weeks</td>
+<td>5.0%</td>
+<td>0.5% to 10.2%</td>
+</tr>
+<tr>
+<td>104 weeks</td>
+<td>4.4%</td>
+<td>0.5% to 9.6%</td>
+</tr>
+<tr>
+<td>Everything</td>
+<td>2.1%</td>
+<td>0.3% to 5.2%</td>
+</tr>
+</tbody></table>
+<p><strong>One year was right on average, but not each time.</strong> After some starting days almost no
+day was worse than the bad day. After others, about twice as many were as expected.</p>
+<p><strong>Everything was too gloomy.</strong> Its bad day was a change of about
+-6%, and far fewer days than expected were
+worse. The first year in our data was a wild one, as the first
+table shows, and a full history never forgets it. So the longest history was slightly
+better for the whole picture, and worse for the bad days.</p>
+<details class="method"><summary>bad_days(), from analysis.py, lines 230 to 247</summary><pre><code class="language-python">def bad_days(change: numpy.ndarray) -&gt; dict:
+    &quot;&quot;&quot;What a bad day looked like in each history, and how many of the next days were worse.&quot;&quot;&quot;
+    found = {}
+    for name, length in LENGTHS.items():
+        if length is not None and length &lt; BAD_DAY_FROM:
+            continue
+        limits = numpy.asarray([
+            numpy.quantile(history(change, start, length), WORST) for start in starts(len(change))])
+        worse = numpy.asarray([
+            numpy.mean(change[start:start + YEAR] &lt; limit)
+            for start, limit in zip(starts(len(change)), limits, strict=True)])
+        found[name] = {
+            &quot;bad_day&quot;: float(numpy.mean(limits)),
+            &quot;worse&quot;: float(numpy.mean(worse)),
+            &quot;least_worse&quot;: float(worse.min()),
+            &quot;most_worse&quot;: float(worse.max()),
+        }
+    return found</code></pre></details>
+<h2>What this does not tell us</h2>
+<ul>
+<li><strong>Where the price will go.</strong> Knowing how large the days are says nothing about their
+direction tomorrow.</li>
+<li><strong>How bad the worst day can be.</strong> The gap counts days. One terrible day in a year
+hardly moves it.</li>
+<li><strong>What is enough for something else.</strong> We asked about the next year. The next week,
+or another market, may need another length.</li>
+<li><strong>That it will stay this way.</strong> The starting days are four weeks apart, so the years
+after them overlap. Together they cover less than seven years, which is only a few
+different kinds of market.</li>
+<li><strong>What we would have found without looking.</strong> We had already studied these prices in
+two articles, on <a href="https://mihaipopescu1985.github.io/BTC_pulse/articles/are-daily-returns-random/">whether daily changes are
+random</a>
+and on <a href="https://mihaipopescu1985.github.io/BTC_pulse/articles/has-bitcoin-become-calmer/">whether Bitcoin has become
+calmer</a>.
+So we suspected that old days might mislead.</li>
+</ul>
+<h2>How to check this</h2>
+<p>The prices are <a href="https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_price">one daily file</a>
+from one exchange, Binance, in <a href="https://en.wikipedia.org/wiki/Tether_(cryptocurrency)">USDT</a>,
+a digital token that follows the US dollar. This is
+<a href="https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/6ea1ce6a84bee9c9805740b18dc60a63b2cba3e6/datasets/daily_price.json">the exact file we used</a>,
+up to 27 December 2026. Changes are measured as
+<a href="https://en.wikipedia.org/wiki/Logarithm">logarithms</a>, which is why the table says &quot;about
+5%&quot;: for small changes the two are nearly the same.</p>
+<p>Every measured number here comes from
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/how-much-history-is-enough/results.json"><code>results.json</code></a>.
+It was written by
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/how-much-history-is-enough/analysis.py"><code>analysis.py</code></a>,
+and the folds above show parts of that file. You can also see <a href="../../viewer/index.html?charts=price&amp;from=2017-08-18&amp;to=2026-12-27&amp;data=6ea1ce6a84bee9c9805740b18dc60a63b2cba3e6">the price for the same
+period</a> on the dashboard.</p>
 </article>
 
       <footer>
-        <p class="note" id="footnote"></p>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit 6ea1ce6, over 3,419 days ending 2026-12-27.</p>
         <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
         <p class="note" id="present-link" hidden></p>
       </footer>
@@ -74,7 +317,7 @@ and its results are beside this text too. The article itself is still to come.</
       <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
     </div>
   </div>
-  <script type="application/json" id="figures">[]</script>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"lengths"}}]</script>
   <script type="module" src="../../viewer/article-live.js"></script>
 </body>
 </html>

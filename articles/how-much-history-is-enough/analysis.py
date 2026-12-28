@@ -151,6 +151,8 @@ BAD = 0.10
 WORST = 0.05
 # The shortest history a bad day is read from.
 BAD_DAY_FROM = 91
+# Other limits than WORTH, to see what the answer owes to it.
+STRICTER, LOOSER = 0.01, 0.03
 # How often the prices in which nothing changes are made up, for the gap left by luck.
 LUCK_TRIES = 10
 
@@ -190,9 +192,9 @@ def gaps(change: numpy.ndarray) -> numpy.ndarray:
     ])
 
 
-def enough(means: numpy.ndarray) -> int:
-    """The shortest length that no longer one beats by more than WORTH."""
-    return next(k for k in range(len(means)) if means[k] - means[k:].min() <= WORTH)
+def enough(means: numpy.ndarray, worth: float = WORTH) -> int:
+    """The shortest length that no longer one beats by more than `worth`."""
+    return next(k for k in range(len(means)) if means[k] - means[k:].min() <= worth)
 
 
 def left_out(measured: numpy.ndarray) -> list[numpy.ndarray]:
@@ -270,6 +272,30 @@ def luck(days: int) -> dict:
             "gaps": dict(zip(LENGTHS, map(float, numpy.mean(measured, axis=0)), strict=True))}
 
 
+def in_points(means: numpy.ndarray, by_luck: dict) -> dict:
+    """The gaps as the article says them: 10 points are 10 days in 100."""
+    found = enough(means)
+    return {
+        "gaps": {name: 100 * float(mean) for name, mean in zip(LENGTHS, means, strict=True)},
+        "luck": {name: 100 * share for name, share in by_luck.items()},
+        "more_helps_by": 100 * float(means[found] - means[found:].min()),
+        "shorter_is_worse_by": 100 * float(means[found - 1] - means.min()),
+    }
+
+
+def lengths(numbers: dict) -> dict:
+    """The mean gaps and what luck leaves of them, as the article's figure draws them."""
+    names = ["1 week", "4 weeks", "13 weeks", "26 weeks", "52 weeks", "104 weeks", "All days"]
+    first, last = numbers["starts"]["first"], numbers["starts"]["last"]
+    return {
+        "of": f"gap between a history and the 364 days after it, over {STARTS} starting days, "
+              f"{first} to {last} (UTC)",
+        "groups": [[name, share] for name, share in
+                   zip(names, numbers["gaps"].values(), strict=True)],
+        "line": list(numbers["luck"]["gaps"].values()),
+    }
+
+
 def measure(rows: list[dict]) -> dict:
     """Every figure the article may quote."""
     change = changes(rows)
@@ -278,12 +304,18 @@ def measure(rows: list[dict]) -> dict:
     measured = gaps(change)
     full, without = numpy.mean(measured, axis=0), left_out(measured)
     size = STARTS // GROUPS
+    names, by_luck = list(LENGTHS), luck(len(change))
+    moved = [names[enough(means)] for means in without]
     return {
         "starts": {"count": STARTS, "first": days[first[0]], "last": days[first[-1]],
                    "least_history": first[0], "most_history": first[-1]},
         "limits": {"worth": WORTH, "bad": BAD},
         **by_length(full),
+        "points": in_points(full, by_luck["gaps"]),
         "verdict": answer(full, without),
+        "other_limits": {"stricter": names[enough(full, STRICTER)],
+                         "looser": names[enough(full, LOOSER)]},
+        "without_one_enough": {name: moved.count(name) for name in names if name in moved},
         "without_one": [
             {"first_start": days[first[k * size]], "last_start": days[first[(k + 1) * size - 1]],
              **by_length(means)}
@@ -296,7 +328,7 @@ def measure(rows: list[dict]) -> dict:
                         "hurts": bool(full[-1] - full.min() > WORTH)},
         "bad_days": bad_days(change),
         "growing": growing(change),
-        "luck": luck(len(change)),
+        "luck": by_luck,
     }
 
 
@@ -410,7 +442,7 @@ def main(out: Path | None = None) -> int:
         # The first row only lends its close to the first change.
         rows=rows[1:],
         numbers=numbers,
-        charts={},
+        charts={"lengths": lengths(numbers)},
         libraries={"numpy": numpy.__version__, "scipy": scipy.__version__},
         price_derived=True,
     )

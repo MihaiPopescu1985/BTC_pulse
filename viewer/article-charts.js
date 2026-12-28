@@ -30,7 +30,9 @@
 import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
-import { acfChart, histogramChart, sharesChart, yearsChart } from "./result-plots.js";
+import {
+  acfChart, histogramChart, lengthsChart, sharesChart, yearsChart,
+} from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
 
 const BLOCK = /<pre><code class="language-chart">([\s\S]*?)<\/code><\/pre>/g;
@@ -40,7 +42,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -61,6 +63,7 @@ const KEYS = {
   volatility: ["chart", "scale"],
   shares: ["chart"],
   years: ["chart"],
+  lengths: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -170,7 +173,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: "acf", of: spec.of };
   }
-  if (spec.chart === "shares" || spec.chart === "years") return { chart: spec.chart };
+  if (["shares", "years", "lengths"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -392,6 +395,24 @@ function resultFigure(spec, results, { width }) {
       },
       about: `The size of ${of}. ${sizes.join(". ")}. The dashed line is the one fitted `
         + "through them.",
+      empty: false,
+      legend: true,
+    };
+  }
+
+  if (spec.chart === "lengths") {
+    const { of, groups, line } = charts.lengths ?? {};
+    if (!of || !Array.isArray(groups) || groups.length === 0 || line?.length !== groups.length) {
+      return missing("its results hold no gaps by length with what luck leaves of them.");
+    }
+    const points = (share) => (share * 100).toFixed(1);
+    const sizes = groups.map(([name, share], k) => `${name}: ${points(share)} (${points(line[k])})`);
+    return {
+      get option() {
+        return lengthsChart({ groups, line, width });
+      },
+      about: `Mean ${of}, in points. In brackets and as the dashed line, the gap luck alone `
+        + `leaves. ${sizes.join(". ")}.`,
       empty: false,
       legend: true,
     };

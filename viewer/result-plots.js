@@ -213,7 +213,30 @@ export function sharesChart({ groups, width = 900 }) {
  * @param {number[]} line  the fitted size in each year
  */
 export function yearsChart({ groups, line, width = 900 }) {
-  const percent = (value, digits) => `${decimals(digits).format(value * 100)}%`;
+  return barsUnderLine({ groups, line, width, bars: "each year", over: "fitted line", unit: "%" });
+}
+
+/**
+ * One bar for each length of history, with what luck alone leaves over them.
+ *
+ * In points and not percent: a gap is a difference between two shares.
+ *
+ * @param {Array<[string, number]>} groups  the length, and its mean gap as a fraction
+ * @param {number[]} line  the gap luck leaves at each length
+ */
+export function lengthsChart({ groups, line, width = 900 }) {
+  const built = barsUnderLine({
+    groups, line, width, bars: "mean gap", over: "luck alone", unit: "",
+  });
+  if (width >= 480) return built;
+  // Seven names do not fit side by side on a phone, so each takes two lines.
+  built.grid.bottom = 44;
+  built.xAxis.axisLabel.formatter = (name) => name.replace(" ", "\n");
+  return built;
+}
+
+function barsUnderLine({ groups, line, width, bars, over, unit }) {
+  const written = (value, digits) => `${decimals(digits).format(value * 100)}${unit}`;
   const narrow = width < 480;
   return {
     ...frame(),
@@ -222,9 +245,9 @@ export function yearsChart({ groups, line, width = 900 }) {
     legend: {
       top: 0,
       data: [
-        { name: "each year", icon: "rect" },
+        { name: bars, icon: "rect" },
         // Two dashes: the default draws a dot the line does not have.
-        { name: "fitted line", icon: "path://M0,0h10v3h-10z M14,0h10v3h-10z" },
+        { name: over, icon: "path://M0,0h10v3h-10z M14,0h10v3h-10z" },
       ],
       textStyle: { color: token("--muted"), fontSize: 12 },
       inactiveColor: token("--line"),
@@ -235,22 +258,22 @@ export function yearsChart({ groups, line, width = 900 }) {
       axisLine: { lineStyle: { color: token("--line") } },
       axisLabel: { color: token("--muted"), fontSize: narrow ? 11 : 12, interval: 0 },
     },
-    yAxis: { ...valueAxis({ format: (value) => percent(value, 1) }), min: 0 },
+    yAxis: { ...valueAxis({ format: (value) => written(value, 1) }), min: 0 },
     dataZoom: [],
     series: [
       {
-        name: "each year", type: "bar", barWidth: narrow ? "80%" : "60%",
+        name: bars, type: "bar", barWidth: narrow ? "80%" : "60%",
         data: groups.map(([, value]) => value),
         // Light, so that the line can be followed across the bars.
         itemStyle: { color: token("--accent"), opacity: 0.35 },
         // At the foot of the bar, away from the line.
         label: {
           show: true, position: "insideBottom", color: token("--ink"), opacity: 1,
-          fontSize: narrow ? 11 : 14, formatter: ({ value }) => percent(value, 1),
+          fontSize: narrow ? 11 : 14, formatter: ({ value }) => written(value, 1),
         },
       },
       {
-        name: "fitted line", type: "line", data: line, symbol: "none", smooth: false,
+        name: over, type: "line", data: line, symbol: "none", smooth: false,
         lineStyle: { width: 2, type: "dashed", color: token("--ink") },
         itemStyle: { color: token("--ink") },
       },
