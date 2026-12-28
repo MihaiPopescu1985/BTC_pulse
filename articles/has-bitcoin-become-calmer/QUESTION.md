@@ -120,4 +120,4 @@ so beside the answer, and the answer stays.
 
 ## Changes to the method after looking
 
-None. The analysis has not been run.
+None. The analysis was run on 2026-12-28, as written above.
