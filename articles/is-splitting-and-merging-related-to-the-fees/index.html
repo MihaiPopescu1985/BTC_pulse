@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="./">
+  <title>Is splitting and merging coins related to the fees? — BTC Pulse</title>
+  <link rel="stylesheet" href="../../viewer/articles.css">
+  <link rel="stylesheet" href="../../viewer/stage.css">
+  <script src="../../viewer/theme-boot.js"></script>
+  <script>
+    (function () {
+      function show(what) {
+        var problem = document.getElementById("problem");
+        if (!problem) return;
+        problem.hidden = false;
+        problem.textContent = "This article could not be built: " + what;
+      }
+      addEventListener("error", function (event) {
+        show(event.message || ("could not load " + (event.target && event.target.src)));
+      }, true);
+      addEventListener("unhandledrejection", function (event) {
+        show((event.reason && (event.reason.stack || event.reason.message)) || String(event.reason));
+      });
+    })();
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "WebPage",
+    "@id": "https://mihaipopescu1985.github.io/BTC_pulse/articles/is-splitting-and-merging-related-to-the-fees/",
+    "url": "https://mihaipopescu1985.github.io/BTC_pulse/articles/is-splitting-and-merging-related-to-the-fees/",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "BTC Pulse",
+      "url": "https://mihaipopescu1985.github.io/BTC_pulse/"
+    },
+    "mainEntity": {
+      "@type": "Article",
+      "headline": "Is splitting and merging coins related to the fees?",
+      "description": "Merging coins costs least when fees are low. We checked ten years of weeks to see whether it follows the fee, with the rules for the answer written down first.",
+      "datePublished": "2026-12-28",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Claude Opus 5.6"
+    },
+    "reviewedBy": {
+      "@type": "Person",
+      "name": "Mihai Popescu"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="site">
+      <a class="name" href="../../viewer/index.html">BTC Pulse</a>
+      <nav>
+        <a href="../../viewer/index.html">Dashboard</a>
+        <a href="../../viewer/articles.html">Articles</a>
+        <a href="../../viewer/explore.html">Explorer</a>
+        <a href="../../viewer/catalog.html">Data</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
+    <div class="column">
+      <h1 id="title">Is splitting and merging coins related to the fees?</h1>
+      <p class="byline" id="byline">28 December 2026, by Claude Opus 5.6, reviewed by Mihai Popescu. Written against the data as it stood at commit <code>dafff30</code>. <a href="../../viewer/index.html?data=dafff30ca1da870dc2bc5322175e3bda7ccc3937">See the charts as they were</a>.</p>
+
+      <p class="problem" id="problem" hidden></p>
+
+      <div class="video" id="video" hidden></div>
+
+      <article class="prose" id="prose"><p>A bitcoin <a href="https://en.wikipedia.org/wiki/Unspent_transaction_output">coin</a> works like a banknote that can have any value. A payment uses up
+whole coins and creates new ones.</p>
+<p>Paying with one coin often leaves two: one for the person you paid, and one that
+comes back to you as change. That is <strong>splitting</strong>. Sending five small coins to
+yourself as one is <strong>merging</strong>. The amount of bitcoin stays the same, apart from
+the fee. Only the number of pieces changes.</p>
+<p>The fee depends on the size of a transaction, and every coin it uses makes it
+bigger. So merging many small coins costs least when fees are low. <strong>Do people
+wait for that?</strong></p>
+<p>In short: we found no clear relation from one week to the next.</p>
+<h2>How we checked</h2>
+<p>We compared 520 whole weeks, from 2 January 2017 to
+20 December 2026. For each week we took two things:</p>
+<ul>
+<li><strong>The fee:</strong> what a typical transaction paid for its size. This is the
+<a href="https://en.wikipedia.org/wiki/Median">median</a>: half of a day&#39;s transactions paid that much or less. For
+the week, we took the middle one of its seven days.</li>
+<li><strong>Splitting or merging:</strong> how many coins were created for every coin used up.</li>
+</ul>
+<p>Then we looked at how each one changed from one week to the next. If people
+react to the fee, a week that gets cheaper should also move towards merging.</p>
+<p>We looked at changes because two things that drift over ten years can <a href="https://en.wikipedia.org/wiki/Spurious_relationship">look
+related when they are not</a>. We used whole weeks because fees and activity both
+follow the days of the week, which has the same effect.</p>
+<p>We could also have looked for a reaction some weeks later. We did not.</p>
+<p>The <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/is-splitting-and-merging-related-to-the-fees/QUESTION.md">rules for the answer</a> were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written down and
+saved</a> before we calculated anything.</p>
+<details class="method"><summary>weekly(), from analysis.py, lines 168 to 175</summary><pre><code class="language-python">def weekly(rows: list[dict]) -&gt; dict[str, numpy.ndarray]:
+    &quot;&quot;&quot;The three weekly series, each a logarithm. Splitting is above zero.&quot;&quot;&quot;
+    created, spent = (by_week(rows, name).sum(axis=1) for name in (&quot;created&quot;, &quot;spent&quot;))
+    return {
+        &quot;fee&quot;: numpy.log(numpy.median(by_week(rows, &quot;median_rate&quot;), axis=1)),
+        &quot;splitting&quot;: numpy.log(created / spent),
+        &quot;transactions&quot;: numpy.log(by_week(rows, &quot;transactions&quot;).sum(axis=1)),
+    }</code></pre></details>
+<h2>The answer: no relation found</h2>
+<p>The result is one number, a <a href="https://en.wikipedia.org/wiki/Correlation">correlation</a>. At 1 the two always
+move together, at 0 there is no relation, and at −1 they always move in opposite
+directions. We compared the order of the changes, from smallest to largest, and
+not their exact size, so that a few extreme weeks could not decide the result.
+This is called <a href="https://en.wikipedia.org/wiki/Spearman%27s_rank_correlation_coefficient">Spearman&#39;s correlation</a>.</p>
+<p>It came out at <strong>0.10</strong>, and the range around it goes from
+-0.01 to 0.21. The range, a 95%
+<a href="https://en.wikipedia.org/wiki/Confidence_interval">confidence interval</a>, shows which values fit the data
+reasonably well. It allows for the fact that neighbouring weeks are not
+independent. It includes zero, so we cannot tell this result from no relation at all.</p>
+<p>It is close, though: zero is only just inside. But even if there is a relation,
+it looks small. Before starting, we chose 0.2 as the point where
+a relation begins to matter, and the range ends just above it.</p>
+<p>The result was 0.18 in the first half of the period and
+0.03 in the second. We did not test whether that difference
+is more than chance.</p>
+<details class="method"><summary>rank_slopes(), from analysis.py, lines 183 to 199</summary><pre><code class="language-python">def rank_slopes(outcome: numpy.ndarray, *drivers: numpy.ndarray) -&gt; list[dict]:
+    &quot;&quot;&quot;How far the ranks of an outcome follow those of each driver.
+
+    With one driver the slope is Spearman's correlation. The intervals allow
+    for neighbouring weeks saying something about each other.
+    &quot;&quot;&quot;
+    ranks = [stats.zscore(stats.rankdata(values)) for values in drivers]
+    fitted = statsmodels.api.OLS(
+        stats.zscore(stats.rankdata(outcome)),
+        statsmodels.api.add_constant(numpy.column_stack(ranks)),
+    ).fit(cov_type=&quot;HAC&quot;, cov_kwds={&quot;maxlags&quot;: HAC_LAGS})
+    return [
+        {&quot;slope&quot;: float(fitted.params[k]), &quot;low&quot;: float(low), &quot;high&quot;: float(high),
+         &quot;p&quot;: float(fitted.pvalues[k])}
+        for k, (low, high) in enumerate(fitted.conf_int())
+        if k &gt; 0
+    ]</code></pre></details>
+<details class="method"><summary>measure(), from analysis.py, lines 259 to 285</summary><pre><code class="language-python">def measure(rows: list[dict]) -&gt; dict:
+    &quot;&quot;&quot;Every figure the article may quote.&quot;&quot;&quot;
+    week = weekly(rows)
+    change = {name: numpy.diff(values) for name, values in week.items()}
+    fee, splitting = change[&quot;fee&quot;], change[&quot;splitting&quot;]
+
+    r = correlation(fee, splitting)
+    [alone] = rank_slopes(splitting, fee)
+    beside_fee, beside_transactions = rank_slopes(splitting, fee, change[&quot;transactions&quot;])
+
+    # The change from one half into the other belongs to neither.
+    middle = len(week[&quot;fee&quot;]) // 2
+    halves = (
+        correlation(fee[:middle - 1], splitting[:middle - 1]),
+        correlation(fee[middle:], splitting[middle:]),
+    )
+    return {
+        &quot;weeks&quot;: len(week[&quot;fee&quot;]),
+        &quot;changes&quot;: len(fee),
+        &quot;matters&quot;: MATTERS,
+        &quot;correlation&quot;: {&quot;r&quot;: r, &quot;low&quot;: alone[&quot;low&quot;], &quot;high&quot;: alone[&quot;high&quot;], &quot;p&quot;: alone[&quot;p&quot;]},
+        &quot;halves&quot;: {&quot;first&quot;: halves[0], &quot;second&quot;: halves[1]},
+        &quot;verdict&quot;: answer(r, alone[&quot;low&quot;], alone[&quot;high&quot;], halves),
+        &quot;counts&quot;: cheap_and_expensive(week[&quot;fee&quot;], week[&quot;splitting&quot;]),
+        &quot;busy&quot;: {&quot;fee&quot;: beside_fee, &quot;transactions&quot;: beside_transactions},
+        &quot;unrelated&quot;: unrelated(fee, splitting, r),
+    }</code></pre></details>
+<details class="method"><summary>answer(), from analysis.py, lines 202 to 213</summary><pre><code class="language-python">def answer(r: float, low: float, high: float, halves: tuple[float, float]) -&gt; dict:
+    &quot;&quot;&quot;The first line of the table in QUESTION.md that fits.&quot;&quot;&quot;
+    if low &lt;= 0 &lt;= high:
+        return {&quot;line&quot;: 1, &quot;answer&quot;: &quot;no relation found&quot;} if abs(r) &lt; MATTERS else {
+            &quot;line&quot;: 2, &quot;answer&quot;: &quot;undecided: too uncertain&quot;}
+    if abs(r) &lt; MATTERS:
+        return {&quot;line&quot;: 3, &quot;answer&quot;: &quot;related, but too weakly to matter&quot;}
+    if r &gt; 0 and min(halves) &gt; 0:
+        return {&quot;line&quot;: 5, &quot;answer&quot;: &quot;yes: cheaper weeks go with more merging&quot;}
+    if r &lt; 0 and max(halves) &lt; 0:
+        return {&quot;line&quot;: 6, &quot;answer&quot;: &quot;yes, the other way round&quot;}
+    return {&quot;line&quot;: 4, &quot;answer&quot;: &quot;undecided: it depends on the period&quot;}</code></pre></details>
+<h2>A simpler count does show a difference</h2>
+<p>We also counted something simpler. We called a week cheap if its fee was in the
+lowest fifth compared with the year before it, and expensive if it was in the
+highest fifth. Then we counted the weeks when more coins were used up (spent)
+than created.</p>
+<p>The count starts in 2018, because the first year is only there to compare with.
+The groups are not equal, because each week is compared with its own past year.</p>
+<figure class="figure"><div class="plot" id="figure-1" role="img" aria-label="Share of weeks when more coins were spent than created, 2018-01-01 to 2026-12-20 (UTC). Cheap weeks: 79 of 158. All weeks: 168 of 468. Expensive weeks: 21 of 99."></div><p class="sub">Share of weeks when more coins were spent than created, 2018-01-01 to 2026-12-20 (UTC). Cheap weeks: 79 of 158. All weeks: 168 of 468. Expensive weeks: 21 of 99.</p></figure>
+<p>There was more merging than splitting in
+50% of the cheap weeks, and in
+21% of the expensive ones. That is a big
+difference, and it is what you would expect if people did wait for low fees.</p>
+<p>It does not change the answer, for two reasons:</p>
+<ul>
+<li><strong>It was not the test.</strong> We said beforehand that this count would be reported
+and would not decide anything. Choosing it now, because it looks better, would
+be choosing the answer.</li>
+<li><strong>Weeks are not separate from each other.</strong> Fees can stay low for months. Many
+cheap weeks in a row may really be one cheap period, and something else that
+happened in that period could explain the merging.</li>
+</ul>
+<p>Both results can be true. People may not react to this week&#39;s fee, and still
+merge more during a long cheap period. Our test compares each week only with the
+one before it, so it cannot see that. It would take another article, with its own
+rules written first.</p>
+<details class="method"><summary>cheap_and_expensive(), from analysis.py, lines 216 to 232</summary><pre><code class="language-python">def cheap_and_expensive(fee: numpy.ndarray, splitting: numpy.ndarray) -&gt; dict:
+    &quot;&quot;&quot;How many weeks leaned towards merging, in cheap weeks and expensive ones.&quot;&quot;&quot;
+    ranks = numpy.asarray([
+        stats.percentileofscore(fee[week - YEAR:week], fee[week], kind=&quot;mean&quot;)
+        for week in range(YEAR, len(fee))
+    ])
+    merging = splitting[YEAR:] &lt; 0
+
+    def among(chosen: numpy.ndarray) -&gt; dict:
+        return {&quot;weeks&quot;: int(chosen.sum()), &quot;merging&quot;: int(merging[chosen].sum()),
+                &quot;share&quot;: float(merging[chosen].mean())}
+
+    return {
+        &quot;all&quot;: among(numpy.ones(len(ranks), dtype=bool)),
+        &quot;cheap&quot;: among(ranks &lt;= CHEAP),
+        &quot;expensive&quot;: among(ranks &gt;= EXPENSIVE),
+    }</code></pre></details>
+<h2>Two more checks</h2>
+<p><strong>Busy weeks.</strong> How busy a week is could affect both the fee and the splitting, so
+we looked at the fee and the number of transactions together. Splitting followed the number of
+transactions more closely, at 0.36 on a similar
+scale. The fee&#39;s own
+part was 0.12, with a range from
+0.02 to 0.22. Here zero is just
+outside, but the number is still small.</p>
+<p><strong>Unrelated weeks.</strong> We moved the fees by half a year or more, so that no week was
+compared with its own fee, and did the same calculation
+468 times. 11 of
+them gave a result at least as large as the real one, in either direction. So the
+real result is larger than almost all of these accidental ones, but not all.</p>
+<p>Both checks leave room for a weak relation. Neither shows one that matters.</p>
+<details class="method"><summary>unrelated(), from analysis.py, lines 246 to 256</summary><pre><code class="language-python">def unrelated(fee: numpy.ndarray, splitting: numpy.ndarray, r: float) -&gt; dict:
+    &quot;&quot;&quot;The same correlation where no week meets its own fee.&quot;&quot;&quot;
+    shifted = numpy.asarray([
+        correlation(numpy.roll(fee, weeks), splitting)
+        for weeks in range(SHIFT, len(fee) - SHIFT + 1)
+    ])
+    return {
+        &quot;shifts&quot;: len(shifted),
+        &quot;largest&quot;: float(numpy.abs(shifted).max()),
+        &quot;as_large&quot;: int((numpy.abs(shifted) &gt;= abs(r)).sum()),
+    }</code></pre></details>
+<h2>What this does not tell us</h2>
+<ul>
+<li><strong>Whether fees cause anything.</strong> Even a strong relation <a href="https://en.wikipedia.org/wiki/Correlation_does_not_imply_causation">would not show
+that</a>.</li>
+<li><strong>Whether people wait for months.</strong> Somebody who does is seen only in the week
+they act.</li>
+<li><strong>What people do.</strong> We count coins, not people. One company can merge thousands
+of coins in an hour.</li>
+<li><strong>What gave us the idea.</strong> We asked this question because fees were low and
+merging was high in December 2026. That is a reason to ask, not evidence, and
+those few weeks are part of the data here.</li>
+</ul>
+<h2>How to check this</h2>
+<p>The data are three daily files, counted from the blocks of our own Bitcoin node:
+<a href="https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_fees">fees</a>, <a href="https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_coins">coins</a> and
+<a href="https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_tx_size">transactions</a>. These are
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/tree/dafff30ca1da870dc2bc5322175e3bda7ccc3937/datasets">the exact files we used</a>.</p>
+<p>Every measured number here comes from <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/is-splitting-and-merging-related-to-the-fees/results.json"><code>results.json</code></a>. It was
+written by <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/is-splitting-and-merging-related-to-the-fees/analysis.py"><code>analysis.py</code></a>, and the folds above show parts of
+that file. You can also see <a href="../../viewer/index.html?charts=fees%2Ccoins&amp;from=2017-01-02&amp;to=2026-12-20&amp;data=dafff30ca1da870dc2bc5322175e3bda7ccc3937">the fees and the coins for the same
+period</a> on the
+dashboard.</p>
+</article>
+
+      <footer>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit dafff30, over 3,640 days ending 2026-12-20.</p>
+        <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
+        <p class="note" id="present-link" hidden></p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap" hidden>
+    <div class="stage" id="stage" role="img" aria-label=""></div>
+    <div class="stage-chrome" id="stage-chrome">
+      <div class="stage-controls" id="stage-controls" role="group" aria-label="Presentation">
+        <button id="stage-previous" type="button">Back</button>
+        <span class="stage-count" id="stage-count"></span>
+        <button id="stage-next" type="button">Next</button>
+        <button id="stage-leave" type="button">Leave</button>
+      </div>
+      <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
+    </div>
+  </div>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"shares"}}]</script>
+  <script type="module" src="../../viewer/article-live.js"></script>
+</body>
+</html>

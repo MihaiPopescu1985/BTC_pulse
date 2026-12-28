@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -175,6 +175,7 @@ const RESULTS = {
     distribution: { density: [0.1, 0.2, 0.1], edges: [-0.3, -0.1, 0.1, 0.3], normal: [0.1, 0.2, 0.1] },
     acf_returns: [[1, 0.02], [2, -0.01], [3, 0.004]],
     volatility_30d: [["2024-01-01", 0.5], ["2024-02-01", 0.6]],
+    shares: { of: "weeks that were wet, 2024 to 2025 (UTC)", groups: [["Cold", 3, 4], ["Warm", 1, 5]] },
   },
 };
 
@@ -190,6 +191,20 @@ test("a caption is written without a document", () => {
     assert.match(built.about, expected, `${spec.chart}: caption`);
     assert.match(built.about, /3406 days to 2026-12-13|2024-01-01 to 2024-02-01/, `${spec.chart}: span`);
   }
+});
+
+test("a chart of shares says its counts, and takes no window and no scale", () => {
+  assert.deepEqual(readChartSpec('{"chart": "shares"}'), { chart: "shares" });
+  assert.throws(() => readChartSpec('{"chart": "shares", "scale": "log"}'),
+    /"scale" is not something a shares block says/);
+
+  const built = figureFor({ chart: "shares" }, { published: null, results: RESULTS });
+  assert.equal(built.about,
+    "Share of weeks that were wet, 2024 to 2025 (UTC). Cold: 3 of 4. Warm: 1 of 5.");
+
+  const without = { ...RESULTS, charts: {} };
+  assert.match(figureFor({ chart: "shares" }, { published: null, results: without }).why,
+    /hold no shares/);
 });
 
 test("asking for the drawing is what needs a browser", () => {

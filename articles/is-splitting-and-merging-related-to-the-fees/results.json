@@ -1,0 +1,92 @@
+{
+  "charts": {
+    "shares": {
+      "groups": [
+        [
+          "Cheap weeks",
+          79,
+          158
+        ],
+        [
+          "All weeks",
+          168,
+          468
+        ],
+        [
+          "Expensive weeks",
+          21,
+          99
+        ]
+      ],
+      "of": "weeks when more coins were spent than created, 2018-01-01 to 2026-12-20 (UTC)"
+    }
+  },
+  "meta": {
+    "dataset_commit": "dafff30ca1da870dc2bc5322175e3bda7ccc3937",
+    "first_day": "2017-01-02",
+    "last_day": "2026-12-20",
+    "libraries": {
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "statsmodels": "0.15.0"
+    },
+    "license": "Analysis CC0.",
+    "n": 3640,
+    "python": "3.11.13"
+  },
+  "numbers": {
+    "busy": {
+      "fee": {
+        "high": 0.22282881412076544,
+        "low": 0.015785957756874594,
+        "p": 0.023893437518727773,
+        "slope": 0.11930738593882002
+      },
+      "transactions": {
+        "high": 0.48239925375393605,
+        "low": 0.2350783503603438,
+        "p": 1.3016143567616867e-08,
+        "slope": 0.3587388020571399
+      }
+    },
+    "changes": 519,
+    "correlation": {
+      "high": 0.209721931928317,
+      "low": -0.009958504029600565,
+      "p": 0.0747057514679014,
+      "r": 0.09988171394935838
+    },
+    "counts": {
+      "all": {
+        "merging": 168,
+        "share": 0.358974358974359,
+        "weeks": 468
+      },
+      "cheap": {
+        "merging": 79,
+        "share": 0.5,
+        "weeks": 158
+      },
+      "expensive": {
+        "merging": 21,
+        "share": 0.21212121212121213,
+        "weeks": 99
+      }
+    },
+    "halves": {
+      "first": 0.1815307570625242,
+      "second": 0.03283091105971266
+    },
+    "matters": 0.2,
+    "unrelated": {
+      "as_large": 11,
+      "largest": 0.1295579938625319,
+      "shifts": 468
+    },
+    "verdict": {
+      "answer": "no relation found",
+      "line": 1
+    },
+    "weeks": 520
+  }
+}

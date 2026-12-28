@@ -30,7 +30,7 @@
 import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
-import { acfChart, histogramChart } from "./result-plots.js";
+import { acfChart, histogramChart, sharesChart } from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
 
 const BLOCK = /<pre><code class="language-chart">([\s\S]*?)<\/code><\/pre>/g;
@@ -40,7 +40,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -59,6 +59,7 @@ const KEYS = {
   distribution: ["chart", "scale"],
   acf: ["chart", "of"],
   volatility: ["chart", "scale"],
+  shares: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -168,6 +169,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: "acf", of: spec.of };
   }
+  if (spec.chart === "shares") return { chart: "shares" };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -357,6 +359,23 @@ function resultFigure(spec, results, { width }) {
         + "the 95% band: a stem reaching past them is not explained by chance alone.",
       empty: false,
       legend: true,
+    };
+  }
+
+  if (spec.chart === "shares") {
+    const { of, groups } = charts.shares ?? {};
+    if (!of || !Array.isArray(groups) || groups.length === 0) {
+      return missing("its results hold no shares.");
+    }
+    // The counts are in the caption: a share of a hundred and a share of three
+    // are drawn the same, and only one of them means much.
+    const counts = groups.map(([name, counted, total]) => `${name}: ${counted} of ${total}`);
+    return {
+      get option() {
+        return sharesChart({ groups, width });
+      },
+      about: `Share of ${of}. ${counts.join(". ")}.`,
+      empty: false,
     };
   }
 

@@ -262,7 +262,7 @@ cp /media/mihai/Expansion/bitcoin-data/blocks/xor.dat      tests/
 
 `tests/*.dat` is gitignored, so the copies do not show up as changes. Without
 the fixture, `make unit-test` fails on four `[FAIL]` lines about a file it could
-not open; the Simple Runner buttons check for it first and say so.
+not open; the Simple Runner button checks for it first and says so.
 
 Bitcoin Core v28+ XOR-obfuscates the block files, so copy the node's
 `blocks/xor.dat` to `tests/xor.dat` as well; the crawler loads the key from next
