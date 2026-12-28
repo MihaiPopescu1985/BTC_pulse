@@ -133,4 +133,12 @@ prefers other limits can apply them.
 
 ## Changes to the method after looking
 
-None. The analysis has not been run.
+The method is unchanged. The analysis was run on 2026-12-28, as written above.
+
+Two things were added that decide nothing:
+
+- The mean gaps of each group of starting days alone, beside the ones that leave
+  it out.
+- The check on made-up prices is part of `analysis.py`, so that a reader can run
+  it: `python analysis.py tried`. It makes fewer tries than the table above, so
+  its shares differ by a few in 100.
