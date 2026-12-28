@@ -30,7 +30,7 @@
 import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
-import { acfChart, histogramChart, sharesChart } from "./result-plots.js";
+import { acfChart, histogramChart, sharesChart, yearsChart } from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
 
 const BLOCK = /<pre><code class="language-chart">([\s\S]*?)<\/code><\/pre>/g;
@@ -40,7 +40,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -60,6 +60,7 @@ const KEYS = {
   acf: ["chart", "of"],
   volatility: ["chart", "scale"],
   shares: ["chart"],
+  years: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -169,7 +170,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: "acf", of: spec.of };
   }
-  if (spec.chart === "shares") return { chart: "shares" };
+  if (spec.chart === "shares" || spec.chart === "years") return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -376,6 +377,23 @@ function resultFigure(spec, results, { width }) {
       },
       about: `Share of ${of}. ${counts.join(". ")}.`,
       empty: false,
+    };
+  }
+
+  if (spec.chart === "years") {
+    const { of, groups, line } = charts.years ?? {};
+    if (!of || !Array.isArray(groups) || groups.length === 0 || line?.length !== groups.length) {
+      return missing("its results hold no yearly sizes with a line through them.");
+    }
+    const sizes = groups.map(([name, value]) => `${name}: ${(value * 100).toFixed(1)}%`);
+    return {
+      get option() {
+        return yearsChart({ groups, line, width });
+      },
+      about: `The size of ${of}. ${sizes.join(". ")}. The dashed line is the one fitted `
+        + "through them.",
+      empty: false,
+      legend: true,
     };
   }
 

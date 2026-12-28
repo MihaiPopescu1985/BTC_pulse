@@ -22,8 +22,10 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import numpy
+import scipy
 import statsmodels
 import statsmodels.api
+from scipy import signal
 
 HERE = Path(__file__).resolve().parent
 
@@ -213,7 +215,53 @@ def without_one(medians: numpy.ndarray, years: numpy.ndarray) -> dict:
         kept = years != left_out
         slope = math.log(times(medians[kept], years[kept])["times"]) / numpy.ptp(years[kept])
         found.append(float(numpy.exp(span * slope)))
-    return {"smallest": min(found), "largest": max(found)}
+    return {"smallest": min(found), "largest": max(found),
+            "most_less": 1 - min(found), "least_less": 1 - max(found)}
+
+
+def tried(tries: int = 2000) -> dict:
+    """How often the method reports a change in made-up prices, by what was put there.
+
+    Their wildness comes and goes, and a stretch of it half fades in 60 days.
+    Once nothing else happens, and once the days end up half as large.
+    """
+    random = numpy.random.default_rng(1)
+    years, days = 9, 9 * YEAR
+    keep, settle, spread = 0.5 ** (1 / 60), 3000, 0.45
+    halving = 0.5 ** numpy.linspace(0, 1, days)
+    reported = {"nothing": 0, "halving": 0}
+    for _ in range(tries):
+        noise = random.standard_normal(days + settle)
+        stretches = signal.lfilter([math.sqrt(1 - keep ** 2)], [1, -keep], noise)[settle:]
+        size = numpy.exp(spread * stretches) * numpy.abs(random.standard_t(4, days))
+        for name, moves in (("nothing", size), ("halving", size * halving)):
+            medians = numpy.median(moves.reshape(years, YEAR), axis=1)
+            found = times(medians, numpy.arange(years))
+            reported[name] += found["high"] < 1 or found["low"] > 1
+    return {"tries": tries, **{name: count / tries for name, count in reported.items()}}
+
+
+def yearly(numbers: dict) -> dict:
+    """The yearly medians and the line through them, as the article's figure draws them."""
+    years = numbers["years"]
+    medians = numpy.asarray([year["median"] for year in years.values()])
+    each = numpy.arange(len(medians))
+    fitted = statsmodels.api.OLS(
+        numpy.log(medians), statsmodels.api.add_constant(each.astype(float)),
+    ).fit()
+    first, last = min(y["first_day"] for y in years.values()), max(
+        y["last_day"] for y in years.values())
+    return {
+        "of": f"an ordinary day's price change in each year, {first} to {last} (UTC)",
+        "groups": [[name, year["median"]] for name, year in years.items()],
+        "line": [float(value) for value in numpy.exp(fitted.fittedvalues)],
+    }
+
+
+def in_words(figure: dict) -> dict:
+    """The same figure as the share by which days became smaller; below zero is larger."""
+    return {"less": 1 - figure["times"], "at_most": 1 - figure["low"],
+            "at_least": 1 - figure["high"], "or_more": figure["high"] - 1}
 
 
 def measure(rows: list[dict]) -> dict:
@@ -225,11 +273,12 @@ def measure(rows: list[dict]) -> dict:
     return {
         "days": size["change"].size,
         "thresholds": {"calmer": CALMER, "wilder": WILDER, "wild": WILD},
-        "change": main_figure,
+        "change": {**main_figure, **in_words(main_figure)},
         "verdict": answer(main_figure["times"], main_figure["low"], main_figure["high"]),
-        "range": by_range,
+        "range": {**by_range, **in_words(by_range)},
         "range_verdict": answer(by_range["times"], by_range["low"], by_range["high"]),
         "without_one": without_one(medians["change"], years),
+        "tried": tried(),
         "years": by_year(rows, size),
     }
 
@@ -301,14 +350,16 @@ def main(out: Path | None = None) -> int:
     """Compute everything the article claims, and write it down."""
     pinned()
     rows = daily_rows()
+    numbers = measure(rows)
     results = write(
         out or HERE / "results.json",
         # The first row only lends its close to the first change.
         rows=rows[1:],
-        numbers=measure(rows),
-        charts={},
+        numbers=numbers,
+        charts={"years": yearly(numbers)},
         libraries={
             "numpy": numpy.__version__,
+            "scipy": scipy.__version__,
             "statsmodels": statsmodels.__version__,
         },
         price_derived=True,

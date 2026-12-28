@@ -4,7 +4,6 @@
 # particular code. `results.json` records the versions that actually ran.
 
 numpy==2.4.3
-# Not called here: statsmodels takes its intervals from it.
 scipy==1.17.1
 statsmodels==0.15.0
 

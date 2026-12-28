@@ -120,4 +120,9 @@ so beside the answer, and the answer stays.
 
 ## Changes to the method after looking
 
-None. The analysis was run on 2026-12-28, as written above.
+The method is unchanged. The analysis was run on 2026-12-28, as written above.
+
+One thing was added after the result was known, on the same day: the check on
+made-up prices is now part of `analysis.py`, in `tried()`, so that a reader can
+run it. It covers stretches that half fade in two months. It does not read the
+real prices, and it decides nothing.

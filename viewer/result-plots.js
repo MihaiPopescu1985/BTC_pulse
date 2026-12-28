@@ -2,8 +2,8 @@
 //
 // Everything in plots.js plots a value against a day. These plot a value
 // against a number or a name: a density against the return it was measured at,
-// an autocorrelation against the lag it was measured at, and a share against
-// the group it was counted in. Nothing else about them
+// an autocorrelation against the lag it was measured at, a share against the
+// group it was counted in, and a size against the year it was measured in. Nothing else about them
 // is different -- same tokens, same frame, no animation, no zoom -- and like
 // the builders next door they take points and return a plain ECharts option,
 // so nothing here knows what an article or a dataset is.
@@ -201,5 +201,54 @@ export function sharesChart({ groups, width = 900 }) {
         formatter: ({ value }) => percent(value),
       },
     }],
+  };
+}
+
+/**
+ * One bar per year for a size measured in it, with a fitted line over them.
+ *
+ * The axis starts at zero, so a bar half as tall is half as much.
+ *
+ * @param {Array<[string, number]>} groups  the year, and the size as a fraction
+ * @param {number[]} line  the fitted size in each year
+ */
+export function yearsChart({ groups, line, width = 900 }) {
+  const percent = (value, digits) => `${decimals(digits).format(value * 100)}%`;
+  const narrow = width < 480;
+  return {
+    ...frame(),
+    tooltip: { show: false },
+    grid: { left: narrow ? 40 : 56, right: 16, top: 44, bottom: 28 },
+    legend: {
+      top: 0, data: ["measured", "fitted line"],
+      textStyle: { color: token("--muted"), fontSize: 12 },
+      inactiveColor: token("--line"),
+    },
+    xAxis: {
+      type: "category", data: groups.map(([name]) => name),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: token("--line") } },
+      axisLabel: { color: token("--muted"), fontSize: narrow ? 11 : 12, interval: 0 },
+    },
+    yAxis: { ...valueAxis({ format: (value) => percent(value, 1) }), min: 0 },
+    dataZoom: [],
+    series: [
+      {
+        name: "measured", type: "bar", barWidth: narrow ? "80%" : "60%",
+        data: groups.map(([, value]) => value),
+        // Light, so that the line can be followed across the bars.
+        itemStyle: { color: token("--accent"), opacity: 0.35 },
+        // At the foot of the bar, away from the line.
+        label: {
+          show: true, position: "insideBottom", color: token("--ink"), opacity: 1,
+          fontSize: narrow ? 11 : 14, formatter: ({ value }) => percent(value, 1),
+        },
+      },
+      {
+        name: "fitted line", type: "line", data: line, symbol: "none", smooth: false,
+        lineStyle: { width: 2, type: "dashed", color: token("--ink") },
+        itemStyle: { color: token("--ink") },
+      },
+    ],
   };
 }

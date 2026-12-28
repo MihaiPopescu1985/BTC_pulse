@@ -137,3 +137,12 @@ def test_the_years_are_whole_weeks_named_for_the_calendar_year(analysis):
     for year in years.values():
         first, last = (date.fromisoformat(year[key]) for key in ("first_day", "last_day"))
         assert first.weekday() == 0 and (last - first).days == analysis.YEAR - 1
+
+
+def test_the_figure_draws_the_medians_the_text_cites(analysis):
+    results = json.loads(RESULTS.read_text("utf-8"))
+    years, drawn = results["numbers"]["years"], results["charts"]["years"]
+    assert drawn["groups"] == [[name, year["median"]] for name, year in years.items()]
+    # The line and the main figure are one statement.
+    assert drawn["line"][-1] / drawn["line"][0] == pytest.approx(
+        results["numbers"]["change"]["times"])

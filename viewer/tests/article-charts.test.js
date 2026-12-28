@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -176,6 +176,7 @@ const RESULTS = {
     acf_returns: [[1, 0.02], [2, -0.01], [3, 0.004]],
     volatility_30d: [["2024-01-01", 0.5], ["2024-02-01", 0.6]],
     shares: { of: "weeks that were wet, 2024 to 2025 (UTC)", groups: [["Cold", 3, 4], ["Warm", 1, 5]] },
+    years: { of: "a day's rain in each year (UTC)", groups: [["2024", 0.021], ["2025", 0.014]], line: [0.02, 0.015] },
   },
 };
 
@@ -205,6 +206,20 @@ test("a chart of shares says its counts, and takes no window and no scale", () =
   const without = { ...RESULTS, charts: {} };
   assert.match(figureFor({ chart: "shares" }, { published: null, results: without }).why,
     /hold no shares/);
+});
+
+test("a chart of years says every size, and will not draw a line of another length", () => {
+  assert.deepEqual(readChartSpec('{"chart": "years"}'), { chart: "years" });
+  assert.throws(() => readChartSpec('{"chart": "years", "from": "2024-01-01"}'),
+    /"from" is not something a years block says/);
+
+  const built = figureFor({ chart: "years" }, { published: null, results: RESULTS });
+  assert.equal(built.about, "The size of a day's rain in each year (UTC). 2024: 2.1%. 2025: 1.4%. "
+    + "The dashed line is the one fitted through them.");
+
+  const short = { ...RESULTS, charts: { years: { ...RESULTS.charts.years, line: [0.02] } } };
+  assert.match(figureFor({ chart: "years" }, { published: null, results: short }).why,
+    /hold no yearly sizes/);
 });
 
 test("asking for the drawing is what needs a browser", () => {
