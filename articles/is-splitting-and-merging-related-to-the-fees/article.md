@@ -1,12 +1,13 @@
 ---
 title: Is splitting and merging coins related to the fees?
-date: 2026-12-27
-status: draft
+date: 2026-12-28
+status: published
 summary: Merging coins costs least when fees are low. We checked ten years of weeks to see whether it follows the fee, with the rules for the answer written down first.
 question: When it is cheaper to use Bitcoin, do people merge more of their coins?
 answer: No relation found from one week to the next. Cheap weeks did have more merging than expensive ones, but that count was not the test and does not settle it.
 data: dafff30ca1da870dc2bc5322175e3bda7ccc3937
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 A bitcoin [coin](https://en.wikipedia.org/wiki/Unspent_transaction_output) works like a banknote that can have any value. A payment uses up

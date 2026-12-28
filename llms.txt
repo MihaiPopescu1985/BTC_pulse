@@ -57,6 +57,7 @@ copied into it -- they live in the `results.json` it points at, which is the
 only file that may state them.
 
 - [Are Bitcoin's daily returns random?](https://mihaipopescu1985.github.io/BTC_pulse/articles/are-daily-returns-random/): are the daily moves shaped like a bell curve, does today's direction predict tomorrow's, and does today's size predict tomorrow's? ([results.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/are-daily-returns-random/results.json))
+- [Is splitting and merging coins related to the fees?](https://mihaipopescu1985.github.io/BTC_pulse/articles/is-splitting-and-merging-related-to-the-fees/): when it is cheaper to use Bitcoin, do people merge more of their coins? ([results.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/is-splitting-and-merging-related-to-the-fees/results.json))
 - [How to check a number on this site](https://mihaipopescu1985.github.io/BTC_pulse/articles/how-to-check-a-number/): how a figure in an article is traced back to the script that measured it and the data it was measured from.
 
 ## Optional
