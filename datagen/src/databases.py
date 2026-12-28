@@ -167,6 +167,15 @@ def pending(
     return Pending(todo=todo, skipped=skipped)
 
 
+def state_of_chain() -> tuple[int, int, int] | None:
+    """Something that is different once ``chain.db`` was written to."""
+    try:
+        state = paths.chain_db().stat()
+    except FileNotFoundError:
+        return None
+    return state.st_ino, state.st_size, state.st_mtime_ns
+
+
 def has_table(connection: sqlite3.Connection, name: str) -> bool:
     """Whether the connected database holds a table of this name."""
     return bool(
