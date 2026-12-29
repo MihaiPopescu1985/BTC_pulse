@@ -64,13 +64,27 @@ export function mergeTables(tables) {
 /** A list of rows into the table shape, under one name. */
 const columnOf = (rows, pick) => rows.map(pick);
 
+/** One table of a published file: a column for each name, all in one unit or
+ * in a unit of its own. */
+const tableOf = (name, rows, columns) => ({
+  name,
+  dates: columnOf(rows, (row) => row.date),
+  series: Object.fromEntries(columns.map(([series, , pick]) => [series, columnOf(rows, pick)])),
+  units: Object.fromEntries(columns.map(([series, unit]) => [series, unit])),
+});
+
 /**
- * The four tables the explorer draws from, named for what a reader would call
+ * The tables the explorer draws from, named for what a reader would call
  * them. Kept apart until they are merged so the picker has something to group
  * by: which file a series came out of is the only grouping that is true before
  * anybody measures how they relate.
  *
- * @param {{price: Array, amounts: Array, bands: {labels: string[], rows: Array}}} published
+ * Fees, coins and addresses are left out where a pinned commit is older than
+ * their files. Addresses are two tables, because how many hold an amount and
+ * how much they hold together are different questions of one file.
+ *
+ * @param {{price: Array, amounts: Array, bands: {labels: string[], rows: Array},
+ *          fees?: Array|null, coins?: Array|null, addresses?: Array|null}} published
  */
 export function tablesFrom(published) {
   const chainDates = published.amounts.map((row) => row.date);
@@ -103,6 +117,20 @@ export function tablesFrom(published) {
       ...computeOnchainFeatures(published.amounts, published.bands),
       units: ONCHAIN_UNITS,
     },
+    ...(published.fees ? [tableOf("fees", published.fees, [
+      ["median_fee_rate", "fee_rate", (row) => row.medianRate],
+      ["daily_fees", "btc", (row) => row.fees],
+    ])] : []),
+    ...(published.coins ? [tableOf("coins", published.coins, [
+      ["coins_created", "coins", (row) => row.created],
+      ["coins_spent", "coins", (row) => row.spent],
+    ])] : []),
+    ...(published.addresses ? [
+      tableOf("addresses", published.addresses, published.bands.labels.map((label, index) =>
+        [`addresses with ${label}`, "addresses", (row) => row.addresses[index]])),
+      tableOf("bitcoin held", published.addresses, published.bands.labels.map((label, index) =>
+        [`bitcoin in addresses with ${label}`, "btc", (row) => row.bitcoin[index]])),
+    ] : []),
   ];
 }
 
@@ -152,6 +180,25 @@ export const SELECTIONS = [
     label: "On-chain shape",
     about: "What the published counts say about how a day was distributed.",
     group: "on-chain",
+  },
+  {
+    id: "fees",
+    label: "Fees",
+    about: "The fee rate half of a day's transactions paid or less.",
+    series: ["median_fee_rate"],
+  },
+  {
+    id: "coins",
+    label: "Coins",
+    about: "How many coins each day created and how many it spent.",
+    group: "coins",
+  },
+  {
+    id: "held",
+    label: "Bitcoin held",
+    about: "How much bitcoin the addresses of each band hold together at the end of the day."
+      + " An address is not a person.",
+    group: "bitcoin held",
   },
 ];
 

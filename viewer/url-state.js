@@ -4,7 +4,7 @@
 //
 // Two pages hold state, and they hold different things. The dashboard shows
 // some of six named charts over a period, on a scale, with a window the similarity
-// search asks about; the explorer shows any of seventy-eight series over a
+// search asks about; the explorer shows any of about a hundred series over a
 // period, overlaid or stacked. So a parameter is described once -- how it
 // reads and whether it is a list -- and a page names the parameters it has,
 // in the order its links spell them. One reader per parameter, shared: a

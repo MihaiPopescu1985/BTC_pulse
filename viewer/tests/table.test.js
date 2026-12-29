@@ -39,7 +39,17 @@ const BANDS = {
   labels: ["under a lot", "about a lot", "rather a lot"],
   rows: AMOUNTS.map((row, day) => ({ date: row.date, counts: [100 + day, 50, 5] })),
 };
-const PUBLISHED = { price: PRICE, amounts: AMOUNTS, bands: BANDS };
+const PUBLISHED = {
+  price: PRICE,
+  amounts: AMOUNTS,
+  bands: BANDS,
+  fees: AMOUNTS.map((row, day) => ({ date: row.date, fees: 10 + day, medianRate: day === 0 ? null : 2 })),
+  coins: AMOUNTS.map((row, day) => ({ date: row.date, created: 900 + day, spent: 800 })),
+  addresses: AMOUNTS.map((row, day) => ({
+    date: row.date, addresses: [7000 + day, 60, 4], bitcoin: [1.5, 90, 3000 + day],
+  })),
+};
+const GROUPS = ["price", "amounts", "bands", "on-chain", "fees", "coins", "addresses", "bitcoin held"];
 
 // --- the merge ---------------------------------------------------------------
 
@@ -86,8 +96,7 @@ test("every series the five views showed is in the one table", () => {
   for (const name of ONCHAIN_FEATURES) assert.ok(name in TABLE.series, name);
   for (const label of BANDS.labels) assert.ok(label in TABLE.series, label);
   assert.ok("daily_amount" in TABLE.series);
-  assert.deepEqual(TABLE.groups.map((one) => one.name),
-    ["price", "amounts", "bands", "on-chain"]);
+  assert.deepEqual(TABLE.groups.map((one) => one.name), GROUPS);
 });
 
 test("a price series and a chain series land on the same row", () => {
@@ -109,9 +118,30 @@ test("the axis reaches back to the chain's first day, before the price exists", 
 
 test("the tables are kept apart until they are merged, so they can be grouped", () => {
   const apart = tablesFrom(PUBLISHED);
-  assert.deepEqual(apart.map((one) => one.name), ["price", "amounts", "bands", "on-chain"]);
+  assert.deepEqual(apart.map((one) => one.name), GROUPS);
   assert.equal(apart[0].dates.length, PRICE.length, "the price table holds the price's days");
   assert.equal(apart[1].dates.length, AMOUNTS.length);
+});
+
+test("fees, coins and addresses are read as their files state them", () => {
+  const at = 40;
+  assert.equal(TABLE.series.median_fee_rate[0], null, "a day that paid nothing to measure");
+  assert.equal(TABLE.series.median_fee_rate[at], 2);
+  assert.equal(TABLE.series.daily_fees[at], 50);
+  assert.equal(TABLE.series.coins_created[at], 940);
+  assert.equal(TABLE.series.coins_spent[at], 800);
+  // Named as the file's own header names them, for each of its bands.
+  assert.equal(TABLE.series["addresses with under a lot"][at], 7040);
+  assert.equal(TABLE.series["bitcoin in addresses with rather a lot"][at], 3040);
+  assert.equal(TABLE.units["addresses with under a lot"], "addresses");
+  assert.equal(TABLE.units["bitcoin in addresses with rather a lot"], "btc");
+  assert.equal(unitSuffix("median_fee_rate", TABLE.units), "sat/vB");
+});
+
+test("a file the data does not have leaves its series out", () => {
+  const older = tableFrom({ ...PUBLISHED, fees: null, coins: null, addresses: null });
+  assert.deepEqual(older.groups.map((one) => one.name), GROUPS.slice(0, 4));
+  assert.ok(!("median_fee_rate" in older.series));
 });
 
 // --- the selections ----------------------------------------------------------

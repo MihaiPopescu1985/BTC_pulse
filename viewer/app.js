@@ -400,7 +400,10 @@ function syncSelections() {
   for (const button of el.selections.children) {
     const selection = SELECTIONS.find((one) => one.id === button.dataset.selection);
     const names = seriesOf(selection);
-    const exact = names.length === state.picked.size
+    // A pinned commit can be older than a dataset, and a button that draws
+    // nothing is not one to offer.
+    button.disabled = state.table !== null && names.length === 0;
+    const exact = names.length > 0 && names.length === state.picked.size
       && names.every((name) => state.picked.has(name));
     button.setAttribute("aria-pressed", String(exact));
   }
@@ -470,7 +473,9 @@ async function load() {
   say(linkProblem);
   el["picker-sub"].textContent = "Reading the published datasets…";
   try {
-    const published = await loadPublished({ commit: asked.state.data });
+    const published = await loadPublished({
+      commit: asked.state.data, also: ["fees", "coins", "addresses"],
+    });
     const table = tableFrom(published);
     const groups = table.groups.map((group) => `${group.name} ${group.series.length}`).join(", ");
     useTable(table, {

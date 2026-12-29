@@ -33,6 +33,9 @@ export const UNITS = {
   usdt: { short: "USDT", phrase: "USDT per BTC" },
   btc: { short: "BTC", phrase: "BTC" },
   transactions: { short: "tx", phrase: "transactions" },
+  coins: { short: "coins", phrase: "coins" },
+  addresses: { short: "addresses", phrase: "addresses at the end of the day" },
+  fee_rate: { short: "sat/vB", phrase: "satoshi per virtual byte" },
   days: { short: "days", phrase: "days" },
   sd: { short: "\u03c3", phrase: "standard deviations" },
 

@@ -39,9 +39,9 @@ building its own chart. A view boundary is a boundary a chart cannot cross: a
 price feature and an on-chain amount were never in the same payload, so they
 could not be drawn against each other, which is the one thing the page is for.
 
-So there is one table. `features/table.js` merges the amounts, the
-bands and the price, and everything computed from them, onto one date axis --
-78 series, on the union of the days rather than on the assumption that the
+So there is one table. `features/table.js` merges every published dataset, and
+everything computed from the price, the amounts and the bands, onto one date
+axis -- 98 series, on the union of the days rather than on the assumption that the
 files agree about which days exist -- and keeps which file each series came out of, because that is the only
 grouping that is true before anybody measures how they relate.
 
@@ -54,6 +54,9 @@ What the views were are named selections over that table:
 | Amounts | every output of every transaction, summed per day |
 | Value bands | transactions per day in each of eight value bands |
 | On-chain shape | what the published counts say about how a day was distributed |
+| Fees | the fee rate half of a day's transactions paid or less |
+| Coins | how many coins each day created and how many it spent |
+| Bitcoin held | how much the addresses of each band hold together |
 
 A selection is a starting point, not a boundary: pressing one replaces what is
 picked, and then anything else in the table can be added to it.
