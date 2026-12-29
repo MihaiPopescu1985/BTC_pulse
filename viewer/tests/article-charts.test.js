@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -279,4 +279,20 @@ test("a chart of needed shares says each of them, and what the lowest stands for
   const short = { ...needed, groups: [["1 day", [50]]] };
   assert.match(figureFor({ chart: "needed" }, { published: null, results: { ...RESULTS, charts: { needed: short } } }).why,
     /no needed shares/);
+});
+
+test("a chart of tries says the money of each, and what the last row is", () => {
+  assert.deepEqual(readChartSpec('{"chart": "tries"}'), { chart: "tries" });
+  const tries = {
+    of: "best indicator", kinds: ["jumpy", "slow"], note: "Years after: 2022 to 2026",
+    groups: [["1 try", [0.135, 0.262]], ["years after", [0.4, 4.81]]],
+  };
+  const figure = figureFor({ chart: "tries" }, { published: null, results: { ...RESULTS, charts: { tries } } });
+  assert.equal(figure.about, "Money at the end for each 1 that holding bitcoin ends with, log scale: "
+    + "best indicator. 1 try: 0.14 (jumpy), 0.26 (slow). years after: 0.40 (jumpy), 4.8 (slow). "
+    + "Years after: 2022 to 2026. The dashed line is holding.");
+
+  const short = { ...tries, groups: [["1 try", [0.1]]] };
+  assert.match(figureFor({ chart: "tries" }, { published: null, results: { ...RESULTS, charts: { tries: short } } }).why,
+    /no money by number of tries/);
 });

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   bandsChart, candleChart, compact, echartsReady, fitted, insideZoom, lineChart, precise,
 } from "../plots.js";
-import { neededChart } from "../result-plots.js";
+import { neededChart, triesChart } from "../result-plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -352,4 +352,22 @@ test("the needed shares are marks beside a line at the share asked about", () =>
   assert.equal(large.label.formatter({ value: [50] }), "\u226450%");
   assert.equal(large.label.formatter({ value: [57] }), "57%");
   assert.ok(xAxis.min < 50 && xAxis.max > 77);
+});
+
+test("the money by tries is on a log axis around the line where holding is", () => {
+  const draw = (values) => withTokens(() => triesChart({ groups: [["1 try", values]], kinds: ["jumpy", "slow"] }));
+  const { series, xAxis } = draw([0.135, 1.07]);
+  assert.equal(xAxis.type, "log");
+  assert.deepEqual([xAxis.min, xAxis.max], [0.1, 10]);
+  assert.deepEqual(series[0].markLine.data, [{ xAxis: 1 }]);
+  // Two marks of a row can be close, so their figures are on opposite sides, and
+  // one near the dashed line keeps to its own side of it.
+  assert.deepEqual(series.map((one) => one.data[0].label),
+    [{ position: "bottom" }, { position: "top", align: "left" }]);
+  assert.equal(draw([0.1, 0.77]).series[1].data[0].label.align, "right");
+  assert.equal(series[0].label.formatter({ value: [0.135] }), "0.14\u00d7");
+  assert.equal(series[0].label.formatter({ value: [4.81] }), "4.8\u00d7");
+  // Nothing falls off either end.
+  const far = draw([0.02, 30]).xAxis;
+  assert.ok(far.min <= 0.02 && far.max >= 30);
 });

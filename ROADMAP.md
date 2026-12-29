@@ -690,7 +690,7 @@ known on the day; and "no" is published like "yes".
 | # | Step | Status | Notes |
 |---|---|---|---|
 | 14.1 | Article: what would count as predicting the price? | DONE 2026-12-29 | `what-counts-as-predicting-the-price`. A 70% chance of being right was enough in eight of nine cases, so no percentage is a bar by itself. Its five rules are what 14.2 to 14.6 are held to |
-| 14.2 | Article: if we try a thousand useless indicators, how good does the best one look? | TODO | Random series through the same test. Says how much a good result has to be discounted |
+| 14.2 | Article: if we try a thousand useless indicators, how good does the best one look? | DONE 2026-12-29 | `how-good-can-a-useless-indicator-look`. At a cost of 0.1% the best of a thousand random indicators beat holding in every search, and typically fell behind it in the years after. From here an article that tries many things uses the bar for that many tries |
 | 14.3 | Article: does the price move first, or the chain? | TODO | After 13.4. They can be related only because the chain follows the price |
 | 14.4 | Article: does the chain add anything to a prediction made from the price alone? | TODO | After 14.3. Compared with the price-only prediction, not with nothing |
 | 14.5 | Article: can the size of a move be predicted, if not its direction? | TODO | The most promising: `are-daily-returns-random` found that size carries over from day to day. The draft `how-likely-is-a-sharp-fall` asks a near question and was never scored |

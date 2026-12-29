@@ -265,6 +265,13 @@ more than holding are two different things.</strong></p>
 <p>This is for one person who tries once. If a hundred people without skill try, or one
 person tries a hundred useless methods, about five of them can pass this bar by luck
 alone.</p>
+<p><strong>Correction, 29 December 2026.</strong> The table is not about everybody without skill. It is about
+somebody whose chance is as good as always naming the more common direction. Somebody who
+guesses like a coin has a lower chance, so fewer than 1 in 20 of them pass these bars, and
+fewer than five in a hundred. The bars are the ones our rules use, and they stay as they are.
+The answer of this article does not change.
+<a href="../how-good-can-a-useless-indicator-look/">How good can a useless indicator look?</a> shows both
+kinds of luck side by side.</p>
 <details class="method"><summary>luck(), from analysis.py, lines 256 to 264</summary><pre><code class="language-python">def luck(moves: numpy.ndarray) -&gt; dict:
     &quot;&quot;&quot;The share right that only 5% of predictors without skill go above.&quot;&quot;&quot;
     up = float(numpy.mean(moves &gt; 0))
