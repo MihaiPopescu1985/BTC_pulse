@@ -196,6 +196,15 @@ export function lineChart({ data, colour, format, view, scale, unit, zoom = true
   };
 }
 
+/** Zero, drawn across the plot, for a series read by which side of it it is on. */
+export function zeroLine() {
+  return {
+    silent: true, symbol: "none", label: { show: false },
+    lineStyle: { color: token("--muted"), type: "solid", width: 1 },
+    data: [{ yAxis: 0 }],
+  };
+}
+
 /**
  * A line that goes either side of zero, such as a change from day to day.
  *
@@ -206,11 +215,7 @@ export function lineChart({ data, colour, format, view, scale, unit, zoom = true
 export function changeChart(options) {
   const chart = lineChart({ ...options, scale: "linear" });
   chart.xAxis.axisLine.onZero = false;
-  chart.series[0].markLine = {
-    silent: true, symbol: "none", label: { show: false },
-    lineStyle: { color: token("--muted"), type: "solid", width: 1 },
-    data: [{ yAxis: 0 }],
-  };
+  chart.series[0].markLine = zeroLine();
   return chart;
 }
 

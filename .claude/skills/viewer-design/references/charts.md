@@ -86,6 +86,9 @@ rules bend:
   is negative half the time, a band count is zero on the days that band saw
   nothing. So "log" is what the reader would like, each chart does what it can
   with it, and the subtitle names what it did and which series stopped it.
+- **Zero is drawn where a line goes either side of it**, and nowhere else: on a
+  price it would say nothing. Two axes that both have a zero have it at two
+  heights, so then neither is drawn, and stacking shows each its own.
 - **Every chart there is fitted, lines included.** A log axis left alone rounds
   out to whole powers of ten. The dashboard fits only its candles, a line being
   a shape either way -- which holds for one line spanning decades and not for

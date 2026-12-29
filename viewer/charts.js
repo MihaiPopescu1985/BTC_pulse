@@ -8,7 +8,7 @@
 // resolves differently in light and in dark, and a chart built once would
 // otherwise keep the mode it was built in.
 
-import { ZOOM_KEY, compact, fitted, frame, precise, ramp, token } from "./plots.js";
+import { ZOOM_KEY, compact, fitted, frame, precise, ramp, token, zeroLine } from "./plots.js";
 import { axisOf, unitSuffix } from "./features/units.js";
 
 export const CANDLESTICK_LABEL = "Candlestick (OHLC)";
@@ -372,6 +372,23 @@ export function lineSeries(name, payload, axisIndex = 0, colour = undefined) {
   };
 }
 
+/**
+ * Draw zero for the lines that go either side of it.
+ *
+ * Every such line carries the mark, not only the first, so hiding one from the
+ * legend does not take zero away from the others. Two axes have two zeros at
+ * two heights, and nothing on the plot could say which is whose: when lines on
+ * both go either side, neither is drawn, and stacking shows each its own.
+ */
+function markZero(lines) {
+  const signed = lines.filter(({ data }) =>
+    data.some((value) => value !== null && value < 0)
+    && data.some((value) => value !== null && value > 0));
+  if (new Set(signed.map((line) => line.yAxisIndex)).size !== 1) return lines;
+  for (const line of signed) line.markLine = zeroLine();
+  return lines;
+}
+
 export function hasCandlestick(payload) {
   return ["open", "high", "low", "close"].every((name) => Array.isArray(payload.series[name]));
 }
@@ -586,11 +603,8 @@ export function overlayOption(selected, payload,
   if (axes.right) option.yAxis = [option.yAxis, rightAxis(axes.right.scale)];
 
   const colours = lineColours(lineNames.length);
-  lineNames.forEach((name, index) => {
-    option.series.push(
-      lineSeries(name, payload, axes.right?.names.includes(name) ? 1 : 0, colours[index]),
-    );
-  });
+  option.series.push(...markZero(lineNames.map((name, index) =>
+    lineSeries(name, payload, axes.right?.names.includes(name) ? 1 : 0, colours[index]))));
 
   if (withCandles && swings) {
     option.series.push(...swingSeries(payload, swings, showPivots));
@@ -610,7 +624,7 @@ export function singleSeriesOption(name, payload,
   const isCandles = axes.candles;
   option.series = isCandles
     ? [candlestickSeries(payload)]
-    : [lineSeries(name, payload, 0, lineColours(1)[0])];
+    : markZero([lineSeries(name, payload, 0, lineColours(1)[0])]);
   if (isCandles && swings) {
     option.series.push(...swingSeries(payload, swings, showPivots));
   }
