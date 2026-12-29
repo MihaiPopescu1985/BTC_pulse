@@ -1,12 +1,13 @@
 ---
 title: What counts as predicting the price?
 date: 2026-12-29
-status: draft
+status: published
 summary: Somebody is right about Bitcoin's direction 70% of the time. We tested made-up predictors on real prices to see whether that is enough, with the rules for the answer written down first.
 question: Is being right 70% of the time enough to say that somebody can predict Bitcoin's price?
 answer: It depends. In eight of our nine cases a 70% chance of being right was almost always enough to beat simply holding bitcoin, and in one it was not. It matters how far ahead you predict and which moves you get right.
 data: e82a2370c4dc6071ec06554425435e76c8d6ae0e
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 Somebody says they are right about Bitcoin's direction seven times out of ten. **Is that
