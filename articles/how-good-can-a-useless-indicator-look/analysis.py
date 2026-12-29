@@ -144,6 +144,7 @@ HALF = DAYS // 2
 KINDS = {"jumpy": 0.0, "slow": 0.95}
 
 COST = 0.001
+HIGH_COST = 0.003
 INDICATORS = 1_000
 TRIES = (1, 10, 100, INDICATORS)
 SEARCHES = 500
@@ -164,15 +165,23 @@ def useless(random: numpy.random.Generator, keeps: float, days: int) -> numpy.nd
     return lfilter([1], [1, -keeps], new, axis=1)
 
 
-def against_holding(holds: numpy.ndarray, moves: numpy.ndarray) -> numpy.ndarray:
-    """Each indicator's money at the end, for one unit of the rival's.
+def traded(holds: numpy.ndarray, moves: numpy.ndarray) -> tuple[numpy.ndarray, numpy.ndarray]:
+    """What holding on the days marked earned before costs, and how many trades it took.
 
-    It starts with no bitcoin, holds on the days marked and pays for every
-    purchase and sale. The rival pays for its one purchase.
+    One row for each indicator. It starts with no bitcoin.
     """
     trades = holds[:, 0].astype(int) + (holds[:, 1:] != holds[:, :-1]).sum(axis=1)
-    fee = numpy.log(1 - COST)
-    return numpy.exp(holds @ moves + trades * fee - (moves.sum() + fee))
+    return holds @ moves, trades
+
+
+def against_holding(outcome: tuple, moves: numpy.ndarray, cost: float = COST) -> numpy.ndarray:
+    """Each indicator's money at the end, for one unit of the rival's.
+
+    Every purchase and sale is paid for, and the rival pays for its one purchase.
+    """
+    earned, trades = outcome
+    fee = numpy.log(1 - cost)
+    return numpy.exp(earned + trades * fee - (moves.sum() + fee))
 
 
 def share_right(holds: numpy.ndarray, moves: numpy.ndarray) -> numpy.ndarray:
@@ -190,15 +199,20 @@ def search(changes: numpy.ndarray, keeps: float, seed: list[int]) -> dict:
     """One search: the best of the first 1, 10, 100 and 1,000 indicators.
 
     The best has the most money at the end of the first half. `after` is what
-    each of those does in the second half.
+    each of those does in the second half. `high_cost` is the best when trading
+    costs more, and `swapped` the one the second half would have chosen.
     """
     holds = useless(numpy.random.default_rng(seed), keeps, len(changes)) > 0
     half = len(changes) // 2
     parts = {"searched": slice(None, half), "after": slice(half, None)}
-    money = {name: against_holding(holds[:, part], changes[part]) for name, part in parts.items()}
+    outcome = {name: traded(holds[:, part], changes[part]) for name, part in parts.items()}
+    money = {name: against_holding(outcome[name], changes[part]) for name, part in parts.items()}
     right = {name: share_right(holds[:, part], changes[part]) for name, part in parts.items()}
     best = [int(money["searched"][:tries].argmax()) for tries in TRIES]
+    other = int(money["after"].argmax())
     return {
+        "high_cost": against_holding(outcome["searched"], changes[:half], HIGH_COST).max(),
+        "swapped": [money["after"][other], money["searched"][other]],
         **{name: {"money": money[name][best], "right": right[name][best]} for name in parts},
         "any_ahead": {name: float(numpy.mean(money[name] > 1)) for name in parts},
     }
@@ -212,6 +226,11 @@ def summary(money: numpy.ndarray, right: numpy.ndarray, luck: float) -> dict:
         "ahead": float(ahead.mean()), "above_luck": float(lucky.mean()),
         "both": float((ahead & lucky).mean()),
     }
+
+
+def ahead_of_one(money: list[float]) -> dict:
+    """The middle value, and how often it is more than the rival's one."""
+    return {"money": float(numpy.median(money)), "ahead": float(numpy.mean(numpy.array(money) > 1))}
 
 
 def searches(changes: numpy.ndarray, kind: str, many: int = SEARCHES, seed: int = 0) -> dict:
@@ -230,6 +249,11 @@ def searches(changes: numpy.ndarray, kind: str, many: int = SEARCHES, seed: int 
             for at, tries in enumerate(TRIES)
         }
         result[name]["any_ahead"] = float(numpy.mean([one["any_ahead"][name] for one in found]))
+    result["high_cost"] = ahead_of_one([one["high_cost"] for one in found])
+    result["swapped"] = {
+        "searched": ahead_of_one([one["swapped"][0] for one in found]),
+        "other_years": ahead_of_one([one["swapped"][1] for one in found]),
+    }
     return result
 
 
@@ -259,8 +283,28 @@ def measure(changes: numpy.ndarray) -> dict:
         "answer": answer([found["searched"][best]["ahead"] for found in kinds.values()]),
         "kinds": kinds,
         "parts": {"searched": part_of(changes[:HALF]), "after": part_of(changes[HALF:])},
-        "rules": {"cost": COST, "indicators": INDICATORS, "keeps": KINDS["slow"],
-                  "most": MOST, "searches": SEARCHES},
+        "rules": {"cost": COST, "high_cost": HIGH_COST, "indicators": INDICATORS,
+                  "keeps": KINDS["slow"], "most": MOST, "searches": SEARCHES},
+    }
+
+
+def drawn(numbers: dict, first: str, last: str) -> dict:
+    """The money of the best indicators, as the figure wants it."""
+    def row(part: str, tries: int) -> list[float]:
+        return [found[part][f"best_of_{tries}"]["money"] for found in numbers["kinds"].values()]
+
+    parts = numbers["parts"]
+    return {
+        "of": f"best indicator, middle of {SEARCHES} searches, {first} to "
+              f"{parts['searched']['last_day']} (UTC)",
+        "kinds": list(KINDS),
+        "groups": [
+            *([f"{tries:,} {'try' if tries == 1 else 'tries'}", row("searched", tries)]
+              for tries in TRIES),
+            ["Years after", row("after", INDICATORS)],
+        ],
+        "note": f"The last row is what the best of {INDICATORS:,} did from "
+                f"{parts['after']['first_day']} to {last}",
     }
 
 
@@ -355,7 +399,7 @@ def main(out: Path | None = None) -> int:
         # The first row only lends its close to the first change.
         rows=rows[1:],
         numbers=numbers,
-        charts={},
+        charts={"tries": drawn(numbers, rows[1][DAY_FIELD], rows[-1][DAY_FIELD])},
         libraries={"numpy": numpy.__version__, "scipy": scipy.__version__},
         price_derived=True,
     )

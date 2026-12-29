@@ -95,8 +95,11 @@ def test_an_indicator_holds_when_it_says_up_and_pays_for_every_trade(analysis):
     holds = numpy.asarray([[True] * 4, [False] * 4, [True, False, True, True]])
     fee = numpy.log(1 - analysis.COST)
     # One that always holds is the rival; one that never does kept its money.
-    assert numpy.log(analysis.against_holding(holds, moves)) == pytest.approx(
+    assert numpy.log(analysis.against_holding(analysis.traded(holds, moves), moves)) == pytest.approx(
         [0, -0.6 - fee, 0.2 + 2 * fee])
+    dear = numpy.log(1 - 0.01)
+    assert numpy.log(analysis.against_holding(analysis.traded(holds, moves), moves, 0.01)) == (
+        pytest.approx([0, -0.6 - dear, 0.2 + 2 * dear]))
     assert analysis.share_right(holds, moves).tolist() == [0.75, 0.25, 1.0]
 
 
@@ -132,6 +135,28 @@ def test_the_bar_is_what_the_luckiest_goes_above_one_time_in_twenty(analysis):
     guesses = numpy.random.default_rng(6).binomial(1708, 0.5, (20_000, 100)).max(axis=1) / 1708
     assert numpy.mean(guesses > analysis.bar(moves, 100)) == pytest.approx(0.05, abs=0.015)
     assert analysis.bar(moves) < analysis.bar(moves, 100)
+
+
+def test_swapping_the_years_is_the_same_search_from_the_other_side(analysis):
+    changes = analysis.numpy.random.default_rng(7).normal(0, 0.03, 400)
+    found = analysis.search(changes, 0.0, [8])
+    chosen, before = found["swapped"]
+    assert chosen >= found["after"]["money"].max()
+    assert before <= found["searched"]["money"][-1], "that one was the best of its own years"
+    assert found["high_cost"] < found["searched"]["money"][-1]
+
+
+def test_the_figure_draws_the_money_the_text_cites():
+    results = json.loads(RESULTS.read_text("utf-8"))
+    kinds = results["numbers"]["kinds"]
+    rows = dict(results["charts"]["tries"]["groups"])
+    assert results["charts"]["tries"]["kinds"] == ["jumpy", "slow"]
+    for name, part, best in (("1 try", "searched", 1), ("10 tries", "searched", 10),
+                             ("100 tries", "searched", 100), ("1,000 tries", "searched", 1000),
+                             ("Years after", "after", 1000)):
+        assert rows.pop(name) == [
+            kinds[kind][part][f"best_of_{best}"]["money"] for kind in ("jumpy", "slow")]
+    assert not rows
 
 
 def test_the_dates_are_the_ones_the_question_names():

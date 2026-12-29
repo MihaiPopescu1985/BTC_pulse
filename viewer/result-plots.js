@@ -248,23 +248,77 @@ export function lengthsChart({ groups, line, width = 900 }) {
  * @param {number} least  the lowest percentage tried, which stands for all below it
  */
 export function neededChart({ groups, kinds, asked, least, width = 900 }) {
-  const narrow = width < 480;
-  const written = (value) => (value <= least ? `\u2264${least}%` : `${value}%`);
-  const looks = [["circle", "--ink"], ["diamond", "--accent"], ["triangle", "--muted"]];
   const every = groups.flatMap(([, values]) => values);
+  return marksByRow({
+    groups, kinds, width, line: asked,
+    written: (value) => (value <= least ? `\u2264${least}%` : `${value}%`),
+    // Beside the mark where the dashed line would run through the figure.
+    place: (value) => ({ position: value === asked ? "right" : "top" }),
+    axis: numberAxis({
+      format: (value) => `${value}%`, min: least - 5, max: Math.ceil(Math.max(asked, ...every) / 5) * 5 + 5,
+    }),
+  });
+}
+
+/** A multiple as it is read: two decimals below one, where 0.1 is a lot. */
+export const times = (value) => value.toFixed(value < 1 ? 2 : 1);
+
+/**
+ * The money of the best of so many tries, for each 1 that holding ends with:
+ * one row for each number of tries, and a dashed line where the two are equal.
+ *
+ * On a log axis, so that half as much is as far from the line as twice as much.
+ *
+ * @param {Array<[string, number[]]>} groups  the tries, and a multiple for each kind
+ * @param {string[]} kinds
+ */
+export function triesChart({ groups, kinds, width = 900 }) {
+  const every = groups.flatMap(([, values]) => values);
+  const power = (value, round) => 10 ** round(Math.log10(value));
+  return marksByRow({
+    groups, kinds, width, line: 1,
+    written: (value) => `${times(value)}\u00d7`,
+    // One kind below its marks and one above, since two marks of a row can be
+    // closer than their figures are wide. Near the line a figure starts or ends
+    // at its mark, and so stays on its own side.
+    place: (value, index) => ({
+      position: index === 0 ? "bottom" : "top",
+      ...(value > 0.6 && value < 1.6 ? { align: value > 1 ? "left" : "right" } : {}),
+    }),
+    axis: {
+      ...numberAxis({
+        format: (value) => `${value}\u00d7`,
+        min: Math.min(0.1, power(Math.min(...every), Math.floor)),
+        max: Math.max(10, power(Math.max(...every), Math.ceil)),
+      }),
+      type: "log",
+    },
+  });
+}
+
+/**
+ * Rows of marks, one mark for each kind, and a dashed line across them.
+ *
+ * @param {(value: number, index: number) => object} place  where the figure of a
+ *   mark stands, by its value and its kind
+ */
+function marksByRow({ groups, kinds, line, axis, written, place, width }) {
+  const narrow = width < 480;
+  const looks = [["circle", "--ink"], ["diamond", "--accent"], ["triangle", "--muted"]];
   return {
     ...frame(),
     tooltip: { show: false },
-    grid: { left: narrow ? 56 : 72, right: 24, top: narrow ? 92 : 56, bottom: 28 },
+    grid: {
+      left: Math.max(narrow ? 56 : 72, 16 + 7 * Math.max(...groups.map(([name]) => name.length))),
+      right: 24, top: narrow ? 32 + 20 * kinds.length : 56, bottom: 28,
+    },
     legend: {
       top: 0, data: kinds, orient: narrow ? "vertical" : "horizontal", left: narrow ? 0 : "center",
       textStyle: { color: token("--muted"), fontSize: 12 },
       inactiveColor: token("--line"),
     },
     xAxis: {
-      ...numberAxis({
-        format: (value) => `${value}%`, min: least - 5, max: Math.ceil(Math.max(asked, ...every) / 5) * 5 + 5,
-      }),
+      ...axis,
       splitLine: { lineStyle: { color: token("--line") } },
     },
     yAxis: {
@@ -276,10 +330,9 @@ export function neededChart({ groups, kinds, asked, least, width = 900 }) {
     dataZoom: [],
     series: kinds.map((kind, index) => ({
       name: kind, type: "scatter", symbol: looks[index][0], symbolSize: 14,
-      // Beside the mark where the dashed line would run through the figure.
       data: groups.map(([name, values]) => ({
         value: [values[index], name],
-        label: { position: values[index] === asked ? "right" : "top" },
+        label: place(values[index], index),
       })),
       itemStyle: { color: token(looks[index][1]) },
       label: {
@@ -291,7 +344,7 @@ export function neededChart({ groups, kinds, asked, least, width = 900 }) {
           silent: true, symbol: "none",
           lineStyle: { color: token("--ink"), type: "dashed", width: 1.5 },
           label: { show: false },
-          data: [{ xAxis: asked }],
+          data: [{ xAxis: line }],
         },
       } : {}),
     })),

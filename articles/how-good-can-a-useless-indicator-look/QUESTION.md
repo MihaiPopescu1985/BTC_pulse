@@ -130,3 +130,7 @@ in each part, and on what share of its days it rose. The check on made-up prices
 is part of `analysis.py`, so that a reader can run it: `python analysis.py tried`.
 It uses other random numbers than the table above, so it differs from it, by 8
 points at most.
+
+Two more were added while the text was written, to see what the answer rests on:
+the best of 1,000 when each purchase or sale costs 0.3%, and the same search in
+the second half of the days, with the first half as the other years.
