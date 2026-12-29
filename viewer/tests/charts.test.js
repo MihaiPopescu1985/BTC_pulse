@@ -634,3 +634,31 @@ test("the explorer's charts are built with that tooltip", () => {
   ]);
   assert.match(html, /41,000 USDT/);
 });
+
+const ZERO = [{ yAxis: 0 }];
+const ACROSS_ZERO = {
+  dates: ["2024-01-01", "2024-01-02", "2024-01-03"],
+  series: {
+    close: [11, 12, 13], up: [0, null, 2], z: [0.5, -0.2, 1.1], y: [-1, null, 1], r: [-3, 2, 4],
+  },
+  units: { close: "usdt", up: "sd", z: "sd", y: "sd", r: "change" },
+};
+const zeros = (option) => option.series.filter((one) => one.markLine).map((one) => one.name);
+
+test("zero is drawn for a line that goes either side of it, and for no other", () => {
+  const option = overlayOption(["close", "z"], ACROSS_ZERO);
+  assert.deepEqual(zeros(option), ["z"]);
+  assert.deepEqual(seriesNamed(option, "z").markLine.data, ZERO);
+  assert.deepEqual(zeros(overlayOption(["close", "up"], ACROSS_ZERO)), []);
+});
+
+test("every line that goes either side of zero carries it, so hiding one keeps it", () => {
+  assert.deepEqual(zeros(overlayOption(["close", "z", "y"], ACROSS_ZERO)), ["z", "y"]);
+});
+
+test("two axes with a zero each draw neither, and stacked each has its own", () => {
+  assert.deepEqual(zeros(overlayOption(["z", "r"], ACROSS_ZERO)), []);
+  assert.deepEqual(zeros(singleSeriesOption("z", ACROSS_ZERO)), ["z"]);
+  assert.deepEqual(zeros(singleSeriesOption("r", ACROSS_ZERO)), ["r"]);
+  assert.deepEqual(zeros(singleSeriesOption("close", ACROSS_ZERO)), []);
+});

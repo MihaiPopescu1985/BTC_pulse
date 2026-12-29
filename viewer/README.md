@@ -103,7 +103,8 @@ prices, counts and fee rates can all take a log axis. Here it is a preference. A
 has no zero and most of this table reaches one -- a z-score is signed by
 construction, a return is negative half the time, a band count is zero on the
 days that band saw nothing -- so each chart does what it can with it and its
-subtitle names what it did and which series stopped it.
+subtitle names what it did and which series stopped it. Where a line goes
+either side of zero, zero is drawn.
 
 `pin.js` is the other half: "Copy link" pins a link to the commit the data came
 from, by asking GitHub for it at the moment of the click and not before, and a
