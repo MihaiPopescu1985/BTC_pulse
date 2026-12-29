@@ -60,5 +60,16 @@
     "data": "e82a2370c4dc6071ec06554425435e76c8d6ae0e",
     "results": "articles/what-counts-as-predicting-the-price/results.json",
     "question_note": "articles/what-counts-as-predicting-the-price/QUESTION.md"
+  },
+  {
+    "slug": "how-good-can-a-useless-indicator-look",
+    "title": "How good can a useless indicator look?",
+    "date": "2026-12-29",
+    "summary": "Try enough indicators and one of them will look good by luck. We made a thousand out of random numbers and picked the best on real prices, with the rules for the answer written down first.",
+    "question": "If we try a thousand useless indicators, will the best one beat holding bitcoin?",
+    "answer": "Yes, when a trade costs 0.1%. In every one of our searches the best useless indicator ended with more money than holding, by luck alone. In the years after, it usually ended with less.",
+    "data": "e82a2370c4dc6071ec06554425435e76c8d6ae0e",
+    "results": "articles/how-good-can-a-useless-indicator-look/results.json",
+    "question_note": "articles/how-good-can-a-useless-indicator-look/QUESTION.md"
   }
 ]

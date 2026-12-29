@@ -24,6 +24,31 @@
       });
     })();
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "WebPage",
+    "@id": "https://mihaipopescu1985.github.io/BTC_pulse/articles/how-good-can-a-useless-indicator-look/",
+    "url": "https://mihaipopescu1985.github.io/BTC_pulse/articles/how-good-can-a-useless-indicator-look/",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "BTC Pulse",
+      "url": "https://mihaipopescu1985.github.io/BTC_pulse/"
+    },
+    "mainEntity": {
+      "@type": "Article",
+      "headline": "How good can a useless indicator look?",
+      "description": "Try enough indicators and one of them will look good by luck. We made a thousand out of random numbers and picked the best on real prices, with the rules for the answer written down first.",
+      "datePublished": "2026-12-29",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Claude Opus 5.6"
+    },
+    "reviewedBy": {
+      "@type": "Person",
+      "name": "Mihai Popescu"
+    }
+  }
+  </script>
 </head>
 <body>
   <div class="page">
@@ -41,7 +66,7 @@
 
     <div class="column">
       <h1 id="title">How good can a useless indicator look?</h1>
-      <p class="byline" id="byline"><strong>Draft.</strong> 29 December 2026, by Claude Opus 5.6. Written against the data as it stood at commit <code>e82a237</code>. <a href="../../viewer/index.html?data=e82a2370c4dc6071ec06554425435e76c8d6ae0e">See the charts as they were</a>.</p>
+      <p class="byline" id="byline">29 December 2026, by Claude Opus 5.6, reviewed by Mihai Popescu. Written against the data as it stood at commit <code>e82a237</code>. <a href="../../viewer/index.html?data=e82a2370c4dc6071ec06554425435e76c8d6ae0e">See the charts as they were</a>.</p>
 
       <p class="problem" id="problem" hidden></p>
 
@@ -52,10 +77,10 @@
 <p>We tried a thousand that cannot work, because we made them out of random numbers. Then we
 picked the one that would have earned the most on the real prices. We did this
 500 times for each of two kinds of indicator.</p>
-<p><strong>The best one beat holding every time.</strong> For one kind, it typically ended with
-4.8 times the money of somebody who
-only held bitcoin. In the years after, it typically ended with
-0.77 times.</p>
+<p><strong>The best one beat holding every time.</strong> It typically ended with
+2.1 times the money of somebody who only
+held bitcoin for one kind, and 4.8 times for
+the other. In the years after, it typically ended with less than they did.</p>
 <h2>A thousand useless indicators</h2>
 <p>An indicator is a number for each day that is supposed to say where the price goes next.
 Ours are random, so they know nothing about the price. We made two kinds:</p>
@@ -75,15 +100,17 @@ once, and keeps it.</p>
 money. We call it the <strong>winner</strong>. In the second, from 26 April 2022
 to 28 December 2026, we only watch what the winner does.</p>
 <p>One search could be lucky, so we repeated it 500 times for each
-kind, always with new indicators. The figures below are for the winner in the middle: half
-of the winners did better, and half did worse.</p>
-<p>The
+kind, always with new indicators. The amounts of money below are for the winner in
+the middle: half of the winners did better, and half did worse.</p>
+<p>The answer is &quot;yes&quot; if the winners of both kinds beat holding in at least
+95% of the searches, &quot;no&quot; if both do in 5% or less, and &quot;it
+depends&quot; for anything else. The
 <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/how-good-can-a-useless-indicator-look/QUESTION.md">rules</a>
 were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written down</a> and
 <a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/85ae327a14802609a3be16af7dec099eb4e22518">saved</a>
 before we ran this. We had already tried the method on made-up prices. There the slow winner
-always beat holding and the jumpy one mostly did, so a &quot;yes&quot; was no big surprise. What we
-did not know is how good the winner would look.</p>
+always beat holding, so we expected that, and we were unsure about the jumpy one. We also did
+not know how good the winners would look.</p>
 <details class="method"><summary>useless(), from analysis.py, lines 155 to 165</summary><pre><code class="language-python">def useless(random: numpy.random.Generator, keeps: float, days: int) -&gt; numpy.ndarray:
     &quot;&quot;&quot;Indicators that know nothing of the price, one in each row.
 
@@ -110,12 +137,13 @@ did not know is how good the winner would look.</p>
     earned, trades = outcome
     fee = numpy.log(1 - cost)
     return numpy.exp(earned + trades * fee - (moves.sum() + fee))</code></pre></details>
-<details class="method"><summary>search(), from analysis.py, lines 198 to 218</summary><pre><code class="language-python">def search(changes: numpy.ndarray, keeps: float, seed: list[int]) -&gt; dict:
+<details class="method"><summary>search(), from analysis.py, lines 211 to 236</summary><pre><code class="language-python">def search(changes: numpy.ndarray, keeps: float, seed: list[int]) -&gt; dict:
     &quot;&quot;&quot;One search: the best of the first 1, 10, 100 and 1,000 indicators.
 
     The best has the most money at the end of the first half. `after` is what
-    each of those does in the second half. `high_cost` is the best when trading
-    costs more, and `swapped` the one the second half would have chosen.
+    each of those does in the second half. `costs` is the best when trading
+    costs something else, chosen again, and `swapped` the one the second half
+    would have chosen.
     &quot;&quot;&quot;
     holds = useless(numpy.random.default_rng(seed), keeps, len(changes)) &gt; 0
     half = len(changes) // 2
@@ -124,16 +152,21 @@ did not know is how good the winner would look.</p>
     money = {name: against_holding(outcome[name], changes[part]) for name, part in parts.items()}
     right = {name: share_right(holds[:, part], changes[part]) for name, part in parts.items()}
     best = [int(money[&quot;searched&quot;][:tries].argmax()) for tries in TRIES]
-    other = int(money[&quot;after&quot;].argmax())
+    other, winner = int(money[&quot;after&quot;].argmax()), best[-1]
     return {
-        &quot;high_cost&quot;: against_holding(outcome[&quot;searched&quot;], changes[:half], HIGH_COST).max(),
+        &quot;costs&quot;: {name: against_holding(outcome[&quot;searched&quot;], changes[:half], cost).max()
+                  for name, cost in OTHER_COSTS.items()},
+        &quot;after_free&quot;: against_holding(outcome[&quot;after&quot;], changes[half:], 0)[winner],
+        &quot;trades&quot;: outcome[&quot;searched&quot;][1][winner],
+        &quot;moved&quot;: move_when_right(holds[winner, :half], changes[:half]),
         &quot;swapped&quot;: [money[&quot;after&quot;][other], money[&quot;searched&quot;][other]],
         **{name: {&quot;money&quot;: money[name][best], &quot;right&quot;: right[name][best]} for name in parts},
         &quot;any_ahead&quot;: {name: float(numpy.mean(money[name] &gt; 1)) for name in parts},
     }</code></pre></details>
 <h2>The answer: yes</h2>
-<p>Each mark shows the winner&#39;s money for each 1 that holding ends with. Marks to the right
-of the dashed line beat holding.</p>
+<p>Each row shows the best of that many tries: its money for each 1 that holding ends with.
+Marks to the right of the dashed line beat holding. The last row is what the best of a
+thousand did in the years after. Each step along the bottom is ten times more money.</p>
 <figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="Money at the end for each 1 that holding bitcoin ends with, log scale: best indicator, middle of 500 searches, 2017-08-22 to 2022-04-25 (UTC). 1 try: 0.14 (jumpy), 0.26 (slow). 10 tries: 0.47 (jumpy), 1.1 (slow). 100 tries: 1.1 (jumpy), 2.6 (slow). 1,000 tries: 2.1 (jumpy), 4.8 (slow). Years after: 0.40 (jumpy), 0.77 (slow). The last row is what the best of 1,000 did from 2022-04-26 to 2026-12-28. The dashed line is holding."></div><p class="sub">Money at the end for each 1 that holding bitcoin ends with, log scale: best indicator, middle of 500 searches, 2017-08-22 to 2022-04-25 (UTC). 1 try: 0.14 (jumpy), 0.26 (slow). 10 tries: 0.47 (jumpy), 1.1 (slow). 100 tries: 1.1 (jumpy), 2.6 (slow). 1,000 tries: 2.1 (jumpy), 4.8 (slow). Years after: 0.40 (jumpy), 0.77 (slow). The last row is what the best of 1,000 did from 2022-04-26 to 2026-12-28. The dashed line is holding.</p></figure>
 <p><strong>A winner needs no skill.</strong> Out of a thousand, the best jumpy indicator typically ended with
 2.1 times the money of holding, and the best
@@ -142,16 +175,24 @@ beat holding: 100% for the jumpy kind
 and 100% for the slow kind.</p>
 <p><strong>The trying does it.</strong> A useless indicator rarely beats holding: only
 1% of the jumpy ones and
-8% of the slow ones did. But the best of
-only 10 slow ones did in 54% of the
-searches, and the best of 100 in
-100%.</p>
-<p><strong>Slow ones look better</strong> partly because they trade less, and so pay less.</p>
+8% of the slow ones did. But the best of 10
+slow ones did in 54% of the searches,
+and the best of 100 in 100%. The jumpy
+kind needs more tries: 6% for the best
+of 10, and 61% for the best of 100.</p>
+<p><strong>Slow ones look better mostly because they trade less.</strong> The typical slow winner bought or
+sold 168 times, and the typical jumpy one
+852 times. If trading were free, the two would be close:
+5.7 and 5.0 times
+the money of holding.</p>
 <h2>What the winner does next</h2>
 <p>It goes back to being useless. In the years after, the jumpy winner typically ended with
 0.40 times the money of holding, and the slow
-one with 0.77 times. That had to happen: a
+one with 0.77 times. Its luck had to end: a
 random number does not know that it won.</p>
+<p>It ends with less than holding mostly because it pays for its trades. If trading were free in
+those years, the same winners would have ended with
+0.94 and 0.91 times.</p>
 <p><strong>But one good result in new years proves little.</strong> The slow winner still beat holding there
 in 32% of the searches. Any useless slow
 indicator did so just as often: 32%. Holding was
@@ -163,41 +204,91 @@ easier to beat in those years, because the price became only about
 52.7% of the days. That sounds a little
 better than a coin. But the price rose on 52.8% of those
 days, so somebody who always says &quot;up&quot; would have been right as often. The winner
-earned more only because, by luck, it was right on days when the price moved a lot.</p>
-<p><strong>Our own rules stop almost all of them.</strong> In
+earned more only because, by luck, it was right on the larger moves: the price typically moved
+3.0% on the days it was right, and
+2.6% on the others.</p>
+<p><strong>Test it on new years, against a bar for luck.</strong> In
 <a href="../what-counts-as-predicting-the-price/">What counts as predicting the price?</a> we said that a
-prediction has to be right more often than luck allows, and also end with more money than
-holding. Even in the years we searched, only
-1.2% of the jumpy winners and
-0.6% of the slow ones did both.</p>
+prediction has to do both: be right more often than luck allows, and end with more money than
+holding. It is also judged only on days that were not used to make it. In the years after,
+only 1.2% of the jumpy winners and
+0.8% of the slow ones did both.</p>
+<p><strong>How high that bar is matters a lot.</strong> There are two ways to set it for the years we
+searched:</p>
+<table>
+<thead>
+<tr>
+<th>Whose luck</th>
+<th>A coin&#39;s</th>
+<th>Always &quot;up&quot;</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chance of being right on a day</td>
+<td>50%</td>
+<td>52.8%</td>
+</tr>
+<tr>
+<td>1 in 20 is right on more than</td>
+<td>52.0%</td>
+<td>54.7%</td>
+</tr>
+<tr>
+<td>Jumpy winners that do both</td>
+<td>75%</td>
+<td>1.2%</td>
+</tr>
+<tr>
+<td>Slow winners that do both</td>
+<td>81%</td>
+<td>0.6%</td>
+</tr>
+</tbody></table>
+<p>The second column is for somebody whose chance on each day is as good as that of always
+saying &quot;up&quot;.</p>
+<p>Our indicators say &quot;up&quot; about half of the time, so their luck is that of a coin. Measured
+against a coin, most of the winners would have fooled us in the years we searched. Our rules
+use the harder bar, and it stops almost all of them.</p>
 <p><strong>The bar must rise with the number of tries.</strong> We picked our winners by money. Somebody could
-also pick the one that was right most often. In the years we searched, one useless indicator
-has a chance of 1 in 20 to be right on more than
-54.7% of the days. For the luckiest of a thousand,
-the same chance needs a bar of 57.4%. So from
-now on, when we try many things in an article, we will use the bar for that many tries.</p>
-<details class="method"><summary>bar(), from analysis.py, lines 192 to 195</summary><pre><code class="language-python">def bar(moves: numpy.ndarray, tries: int = 1) -&gt; float:
-    &quot;&quot;&quot;The share right that the luckiest of `tries` goes above 5% of the time.&quot;&quot;&quot;
+also pick the one that was right most often. For the luckiest of a thousand, the coin&#39;s bar
+goes up from 52.0% to
+54.7%, and ours from
+54.7% to
+57.4%. So from now on, when we try many things
+in an article, we will use our bar for that many tries. If the things resemble one another,
+it is stricter than it needs to be.</p>
+<details class="method"><summary>bar(), from analysis.py, lines 192 to 201</summary><pre><code class="language-python">def bar(moves: numpy.ndarray, tries: int = 1, chance: float | None = None) -&gt; float:
+    &quot;&quot;&quot;The share right that the luckiest of `tries` goes above 5% of the time.
+
+    Each is right with `chance` on every day. Left out, it is the share of days
+    that always saying the commoner direction gets right, which is more than a
+    coin's half and so makes a harder bar.
+    &quot;&quot;&quot;
     up = float(numpy.mean(moves &gt; 0))
-    return float(binom.ppf(MOST ** (1 / tries), len(moves), max(up, 1 - up)) / len(moves))</code></pre></details>
+    chance = max(up, 1 - up) if chance is None else chance
+    return float(binom.ppf(MOST ** (1 / tries), len(moves), chance) / len(moves))</code></pre></details>
 <h2>How sure is this?</h2>
-<p><strong>The cost matters.</strong> If each purchase or sale costs 0.3%
-instead of 0.1%, the jumpy winner almost never beats holding: only
-in 0.8% of the searches. It trades too often. The
-slow winner still does in 100%. By our rules, the
-answer would then be &quot;it depends&quot;.</p>
+<p><strong>The cost matters, and a small change is enough.</strong> If each purchase or sale costs
+0.15% instead of 0.1%, and we pick
+the winners again, the jumpy ones beat holding in
+92% of the searches. That is below our
+limit, so the answer would be &quot;it depends&quot;. At 0.3% they almost
+never do: 0.8%. The slow winners beat holding in
+100% of the searches even then.</p>
 <p><strong>The years do not change the answer.</strong> We also searched in the second half of the days.
 All of the winners beat holding there too, and they typically ended with
-2.2 times its money for the jumpy kind and
+2.2 times the money of holding for the jumpy kind and
 4.8 times for the slow kind.</p>
-<p>We added these two checks after we had seen the first results.</p>
+<p>We added the figures for other costs, for the swapped years and for the coin after we had
+seen the first results.</p>
 <h2>What this cannot tell you</h2>
 <ul>
 <li><strong>Whether a real indicator is useful.</strong> We tested none.</li>
 <li><strong>How many tries somebody else made.</strong> Only they can tell you, so ask.</li>
 <li><strong>What a thousand real indicators would do.</strong> Real ones resemble one another, so a thousand
 of them are fewer than a thousand separate tries.</li>
-<li><strong>What happens in other years.</strong> The more the price rises, the harder holding is to beat.</li>
+<li><strong>What happens in other years.</strong> How much the price rises, and how much it
+moves from day to day, both change the figures.</li>
 </ul>
 </article>
 

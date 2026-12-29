@@ -144,7 +144,7 @@ HALF = DAYS // 2
 KINDS = {"jumpy": 0.0, "slow": 0.95}
 
 COST = 0.001
-HIGH_COST = 0.003
+OTHER_COSTS = {"none": 0.0, "little_more": 0.0015, "high": 0.003}
 INDICATORS = 1_000
 TRIES = (1, 10, 100, INDICATORS)
 SEARCHES = 500
@@ -189,18 +189,32 @@ def share_right(holds: numpy.ndarray, moves: numpy.ndarray) -> numpy.ndarray:
     return (holds == (moves > 0)).mean(axis=1)
 
 
-def bar(moves: numpy.ndarray, tries: int = 1) -> float:
-    """The share right that the luckiest of `tries` goes above 5% of the time."""
+def bar(moves: numpy.ndarray, tries: int = 1, chance: float | None = None) -> float:
+    """The share right that the luckiest of `tries` goes above 5% of the time.
+
+    Each is right with `chance` on every day. Left out, it is the share of days
+    that always saying the commoner direction gets right, which is more than a
+    coin's half and so makes a harder bar.
+    """
     up = float(numpy.mean(moves > 0))
-    return float(binom.ppf(MOST ** (1 / tries), len(moves), max(up, 1 - up)) / len(moves))
+    chance = max(up, 1 - up) if chance is None else chance
+    return float(binom.ppf(MOST ** (1 / tries), len(moves), chance) / len(moves))
+
+
+def move_when_right(holds: numpy.ndarray, moves: numpy.ndarray) -> list[float]:
+    """How far the price moved on the days one indicator was right, and on the others."""
+    right = holds == (moves > 0)
+    size = numpy.abs(numpy.expm1(moves))
+    return [size[right].mean(), size[~right].mean()]
 
 
 def search(changes: numpy.ndarray, keeps: float, seed: list[int]) -> dict:
     """One search: the best of the first 1, 10, 100 and 1,000 indicators.
 
     The best has the most money at the end of the first half. `after` is what
-    each of those does in the second half. `high_cost` is the best when trading
-    costs more, and `swapped` the one the second half would have chosen.
+    each of those does in the second half. `costs` is the best when trading
+    costs something else, chosen again, and `swapped` the one the second half
+    would have chosen.
     """
     holds = useless(numpy.random.default_rng(seed), keeps, len(changes)) > 0
     half = len(changes) // 2
@@ -209,22 +223,27 @@ def search(changes: numpy.ndarray, keeps: float, seed: list[int]) -> dict:
     money = {name: against_holding(outcome[name], changes[part]) for name, part in parts.items()}
     right = {name: share_right(holds[:, part], changes[part]) for name, part in parts.items()}
     best = [int(money["searched"][:tries].argmax()) for tries in TRIES]
-    other = int(money["after"].argmax())
+    other, winner = int(money["after"].argmax()), best[-1]
     return {
-        "high_cost": against_holding(outcome["searched"], changes[:half], HIGH_COST).max(),
+        "costs": {name: against_holding(outcome["searched"], changes[:half], cost).max()
+                  for name, cost in OTHER_COSTS.items()},
+        "after_free": against_holding(outcome["after"], changes[half:], 0)[winner],
+        "trades": outcome["searched"][1][winner],
+        "moved": move_when_right(holds[winner, :half], changes[:half]),
         "swapped": [money["after"][other], money["searched"][other]],
         **{name: {"money": money[name][best], "right": right[name][best]} for name in parts},
         "any_ahead": {name: float(numpy.mean(money[name] > 1)) for name in parts},
     }
 
 
-def summary(money: numpy.ndarray, right: numpy.ndarray, luck: float) -> dict:
+def summary(money: numpy.ndarray, right: numpy.ndarray, luck: float, coin: float) -> dict:
     """What the best indicators of all the searches have in common."""
     ahead, lucky = money > 1, right > luck
     return {
         "money": float(numpy.median(money)), "right": float(numpy.median(right)),
         "ahead": float(ahead.mean()), "above_luck": float(lucky.mean()),
         "both": float((ahead & lucky).mean()),
+        "both_by_a_coin": float((ahead & (right > coin)).mean()),
     }
 
 
@@ -245,11 +264,16 @@ def searches(changes: numpy.ndarray, kind: str, many: int = SEARCHES, seed: int 
         money = numpy.array([one[name]["money"] for one in found])
         right = numpy.array([one[name]["right"] for one in found])
         result[name] = {
-            f"best_of_{tries}": summary(money[:, at], right[:, at], bar(part))
+            f"best_of_{tries}": summary(money[:, at], right[:, at], bar(part), bar(part, 1, 0.5))
             for at, tries in enumerate(TRIES)
         }
         result[name]["any_ahead"] = float(numpy.mean([one["any_ahead"][name] for one in found]))
-    result["high_cost"] = ahead_of_one([one["high_cost"] for one in found])
+    result["costs"] = {name: ahead_of_one([one["costs"][name] for one in found])
+                       for name in OTHER_COSTS}
+    result["after_free"] = float(numpy.median([one["after_free"] for one in found]))
+    result["trades"] = float(numpy.median([one["trades"] for one in found]))
+    result["moved"] = dict(zip(
+        ("right", "wrong"), numpy.median([one["moved"] for one in found], axis=0).tolist()))
     result["swapped"] = {
         "searched": ahead_of_one([one["swapped"][0] for one in found]),
         "other_years": ahead_of_one([one["swapped"][1] for one in found]),
@@ -272,6 +296,7 @@ def part_of(moves: numpy.ndarray) -> dict:
         "days": len(moves), "grew": float(numpy.exp(moves.sum())),
         "up": float(numpy.mean(moves > 0)),
         "bars": {f"tries_{tries}": bar(moves, tries) for tries in TRIES},
+        "coin_bars": {f"tries_{tries}": bar(moves, tries, 0.5) for tries in TRIES},
     }
 
 
@@ -283,7 +308,8 @@ def measure(changes: numpy.ndarray) -> dict:
         "answer": answer([found["searched"][best]["ahead"] for found in kinds.values()]),
         "kinds": kinds,
         "parts": {"searched": part_of(changes[:HALF]), "after": part_of(changes[HALF:])},
-        "rules": {"cost": COST, "high_cost": HIGH_COST, "indicators": INDICATORS,
+        "rules": {"cost": COST, "high_cost": OTHER_COSTS["high"],
+                  "little_more": OTHER_COSTS["little_more"], "indicators": INDICATORS,
                   "keeps": KINDS["slow"], "most": MOST, "searches": SEARCHES},
     }
 

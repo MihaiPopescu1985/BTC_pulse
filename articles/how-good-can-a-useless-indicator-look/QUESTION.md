@@ -134,3 +134,12 @@ points at most.
 Two more were added while the text was written, to see what the answer rests on:
 the best of 1,000 when each purchase or sale costs 0.3%, and the same search in
 the second half of the days, with the first half as the other years.
+
+A review of the text then found that the bar of rule 3 is not the luck of our
+indicators. It is that of somebody as good as always saying "up", and ours are as
+good as a coin. The bar stays as it was written. Added beside it:
+
+- the bar for a coin, and how often the winners pass it;
+- the best of 1,000 at no cost and at 0.15%;
+- how often the winners trade, what they end with in the years after if trading
+  is free, and how far the price moved on the days they were right and wrong.

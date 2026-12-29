@@ -95,8 +95,8 @@ def test_an_indicator_holds_when_it_says_up_and_pays_for_every_trade(analysis):
     holds = numpy.asarray([[True] * 4, [False] * 4, [True, False, True, True]])
     fee = numpy.log(1 - analysis.COST)
     # One that always holds is the rival; one that never does kept its money.
-    assert numpy.log(analysis.against_holding(analysis.traded(holds, moves), moves)) == pytest.approx(
-        [0, -0.6 - fee, 0.2 + 2 * fee])
+    assert numpy.log(analysis.against_holding(analysis.traded(holds, moves), moves)) == (
+        pytest.approx([0, -0.6 - fee, 0.2 + 2 * fee]))
     dear = numpy.log(1 - 0.01)
     assert numpy.log(analysis.against_holding(analysis.traded(holds, moves), moves, 0.01)) == (
         pytest.approx([0, -0.6 - dear, 0.2 + 2 * dear]))
@@ -137,13 +137,30 @@ def test_the_bar_is_what_the_luckiest_goes_above_one_time_in_twenty(analysis):
     assert analysis.bar(moves) < analysis.bar(moves, 100)
 
 
+def test_a_price_that_mostly_rises_makes_the_bar_harder_than_a_coins(analysis):
+    numpy = analysis.numpy
+    moves = numpy.asarray([1.0] * 900 + [-1.0] * 808)
+    random = numpy.random.default_rng(9)
+    for chance, luck in ((900 / 1708, analysis.bar(moves)), (0.5, analysis.bar(moves, 1, 0.5))):
+        guesses = random.binomial(1708, chance, 20_000) / 1708
+        assert numpy.mean(guesses > luck) == pytest.approx(0.05, abs=0.01)
+    assert analysis.bar(moves, 1, 0.5) < analysis.bar(moves)
+
+
+def test_the_move_is_measured_apart_on_the_days_it_was_right(analysis):
+    numpy = analysis.numpy
+    moves = numpy.log([1.1, 0.8, 1.3, 0.9])
+    found = analysis.move_when_right(numpy.asarray([True, False, False, True]), moves)
+    assert found == pytest.approx([0.15, 0.2])
+
+
 def test_swapping_the_years_is_the_same_search_from_the_other_side(analysis):
     changes = analysis.numpy.random.default_rng(7).normal(0, 0.03, 400)
     found = analysis.search(changes, 0.0, [8])
     chosen, before = found["swapped"]
     assert chosen >= found["after"]["money"].max()
     assert before <= found["searched"]["money"][-1], "that one was the best of its own years"
-    assert found["high_cost"] < found["searched"]["money"][-1]
+    assert found["costs"]["high"] < found["searched"]["money"][-1] < found["costs"]["none"]
 
 
 def test_the_figure_draws_the_money_the_text_cites():
