@@ -689,7 +689,7 @@ known on the day; and "no" is published like "yes".
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 14.1 | Article: what would count as predicting the price? | TODO | First, because the others are judged by it. Needs only the price, so it does not wait for Phase 13 |
+| 14.1 | Article: what would count as predicting the price? | WIP | First, because the others are judged by it. Needs only the price, so it does not wait for Phase 13 |
 | 14.2 | Article: if we try a thousand useless indicators, how good does the best one look? | TODO | Random series through the same test. Says how much a good result has to be discounted |
 | 14.3 | Article: does the price move first, or the chain? | TODO | After 13.4. They can be related only because the chain follows the price |
 | 14.4 | Article: does the chain add anything to a prediction made from the price alone? | TODO | After 14.3. Compared with the price-only prediction, not with nothing |
