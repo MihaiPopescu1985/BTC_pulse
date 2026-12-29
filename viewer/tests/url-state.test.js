@@ -6,7 +6,7 @@ import {
   readState, sameState, writeSearch,
 } from "../url-state.js";
 
-const KNOWN = ["price", "amounts", "bands", "fees", "coins", "explore"];
+const KNOWN = ["price", "amounts", "bands", "addresses", "fees", "coins", "explore"];
 const SHA_FULL = "849be5d4b0a0fb7848d166d35c50f06ffd31ebef";
 
 test("an empty query is the default view", () => {
@@ -46,6 +46,7 @@ const STATES = [
   { ...base, scale: "linear" },
   { ...base, from: "2025-06-01", charts: ["price"], scale: "linear" },
   { ...base, data: "849be5d" },
+  { ...base, addresses: "bitcoin" },
   { ...base, from: "2020-01-15", to: "2021-03-03", charts: ["bands"], data: SHA_FULL },
 ];
 

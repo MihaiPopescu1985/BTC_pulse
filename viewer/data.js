@@ -18,6 +18,7 @@ export const DATASET_FILES = {
   txSize: "daily_tx_size.json",
   fees: "daily_fees.json",
   coins: "daily_coins.json",
+  addresses: "daily_addresses.json",
 };
 
 /** Where the published files are, resolved against this module rather than
@@ -238,8 +239,36 @@ export function readCoins(payload, where = DATASETS.coins) {
   });
 }
 
+/**
+ * daily_addresses.json: a header row, then one row per day: how many addresses
+ * are in each band by what they hold, and how much bitcoin each band holds.
+ *
+ * `labels` are the bands of the transactions file. They have to be the same
+ * ones here, because a page names the lines of both charts by them.
+ */
+export function readAddresses(payload, where = DATASETS.addresses, labels = []) {
+  if (!Array.isArray(payload) || payload.length < 2) {
+    throw new DataError(`${where} must be a header row followed by day rows.`);
+  }
+  const [header, ...rest] = payload;
+  const expected = ["date", ...labels.map((label) => `addresses with ${label}`),
+    ...labels.map((label) => `bitcoin in addresses with ${label}`)];
+  if (JSON.stringify(header) !== JSON.stringify(expected)) {
+    throw new DataError(`${where}: the header is not the date and the bands ${labels.join(", ")}, twice.`);
+  }
+  return rest.map((row, index) => {
+    const day = row?.[0];
+    if (!DAY.test(day)) throw new DataError(`${where} row ${index + 1}: "${day}" is not a day.`);
+    if (row.length !== header.length || !row.slice(1).every(Number.isFinite)) {
+      throw new DataError(`${where} ${day}: expected ${header.length - 1} numbers.`);
+    }
+    const [addresses, bitcoin] = [row.slice(1, 1 + labels.length), row.slice(1 + labels.length)];
+    return { date: day, addresses, bitcoin };
+  });
+}
+
 /** The datasets a page has to ask for by name, and what reads each. */
-const ALSO = { fees: readFees, coins: readCoins };
+const ALSO = { fees: readFees, coins: readCoins, addresses: readAddresses };
 
 /**
  * The UTC day a clock is in. Everything here is reckoned in UTC because the
@@ -424,7 +453,9 @@ export async function loadPublished({
     bands: bands.rows,
   };
   const present = also.filter((key, index) => added[index] !== null);
-  for (const key of present) all[key] = ALSO[key](added[also.indexOf(key)]);
+  for (const key of present) {
+    all[key] = ALSO[key](added[also.indexOf(key)], DATASETS[key], bands.labels);
+  }
   const rows = {
     price: completeDays(all.price, today, source.paths.price),
     amounts: completeDays(all.amounts, today, source.paths.amounts),

@@ -323,7 +323,9 @@ export function candleChart({ data, view, scale, unit, zoom = true, running = nu
   };
 }
 
-export function bandsChart({ labels, buckets, view, scale = "log", zoom = true, running = null }) {
+export function bandsChart({
+  labels, buckets, view, scale = "log", zoom = true, running = null, text = grouped.format,
+}) {
   const colours = ramp(labels.length);
   const narrow = view.width < 640;
   const log = scale === "log";
@@ -333,7 +335,7 @@ export function bandsChart({ labels, buckets, view, scale = "log", zoom = true, 
       ...common(view).tooltip,
       // The points answer for themselves, so this survives a redraw at another
       // level of detail -- which only the series are rebuilt for.
-      formatter: (params) => bandsTooltip(params, grouped.format),
+      formatter: (params) => bandsTooltip(params, text),
     },
     grid: { left: narrow ? 56 : 72, right: 16, top: narrow ? 108 : 44, bottom: 28 },
     legend: {

@@ -258,8 +258,10 @@ data.js           fetching, parsing and validating the datasets
 url-state.js      the URL, which is the whole view state, for both of the
                   pages that have one
 periods.js        the period presets and their arithmetic
-buckets.js        grouping days into weeks and months for the stack
+buckets.js        grouping days into weeks and months for the charts of bands
 bands.js          the stacked chart's points, and the tooltip that reads them
+addresses.js      how the bitcoin is spread over addresses, and the two
+                  measures its chart can draw
 coins.js          whether bitcoin was being split into more coins or merged
 fees.js           whether a day's fee rate was high or low, against the year
                   before it

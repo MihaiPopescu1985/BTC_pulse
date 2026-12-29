@@ -21,8 +21,8 @@ leads.
 - A control row: period presets, then the snapshot field and the Copy button.
   It stays in one row on desktop and wraps on phones.
 - Chart panels are stacked full width, in a fixed order from the URL
-  (`charts=`). The default order is price, on-chain amount, value bands, fees,
-  coins.
+  (`charts=`): price, on-chain amount, value bands, addresses, fees, coins. The
+  last two are not shown until a reader or a link asks for them.
 - New charts follow `charts.md` and join the shared zoom group.
 
 ## Analysis page (one question, several charts)
