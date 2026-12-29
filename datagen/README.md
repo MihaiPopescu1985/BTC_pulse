@@ -12,8 +12,8 @@ workspace root has the layer rules.
   `btc_coins.db`, `btc_coin_age.db` and `btc_balances.db`. It is the only thing
   that writes them.
 - **The published datasets.** `daily_price.json`, `daily_amounts.json`,
-  `daily_tx_size.json`, `daily_fees.json` and `daily_coins.json`, created and
-  kept up to date.
+  `daily_tx_size.json`, `daily_fees.json`, `daily_coins.json` and
+  `daily_addresses.json`, created and kept up to date.
 - **The catalogue, and the page that states it.** `catalog.json` beside the
   data, a schema per dataset, and `viewer/catalog.html` -- the one file this
   layer writes that is not data. It is written here because the catalogue it
@@ -121,19 +121,24 @@ python -m datagen.balances_database --at-once 3
 What an address holds at the end of a day depends on every block before it, so
 this is the one step that cannot add up what each database says on its own. It
 goes through the whole chain once, keeps what every address held two days before
-the newest one in `btc_balances/`, and later runs go on from there. It is not
-part of `python -m datagen` yet: the first run has to come before.
+the newest one in `btc_balances/`, and later runs go on from there. Every sync
+does it as part of `python -m datagen`, and the command is for a first run or a
+rebuild.
 
-- **The first run is long.** Estimated on 2026-12-28 from the first 36 databases:
-  about two hours at four at once, before any pause for heat. It needs about
-  60 GB beside the databases while it runs, and stops with 20 GB left.
+- **The first run is long, and later ones are not.** Measured on 2026-12-29: three
+  and a half hours at three at once, with the pauses for heat, and then 35 seconds
+  for the blocks of nine hours. A first run needs about 60 GB beside the databases
+  while it runs, and stops with 20 GB left. What is kept takes about 1 GB.
 - **It can be stopped at any moment**, and the same command goes on from there.
 - **A process needs about 1.2 GB of memory** in the second half of a first run.
 - **A total can differ from the coin-age database on some days.** A block that states
   an earlier day than the one before it is counted here on the later day, because
-  an address cannot spend what it does not have yet. Measured up to 2013-01-07,
-  the bitcoin held agrees to the satoshi on 1446 of 1461 days, and the other 15
-  are days on which a block states an earlier time over midnight.
+  an address cannot spend what it does not have yet. Measured on 2026-12-29, the
+  bitcoin held agrees to the satoshi on 6529 of 6564 days, and the other 35 are
+  exactly the days on which a block states an earlier time over midnight.
+- **The total is what the node says.** All bitcoin held at height 982074 was
+  20,131,254.18760256 BTC, and the node gave the same for its unspent coins. How it
+  is split between addresses is not checked against the node, which lists coins.
 
 ### Two blocks at the same height
 
@@ -336,7 +341,7 @@ on a loopback port: what it checks is the conversation, not the chain.
 
 | Module | What it does | Tests |
 |---|---|---|
-| `paths.py` | every path this layer reads or writes, configured by environment | 22 |
+| `paths.py` | every path this layer reads or writes, configured by environment | 23 |
 | `validation.py` | the field checks and file mechanics the writers share | — |
 | `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
 | `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
@@ -359,12 +364,13 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `daily_tx_size.py` | the band dataset: read and published, and the band definitions | 36 |
 | `daily_fees.py` | the fees dataset: read and published | 23 |
 | `daily_coins.py` | the coins dataset: read and published | 19 |
+| `daily_addresses.py` | the addresses dataset: read and published | 32 |
 | `binance_candles.py` | the exchange conversation | 65 |
 | `node_rpc.py` | the node conversation | 47 |
-| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 35 |
+| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 38 |
 | `catalog_page.py` | the catalogue stated as `viewer/catalog.html` | 12 |
 | `structured_data.py` | the same datasets stated again in schema.org, for a reader that indexes | 14 |
-| `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 20 |
+| `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 21 |
 
 Three tools exist to check the generated data against something that did not
 produce it, and are run by hand rather than by the pipeline:

@@ -1,0 +1,142 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Addresses by value",
+    "description": "How many addresses held bitcoin at the end of each UTC day, in eight bands by how much they held, and how much bitcoin the addresses of each band held together. What an address holds is everything it was ever paid less everything it spent.",
+    "type": "array",
+    "minItems": 2,
+    "prefixItems": [
+        {
+            "type": "array",
+            "minItems": 17,
+            "maxItems": 17,
+            "prefixItems": [
+                {
+                    "const": "date"
+                },
+                {
+                    "const": "addresses with 0-0.001 BTC"
+                },
+                {
+                    "const": "addresses with 0.001-0.01 BTC"
+                },
+                {
+                    "const": "addresses with 0.01-0.1 BTC"
+                },
+                {
+                    "const": "addresses with 0.1-1 BTC"
+                },
+                {
+                    "const": "addresses with 1-10 BTC"
+                },
+                {
+                    "const": "addresses with 10-100 BTC"
+                },
+                {
+                    "const": "addresses with 100-1000 BTC"
+                },
+                {
+                    "const": "addresses with 1000+ BTC"
+                },
+                {
+                    "const": "bitcoin in addresses with 0-0.001 BTC"
+                },
+                {
+                    "const": "bitcoin in addresses with 0.001-0.01 BTC"
+                },
+                {
+                    "const": "bitcoin in addresses with 0.01-0.1 BTC"
+                },
+                {
+                    "const": "bitcoin in addresses with 0.1-1 BTC"
+                },
+                {
+                    "const": "bitcoin in addresses with 1-10 BTC"
+                },
+                {
+                    "const": "bitcoin in addresses with 10-100 BTC"
+                },
+                {
+                    "const": "bitcoin in addresses with 100-1000 BTC"
+                },
+                {
+                    "const": "bitcoin in addresses with 1000+ BTC"
+                }
+            ]
+        }
+    ],
+    "items": {
+        "type": "array",
+        "minItems": 17,
+        "maxItems": 17,
+        "prefixItems": [
+            {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "integer",
+                "minimum": 0
+            },
+            {
+                "type": "number",
+                "minimum": 0
+            },
+            {
+                "type": "number",
+                "minimum": 0
+            },
+            {
+                "type": "number",
+                "minimum": 0
+            },
+            {
+                "type": "number",
+                "minimum": 0
+            },
+            {
+                "type": "number",
+                "minimum": 0
+            },
+            {
+                "type": "number",
+                "minimum": 0
+            },
+            {
+                "type": "number",
+                "minimum": 0
+            },
+            {
+                "type": "number",
+                "minimum": 0
+            }
+        ]
+    }
+}

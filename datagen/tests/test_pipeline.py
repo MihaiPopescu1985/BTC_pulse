@@ -13,6 +13,8 @@ import pytest
 from datagen import (
     __main__,
     amounts_database,
+    balances_database,
+    daily_addresses,
     daily_amounts,
     daily_coins,
     daily_fees,
@@ -58,6 +60,14 @@ def calls(monkeypatch):
     monkeypatch.setattr(
         "datagen.spending_databases.update",
         record("spending dbs", spending_databases.Update(processed=["a"], skipped=[])),
+    )
+    monkeypatch.setattr(
+        "datagen.balances_database.update",
+        record("balances db", balances_database.Update(processed=["a"], days=3)),
+    )
+    monkeypatch.setattr(
+        "datagen.daily_addresses.publish",
+        record("addresses json", {f"2020-01-0{day}": None for day in (1, 2, 3, 4, 5)}),
     )
     monkeypatch.setattr(
         "datagen.daily_fees.publish",
@@ -110,7 +120,7 @@ def test_the_databases_are_brought_up_to_date_in_order(calls):
     """Each step needs what the one before it wrote."""
     pipeline.update_databases(verbose=False)
 
-    assert names(calls) == ["parse", "chain", "shared", "amounts db", "tx size db", "spending dbs"]
+    assert names(calls) == ["parse", "chain", "shared", "amounts db", "tx size db", "spending dbs", "balances db"]
 
 
 def test_the_first_phase_reports_what_each_step_did(calls):
@@ -122,6 +132,7 @@ def test_the_first_phase_reports_what_each_step_did(calls):
     assert result.amounts.processed == ["a"]
     assert result.tx_sizes.unchanged == 1
     assert result.spending.processed == ["a"]
+    assert result.balances.days == 3
 
 
 def test_the_first_phase_does_not_publish_anything(calls):
@@ -139,7 +150,8 @@ def test_the_price_dataset_is_fetched_last(calls):
     pipeline.publish_datasets(verbose=False)
 
     assert names(calls) == [
-        "amounts json", "tx size json", "fees json", "coins json", "price json", "catalog", "catalog page",
+        "amounts json", "tx size json", "fees json", "coins json", "addresses json",
+        "price json", "catalog", "catalog page",
     ]
 
 
@@ -152,14 +164,15 @@ def test_a_failed_price_fetch_leaves_the_on_chain_datasets_published(monkeypatch
     with pytest.raises(RuntimeError, match="no network"):
         pipeline.publish_datasets(verbose=False)
 
-    assert names(calls) == ["amounts json", "tx size json", "fees json", "coins json"]
+    assert names(calls) == ["amounts json", "tx size json", "fees json", "coins json", "addresses json"]
 
 
 def test_the_second_phase_reports_how_many_days_each_dataset_holds(calls):
     result = pipeline.publish_datasets(verbose=False)
 
     assert result == pipeline.Datasets(
-        amount_days=1, tx_size_days=2, fee_days=3, coin_days=4, price_days=1, catalogued=3
+        amount_days=1, tx_size_days=2, fee_days=3, coin_days=4, address_days=5,
+        price_days=1, catalogued=3
     )
 
 
@@ -203,6 +216,7 @@ def test_each_dataset_is_written_where_its_module_says(calls, capsys):
     assert daily_tx_size.DEFAULT_PATH in printed
     assert daily_fees.DEFAULT_PATH in printed
     assert daily_coins.DEFAULT_PATH in printed
+    assert daily_addresses.DEFAULT_PATH in printed
     assert daily_price.DEFAULT_PATH in printed
 
 
@@ -219,22 +233,24 @@ def test_both_phases_run_when_no_phase_is_named(calls):
     assert __main__.main(["--quiet"]) == 0
 
     assert names(calls) == [
-        "parse", "chain", "shared", "amounts db", "tx size db", "spending dbs",
-        "amounts json", "tx size json", "fees json", "coins json", "price json", "catalog", "catalog page",
+        "parse", "chain", "shared", "amounts db", "tx size db", "spending dbs", "balances db",
+        "amounts json", "tx size json", "fees json", "coins json", "addresses json",
+        "price json", "catalog", "catalog page",
     ]
 
 
 def test_only_the_databases_are_updated_when_asked(calls):
     __main__.main(["databases", "--quiet"])
 
-    assert names(calls) == ["parse", "chain", "shared", "amounts db", "tx size db", "spending dbs"]
+    assert names(calls) == ["parse", "chain", "shared", "amounts db", "tx size db", "spending dbs", "balances db"]
 
 
 def test_only_the_datasets_are_published_when_asked(calls):
     __main__.main(["datasets", "--quiet"])
 
     assert names(calls) == [
-        "amounts json", "tx size json", "fees json", "coins json", "price json", "catalog", "catalog page",
+        "amounts json", "tx size json", "fees json", "coins json", "addresses json",
+        "price json", "catalog", "catalog page",
     ]
 
 
@@ -263,11 +279,10 @@ def test_the_number_of_files_at_once_reaches_the_parse(monkeypatch, calls):
     assert [given["at_once"] for given in asked] == [2, 1]
 
 
-def test_the_spent_coins_are_read_as_many_at_once_as_the_files(monkeypatch, calls):
+@pytest.mark.parametrize("step", ["spending_databases", "balances_database"])
+def test_the_databases_are_read_as_many_at_once_as_the_files(monkeypatch, calls, step):
     asked = []
-    monkeypatch.setattr(
-        "datagen.spending_databases.update", lambda **given: asked.append(given["at_once"])
-    )
+    monkeypatch.setattr(f"datagen.{step}.update", lambda **given: asked.append(given["at_once"]))
 
     __main__.main(["databases", "--quiet", "--at-once", "2"])
 

@@ -99,7 +99,7 @@ pause is not a hang.
 Tests:
 
 ```bash
-python -m pytest datagen -q                    # 967, warnings are errors
+python -m pytest datagen -q                    # 1004, warnings are errors
 cd viewer && node --test tests/                # 741, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline end to end, after make in crawler/
 ```
@@ -181,7 +181,7 @@ description gives all three positions, the price series included.
 | What | SPDX | Where |
 |---|---|---|
 | Our code: `crawler/`, `datagen/`, `viewer/`, each article's `analysis.py`, the tests, the tooling | `MIT` | `LICENSE` |
-| `datasets/daily_amounts.json`, `datasets/daily_tx_size.json`, `datasets/daily_fees.json`, `datasets/daily_coins.json` | `CC0-1.0` | `LICENSE-DATA` |
+| `datasets/daily_amounts.json`, `datasets/daily_tx_size.json`, `datasets/daily_fees.json`, `datasets/daily_coins.json`, `datasets/daily_addresses.json` | `CC0-1.0` | `LICENSE-DATA` |
 | Article text, `QUESTION.md`, each article's `results.json` | `CC0-1.0` | `LICENSE-DATA` |
 | `datasets/daily_price.json` | `NOASSERTION` | see below |
 | Vendored libraries | their own | `THIRD-PARTY-NOTICES.md` |

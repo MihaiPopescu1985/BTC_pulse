@@ -401,6 +401,170 @@
             "mirrors": []
         },
         {
+            "file": "daily_addresses.json",
+            "title": "Addresses by value",
+            "meaning": "How many addresses held bitcoin at the end of each UTC day, in eight bands by how much they held, and how much bitcoin the addresses of each band held together. What an address holds is everything it was ever paid less everything it spent.",
+            "shape": "A JSON array whose first element is the header row and whose remaining elements are one row per day: the day, then the number of addresses in each of the eight bands, then the bitcoin they hold, in the same order. The bands do not overlap, so the eight numbers of addresses add up to every address that holds anything, and the eight amounts to all the bitcoin there is to spend.",
+            "keywords": [
+                "bitcoin",
+                "blockchain",
+                "on-chain data",
+                "addresses",
+                "address balances",
+                "bitcoin distribution",
+                "value bands",
+                "UTC days",
+                "time series",
+                "open data"
+            ],
+            "fields": [
+                {
+                    "name": "date",
+                    "unit": "date",
+                    "what": "the UTC day, YYYY-MM-DD"
+                },
+                {
+                    "name": "addresses with 0-0.001 BTC",
+                    "unit": "addresses",
+                    "what": "addresses that held at least 1 satoshi and under 100,000 satoshi"
+                },
+                {
+                    "name": "addresses with 0.001-0.01 BTC",
+                    "unit": "addresses",
+                    "what": "addresses that held at least 100,000 satoshi and under 1,000,000 satoshi"
+                },
+                {
+                    "name": "addresses with 0.01-0.1 BTC",
+                    "unit": "addresses",
+                    "what": "addresses that held at least 1,000,000 satoshi and under 10,000,000 satoshi"
+                },
+                {
+                    "name": "addresses with 0.1-1 BTC",
+                    "unit": "addresses",
+                    "what": "addresses that held at least 10,000,000 satoshi and under 100,000,000 satoshi"
+                },
+                {
+                    "name": "addresses with 1-10 BTC",
+                    "unit": "addresses",
+                    "what": "addresses that held at least 100,000,000 satoshi and under 1,000,000,000 satoshi"
+                },
+                {
+                    "name": "addresses with 10-100 BTC",
+                    "unit": "addresses",
+                    "what": "addresses that held at least 1,000,000,000 satoshi and under 10,000,000,000 satoshi"
+                },
+                {
+                    "name": "addresses with 100-1000 BTC",
+                    "unit": "addresses",
+                    "what": "addresses that held at least 10,000,000,000 satoshi and under 100,000,000,000 satoshi"
+                },
+                {
+                    "name": "addresses with 1000+ BTC",
+                    "unit": "addresses",
+                    "what": "addresses that held at least 100,000,000,000 satoshi"
+                },
+                {
+                    "name": "bitcoin in addresses with 0-0.001 BTC",
+                    "unit": "BTC",
+                    "what": "what the addresses that held at least 1 satoshi and under 100,000 satoshi held together"
+                },
+                {
+                    "name": "bitcoin in addresses with 0.001-0.01 BTC",
+                    "unit": "BTC",
+                    "what": "what the addresses that held at least 100,000 satoshi and under 1,000,000 satoshi held together"
+                },
+                {
+                    "name": "bitcoin in addresses with 0.01-0.1 BTC",
+                    "unit": "BTC",
+                    "what": "what the addresses that held at least 1,000,000 satoshi and under 10,000,000 satoshi held together"
+                },
+                {
+                    "name": "bitcoin in addresses with 0.1-1 BTC",
+                    "unit": "BTC",
+                    "what": "what the addresses that held at least 10,000,000 satoshi and under 100,000,000 satoshi held together"
+                },
+                {
+                    "name": "bitcoin in addresses with 1-10 BTC",
+                    "unit": "BTC",
+                    "what": "what the addresses that held at least 100,000,000 satoshi and under 1,000,000,000 satoshi held together"
+                },
+                {
+                    "name": "bitcoin in addresses with 10-100 BTC",
+                    "unit": "BTC",
+                    "what": "what the addresses that held at least 1,000,000,000 satoshi and under 10,000,000,000 satoshi held together"
+                },
+                {
+                    "name": "bitcoin in addresses with 100-1000 BTC",
+                    "unit": "BTC",
+                    "what": "what the addresses that held at least 10,000,000,000 satoshi and under 100,000,000,000 satoshi held together"
+                },
+                {
+                    "name": "bitcoin in addresses with 1000+ BTC",
+                    "unit": "BTC",
+                    "what": "what the addresses that held at least 100,000,000,000 satoshi held together"
+                }
+            ],
+            "timezone": "UTC",
+            "day_boundary": "The block header's own timestamp, taken as a UTC day, except that a day never goes back: a block that states an earlier day than a block before it on the chain is counted on the later day.",
+            "coverage": {
+                "first_day": "2009-01-03",
+                "last_day": "2026-12-29",
+                "days": 6565
+            },
+            "produced_by": "datagen/src/daily_addresses.py",
+            "source": "This project's own Bitcoin node, through its block files and the undo files beside them, which hold the coins each block spent.",
+            "verification": {
+                "tool": null,
+                "compares": "The bitcoin of all bands together was compared by hand, when the dataset was first made, with the value of all unspent coins a running node gives at the same block: equal to the satoshi. How it is split between the bands is not checked against a node, because a node lists coins and not addresses. Every run stops if an address would hold less than nothing."
+            },
+            "license": "CC0-1.0",
+            "urls": {
+                "live": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_addresses.json",
+                "pinned": "https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_addresses.json"
+            },
+            "surprises": [
+                "An address is not a person. One person can have many addresses, and one address of an exchange can hold the bitcoin of many people.",
+                "The first element of the array is the header, not a day.",
+                "These are balances at the end of a day, not what happened during it, so days must not be added up.",
+                "Two outputs belong to the same address when their scripts are the same. Old coins paid to a bare public key are counted too, although such a script has no address, and one key used in two kinds of address counts as two.",
+                "Addresses that hold nothing are not counted, so the number can fall.",
+                "Bitcoin that can never be spent by the node's own rule is left out, such as the reward of the first block. Bitcoin whose keys are lost is included, because nobody can tell.",
+                "Around midnight a block can be on another day here than in the other files, because a day never goes back here.",
+                "The last day may still be in progress, and its numbers can move either way."
+            ],
+            "notable_days": [
+                {
+                    "day": "2012-11-28",
+                    "note": "block 210,000, the first halving. 1,014,928 addresses that hold bitcoin, against a median of 980,073.5 over the 28 days before it: 1.04 times the usual level."
+                },
+                {
+                    "day": "2016-07-09",
+                    "note": "block 420,000, the second halving. 9,453,117 addresses that hold bitcoin, against a median of 9,219,941 over the 28 days before it: 1.03 times the usual level."
+                },
+                {
+                    "day": "2018-03-13",
+                    "note": "21,663,068 addresses that hold bitcoin, against a median of 24,558,887 over the 28 days before it: 0.88 of the usual level."
+                },
+                {
+                    "day": "2018-03-14",
+                    "note": "21,680,436 addresses that hold bitcoin, against a median of 24,508,212 over the 28 days before it: 0.88 of the usual level."
+                },
+                {
+                    "day": "2018-03-15",
+                    "note": "21,702,652 addresses that hold bitcoin, against a median of 24,431,912 over the 28 days before it: 0.89 of the usual level."
+                },
+                {
+                    "day": "2020-05-11",
+                    "note": "block 630,000, the third halving. 30,353,188 addresses that hold bitcoin, against a median of 30,307,448 over the 28 days before it: 1.00 times the usual level."
+                },
+                {
+                    "day": "2024-04-20",
+                    "note": "block 840,000, the fourth halving. 53,520,098 addresses that hold bitcoin, against a median of 52,581,534 over the 28 days before it: 1.02 times the usual level."
+                }
+            ],
+            "mirrors": []
+        },
+        {
             "file": "daily_price.json",
             "title": "Daily price",
             "meaning": "One daily candle per UTC day: the open, high, low and close of BTCUSDT on Binance, and the volume traded.",

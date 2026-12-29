@@ -17,13 +17,16 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from datagen import catalog, daily_fees, daily_tx_size
+from datagen import catalog, daily_addresses, daily_fees, daily_tx_size
 from datagen.coins_database import DayCoins
 
 #: Any fixed time. What matters in these tests is never which one, only
 #: that it was given rather than read: a catalogue that reads the clock
 #: is different bytes every build and cannot be compared with one.
 WRITTEN = datetime(2024, 5, 1, 12, 0, 0, tzinfo=timezone.utc)
+
+#: One address with a satoshi, which is a possible end of any day.
+ONE_ADDRESS = daily_addresses.DayAddresses([1] + [0] * 7, [0.00000001] + [0.0] * 7)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATASETS = REPO_ROOT / "datasets"
@@ -45,6 +48,7 @@ def sample():
         totals=totals, buckets=buckets, records=records, written=WRITTEN,
         fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
         coins={day: DayCoins(5, 3) for day in days},
+        addresses={day: ONE_ADDRESS for day in days},
     )
 
 
@@ -55,6 +59,7 @@ def _fixtures():
         "buckets": {day: [1] * len(daily_tx_size.BUCKET_LABELS) for day in days},
         "fees": {day: daily_fees.DayFees(2.0, 1.5) for day in days},
         "coins": {day: DayCoins(5, 3) for day in days},
+        "addresses": {day: ONE_ADDRESS for day in days},
         "records": [
             {"timestamp": day, "open": 1.0, "high": 2.0, "low": 0.5, "close": 1.5,
              "volume": 3.0}
@@ -202,7 +207,7 @@ def test_every_dataset_is_described(sample):
     files = [entry["file"] for entry in sample["datasets"]]
     assert files == [
         "daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_coins.json",
-        "daily_price.json",
+        "daily_addresses.json", "daily_price.json",
     ]
     for entry in sample["datasets"]:
         assert entry["meaning"]
@@ -233,6 +238,7 @@ def test_coverage_is_read_and_not_typed(sample):
         buckets={"2024-04-01": [0] * len(daily_tx_size.BUCKET_LABELS)},
         fees={"2024-04-01": daily_fees.DayFees(0.0, None)},
         coins={"2024-04-01": DayCoins(1, 0)},
+        addresses={"2024-04-01": ONE_ADDRESS},
         records=[{"timestamp": "2024-04-01", "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0}],
         written=WRITTEN,
@@ -249,11 +255,29 @@ def test_the_bands_described_are_the_bands_published(sample):
     assert described == list(daily_tx_size.BUCKET_LABELS)
 
 
+def test_the_columns_described_are_the_columns_published(sample):
+    addresses = sample["datasets"][4]
+    assert [field["name"] for field in addresses["fields"]] == list(daily_addresses.HEADER)
+    assert addresses["fields"][5]["what"] == (
+        "addresses that held at least 100,000,000 satoshi and under 1,000,000,000 satoshi"
+    )
+
+
+def test_the_schema_tells_a_number_of_addresses_from_an_amount(sample):
+    """Half of the columns count and half are BTC, and only a schema can say which."""
+    schema = catalog.schemas(sample)["daily_addresses.schema.json"]
+    row = ["2024-04-01", 1, *[0] * 7, 0.5, *[0] * 7]
+    jsonschema.validate([list(daily_addresses.HEADER), row], schema)
+    row[1] = 1.5
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate([list(daily_addresses.HEADER), row], schema)
+
+
 def test_the_price_is_labelled_and_not_licensed(sample):
-    price = sample["datasets"][4]
+    price = sample["datasets"][5]
     assert price["license"] == "NOASSERTION"
     assert price["license_note"] == catalog.PRICE_TERMS
-    for entry in sample["datasets"][:4]:
+    for entry in sample["datasets"][:5]:
         assert entry["license"] == "CC0-1.0"
         assert "license_note" not in entry
 
@@ -315,6 +339,7 @@ def test_the_unfinished_last_day_is_never_notable():
         buckets={day: [1] * len(daily_tx_size.BUCKET_LABELS) for day in days},
         fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
         coins={day: DayCoins(5, 3) for day in days},
+        addresses={day: ONE_ADDRESS for day in days},
         records=[{"timestamp": day, "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0} for day in days],
         written=WRITTEN,
@@ -341,6 +366,7 @@ def test_publishing_writes_a_schema_for_every_dataset(tmp_path, sample):
     catalog.publish(tmp_path / "catalog.json", tmp_path / "schema", catalogue=sample)
     written = sorted(path.name for path in (tmp_path / "schema").iterdir())
     assert written == [
+        "daily_addresses.schema.json",
         "daily_amounts.schema.json",
         "daily_coins.schema.json",
         "daily_fees.schema.json",
@@ -360,7 +386,7 @@ def _published(name):
 @pytest.mark.parametrize(
     "dataset",
     ["daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_coins.json",
-     "daily_price.json"],
+     "daily_addresses.json", "daily_price.json"],
 )
 def test_each_published_dataset_matches_its_published_schema(dataset):
     """The check the schemas exist for.

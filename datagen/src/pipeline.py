@@ -15,9 +15,11 @@ from typing import NamedTuple
 
 from datagen import (
     amounts_database,
+    balances_database,
     block_files,
     catalog,
     catalog_page,
+    daily_addresses,
     daily_amounts,
     daily_coins,
     daily_fees,
@@ -39,6 +41,7 @@ class Databases(NamedTuple):
     amounts: amounts_database.Update
     tx_sizes: tx_size_database.Update
     spending: spending_databases.Update
+    balances: balances_database.Update
 
 
 class Datasets(NamedTuple):
@@ -48,6 +51,7 @@ class Datasets(NamedTuple):
     tx_size_days: int
     fee_days: int
     coin_days: int
+    address_days: int
     price_days: int
     catalogued: int
 
@@ -68,9 +72,11 @@ def update_databases(*, at_once: int = 1, verbose: bool = True) -> Databases:
     amounts = amounts_database.update(verbose=verbose)
     tx_sizes = tx_size_database.update(verbose=verbose)
     spending = spending_databases.update(at_once=at_once, verbose=verbose)
+    # Last, because it takes the main chain as settled and stops if it changes.
+    balances = balances_database.update(at_once=at_once, verbose=verbose)
     return Databases(
         parsed=parsed, chain=chain, shared=shared, amounts=amounts, tx_sizes=tx_sizes,
-        spending=spending,
+        spending=spending, balances=balances,
     )
 
 
@@ -108,6 +114,9 @@ def publish_datasets(
     coins = daily_coins.publish()
     _say(verbose, f"{len(coins)} days in {daily_coins.DEFAULT_PATH}")
 
+    addresses = daily_addresses.publish()
+    _say(verbose, f"{len(addresses)} days in {daily_addresses.DEFAULT_PATH}")
+
     prices = daily_price.update()
     _say(verbose, f"{len(prices)} days in {daily_price.DEFAULT_PATH}")
 
@@ -124,6 +133,7 @@ def publish_datasets(
         tx_size_days=len(tx_sizes),
         fee_days=len(fees),
         coin_days=len(coins),
+        address_days=len(addresses),
         price_days=len(prices),
         catalogued=len(catalogue["datasets"]),
     )
