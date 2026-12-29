@@ -148,3 +148,13 @@ that beats the rival when it is right 70% of the time, the average move over
 each distance, and how many times higher the price ended, in all and in each
 half. The check on made-up prices is part of `analysis.py`, so that a reader can
 run it: `python analysis.py tried`. It makes fewer tries than the table above.
+
+After a review of the text, on the same day, more was added. It decides nothing
+either, and the nine needed shares did not move:
+
+- the needed shares when only half of the predictors have to beat the rival;
+- the needed shares of those better on small moves, with 10 and with 30 points
+  instead of 20;
+- how often the ones that did not beat the rival turned out right, for 28 days
+  ahead and better on small moves;
+- in how many of the nine cases 70% is enough at each other cost and in each half.

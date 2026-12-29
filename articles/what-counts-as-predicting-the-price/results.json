@@ -34,7 +34,7 @@
         "better on small moves"
       ],
       "least": 50,
-      "of": "periods a predictor has to be right on, 2017-08-22 to 2026-12-28 (UTC)"
+      "of": "periods to be right on so that 95% beat holding, 2017-08-22 to 2026-12-28 (UTC)"
     }
   },
   "meta": {
@@ -70,6 +70,10 @@
         "large": 1.0,
         "small": 0.9603
       }
+    },
+    "behind": {
+      "reached": 0.10111966410076977,
+      "right": 0.6627900973970103
     },
     "costs": {
       "days_1": {
@@ -110,10 +114,36 @@
       }
     },
     "enough_count": 8,
+    "enough_counts": {
+      "first_half": 6,
+      "high_cost": 6,
+      "no_cost": 8,
+      "second_half": 8
+    },
     "grew": {
       "first_half": 10.066254980079687,
       "second_half": 1.2126911637240105,
       "whole": 12.207258466135452
+    },
+    "half_ahead": {
+      "highest": 67,
+      "needed": {
+        "days_1": {
+          "even": 54,
+          "large": 50,
+          "small": 65
+        },
+        "days_28": {
+          "even": 57,
+          "large": 50,
+          "small": 67
+        },
+        "days_7": {
+          "even": 55,
+          "large": 50,
+          "small": 65
+        }
+      }
     },
     "halves": {
       "days_1": {
@@ -208,8 +238,21 @@
       "cost": 0.001,
       "high_cost": 0.003,
       "lean": 0.2,
+      "lean_points": 20,
       "most": 0.95,
       "predictors": 10000
+    },
+    "small_by_lean": {
+      "points_10": {
+        "days_1": 62,
+        "days_28": 72,
+        "days_7": 65
+      },
+      "points_30": {
+        "days_1": 72,
+        "days_28": 82,
+        "days_7": 75
+      }
     },
     "starts": {
       "days_28": {

@@ -139,6 +139,9 @@ AHEAD = (1, 7, 28)
 # move to the largest.
 KINDS = {"small": -0.2, "even": 0.0, "large": 0.2}
 
+# Other distances from the average, to see how much the choice above matters.
+OTHER_LEANS = {"points_10": 0.1, "points_30": 0.3}
+
 COST = 0.001
 OTHER_COSTS = {"none": 0.0, "high": 0.003}
 PREDICTORS = 10_000
@@ -170,14 +173,14 @@ def earned(moves: numpy.ndarray, right: numpy.ndarray) -> tuple[numpy.ndarray, n
     return holds @ moves, trades
 
 
-def outcomes(moves: numpy.ndarray, share: int, kind: str, seed: list[int], size: int) -> tuple:
+def outcomes(moves: numpy.ndarray, share: int, lean: float, seed: list[int], size: int) -> tuple:
     """What `size` predictors right `share`% of the time earned and traded.
 
     The same luck is used at every share, so that a higher share only adds
     periods that are right.
     """
     luck = numpy.random.default_rng(seed)
-    chance = chances(moves, share, KINDS[kind])
+    chance = chances(moves, share, lean)
     parts = [earned(moves, luck.random((AT_ONCE, len(moves))) < chance)
              for _ in range(size // AT_ONCE)]
     return tuple(numpy.concatenate(part) for part in zip(*parts))
@@ -190,31 +193,54 @@ def ahead_of_holding(moves: numpy.ndarray, outcome: tuple, cost: float) -> float
     return float(numpy.mean(gain + trades * fee > moves.sum() + fee))
 
 
-def needed_share(ahead: Callable[[int], float]) -> int:
-    """The smallest whole percentage from 50 at which nearly all are ahead.
+def needed_share(ahead: Callable[[int], float], most: float = MOST) -> int:
+    """The smallest whole percentage from 50 at which `most` of them are ahead.
 
     `ahead` gives the share of predictors ahead of the rival at a percentage.
     """
     low, high = 49, 100
     while high - low > 1:
         middle = (low + high) // 2
-        if ahead(middle) >= MOST:
+        if ahead(middle) >= most:
             high = middle
         else:
             low = middle
     return high
 
 
-def crowd(moves: numpy.ndarray, kind: str, seed: list[int], size: int = PREDICTORS) -> Callable:
-    """The share of predictors of a kind that beat the rival, at any share right."""
+def crowd(moves: numpy.ndarray, lean: float, seed: list[int], size: int = PREDICTORS) -> Callable:
+    """The share of predictors with one lean that beat the rival, at any share right."""
     known = {}
 
     def ahead(share: int, cost: float = COST) -> float:
         if share not in known:
-            known[share] = outcomes(moves, share, kind, seed, size)
+            known[share] = outcomes(moves, share, lean, seed, size)
         return ahead_of_holding(moves, known[share], cost)
 
     return ahead
+
+
+def behind(moves: numpy.ndarray, lean: float, seed: list[int]) -> dict:
+    """How often the predictors that did not beat the rival turned out right.
+
+    Their chance is the share asked about. The luck is the one `outcomes` uses,
+    so these are the same predictors.
+    """
+    luck = numpy.random.default_rng(seed)
+    chance = chances(moves, ASKED, lean)
+    fee = numpy.log(1 - COST)
+    scores = []
+    for _ in range(PREDICTORS // AT_ONCE):
+        right = luck.random((AT_ONCE, len(moves))) < chance
+        gain, trades = earned(moves, right)
+        scores.append(right.mean(axis=1)[gain + trades * fee <= moves.sum() + fee])
+    score = numpy.concatenate(scores)
+    return {"right": float(score.mean()), "reached": float(numpy.mean(score >= ASKED / 100))}
+
+
+def count_enough(needed: dict) -> int:
+    """In how many of the cases the share asked about is enough."""
+    return sum(share <= ASKED for kinds in needed.values() for share in kinds.values())
 
 
 def answer(needed: list[int]) -> dict:
@@ -242,33 +268,52 @@ def measure(changes: numpy.ndarray) -> dict:
     """Everything the article states."""
     half = len(changes) // 2
     needed, at_asked, costs, halves, starts, by_luck, size = {}, {}, {}, {}, {}, {}, {}
+    by_half, leans = {}, {name: {} for name in OTHER_LEANS}
     for ahead in AHEAD:
         name, moves = f"days_{ahead}", periods(changes, ahead)
         by_luck[name] = luck(moves)
         size[name] = float(numpy.abs(numpy.expm1(moves)).mean())
         needed[name], at_asked[name], halves[name], starts[name] = {}, {}, {}, {}
+        by_half[name] = {}
         costs[name] = {cost: {} for cost in OTHER_COSTS}
-        for number, kind in enumerate(KINDS):
-            ahead_at = crowd(moves, kind, [ahead, number])
+        for number, (kind, lean) in enumerate(KINDS.items()):
+            ahead_at = crowd(moves, lean, [ahead, number])
             needed[name][kind] = needed_share(ahead_at)
             at_asked[name][kind] = ahead_at(ASKED)
+            by_half[name][kind] = needed_share(ahead_at, 0.5)
             for cost, rate in OTHER_COSTS.items():
                 costs[name][cost][kind] = needed_share(lambda share: ahead_at(share, rate))
             halves[name][kind] = [
-                needed_share(crowd(periods(part, ahead), kind, [ahead, number, 1 + which]))
+                needed_share(crowd(periods(part, ahead), lean, [ahead, number, 1 + which]))
                 for which, part in enumerate((changes[:half], changes[half:]))
             ]
             if ahead > 1:
-                found = [needed_share(crowd(periods(changes, ahead, start), kind,
+                found = [needed_share(crowd(periods(changes, ahead, start), lean,
                                             [ahead, number, 10 + start]))
                          for start in range(ahead)]
                 starts[name][kind] = {"lowest": min(found), "highest": max(found)}
+        for which, lean in OTHER_LEANS.items():
+            leans[which][name] = needed_share(crowd(moves, -lean, [ahead, 0]))
     flat = [share for kinds in needed.values() for share in kinds.values()]
     return {
         "answer": answer(flat),
         "needed": needed,
         "lowest_needed": min(flat), "highest_needed": max(flat),
-        "enough_count": sum(share <= ASKED for share in flat),
+        "enough_count": count_enough(needed),
+        "enough_counts": {
+            "no_cost": count_enough({name: found["none"] for name, found in costs.items()}),
+            "high_cost": count_enough({name: found["high"] for name, found in costs.items()}),
+            "first_half": count_enough({name: {kind: both[0] for kind, both in kinds.items()}
+                                        for name, kinds in halves.items()}),
+            "second_half": count_enough({name: {kind: both[1] for kind, both in kinds.items()}
+                                         for name, kinds in halves.items()}),
+        },
+        "half_ahead": {
+            "needed": by_half,
+            "highest": max(share for kinds in by_half.values() for share in kinds.values()),
+        },
+        "small_by_lean": leans,
+        "behind": behind(periods(changes, 28), KINDS["small"], [28, 0]),
         "at_70": at_asked,
         "costs": costs,
         "halves": halves,
@@ -281,7 +326,8 @@ def measure(changes: numpy.ndarray) -> dict:
             "second_half": float(numpy.exp(changes[half:].sum())),
         },
         "rules": {"asked": ASKED, "cost": COST, "high_cost": OTHER_COSTS["high"],
-                  "lean": KINDS["large"], "most": MOST,
+                  "lean": KINDS["large"], "lean_points": round(KINDS["large"] * 100),
+                  "most": MOST,
                   "predictors": PREDICTORS},
     }
 
@@ -289,7 +335,7 @@ def measure(changes: numpy.ndarray) -> dict:
 def drawn(numbers: dict, first: str, last: str) -> dict:
     """The nine needed shares, as the figure wants them."""
     return {
-        "of": f"periods a predictor has to be right on, {first} to {last} (UTC)",
+        "of": f"periods to be right on so that 95% beat holding, {first} to {last} (UTC)",
         "asked": ASKED, "least": 50,
         "kinds": ["better on large moves", "the same on all", "better on small moves"],
         "groups": [
@@ -307,8 +353,8 @@ def tried(sets: int = 10, size: int = 1_000) -> None:
         for number in range(sets):
             made = numpy.random.default_rng([99, number]).standard_t(3, DAYS) * 0.035 / 3 ** 0.5
             changes = made - made.mean() + numpy.log(growth) / DAYS
-            found.append([needed_share(crowd(periods(changes, ahead), kind, [number, ahead], size))
-                          for ahead in AHEAD for kind in KINDS])
+            found.append([needed_share(crowd(periods(changes, ahead), lean, [number, ahead], size))
+                          for ahead in AHEAD for lean in KINDS.values()])
         print(name, numpy.median(found, axis=0).reshape(len(AHEAD), -1).tolist())
 
 

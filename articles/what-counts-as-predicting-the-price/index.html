@@ -47,26 +47,30 @@
 
       <div class="video" id="video" hidden></div>
 
-      <article class="prose" id="prose"><p>Somebody says they are right about Bitcoin&#39;s direction seven times out of ten.
-<strong>Is that good?</strong> It sounds good. But it does not say how large the moves were
-that they got wrong, what they paid to buy and sell, or what they would have
-earned by simply holding bitcoin.</p>
-<p>In short: it depends. In 8 of our 9 cases, 70% was enough. In
-the other one, a predictor had to be right 77% of the time.
-So a percentage alone does not tell you whether somebody can predict the price.</p>
-<p>This article does not try to predict anything. It sets the bar first, so that nobody
-can move it later to fit a result.</p>
+      <article class="prose" id="prose"><p>Somebody says they are right about Bitcoin&#39;s direction seven times out of ten. <strong>Is that
+good?</strong> It sounds good. But it does not say how large the moves were that they got
+wrong, what they paid to buy and sell, or what they would have earned by simply holding
+bitcoin.</p>
+<p>In short: it depends. Here &quot;enough&quot; means ending with more money than somebody who only
+held bitcoin. In 8 of our 9 cases, 70% was enough. In the other
+one, a predictor had to be right 77% of the time. So a percentage
+alone does not tell you whether a prediction is worth anything.</p>
+<p>This article does not try to predict anything. It sets the bar first, so that nobody can
+move it later to fit a result.</p>
 <h2>Predictors we made up</h2>
-<p>We cannot test every real predictor, so we made some up. We decided how often each one
-is right, and let it trade on the real prices, from 22 August 2017 to
+<p>We cannot test every real predictor, so we made some up. We gave each one a chance of
+being right, and let it trade on the real prices, from 22 August 2017 to
 28 December 2026.</p>
+<p><strong>That chance is not its final score.</strong> A predictor with a 70% chance on each call can
+end with a score a little higher or lower, as a fair coin does not always land on heads
+half the time.</p>
 <p>Each predictor says &quot;up&quot; or &quot;down&quot; before each period. After &quot;up&quot; it holds bitcoin.
 After &quot;down&quot; it holds none, and earns nothing. Each time it buys or sells, it pays
 0.1%, which is our assumption. It never borrows, and it never
 bets that the price will fall.</p>
-<p>Its <strong>rival</strong> makes no predictions. It buys bitcoin on the first day and keeps it. This
-rival is strong: over these years the price became about 12 times
-higher.</p>
+<p>Its <strong>rival</strong> makes no predictions. It buys bitcoin on the first day, pays the same cost
+once, and keeps it. This rival is strong: over these years the price became about
+12 times higher.</p>
 <p>We tried three distances: 1 day, 7 days and 28 days ahead. And we tried three kinds of
 predictor, because there is more than one way to be right 70% of the time:</p>
 <ul>
@@ -74,22 +78,25 @@ predictor, because there is more than one way to be right 70% of the time:</p>
 <li><strong>better on large moves</strong>: right more often when the price moves a lot;</li>
 <li><strong>better on small moves</strong>: right more often when little happens.</li>
 </ul>
-<p>For the last two, the chance of being right is 20 points higher at one end than the
-average, and 20 points lower at the other. We chose those 20 points.</p>
+<p>For the last two, the chance of being right is 20 points
+higher at one end than the average, and 20 points lower at the
+other. We chose that number.</p>
 <p>For each of the nine cases we made 10,000 predictors. We then
-looked for the <strong>needed share</strong>: how often they must be right so that
-95% of them end with more money than the rival. We ask for
-that many, and not for half, because even a skilled predictor can have bad luck.</p>
+looked for the <strong>needed share</strong>: the chance of being right at which
+95% of them end with more money than the rival. We ask for that many, and not for
+half, because even a skilled predictor can have bad luck.</p>
 <p>The
 <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/what-counts-as-predicting-the-price/QUESTION.md">rules</a>
 were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written down</a> and
 <a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/3c6e5219dbf524d833456ad039cf68bd6bd86564">saved</a>
-before we ran this.</p>
-<details class="method"><summary>chances(), from analysis.py, lines 156 to 159</summary><pre><code class="language-python">def chances(moves: numpy.ndarray, share: int, lean: float) -&gt; numpy.ndarray:
+before we ran this. We had already tried the method on made-up prices that rose about as
+much as the real ones. They pointed to &quot;it depends&quot; too, with nearly the same needed
+shares, so the answer was no surprise.</p>
+<details class="method"><summary>chances(), from analysis.py, lines 159 to 162</summary><pre><code class="language-python">def chances(moves: numpy.ndarray, share: int, lean: float) -&gt; numpy.ndarray:
     &quot;&quot;&quot;How likely a predictor right `share`% of the time is right on each period.&quot;&quot;&quot;
     rank = numpy.abs(moves).argsort(kind=&quot;stable&quot;).argsort(kind=&quot;stable&quot;)
     return numpy.clip(share / 100 + lean * (2 * rank / (len(moves) - 1) - 1), 0, 1)</code></pre></details>
-<details class="method"><summary>earned(), from analysis.py, lines 162 to 170</summary><pre><code class="language-python">def earned(moves: numpy.ndarray, right: numpy.ndarray) -&gt; tuple[numpy.ndarray, numpy.ndarray]:
+<details class="method"><summary>earned(), from analysis.py, lines 165 to 173</summary><pre><code class="language-python">def earned(moves: numpy.ndarray, right: numpy.ndarray) -&gt; tuple[numpy.ndarray, numpy.ndarray]:
     &quot;&quot;&quot;What each predictor's holding earned before costs, and how often it traded.
 
     One row for each predictor. It starts with no bitcoin, holds after &quot;up&quot; and
@@ -98,56 +105,65 @@ before we ran this.</p>
     holds = right == (moves &gt; 0)
     trades = holds[:, 0].astype(int) + (holds[:, 1:] != holds[:, :-1]).sum(axis=1)
     return holds @ moves, trades</code></pre></details>
-<details class="method"><summary>needed_share(), from analysis.py, lines 193 to 205</summary><pre><code class="language-python">def needed_share(ahead: Callable[[int], float]) -&gt; int:
-    &quot;&quot;&quot;The smallest whole percentage from 50 at which nearly all are ahead.
+<details class="method"><summary>ahead_of_holding(), from analysis.py, lines 189 to 193</summary><pre><code class="language-python">def ahead_of_holding(moves: numpy.ndarray, outcome: tuple, cost: float) -&gt; float:
+    &quot;&quot;&quot;The share of the predictors that end with more than the rival.&quot;&quot;&quot;
+    gain, trades = outcome
+    fee = numpy.log(1 - cost)
+    return float(numpy.mean(gain + trades * fee &gt; moves.sum() + fee))</code></pre></details>
+<details class="method"><summary>needed_share(), from analysis.py, lines 196 to 208</summary><pre><code class="language-python">def needed_share(ahead: Callable[[int], float], most: float = MOST) -&gt; int:
+    &quot;&quot;&quot;The smallest whole percentage from 50 at which `most` of them are ahead.
 
     `ahead` gives the share of predictors ahead of the rival at a percentage.
     &quot;&quot;&quot;
     low, high = 49, 100
     while high - low &gt; 1:
         middle = (low + high) // 2
-        if ahead(middle) &gt;= MOST:
+        if ahead(middle) &gt;= most:
             high = middle
         else:
             low = middle
     return high</code></pre></details>
 <h2>The answer: it depends</h2>
-<p>Each mark is a needed share. Marks to the left of the dashed line mean that 70% is
-enough.</p>
-<figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="Share of periods a predictor has to be right on, 2017-08-22 to 2026-12-28 (UTC). 1 day ahead: 50% or less (better on large moves), 56% (the same on all), 67% (better on small moves). 7 days ahead: 50% or less (better on large moves), 60% (the same on all), 70% (better on small moves). 28 days ahead: 57% (better on large moves), 67% (the same on all), 77% (better on small moves). The dashed line is at 70%."></div><p class="sub">Share of periods a predictor has to be right on, 2017-08-22 to 2026-12-28 (UTC). 1 day ahead: 50% or less (better on large moves), 56% (the same on all), 67% (better on small moves). 7 days ahead: 50% or less (better on large moves), 60% (the same on all), 70% (better on small moves). 28 days ahead: 57% (better on large moves), 67% (the same on all), 77% (better on small moves). The dashed line is at 70%.</p></figure>
+<p>Each mark is a needed share. Marks on the dashed line, or to the left of it, mean that
+70% is enough.</p>
+<figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="Share of periods to be right on so that 95% beat holding, 2017-08-22 to 2026-12-28 (UTC). 1 day ahead: 50% or less (better on large moves), 56% (the same on all), 67% (better on small moves). 7 days ahead: 50% or less (better on large moves), 60% (the same on all), 70% (better on small moves). 28 days ahead: 57% (better on large moves), 67% (the same on all), 77% (better on small moves). The dashed line is at 70%."></div><p class="sub">Share of periods to be right on so that 95% beat holding, 2017-08-22 to 2026-12-28 (UTC). 1 day ahead: 50% or less (better on large moves), 56% (the same on all), 67% (better on small moves). 7 days ahead: 50% or less (better on large moves), 60% (the same on all), 70% (better on small moves). 28 days ahead: 57% (better on large moves), 67% (the same on all), 77% (better on small moves). The dashed line is at 70%.</p></figure>
 <p><strong>How far ahead matters.</strong> Take the predictor that is the same on all moves. It must be
 right 56% of the time for 1 day ahead,
-60% for 7 days and 67% for 28 days.
-Somebody who predicts every day has 3,416 chances, so good
-and bad luck mostly cancel out. Somebody who predicts 28 days ahead has only
+60% for 7 days and 67% for 28
+days. Somebody who predicts every day has 3,416 chances,
+so good and bad luck mostly cancel out. Somebody who predicts 28 days ahead has only
 122.</p>
 <p><strong>Which moves you get right matters too.</strong> For 28 days ahead, a predictor that is better
 on large moves needs 57%, and one that is better on small
 moves needs 77%. We made the kinds different, so it is no
-surprise that they differ. What we learned is how much.</p>
+surprise that they differ. What the real prices add is how much.</p>
 <p><strong>The one case where 70% failed</strong> is the last one: 28 days ahead, better on small moves.
-With 70% right, only 71% of those predictors beat
-the rival. The others were right seven times out of ten, and would still have earned
-more by simply holding.</p>
+With a 70% chance, only 71% of those predictors
+beat the rival. The others had the same skill, but most had worse luck: their final
+score was 66% on average. Still,
+10% of them did reach 70%, and would have earned more by simply holding.</p>
 <p><strong>Less than 70% can be plenty.</strong> For 1 and 7 days ahead, predictors that are better on
-large moves needed only 50% or less. We did not try lower shares.</p>
-<details class="method"><summary>answer(), from analysis.py, lines 220 to 227</summary><pre><code class="language-python">def answer(needed: list[int]) -&gt; dict:
-    &quot;&quot;&quot;The line of the table in `QUESTION.md` that fits.&quot;&quot;&quot;
-    enough = [share &lt;= ASKED for share in needed]
-    if all(enough):
-        return {&quot;line&quot;: 1, &quot;answer&quot;: &quot;yes&quot;}
-    if not any(enough):
-        return {&quot;line&quot;: 2, &quot;answer&quot;: &quot;no&quot;}
-    return {&quot;line&quot;: 3, &quot;answer&quot;: &quot;it depends&quot;}</code></pre></details>
+large moves needed only 50% or less. We did not try lower
+shares.</p>
 <h2>How sure is this?</h2>
 <p><strong>One case is right at the limit.</strong> For 7 days ahead and better on small moves, the
 needed share is exactly 70%. If the weeks start on another
-day, it can be 71%. So &quot;eight of nine&quot; could easily
-have been seven.</p>
+day, it can be 71%. So 8 of 9
+could easily have been one fewer.</p>
+<p><strong>We chose how strict to be.</strong> We asked that 95% of the
+predictors beat the rival. If half of them were enough, no case would need more than
+67%, and the answer would be &quot;yes, 70% is enough&quot;.</p>
+<p><strong>We chose how different the kinds are.</strong> With 30 points instead of
+20, predictors that are better on small moves would need
+72%, 75%
+and 82% for 1, 7 and 28 days, so 70% would not
+be enough at any distance. With 10 points they would need
+62%, 65%
+and 72%.</p>
 <p><strong>The years matter.</strong> We cut the time into two halves. In the first, the price became
 about 10 times higher, and in the second only
-1.2 times. The table shows the needed shares for the predictors
-that are the same on all moves:</p>
+1.2 times. The table shows the needed shares for the
+predictors that are the same on all moves:</p>
 <table>
 <thead>
 <tr>
@@ -177,12 +193,19 @@ that are the same on all moves:</p>
 </tr>
 </tbody></table>
 <p>When the price rises a lot, holding is hard to beat. In the first half, 70% was not
-enough for 28 days ahead even without a weakness on large moves.</p>
+enough for 28 days ahead even without a weakness on large moves. Counting all three
+kinds, 70% was enough in 6 of 9 cases in the first
+half, and in 8 in the second.</p>
+<p>Each half also has only half as many predictions, so luck counts for more. That is why
+both halves can need more than all the years together.</p>
 <p><strong>The cost matters most to those who trade often.</strong> Take the predictors that are better
 on small moves. If each purchase or sale costs 0.3%
 instead of 0.1%, the needed share for 1 day ahead goes from
-67% to 71%. For 28 days ahead
-it goes only from 77% to 78%.</p>
+67% to 71%. For 28 days
+ahead it goes only from 77% to
+78%. At the higher cost, 70% is enough in
+6 of 9 cases. With no cost at all it is
+8, as before.</p>
 <h2>What about luck?</h2>
 <p>Somebody with no skill at all can also be right often. The price rose on
 51% of the days, so even &quot;always up&quot; is right a little
@@ -211,9 +234,13 @@ more than half the time. And the fewer the predictions, the further luck can go:
 <td>61.5%</td>
 </tr>
 </tbody></table>
-<p>This is for one person who tries once. If a hundred people try, or one person tries a
-hundred methods, up to about five of them pass this bar by luck alone.</p>
-<details class="method"><summary>luck(), from analysis.py, lines 230 to 238</summary><pre><code class="language-python">def luck(moves: numpy.ndarray) -&gt; dict:
+<p>A score of 70% is above the bar at all three distances. So it would show some skill,
+even in the case where it was not enough to beat holding. <strong>Being skilled and earning
+more than holding are two different things.</strong></p>
+<p>This is for one person who tries once. If a hundred people without skill try, or one
+person tries a hundred useless methods, about five of them can pass this bar by luck
+alone.</p>
+<details class="method"><summary>luck(), from analysis.py, lines 256 to 264</summary><pre><code class="language-python">def luck(moves: numpy.ndarray) -&gt; dict:
     &quot;&quot;&quot;The share right that only 5% of predictors without skill go above.&quot;&quot;&quot;
     up = float(numpy.mean(moves &gt; 0))
     rate = max(up, 1 - up)
@@ -238,7 +265,9 @@ far ahead, over how many predictions, after what costs, and compared with what?<
 <ul>
 <li><strong>Whether anybody can predict the price.</strong> Our predictors are made up.</li>
 <li><strong>What a real predictor would earn.</strong> Ours are right or wrong independently each time.
-Real ones often have good and bad stretches, which makes luck matter more.</li>
+Real ones may have good and bad stretches, and then luck would matter more.</li>
+<li><strong>What a score of 70% proves.</strong> We set the chance of being right. A real person shows
+you only a score, and over few predictions the two can be far apart.</li>
 <li><strong>What is needed if you borrow, or bet that the price falls.</strong> We left both out.</li>
 <li><strong>What will be needed in other years.</strong> That depends on how much the price rises, and
 nobody knows that.</li>

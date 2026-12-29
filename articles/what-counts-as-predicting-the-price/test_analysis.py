@@ -121,10 +121,36 @@ def test_periods_do_not_overlap_and_leave_no_day_out(analysis):
 
 def test_the_needed_share_is_the_first_at_which_nearly_all_are_ahead(analysis):
     moves = analysis.numpy.random.default_rng(1).normal(0.001, 0.03, 500)
-    ahead = analysis.crowd(moves, "even", [1], size=1_000)
+    ahead = analysis.crowd(moves, 0.0, [1], size=1_000)
     share = analysis.needed_share(ahead)
     assert 50 < share < 100
     assert ahead(share) >= analysis.MOST > ahead(share - 1)
+
+
+def test_the_ones_behind_are_the_rest_of_the_ones_ahead(analysis, monkeypatch):
+    monkeypatch.setattr(analysis, "PREDICTORS", 2_000)
+    # Only the one that is always right beats the rival: a single miss gives up a
+    # rise, or keeps the fall and does what the rival did.
+    moves = analysis.numpy.asarray([-0.125, 0.125, 0.125, 0.125])
+    behind = analysis.behind(moves, 0.0, [1])
+    # Three right of four is the only score of 70% or more that is still behind.
+    right, chance = [0, 1, 2, 3], [0.3 ** 4, 4 * 0.7 * 0.3 ** 3, 6 * 0.49 * 0.09, 4 * 0.343 * 0.3]
+    assert behind["reached"] == pytest.approx(chance[3] / sum(chance), abs=0.05)
+    assert behind["right"] == pytest.approx(
+        sum(one / 4 * by for one, by in zip(right, chance)) / sum(chance), abs=0.02)
+
+
+def test_a_case_at_the_share_asked_about_is_counted_as_enough(analysis):
+    assert analysis.count_enough({"a": {"x": 50, "y": 70}, "b": {"x": 71}}) == 2
+
+
+def test_the_added_figures_agree_with_the_ones_they_stand_beside():
+    numbers = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    for name, kinds in numbers["needed"].items():
+        for kind, share in kinds.items():
+            assert numbers["half_ahead"]["needed"][name][kind] <= share
+        leans = numbers["small_by_lean"]
+        assert leans["points_10"][name] < kinds["small"] < leans["points_30"][name]
 
 
 def test_the_dates_and_the_periods_are_the_ones_the_question_names():
