@@ -227,7 +227,7 @@ taken.
 | 9.16 | The price says the same thing on every page | DONE 2026-12-19 | Found by 9.7 and fixed separately, being a different page: the dashboard, its key figure, its candle tooltip and the article price chart all said "US dollars" of a `BTCUSDT` close. Left alone they would have contradicted the explorer about one number, which is worse than either spelling. The slab now reads `47,272 USDT`, the way the `186.7k BTC` card beside it already read. **Nothing was pinning the currency**, so all four passed unchanged until a test was written for them; the article chart's price branch is reached by no published article, both references to it being links to the dashboard rather than embedded charts, so no published page changes. 2 tests, 4 mutations |
 | 9.17 | The candlestick says what it is in | DONE 2026-12-19 | A defect in 9.7, found the moment after it shipped by drawing the chart anybody actually draws: candles under a moving average. The candlestick is four of the table's series drawn as one, under a name no dataset holds, so it is the one series that reaches a chart with nothing filed against it -- the subtitle read "USDT per BTC, **and some not recorded**" of a chart whose every series was a price, and its tooltip printed four bare numbers. `unitsFor` files the close's unit under the candlestick's name, and both the subtitle and the tooltip read it; a payload with no close still says nothing rather than guessing. 2 tests, 4 mutations, the last of which needed the tooltip driven through a built option rather than a units map handed to it |
 | 9.18 | Two series of one unit, magnitudes apart | TODO | What is left of 9.8 once the axis was fixed, and the part its row originally asked for. Series in one unit correctly share one scale now, and that is exactly when the smaller is flattened: `close` at 47,000 beside `daily_amount` was two units and is two axes, but `volume` at 795 beside `close` is one unit and one axis, and the volume is a line along the bottom. A second axis would be wrong -- they are in the same thing -- so the answer is a different chart rather than a different axis: every picked series rebased to 100 at the first day of the window, which is a share of a starting point and not a price, and would need the subtitle and the unit to say so. Measure whether it earns its place before building it; Stack already answers the question honestly |
-| 9.6 | Are any of these the same story? | TODO | A draft article rather than a page change, because it is a measured claim: the series correlated pairwise and clustered, offline, numpy and scipy pinned, `results.json` committed. `TS_20`, `LR_20`, `ER_20` and `RVR_20` are four normalisations of one 20-day window, so there is something to find. Independent of the rest, and its answer is what should decide how 9.1's picker groups them |
+| 9.6 | Are any of these the same story? | MOVED 2026-12-29 to 13.3 | A draft article rather than a page change, because it is a measured claim: the series correlated pairwise and clustered, offline, numpy and scipy pinned, `results.json` committed. `TS_20`, `LR_20`, `ER_20` and `RVR_20` are four normalisations of one 20-day window, so there is something to find. Independent of the rest, and its answer is what should decide how 9.1's picker groups them |
 
 ## Phase 10 — Data for agents
 
@@ -568,6 +568,134 @@ on using the old ones until 12.9.
 their own definition and their own question, and none can be computed before
 12.8 has passed.
 
+## Phase 13 — Indicators that measure something
+
+The explorer offers 78 series and most of them came from habit: they are what
+charting tools draw. This phase starts from the other end, with what we want to
+know about a day, and keeps one indicator for each question. It comes before
+Phase 14, because a prediction tried on 78 overlapping series cannot be judged.
+
+**What an indicator is.** A measure of one property of a day, which
+
+1. answers one question that can be written in plain words;
+2. can be compared between years, so percent or a share and never dollars;
+3. is known when that day ends, and uses no later day;
+4. does not repeat another indicator.
+
+Raw data is not an indicator. The price, the volume and the counts stay
+available to draw, and are not judged by these four rules.
+
+**Compared with its own past.** Every indicator has a value each day, and a
+value says little alone. The second step is the same for all of them: on what
+share of the 365 days before it was the value lower. A series that scores
+itself against its past is this step and not another indicator. Weekends are
+regularly quieter on the chain, so the amounts and counts there need the same
+weekday or a week's total; 13.1 decides which.
+
+**What removes one is its meaning or its repetition, never its use for
+predicting the price.** Finding out whether it predicts means comparing it with
+the price, and a list chosen that way has picked its winners before the test.
+
+### The questions, first draft
+
+A draft for the maintainer to change in 13.1. "New" is not computed today.
+
+| # | Question | Measured as | From |
+|---|---|---|---|
+| 1 | How much did the price change today? | close against the close before, percent | `r1` |
+| 2 | How far did it travel during the day? | high against low, percent | new |
+| 3 | How much of the day's rise was given back? | upper shadow, share of the day's range | `upper_wick_ratio` |
+| 4 | How much of the day's fall was won back? | lower shadow, share of the day's range | `lower_wick_ratio` |
+| 5 | Was more traded than usual? | volume against its 20-day mean; one exchange only | `relative_volume_20` |
+| 6 | Where has the price gone this month? | change over 30 days, percent | new |
+| 7 | Where has it gone over the longer run? | change over 200 days, percent | new |
+| 8 | Did it go straight there or back and forth? | distance gained over distance travelled | `ER_20` |
+| 9 | How wild are the days lately? | spread of 20 daily changes | `vol_20` |
+| 10 | Are the falls wilder than the rises? | downside spread over upside spread | new, from the two semi-volatilities |
+| 11 | How far is it below its highest price of the last year? | percent | new |
+| 12 | How many days in a row has it gone the same way? | days, negative when falling | new, from the two run lengths |
+| 13 | Does the direction keep changing? | share of the last 50 days that reversed | `switch_rate_50` |
+| 14 | How much bitcoin moved? | total of the outputs, against its past | `daily_amount` |
+| 15 | How many transactions were there? | sum of the eight bands, against its past | new |
+| 16 | What share of them were very large? | those of 1000 BTC or more | `ONCHAIN_WHALE_SHARE` |
+| 17 | Is it expensive to use Bitcoin? | median fee rate | new here, from `daily_fees` |
+| 18 | Are coins being split or merged? | created less spent, as a share of both | new here, from `daily_coins` |
+| 19 | Are the largest addresses gaining or losing? | 30-day change in the share of all bitcoin held by addresses with 1000+ BTC | new here, from `daily_addresses` |
+| 20 | Are more addresses holding bitcoin? | 30-day change in their number, percent | new here, from `daily_addresses` |
+
+### The 78 series of today, first draft
+
+| Mark | Series | Why |
+|---|---|---|
+| Keep | `r1`, `upper_wick_ratio`, `lower_wick_ratio`, `relative_volume_20`, `ER_20`, `vol_20`, `switch_rate_50`, `ONCHAIN_WHALE_SHARE` | Each answers a question above |
+| Raw, stays to be drawn | `open`, `high`, `low`, `close`, `volume`, `sma_5`, `sma_10`, `sma_20`, `sma_30`, `band_hi`, `band_lo`, `daily_amount`, the eight value bands | Data, or the price smoothed |
+| Repeat, exactly | `RVR_20`, `RVR_50`, `RVR_200` | `TS_*` times a constant |
+| Repeat, exactly | `ONCHAIN_AMOUNT_TOTAL`, `ONCHAIN_TX_WHALE`, `ONCHAIN_TX_MID` | `daily_amount` and the two highest bands under a second name |
+| Repeat, exactly | `body_to_range_ratio`, `close_in_range` | Follow from the two shadows and the direction |
+| Repeat, exactly | `volume_log1p`, `ONCHAIN_AMOUNT_LOG` | The same number on another scale, which the chart already offers |
+| Repeat, nearly | `ewma_vol`, `parkinson_vol`, `garman_klass_vol`, `atr_pct` | Question 9 |
+| Repeat, nearly | `TS_20`, `TS_50`, `TS_200`, `LR_20`, `LR_50`, `LR_200`, `R_3`, `R_7`, `R_14`, `dist_from_mean_vol_units` | Questions 6 and 7 at other lengths, or divided by question 9 |
+| Repeat, nearly | `ER_50`, `ER_200` | Question 8 at other lengths |
+| Repeat, nearly | `run_magnitude_up`, `run_magnitude_down`, `ONCHAIN_DOMINANCE`, `ONCHAIN_TX_SMALL` | Questions 12, 16 and 15 |
+| Becomes part of another | `run_length_up`, `run_length_down`, `upside_semi_vol`, `downside_semi_vol` | Questions 12 and 10 |
+| Misleading | `candle_body`, `candle_range`, `true_range`, `atr` | In dollars: the same candle was huge in 2017 and is ordinary now |
+| Misleading | `ONCHAIN_AMOUNT_PCT`, `ONCHAIN_WHALE_TX_PCT`, `ONCHAIN_DOM_PCT` | One day against the day before, so the weekend is most of what they may show; 13.3 measures it |
+| The comparison, not a measure | `volume_z`, `ONCHAIN_VOL_Z`, `ONCHAIN_DOM_Z`, `ONCHAIN_WHALE_SHARE_Z` | The second step above, done for four series |
+| No question of its own yet | `return_accel`, `band_w`, `band_pos`, `time_since_local_high`, `time_since_local_low` | Each needs its question written in 13.1, or it goes |
+
+A quick check on 2026-12-29, not a result: grouping the 56 price series whose
+ranks correlate at 0.9 or more, in either direction, leaves 31 groups. 13.3
+does it properly.
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 13.1 | Agree on the questions and the marks | TODO | The two tables above, changed by the maintainer. Also decides the weekday question, and the lengths: 20, 30, 50 and 200 days are habits too |
+| 13.2 | Fees, coins and addresses join the explorer's table | TODO | Three published datasets the explorer cannot draw. Needed by questions 17 to 20 |
+| 13.3 | Article: are any of these the same story? | TODO | Was 9.6. The series correlated pairwise and grouped, offline, by pinned libraries. Before 13.5, because the article describes the series as they are; it says nothing about the price that follows |
+| 13.4 | The new indicators, and the comparison with the past | TODO | One function for the comparison, used by all. Each indicator carries its question, which the explorer shows |
+| 13.5 | The explorer offers the clean list | TODO | **Open:** a shared link names the series it draws. Whether a removed name goes on being drawn from an old link is decided before anything is removed |
+
+## Phase 14 — Can the price be predicted?
+
+A series of articles rather than one. "Predicted" has no meaning until somebody
+says what, how far ahead, better than what, and on which days.
+
+**What we can answer is narrower than the question.** The data here is the
+daily price and what the chain records. Interest rates, news, other markets,
+futures and what happens inside an exchange are not in it. So the question is
+whether the price can be predicted *from its own past and from the chain*, and
+a "no" is about that and nothing wider.
+
+**A percentage of right answers is not enough to judge by.** Measured on the
+3,420 daily changes from 2017-08-17 to 2026-12-28, as a guide for 14.1 and not
+a published result:
+
+- The price rose on 51% of the days, so "always up" is the rival and not a coin.
+- Being right on the smallest 70% of the moves and wrong on the largest 30%
+  loses about twice what it gains. The largest 10% of the days hold 36% of all
+  the movement.
+- With a cost of 0.2% to go in and out, which is an assumption, and equal skill
+  on large and small days, about 54% is enough to break even day by day.
+- Luck alone gives 48 to 52% on days, 46 to 54% on 488 separate weeks and 41 to
+  59% on 114 separate months.
+
+**So a prediction counts when** it beats the simple rules, by more than luck,
+after costs, on days it was not made from. 14.1 turns that into numbers, and
+every later article is held to them.
+
+**The rules for all of them:** what counts as yes, no and undecided is written
+before looking; the number of things tried is stated; every value used was
+known on the day; and "no" is published like "yes".
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 14.1 | Article: what would count as predicting the price? | TODO | First, because the others are judged by it. Needs only the price, so it does not wait for Phase 13 |
+| 14.2 | Article: if we try a thousand useless indicators, how good does the best one look? | TODO | Random series through the same test. Says how much a good result has to be discounted |
+| 14.3 | Article: does the price move first, or the chain? | TODO | After 13.4. They can be related only because the chain follows the price |
+| 14.4 | Article: does the chain add anything to a prediction made from the price alone? | TODO | After 14.3. Compared with the price-only prediction, not with nothing |
+| 14.5 | Article: can the size of a move be predicted, if not its direction? | TODO | The most promising: `are-daily-returns-random` found that size carries over from day to day. The draft `how-likely-is-a-sharp-fall` asks a near question and was never scored |
+| 14.6 | A rule that is fixed, published, and scored every day after | TODO | Only if one of the above finds something. The strongest test, since nobody can adjust it afterwards. A result that changes daily is a dataset and not an article |
+
 ## Bugs
 
 Found on the live site, not yet fixed. A row leaves here when the fix and a
@@ -661,3 +789,7 @@ Record decisions here with the date, so the reasoning is not lost.
 | 2026-12-25 | All the databases together stay smaller than the `blk*.dat` files they were built from. They are a way to ask the chain questions, and one that outgrows the chain has stopped choosing what it stores. It is a limit on the total, because single files vary around it. It already decides something: an index on the output each coin came from is the difference between 90% and 111%, so it is not built. |
 | 2026-12-25 | Scripts are stored and addresses are derived. Replacing scripts with addresses was proposed to save room and to find reuse, and does neither: on ten sampled files the text took 2% to 75% more than the script, and about 1.8 million addresses in five files came from exactly as many scripts, so a repeated script is a repeated address. A bare public key has no address at all and would have been lost. |
 | 2026-12-25 | The databases are rebuilt from the `.dat` files rather than converted. Spent coins mean reading every file again whatever is done with the old databases, so a conversion would be a second pass that adds nothing. |
+| 2026-12-29 | An indicator starts from a question and not from what charting tools offer. It measures one property of a day, can be compared between years, is known when the day ends and repeats no other; Phase 13 holds the list. It is then compared with its own last year. **Not every property we can think of becomes one**: among hundreds, some would seem to predict the price by luck. |
+| 2026-12-29 | An indicator is never removed for telling nothing about the price. That can only be known by comparing it with the price, and a list chosen that way makes every later test of it worthless. Meaning and repetition decide; the articles of Phase 14 find out the rest. |
+| 2026-12-29 | "Can the price be predicted?" is a series of articles, and its first one says what would count. A share of right answers cannot: 70% loses money when the wrong 30% are the large moves, and 54% can be enough. The question is also narrowed to the price's own past and the chain, because that is all the data there is here. |
+| 2026-12-29 | A trend indicator offered as a finished package was not taken: `trend_rate_21` and `trend_rate_50`, the daily change of a moving average, drawn half a window back in time. **It showed the future.** The value drawn on a day used the 10 or 24 days after it, so the 21-day line agreed with the direction of the next ten days 76% of the time, and 53% when dated on the day it was known. It is also only the change over 21 days divided by 21. Its line at zero was worth having and is in the explorer. |
