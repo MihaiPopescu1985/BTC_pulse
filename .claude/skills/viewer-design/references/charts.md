@@ -83,9 +83,13 @@ rules bend:
   the candidate answer.
 - **The scale is a preference, not an instruction.** A log axis has no zero and
   most of that table reaches one: a z-score is signed by construction, a return
-  is negative half the time, a band count is zero on the days that band saw
-  nothing. So "log" is what the reader would like, each chart does what it can
-  with it, and the subtitle names what it did and which series stopped it.
+  is negative half the time. So "log" is what the reader would like, each chart
+  does what it can with it, and the subtitle names what it did and which series
+  stopped it.
+- **Zero is a gap on a log axis only where it means there was none**: a count,
+  an amount, a fee. The unit says so (`none` in `features/units.js`) and the
+  subtitle names the series. A run of no days or a candle with no shadow is a
+  measurement, so it keeps its chart linear.
 - **Zero is drawn where a line goes either side of it**, and nowhere else: on a
   price it would say nothing. Two axes that both have a zero have it at two
   heights, so then neither is drawn, and stacking shows each its own.

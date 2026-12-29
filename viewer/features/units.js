@@ -22,7 +22,12 @@
  * difference in wording by growing a second y-axis, which is the opposite of
  * what the wording was for. Entries that leave it out are their own axis.
  *
- * @typedef {{short: string, phrase: string, axis?: string}} Unit
+ * `none` marks a unit in which zero says that there was nothing that day: no
+ * transaction, no coin, no fee. A log axis has no zero, and may leave such a
+ * day out. Everywhere else zero is a measurement -- a run of no days, a candle
+ * with no shadow -- and leaving it out would hide what was measured.
+ *
+ * @typedef {{short: string, phrase: string, axis?: string, none?: boolean}} Unit
  */
 
 /** @type {Record<string, Unit>} */
@@ -31,11 +36,11 @@ export const UNITS = {
   // the currency. USDT has traded off its peg, which is small against a chart
   // spanning two orders of magnitude and is still not a dollar.
   usdt: { short: "USDT", phrase: "USDT per BTC" },
-  btc: { short: "BTC", phrase: "BTC" },
-  transactions: { short: "tx", phrase: "transactions" },
-  coins: { short: "coins", phrase: "coins" },
-  addresses: { short: "addresses", phrase: "addresses at the end of the day" },
-  fee_rate: { short: "sat/vB", phrase: "satoshi per virtual byte" },
+  btc: { short: "BTC", phrase: "BTC", none: true },
+  transactions: { short: "tx", phrase: "transactions", none: true },
+  coins: { short: "coins", phrase: "coins", none: true },
+  addresses: { short: "addresses", phrase: "addresses at the end of the day", none: true },
+  fee_rate: { short: "sat/vB", phrase: "satoshi per virtual byte", none: true },
   days: { short: "days", phrase: "days" },
   sd: { short: "\u03c3", phrase: "standard deviations" },
 

@@ -18,6 +18,11 @@ test("an axis label is short enough to be one", () => {
   assert.equal(compact(-1234), "-1.2k");
   assert.equal(compact(-45_600_000), "-45.6M");
   assert.equal(compact(-0.5), "-0.5");
+  // Something small is not nothing.
+  assert.equal(compact(0.00123), "0.0012");
+  assert.equal(compact(-0.0004), "-0.0004");
+  assert.equal(compact(0.000000032), "3.2e-8");
+  assert.equal(compact(0), "0");
 });
 
 test("the chart library already on the page is not fetched again", async () => {

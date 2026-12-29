@@ -345,6 +345,12 @@ test("the scale is the reader's preference, and the panel says what became of it
   // in it, so this is the sample that turns.
   const signed = await mountExplorer({ search: "?series=r1", data: sampleThatTurns() });
   assert.match(signed.panels()[0].sub, /linear scale, r1 reaching zero or below\./);
+
+  // An amount with a day of none in it is drawn, and the gap is said.
+  const data = sampleData();
+  data.fees[3].fees = 0;
+  const gap = await mountExplorer({ search: "?series=daily_fees", data });
+  assert.match(gap.panels()[0].sub, /log scale, with a gap on days at zero for daily_fees\./);
 });
 
 test("the scale travels in the link, and the button says which one is on", async () => {

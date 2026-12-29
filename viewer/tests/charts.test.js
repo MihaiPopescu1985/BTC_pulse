@@ -368,24 +368,48 @@ const SIGNED = {
 };
 
 test("a series that stays above zero may be drawn on a log axis", () => {
-  assert.deepEqual(scaleFor(SIGNED, ["close"], "log"), { scale: "log", blocked: [] });
+  assert.deepEqual(scaleFor(SIGNED, ["close"], "log"), { scale: "log", blocked: [], gaps: [] });
 });
 
 test("a series that reaches zero or below cannot, and says which it was", () => {
   assert.deepEqual(scaleFor(SIGNED, ["close", "ONCHAIN_VOL_Z"], "log"),
-    { scale: "linear", blocked: ["ONCHAIN_VOL_Z"] });
-  // Zero as well as negative: a log axis has no room for either, and a count
-  // of transactions in a band is zero on the days that band saw none.
-  assert.deepEqual(scaleFor(SIGNED, ["empty_band"], "log").scale, "linear");
+    { scale: "linear", blocked: ["ONCHAIN_VOL_Z"], gaps: [] });
+});
+
+const RUNS = {
+  dates: SIGNED.dates,
+  series: { count: [4, 0, 2], run: [1, 0, 3], less: [4, -1, 2], unsaid: [1, 0, 2] },
+  units: { count: "transactions", run: "days", less: "transactions" },
+};
+
+test("a count at zero is a gap on a log axis, and is named", () => {
+  assert.deepEqual(scaleFor(RUNS, ["count"], "log"), { scale: "log", blocked: [], gaps: ["count"] });
+  for (const build of [(name) => overlayOption([name], RUNS, { scale: "log" }),
+    (name) => singleSeriesOption(name, RUNS, { scale: "log" })]) {
+    const option = build("count");
+    assert.equal([option.yAxis].flat()[0].type, "log");
+    assert.deepEqual(seriesNamed(option, "count").data, [4, null, 2]);
+  }
+  // On a linear axis there is room for it, so it is drawn.
+  assert.deepEqual(seriesNamed(overlayOption(["count"], RUNS), "count").data, [4, 0, 2]);
+});
+
+test("zero that is a measurement, a negative or an unknown unit keeps it linear", () => {
+  for (const name of ["run", "less", "unsaid"]) {
+    assert.deepEqual(scaleFor(RUNS, [name], "log"), { scale: "linear", blocked: [name], gaps: [] });
+  }
+  // And one of those on the axis keeps the count's zeros drawn beside it.
+  const { scale, gaps } = scaleFor(RUNS, ["count", "run"], "log");
+  assert.deepEqual({ scale, gaps }, { scale: "linear", gaps: [] });
 });
 
 test("asking for linear asks nothing of the data", () => {
-  assert.deepEqual(scaleFor(SIGNED, ["ONCHAIN_VOL_Z"], "linear"), { scale: "linear", blocked: [] });
+  assert.deepEqual(scaleFor(SIGNED, ["ONCHAIN_VOL_Z"], "linear"), { scale: "linear", blocked: [], gaps: [] });
 });
 
 test("the candlestick is read as the four series it is drawn from", () => {
   const withZero = { ...SIGNED, series: { ...SIGNED.series, low: [0, 10, 11] } };
-  assert.deepEqual(scaleFor(withZero, [CANDLESTICK_LABEL], "log"), { scale: "linear", blocked: ["low"] });
+  assert.deepEqual(scaleFor(withZero, [CANDLESTICK_LABEL], "log"), { scale: "linear", blocked: ["low"], gaps: [] });
 });
 
 test("the two sides of a chart take their own scales", () => {

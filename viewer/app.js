@@ -260,9 +260,10 @@ const andList = (names) => (names.length <= 3
 function scaleSays(names) {
   const axes = axesFor(names, state.table, state.scale);
   const side = (axis) => (axis.scale === "log" ? "log scale" : "linear scale");
-  const because = (axis) => (axis.scale === "log" || axis.blocked.length === 0
-    ? ""
-    : `, ${andList(axis.blocked)} reaching zero or below`);
+  const because = (axis) => {
+    if (axis.gaps.length > 0) return `, with a gap on days at zero for ${andList(axis.gaps)}`;
+    return axis.blocked.length === 0 ? "" : `, ${andList(axis.blocked)} reaching zero or below`;
+  };
   if (axes.right) {
     return `${side(axes.left)} on the left and ${side(axes.right)} on the right`
       + `${because(axes.right)}${because(axes.left)}.`;
