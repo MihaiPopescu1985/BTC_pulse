@@ -27,17 +27,19 @@ class Datagen:
         os.environ["DATAGEN_DATABASE_DIR"] = str(work / "db")
         from datagen import (amounts_database, block_files, chain_database, daily_amounts,
                              daily_coins, daily_fees, daily_tx_size, databases,
-                             main_chain, spending_databases, thermal_guard,
+                             main_chain, shared_transactions, spending_databases, thermal_guard,
                              tx_size_database)
         thermal_guard.wait_until_cool = lambda **_: None   # no drive to protect
         self.d = SimpleNamespace(
             amounts_database=amounts_database, block_files=block_files,
             chain_database=chain_database, daily_amounts=daily_amounts,
             daily_coins=daily_coins, daily_fees=daily_fees, daily_tx_size=daily_tx_size,
-            spending_databases=spending_databases, databases=databases, chain=main_chain, tx_size_database=tx_size_database)
+            shared_transactions=shared_transactions, spending_databases=spending_databases, databases=databases, chain=main_chain, tx_size_database=tx_size_database)
 
     def load(self):       self.d.block_files.parse_pending(verbose=False)
-    def main_chain(self): self.d.chain.rebuild(verbose=False)
+    def main_chain(self):
+        self.d.chain.rebuild(verbose=False)
+        self.d.shared_transactions.settle(verbose=False)
 
     def aggregate(self):
         self.d.amounts_database.update(verbose=False)

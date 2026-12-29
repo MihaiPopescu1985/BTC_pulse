@@ -24,6 +24,7 @@ from datagen import (
     daily_price,
     daily_tx_size,
     main_chain,
+    shared_transactions,
     spending_databases,
     tx_size_database,
 )
@@ -34,6 +35,7 @@ class Databases(NamedTuple):
 
     parsed: list[Path]
     chain: main_chain.Summary
+    shared: shared_transactions.Settled
     amounts: amounts_database.Update
     tx_sizes: tx_size_database.Update
     spending: spending_databases.Update
@@ -62,11 +64,13 @@ def update_databases(*, at_once: int = 1, verbose: bool = True) -> Databases:
     """
     parsed = block_files.parse_pending(at_once=at_once, verbose=verbose)
     chain = main_chain.rebuild(verbose=verbose)
+    shared = shared_transactions.settle(verbose=verbose)
     amounts = amounts_database.update(verbose=verbose)
     tx_sizes = tx_size_database.update(verbose=verbose)
     spending = spending_databases.update(at_once=at_once, verbose=verbose)
     return Databases(
-        parsed=parsed, chain=chain, amounts=amounts, tx_sizes=tx_sizes, spending=spending
+        parsed=parsed, chain=chain, shared=shared, amounts=amounts, tx_sizes=tx_sizes,
+        spending=spending,
     )
 
 

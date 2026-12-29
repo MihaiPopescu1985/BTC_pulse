@@ -139,7 +139,7 @@ def test_more_rows_than_one_batch(load, rows, monkeypatch):
     assert rows("SELECT count(*) FROM spent") == [(7,)]
 
 
-def test_a_hash_stays_with_the_first_block_it_was_seen_in(load, rows):
+def test_a_hash_is_stored_with_the_first_block_it_was_seen_in(load, rows):
     """Two pairs of blocks in the real chain hold the same coinbase transaction."""
     loaded = load(block(1) + tx(1, 10) + out(10, amount=1)
                   + block(2, 1) + tx(2, 10) + out(10, amount=1) + tx(2, 20) + out(20))
@@ -147,16 +147,25 @@ def test_a_hash_stays_with_the_first_block_it_was_seen_in(load, rows):
     assert loaded.transactions == 2
     assert rows("SELECT block_id, hash FROM tx") == [(1, raw(10)), (2, raw(20))]
     assert rows("SELECT tx_id FROM out") == [(1,), (2,)]
+    assert rows("SELECT * FROM shared") == [(1, 1), (1, 2)]
+
+
+def test_a_block_that_is_in_the_file_twice_shares_nothing(load, rows):
+    load(ONE_BLOCK + ONE_BLOCK)
+
+    assert rows("SELECT * FROM shared") == []
 
 
 # --- loading again ----------------------------------------------------------
 
 
-CONTENTS = ("SELECT * FROM block", "SELECT * FROM tx", "SELECT * FROM out", "SELECT * FROM spent")
+CONTENTS = ("SELECT * FROM block", "SELECT * FROM tx", "SELECT * FROM out", "SELECT * FROM spent",
+            "SELECT * FROM shared")
 
 
 def test_loading_the_same_file_twice_changes_nothing(load, rows):
-    text = ONE_BLOCK + tx(1, 20) + out(20) + spent(1, 20) + undo(1)
+    text = (ONE_BLOCK + tx(1, 20) + out(20) + spent(1, 20) + undo(1)
+            + block(2) + tx(2, 20) + out(20))
     first = load(text)
     before = [rows(query) for query in CONTENTS]
 

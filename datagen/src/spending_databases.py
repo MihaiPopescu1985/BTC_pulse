@@ -88,7 +88,7 @@ def update(
             connection.executescript(aggregation.SCHEMA)
             connections[aggregation] = connection
 
-        chain = _state_of_chain()
+        chain = databases.state_of_chain()
         wanted: dict[Path, list[ModuleType]] = {}
         skipped: set[str] = set()
         for aggregation, connection in connections.items():
@@ -104,7 +104,7 @@ def update(
         days = coin_age_database.day_of_height() if by_day else []
         processed: list[str] = []
         for task, results in _read_all(tasks, days, at_once, verbose):
-            if _state_of_chain() != chain:
+            if databases.state_of_chain() != chain:
                 raise RuntimeError(
                     f"{paths.chain_db()} changed during the run, so what was just read "
                     f"cannot be trusted and was not stored. Run this again when nothing "
@@ -156,14 +156,6 @@ def _read(database: Path, reads: Sequence[Callable[..., Any]], days: Sequence[in
 def _leave_stopping_to_the_parent() -> None:
     """Ctrl+C reaches every process; only the one that stores has to act on it."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)
-
-
-def _state_of_chain() -> tuple[int, int, int] | None:
-    try:
-        state = paths.chain_db().stat()
-    except FileNotFoundError:
-        return None
-    return state.st_ino, state.st_size, state.st_mtime_ns
 
 
 def main(argv: Sequence[str] | None = None) -> int:

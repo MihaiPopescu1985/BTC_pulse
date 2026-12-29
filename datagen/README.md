@@ -9,7 +9,8 @@ workspace root has the layer rules.
 
 - **The databases.** The per-file SQLite databases, the `main_chain` table in
   `chain.db`, `btc_amounts.db`, `btc_tx_size.db`, `btc_fees.db`,
-  `btc_coins.db` and `btc_coin_age.db`. It is the only thing that writes them.
+  `btc_coins.db`, `btc_coin_age.db` and `btc_balances.db`. It is the only thing
+  that writes them.
 - **The published datasets.** `daily_price.json`, `daily_amounts.json`,
   `daily_tx_size.json`, `daily_fees.json` and `daily_coins.json`, created and
   kept up to date.
@@ -37,9 +38,9 @@ workspace root has the layer rules.
 
 ### One block file, one database
 
-`block_database.py` stores a block file as four tables: `block`, `tx`, `out`
-and `spent`. A block and a transaction are numbered, and the other tables refer
-to the number. A foreign key holds a full copy of what it points at, so
+`block_database.py` stores a block file as five tables: `block`, `tx`, `out`,
+`spent` and `shared`. A block and a transaction are numbered, and the other
+tables refer to the number. A foreign key holds a full copy of what it points at, so
 pointing at a 32-byte hash wrote each hash once per output and again in the
 index over them.
 
@@ -110,6 +111,43 @@ it as part of `python -m datagen`, and the command is for a first run or a rebui
 - **Nothing else may update the databases while it runs.** They are opened with
   the promise that they do not change. The run looks at `chain.db` before it
   stores anything, and stops if it is another file than at the start.
+
+### What every address holds
+
+```bash
+python -m datagen.balances_database --at-once 3
+```
+
+What an address holds at the end of a day depends on every block before it, so
+this is the one step that cannot add up what each database says on its own. It
+goes through the whole chain once, keeps what every address held two days before
+the newest one in `btc_balances/`, and later runs go on from there. It is not
+part of `python -m datagen` yet: the first run has to come before.
+
+- **The first run is long.** Estimated on 2026-12-28 from the first 36 databases:
+  about two hours at four at once, before any pause for heat. It needs about
+  60 GB beside the databases while it runs, and stops with 20 GB left.
+- **It can be stopped at any moment**, and the same command goes on from there.
+- **A process needs about 1.2 GB of memory** in the second half of a first run.
+- **A total can differ from the coin-age database on some days.** A block that states
+  an earlier day than the one before it is counted here on the later day, because
+  an address cannot spend what it does not have yet. Measured up to 2013-01-07,
+  the bitcoin held agrees to the satoshi on 1446 of 1461 days, and the other 15
+  are days on which a block states an earlier time over midnight.
+
+### Two blocks at the same height
+
+Two miners can find a block at the same height, and the two hold mostly the same
+transactions. A transaction is stored once, under the block it was first read
+from, which can be the one that lost. So `shared` lists every block that holds a
+transaction found in more than one, and `shared_transactions.py` moves each to the
+block on the main chain, before anything is counted.
+
+It was written on 2026-12-29, after two blocks at height 982106 were stored in one
+file and 4148 of the 5026 transactions of the winner were not counted. It was the
+first time since the databases were built: a node that catches up is only given
+the blocks that won. A database loaded before that day has no such list, and gets
+one if its file is loaded again.
 
 ### Undo data that arrives late
 
@@ -212,10 +250,14 @@ and the modelling stack stays out: no scikit-learn, scipy, joblib or
 matplotlib. A change that wants one of those belongs on the other side of the
 boundary.
 
-pandas is the one concession, and only at the surface: the published readers
+pandas is a concession, and only at the surface: the published readers
 return a DataFrame because that is the contract their callers already depend on.
 The validation underneath is pandas-free, so the generator can check what it
 writes without pulling anything in.
+
+numpy, which pandas brings along anyway, is used in one place:
+`balances_database.py` follows every address there has been, and as Python
+objects they would not fit in memory.
 
 ## Install
 
@@ -300,15 +342,17 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
 | `sync_progress.py` | what has been done, so a run can resume | 23 |
 | `block_files.py` | which block files need parsing, and the progress through them, one file at a time or several | 25 |
-| `block_database.py` | one block file into one database, with the coins each block spent | 24 |
+| `block_database.py` | one block file into one database, with the coins each block spent | 25 |
 | `chain_database.py` | every stored block with its parent and file, and which files still lack undo data | 13 |
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
+| `shared_transactions.py` | gives a transaction held by two blocks to the one on the main chain | 8 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |
 | `fees_database.py` | per-day fees and the median fee rate | 25 |
 | `coins_database.py` | how many coins each day created and spent | 11 |
 | `coin_age_database.py` | how much bitcoin each day spent, by the day it was created, and how much it created | 14 |
 | `spending_databases.py` | brings those three up to date together | 19 |
+| `balances_database.py` | how many addresses hold how much, at the end of each day | 40 |
 | `addresses.py` | an output's script into the address it pays to, or none | 23 |
 | `daily_price.py` | the price dataset: read, and updated from the exchange | 71 |
 | `daily_amounts.py` | the amounts dataset: read and published | 29 |

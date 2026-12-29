@@ -91,6 +91,16 @@ def coin_age_db() -> Path:
     return database_dir() / "btc_coin_age.db"
 
 
+def balances_db() -> Path:
+    """Database of how many addresses hold how much, per day."""
+    return database_dir() / "btc_balances.db"
+
+
+def balances_dir() -> Path:
+    """What every address held some days ago, for the next run to go on from."""
+    return database_dir() / "btc_balances"
+
+
 def chain_db() -> Path:
     """Database of block headers and the resolved main chain."""
     return database_dir() / "chain.db"

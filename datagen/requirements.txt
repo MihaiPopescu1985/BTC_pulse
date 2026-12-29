@@ -1,10 +1,14 @@
-# datagen runs on the standard library, one HTTP client and pandas. It declares
+# datagen runs on the standard library, one HTTP client, numpy and pandas. It declares
 # what it actually imports, so it can be installed and run on its own.
 requests==2.32.5
 
 # Only the published readers need it, to hand back a DataFrame. The validation
 # code does not, so it stays usable without pandas.
 pandas==3.0.1
+
+# The balances of every address are followed in arrays: as Python objects they
+# would not fit in memory.
+numpy==2.4.3
 
 # Tests only. jsonschema checks each published dataset against the schema
 # published beside it; nothing that writes a dataset imports it.
