@@ -123,4 +123,10 @@ The 95%, the 1,000 and the 0.95 of the slow kind are choices.
 
 ## Changes to the method after looking
 
-None yet: the analysis has not been run.
+The method is unchanged. The analysis was run on 2026-12-29, as written above.
+
+Two things were added that decide nothing: how many times higher the price ended
+in each part, and on what share of its days it rose. The check on made-up prices
+is part of `analysis.py`, so that a reader can run it: `python analysis.py tried`.
+It uses other random numbers than the table above, so it differs from it, by 8
+points at most.
