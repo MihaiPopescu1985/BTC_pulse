@@ -141,4 +141,10 @@ article has to say that a percentage would have done.
 
 ## Changes to the method after looking
 
-None yet.
+The method is unchanged. The analysis was run on 2026-12-29, as written above.
+
+Three things were added that decide nothing: the share of each kind of predictor
+that beats the rival when it is right 70% of the time, the average move over
+each distance, and how many times higher the price ended, in all and in each
+half. The check on made-up prices is part of `analysis.py`, so that a reader can
+run it: `python analysis.py tried`. It makes fewer tries than the table above.

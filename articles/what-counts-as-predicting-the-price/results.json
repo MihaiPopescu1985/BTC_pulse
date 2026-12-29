@@ -1,0 +1,207 @@
+{
+  "charts": {},
+  "meta": {
+    "dataset_commit": "e82a2370c4dc6071ec06554425435e76c8d6ae0e",
+    "first_day": "2017-08-22",
+    "last_day": "2026-12-28",
+    "libraries": {
+      "numpy": "2.4.3",
+      "scipy": "1.17.1"
+    },
+    "license": "Analysis CC0; contains values derived from Binance price data, which BTC_pulse does not license.",
+    "n": 3416,
+    "python": "3.11.13"
+  },
+  "numbers": {
+    "answer": {
+      "answer": "it depends",
+      "line": 3
+    },
+    "at_70": {
+      "days_1": {
+        "even": 1.0,
+        "large": 1.0,
+        "small": 1.0
+      },
+      "days_28": {
+        "even": 0.9861,
+        "large": 1.0,
+        "small": 0.7142
+      },
+      "days_7": {
+        "even": 1.0,
+        "large": 1.0,
+        "small": 0.9603
+      }
+    },
+    "costs": {
+      "days_1": {
+        "high": {
+          "even": 61,
+          "large": 50,
+          "small": 71
+        },
+        "none": {
+          "even": 54,
+          "large": 50,
+          "small": 65
+        }
+      },
+      "days_28": {
+        "high": {
+          "even": 68,
+          "large": 58,
+          "small": 78
+        },
+        "none": {
+          "even": 67,
+          "large": 57,
+          "small": 77
+        }
+      },
+      "days_7": {
+        "high": {
+          "even": 62,
+          "large": 52,
+          "small": 72
+        },
+        "none": {
+          "even": 60,
+          "large": 50,
+          "small": 69
+        }
+      }
+    },
+    "enough_count": 8,
+    "grew": {
+      "first_half": 10.066254980079687,
+      "second_half": 1.2126911637240105,
+      "whole": 12.207258466135452
+    },
+    "halves": {
+      "days_1": {
+        "even": [
+          58,
+          57
+        ],
+        "large": [
+          50,
+          50
+        ],
+        "small": [
+          68,
+          67
+        ]
+      },
+      "days_28": {
+        "even": [
+          73,
+          66
+        ],
+        "large": [
+          63,
+          56
+        ],
+        "small": [
+          82,
+          75
+        ]
+      },
+      "days_7": {
+        "even": [
+          64,
+          60
+        ],
+        "large": [
+          54,
+          50
+        ],
+        "small": [
+          73,
+          69
+        ]
+      }
+    },
+    "highest_needed": 77,
+    "lowest_needed": 50,
+    "luck": {
+      "days_1": {
+        "bar": 0.5240046838407494,
+        "periods": 3416,
+        "simple": 0.5099531615925058,
+        "up": 0.5099531615925058
+      },
+      "days_28": {
+        "bar": 0.6147540983606558,
+        "periods": 122,
+        "simple": 0.5409836065573771,
+        "up": 0.5409836065573771
+      },
+      "days_7": {
+        "bar": 0.5450819672131147,
+        "periods": 488,
+        "simple": 0.5081967213114754,
+        "up": 0.5081967213114754
+      }
+    },
+    "mean_move": {
+      "days_1": 0.0231054005684274,
+      "days_28": 0.16830197254504306,
+      "days_7": 0.06790843406123481
+    },
+    "needed": {
+      "days_1": {
+        "even": 56,
+        "large": 50,
+        "small": 67
+      },
+      "days_28": {
+        "even": 67,
+        "large": 57,
+        "small": 77
+      },
+      "days_7": {
+        "even": 60,
+        "large": 50,
+        "small": 70
+      }
+    },
+    "rules": {
+      "asked": 70,
+      "cost": 0.001,
+      "lean": 0.2,
+      "most": 0.95,
+      "predictors": 10000
+    },
+    "starts": {
+      "days_28": {
+        "even": {
+          "highest": 68,
+          "lowest": 67
+        },
+        "large": {
+          "highest": 58,
+          "lowest": 57
+        },
+        "small": {
+          "highest": 78,
+          "lowest": 76
+        }
+      },
+      "days_7": {
+        "even": {
+          "highest": 61,
+          "lowest": 60
+        },
+        "large": {
+          "highest": 50,
+          "lowest": 50
+        },
+        "small": {
+          "highest": 71,
+          "lowest": 70
+        }
+      }
+    }
+  }
+}
