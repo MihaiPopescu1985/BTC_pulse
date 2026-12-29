@@ -12,6 +12,7 @@ Everything of ours in this repository that is not code:
   datasets/daily_tx_size.json    transaction counts per UTC day and value band
   datasets/daily_fees.json       transaction fees and median fee rate per UTC day
   datasets/daily_coins.json      coins created and spent per UTC day
+  datasets/daily_addresses.json  addresses by how much they hold, per UTC day
   articles/*/article.md          article text
   articles/*/QUESTION.md         the question each article pre-registered
   articles/*/results.json        the figures each article's analysis produced

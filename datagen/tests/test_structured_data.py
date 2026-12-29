@@ -92,7 +92,7 @@ def test_the_price_grants_nothing_and_says_so(blocks):
 
 def test_what_the_project_licenses_names_one_version(blocks):
     """A licence URL without a version identifies a family, not a licence."""
-    for anchor in ("daily_amounts", "daily_tx_size", "daily_fees", "daily_coins"):
+    for anchor in ("daily_amounts", "daily_tx_size", "daily_fees", "daily_coins", "daily_addresses"):
         licence = blocks[anchor]["license"]
         assert licence == "https://creativecommons.org/publicdomain/zero/1.0/", anchor
         assert blocks[anchor]["creator"] == structured_data.CREATOR, anchor

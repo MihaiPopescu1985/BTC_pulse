@@ -524,6 +524,221 @@
       </script>
     </div>
 
+    <div class="panel dataset" id="daily_addresses">
+      <h2>Addresses by value</h2>
+      <p class="cover">6,565 days, 2009-01-03 to 2026-12-29</p>
+      <p>How many addresses held bitcoin at the end of each UTC day, in eight bands by how much they held, and how much bitcoin the addresses of each band held together. What an address holds is everything it was ever paid less everything it spent.</p>
+      <p class="note">A JSON array whose first element is the header row and whose remaining elements are one row per day: the day, then the number of addresses in each of the eight bands, then the bitcoin they hold, in the same order. The bands do not overlap, so the eight numbers of addresses add up to every address that holds anything, and the eight amounts to all the bitcoin there is to spend.</p>
+      <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_addresses.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_addresses.json</code></a></p>
+      <p class="address"><span class="what">Pinned to a commit</span><code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_addresses.json</code></p>
+      <div class="entry">
+        <h3>Columns</h3>
+        <ul>
+          <li><code>date</code><span class="unit">date</span> the UTC day, YYYY-MM-DD</li>
+          <li><code>addresses with 0-0.001 BTC</code><span class="unit">addresses</span> addresses that held at least 1 satoshi and under 100,000 satoshi</li>
+          <li><code>addresses with 0.001-0.01 BTC</code><span class="unit">addresses</span> addresses that held at least 100,000 satoshi and under 1,000,000 satoshi</li>
+          <li><code>addresses with 0.01-0.1 BTC</code><span class="unit">addresses</span> addresses that held at least 1,000,000 satoshi and under 10,000,000 satoshi</li>
+          <li><code>addresses with 0.1-1 BTC</code><span class="unit">addresses</span> addresses that held at least 10,000,000 satoshi and under 100,000,000 satoshi</li>
+          <li><code>addresses with 1-10 BTC</code><span class="unit">addresses</span> addresses that held at least 100,000,000 satoshi and under 1,000,000,000 satoshi</li>
+          <li><code>addresses with 10-100 BTC</code><span class="unit">addresses</span> addresses that held at least 1,000,000,000 satoshi and under 10,000,000,000 satoshi</li>
+          <li><code>addresses with 100-1000 BTC</code><span class="unit">addresses</span> addresses that held at least 10,000,000,000 satoshi and under 100,000,000,000 satoshi</li>
+          <li><code>addresses with 1000+ BTC</code><span class="unit">addresses</span> addresses that held at least 100,000,000,000 satoshi</li>
+          <li><code>bitcoin in addresses with 0-0.001 BTC</code><span class="unit">BTC</span> what the addresses that held at least 1 satoshi and under 100,000 satoshi held together</li>
+          <li><code>bitcoin in addresses with 0.001-0.01 BTC</code><span class="unit">BTC</span> what the addresses that held at least 100,000 satoshi and under 1,000,000 satoshi held together</li>
+          <li><code>bitcoin in addresses with 0.01-0.1 BTC</code><span class="unit">BTC</span> what the addresses that held at least 1,000,000 satoshi and under 10,000,000 satoshi held together</li>
+          <li><code>bitcoin in addresses with 0.1-1 BTC</code><span class="unit">BTC</span> what the addresses that held at least 10,000,000 satoshi and under 100,000,000 satoshi held together</li>
+          <li><code>bitcoin in addresses with 1-10 BTC</code><span class="unit">BTC</span> what the addresses that held at least 100,000,000 satoshi and under 1,000,000,000 satoshi held together</li>
+          <li><code>bitcoin in addresses with 10-100 BTC</code><span class="unit">BTC</span> what the addresses that held at least 1,000,000,000 satoshi and under 10,000,000,000 satoshi held together</li>
+          <li><code>bitcoin in addresses with 100-1000 BTC</code><span class="unit">BTC</span> what the addresses that held at least 10,000,000,000 satoshi and under 100,000,000,000 satoshi held together</li>
+          <li><code>bitcoin in addresses with 1000+ BTC</code><span class="unit">BTC</span> what the addresses that held at least 100,000,000,000 satoshi held together</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days and times</h3>
+        <p>UTC. The block header's own timestamp, taken as a UTC day, except that a day never goes back: a block that states an earlier day than a block before it on the chain is counted on the later day.</p>
+      </div>
+      <div class="entry">
+        <h3>Where it comes from</h3>
+        <p>This project's own Bitcoin node, through its block files and the undo files beside them, which hold the coins each block spent.</p>
+      </div>
+      <div class="entry">
+        <h3>How it is checked</h3>
+        <p>The bitcoin of all bands together was compared by hand, when the dataset was first made, with the value of all unspent coins a running node gives at the same block: equal to the satoshi. How it is split between the bands is not checked against a node, because a node lists coins and not addresses. Every run stops if an address would hold less than nothing.</p>
+      </div>
+      <div class="entry">
+        <h3>Worth knowing</h3>
+        <ul>
+          <li>An address is not a person. One person can have many addresses, and one address of an exchange can hold the bitcoin of many people.</li>
+          <li>The first element of the array is the header, not a day.</li>
+          <li>These are balances at the end of a day, not what happened during it, so days must not be added up.</li>
+          <li>Two outputs belong to the same address when their scripts are the same. Old coins paid to a bare public key are counted too, although such a script has no address, and one key used in two kinds of address counts as two.</li>
+          <li>Addresses that hold nothing are not counted, so the number can fall.</li>
+          <li>Bitcoin that can never be spent by the node's own rule is left out, such as the reward of the first block. Bitcoin whose keys are lost is included, because nobody can tell.</li>
+          <li>Around midnight a block can be on another day here than in the other files, because a day never goes back here.</li>
+          <li>The last day may still be in progress, and its numbers can move either way.</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days that look odd</h3>
+        <ul>
+          <li><strong>2012-11-28</strong> block 210,000, the first halving. 1,014,928 addresses that hold bitcoin, against a median of 980,073.5 over the 28 days before it: 1.04 times the usual level.</li>
+          <li><strong>2016-07-09</strong> block 420,000, the second halving. 9,453,117 addresses that hold bitcoin, against a median of 9,219,941 over the 28 days before it: 1.03 times the usual level.</li>
+          <li><strong>2018-03-13</strong> 21,663,068 addresses that hold bitcoin, against a median of 24,558,887 over the 28 days before it: 0.88 of the usual level.</li>
+          <li><strong>2018-03-14</strong> 21,680,436 addresses that hold bitcoin, against a median of 24,508,212 over the 28 days before it: 0.88 of the usual level.</li>
+          <li><strong>2018-03-15</strong> 21,702,652 addresses that hold bitcoin, against a median of 24,431,912 over the 28 days before it: 0.89 of the usual level.</li>
+          <li><strong>2020-05-11</strong> block 630,000, the third halving. 30,353,188 addresses that hold bitcoin, against a median of 30,307,448 over the 28 days before it: 1.00 times the usual level.</li>
+          <li><strong>2024-04-20</strong> block 840,000, the fourth halving. 53,520,098 addresses that hold bitcoin, against a median of 52,581,534 over the 28 days before it: 1.02 times the usual level.</li>
+        </ul>
+      </div>
+      <p class="terms">CC0-1.0. Use it for anything; citation is requested, not required.</p>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "@id": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_addresses",
+        "name": "BTC_pulse: Addresses by value",
+        "description": "How many addresses held bitcoin at the end of each UTC day, in eight bands by how much they held, and how much bitcoin the addresses of each band held together. What an address holds is everything it was ever paid less everything it spent. A JSON array whose first element is the header row and whose remaining elements are one row per day: the day, then the number of addresses in each of the eight bands, then the bitcoin they hold, in the same order. The bands do not overlap, so the eight numbers of addresses add up to every address that holds anything, and the eight amounts to all the bitcoin there is to spend. The block header's own timestamp, taken as a UTC day, except that a day never goes back: a block that states an earlier day than a block before it on the chain is counted on the later day.",
+        "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+        "keywords": [
+          "bitcoin",
+          "blockchain",
+          "on-chain data",
+          "addresses",
+          "address balances",
+          "bitcoin distribution",
+          "value bands",
+          "UTC days",
+          "time series",
+          "open data"
+        ],
+        "creator": {
+          "@type": "Person",
+          "name": "Mihai Popescu"
+        },
+        "isAccessibleForFree": true,
+        "variableMeasured": [
+          {
+            "@type": "PropertyValue",
+            "name": "date",
+            "unitText": "date",
+            "description": "the UTC day, YYYY-MM-DD"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "addresses with 0-0.001 BTC",
+            "unitText": "addresses",
+            "description": "addresses that held at least 1 satoshi and under 100,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "addresses with 0.001-0.01 BTC",
+            "unitText": "addresses",
+            "description": "addresses that held at least 100,000 satoshi and under 1,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "addresses with 0.01-0.1 BTC",
+            "unitText": "addresses",
+            "description": "addresses that held at least 1,000,000 satoshi and under 10,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "addresses with 0.1-1 BTC",
+            "unitText": "addresses",
+            "description": "addresses that held at least 10,000,000 satoshi and under 100,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "addresses with 1-10 BTC",
+            "unitText": "addresses",
+            "description": "addresses that held at least 100,000,000 satoshi and under 1,000,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "addresses with 10-100 BTC",
+            "unitText": "addresses",
+            "description": "addresses that held at least 1,000,000,000 satoshi and under 10,000,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "addresses with 100-1000 BTC",
+            "unitText": "addresses",
+            "description": "addresses that held at least 10,000,000,000 satoshi and under 100,000,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "addresses with 1000+ BTC",
+            "unitText": "addresses",
+            "description": "addresses that held at least 100,000,000,000 satoshi"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "bitcoin in addresses with 0-0.001 BTC",
+            "unitText": "BTC",
+            "description": "what the addresses that held at least 1 satoshi and under 100,000 satoshi held together"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "bitcoin in addresses with 0.001-0.01 BTC",
+            "unitText": "BTC",
+            "description": "what the addresses that held at least 100,000 satoshi and under 1,000,000 satoshi held together"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "bitcoin in addresses with 0.01-0.1 BTC",
+            "unitText": "BTC",
+            "description": "what the addresses that held at least 1,000,000 satoshi and under 10,000,000 satoshi held together"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "bitcoin in addresses with 0.1-1 BTC",
+            "unitText": "BTC",
+            "description": "what the addresses that held at least 10,000,000 satoshi and under 100,000,000 satoshi held together"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "bitcoin in addresses with 1-10 BTC",
+            "unitText": "BTC",
+            "description": "what the addresses that held at least 100,000,000 satoshi and under 1,000,000,000 satoshi held together"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "bitcoin in addresses with 10-100 BTC",
+            "unitText": "BTC",
+            "description": "what the addresses that held at least 1,000,000,000 satoshi and under 10,000,000,000 satoshi held together"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "bitcoin in addresses with 100-1000 BTC",
+            "unitText": "BTC",
+            "description": "what the addresses that held at least 10,000,000,000 satoshi and under 100,000,000,000 satoshi held together"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "bitcoin in addresses with 1000+ BTC",
+            "unitText": "BTC",
+            "description": "what the addresses that held at least 100,000,000,000 satoshi held together"
+          }
+        ],
+        "distribution": [
+          {
+            "@type": "DataDownload",
+            "contentUrl": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_addresses.json",
+            "encodingFormat": "application/json"
+          }
+        ],
+        "includedInDataCatalog": {
+          "@type": "DataCatalog",
+          "name": "BTC_pulse",
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+          "identifier": "https://doi.org/10.5281/zenodo.25541212"
+        },
+        "temporalCoverage": "2009-01-03/2026-12-29",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+      </script>
+    </div>
+
     <div class="panel dataset" id="daily_price">
       <h2>Daily price</h2>
       <p class="cover">3,422 days, 2017-08-17 to 2026-12-29</p>

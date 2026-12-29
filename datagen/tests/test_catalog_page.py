@@ -18,6 +18,7 @@ import pytest
 from datagen import catalog_page, daily_fees, daily_tx_size
 from datagen import catalog
 from datagen.coins_database import DayCoins
+from datagen.daily_addresses import DayAddresses
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATASETS = REPO_ROOT / "datasets"
@@ -39,6 +40,9 @@ def sample():
         totals=totals, buckets=buckets, records=records,
         fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
         coins={day: DayCoins(5, 3) for day in days},
+        addresses={
+            day: DayAddresses([1] + [0] * 7, [0.00000001] + [0.0] * 7) for day in days
+        },
         written=datetime(2024, 5, 1, 12, 0, 0, tzinfo=timezone.utc),
     )
 

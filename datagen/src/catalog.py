@@ -30,7 +30,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from datagen import daily_amounts, daily_coins, daily_fees, daily_price, daily_tx_size
+from datagen import (
+    daily_addresses,
+    daily_amounts,
+    daily_coins,
+    daily_fees,
+    daily_price,
+    daily_tx_size,
+)
 from datagen.coins_database import DayCoins
 from datagen.paths import DATASETS_DIR
 from datagen.validation import write_json_file
@@ -98,6 +105,10 @@ COINS_KEYWORDS = (
     "bitcoin", "blockchain", "on-chain data", "UTXO", "unspent outputs",
     "outputs created", "outputs spent", "daily totals", "UTC days",
     "time series", "open data",
+)
+ADDRESSES_KEYWORDS = (
+    "bitcoin", "blockchain", "on-chain data", "addresses", "address balances",
+    "bitcoin distribution", "value bands", "UTC days", "time series", "open data",
 )
 PRICE_KEYWORDS = (
     "bitcoin", "price", "BTCUSDT", "OHLC candles", "daily candles",
@@ -532,6 +543,96 @@ def _coins_entry(coins: dict[str, DayCoins]) -> dict[str, Any]:
     }
 
 
+def _addresses_entry(addresses: dict[str, daily_addresses.DayAddresses]) -> dict[str, Any]:
+    days = sorted(addresses)
+    ranges = [
+        f"at least {max(bucket.lower, 1):,} satoshi"
+        + ("" if bucket.upper is None else f" and under {bucket.upper:,} satoshi")
+        for bucket in daily_tx_size.BUCKETS
+    ]
+    return {
+        "file": daily_addresses.DAILY_ADDRESSES_JSON.name,
+        "title": "Addresses by value",
+        "meaning": (
+            "How many addresses held bitcoin at the end of each UTC day, in "
+            "eight bands by how much they held, and how much bitcoin the "
+            "addresses of each band held together. What an address holds is "
+            "everything it was ever paid less everything it spent."
+        ),
+        "shape": (
+            "A JSON array whose first element is the header row and whose "
+            "remaining elements are one row per day: the day, then the number "
+            "of addresses in each of the eight bands, then the bitcoin they "
+            "hold, in the same order. The bands do not overlap, so the eight "
+            "numbers of addresses add up to every address that holds anything, "
+            "and the eight amounts to all the bitcoin there is to spend."
+        ),
+        "keywords": list(ADDRESSES_KEYWORDS),
+        "fields": (
+            [{"name": "date", "unit": "date", "what": "the UTC day, YYYY-MM-DD"}]
+            + [
+                {"name": name, "unit": "addresses", "what": f"addresses that held {held}"}
+                for name, held in zip(daily_addresses.ADDRESSES_COLUMNS, ranges)
+            ]
+            + [
+                {
+                    "name": name, "unit": "BTC",
+                    "what": f"what the addresses that held {held} held together",
+                }
+                for name, held in zip(daily_addresses.BITCOIN_COLUMNS, ranges)
+            ]
+        ),
+        "timezone": "UTC",
+        "day_boundary": (
+            "The block header's own timestamp, taken as a UTC day, except that "
+            "a day never goes back: a block that states an earlier day than a "
+            "block before it on the chain is counted on the later day."
+        ),
+        "coverage": _coverage(days),
+        "produced_by": "datagen/src/daily_addresses.py",
+        "source": (
+            "This project's own Bitcoin node, through its block files and the "
+            "undo files beside them, which hold the coins each block spent."
+        ),
+        "verification": {
+            "tool": None,
+            "compares": (
+                "The bitcoin of all bands together was compared by hand, when "
+                "the dataset was first made, with the value of all unspent coins "
+                "a running node gives at the same block: equal to the satoshi. "
+                "How it is split between the bands is not checked against a node, "
+                "because a node lists coins and not addresses. Every run stops if "
+                "an address would hold less than nothing."
+            ),
+        },
+        "license": CC0,
+        "urls": _urls(daily_addresses.DAILY_ADDRESSES_JSON.name),
+        "surprises": [
+            "An address is not a person. One person can have many addresses, "
+            "and one address of an exchange can hold the bitcoin of many people.",
+            "The first element of the array is the header, not a day.",
+            "These are balances at the end of a day, not what happened during "
+            "it, so days must not be added up.",
+            "Two outputs belong to the same address when their scripts are the "
+            "same. Old coins paid to a bare public key are counted too, "
+            "although such a script has no address, and one key used in two "
+            "kinds of address counts as two.",
+            "Addresses that hold nothing are not counted, so the number can fall.",
+            "Bitcoin that can never be spent by the node's own rule is left out, "
+            "such as the reward of the first block. Bitcoin whose keys are lost "
+            "is included, because nobody can tell.",
+            "Around midnight a block can be on another day here than in the "
+            "other files, because a day never goes back here.",
+            "The last day may still be in progress, and its numbers can move "
+            "either way.",
+        ],
+        "notable_days": _notable(
+            days, [float(sum(addresses[day].addresses)) for day in days],
+            "addresses that hold bitcoin",
+        ),
+    }
+
+
 def _price_entry(records: list[dict[str, Any]]) -> dict[str, Any]:
     days = [str(record["timestamp"])[:10] for record in records]
     closes = [float(record["close"]) for record in records]
@@ -619,6 +720,7 @@ def build(
     buckets: dict[str, list[int]] | None = None,
     fees: dict[str, daily_fees.DayFees] | None = None,
     coins: dict[str, DayCoins] | None = None,
+    addresses: dict[str, daily_addresses.DayAddresses] | None = None,
     records: list[dict[str, Any]] | None = None,
     written: datetime,
 ) -> dict[str, Any]:
@@ -639,6 +741,7 @@ def build(
     buckets = daily_tx_size.load_buckets() if buckets is None else buckets
     fees = daily_fees.load_fees() if fees is None else fees
     coins = daily_coins.load_coins() if coins is None else coins
+    addresses = daily_addresses.load_addresses() if addresses is None else addresses
     records = daily_price.load_records() if records is None else records
     counts = {day: sum(row) for day, row in buckets.items()}
 
@@ -647,6 +750,7 @@ def build(
         _tx_size_entry(buckets),
         _fees_entry(fees),
         _coins_entry(coins),
+        _addresses_entry(addresses),
         _price_entry(records),
     ]
     # Filled from each entry's own licence rather than written beside it, so
@@ -702,9 +806,8 @@ def _schema_for(entry: dict[str, Any]) -> dict[str, Any]:
             "additionalProperties": {"type": "number", "minimum": 0},
             "minProperties": 1,
         }
-    if entry["file"] == "daily_tx_size.json":
+    if entry["file"] in ("daily_tx_size.json", "daily_addresses.json"):
         labels = [field["name"] for field in entry["fields"]]
-        counts = len(labels) - 1
         return {
             **base,
             "type": "array",
@@ -723,7 +826,13 @@ def _schema_for(entry: dict[str, Any]) -> dict[str, Any]:
                 "maxItems": len(labels),
                 "prefixItems": (
                     [{"type": "string", "pattern": day}]
-                    + [{"type": "integer", "minimum": 0}] * counts
+                    + [
+                        {
+                            "type": "number" if field["unit"] == "BTC" else "integer",
+                            "minimum": 0,
+                        }
+                        for field in entry["fields"][1:]
+                    ]
                 ),
             },
         }
