@@ -31,7 +31,7 @@ import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import {
-  acfChart, histogramChart, lengthsChart, sharesChart, yearsChart,
+  acfChart, histogramChart, lengthsChart, neededChart, sharesChart, yearsChart,
 } from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
 
@@ -42,7 +42,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -64,6 +64,7 @@ const KEYS = {
   shares: ["chart"],
   years: ["chart"],
   lengths: ["chart"],
+  needed: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -173,7 +174,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: "acf", of: spec.of };
   }
-  if (["shares", "years", "lengths"].includes(spec.chart)) return { chart: spec.chart };
+  if (["shares", "years", "lengths", "needed"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -413,6 +414,25 @@ function resultFigure(spec, results, { width }) {
       },
       about: `Mean ${of}, in points. In brackets and as the dashed line, the gap luck alone `
         + `leaves. ${sizes.join(". ")}.`,
+      empty: false,
+      legend: true,
+    };
+  }
+
+  if (spec.chart === "needed") {
+    const { of, groups, kinds, asked, least } = charts.needed ?? {};
+    if (!of || !Array.isArray(groups) || groups.length === 0
+      || !groups.every(([, values]) => values.length === kinds?.length)) {
+      return missing("its results hold no needed shares for each kind of predictor.");
+    }
+    const share = (value) => (value <= least ? `${least}% or less` : `${value}%`);
+    const rows = groups.map(([name, values]) =>
+      `${name} ahead: ${values.map((value, k) => `${share(value)} (${kinds[k]})`).join(", ")}`);
+    return {
+      get option() {
+        return neededChart({ groups, kinds, asked, least, width });
+      },
+      about: `Share of ${of}. ${rows.join(". ")}. The dashed line is at ${asked}%.`,
       empty: false,
       legend: true,
     };

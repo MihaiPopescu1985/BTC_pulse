@@ -22,6 +22,8 @@ export function compact(value) {
   if (size >= 1e9) return `${sign}${+(size / 1e9).toFixed(1)}B`;
   if (size >= 1e6) return `${sign}${+(size / 1e6).toFixed(1)}M`;
   if (size >= 1e3) return `${sign}${+(size / 1e3).toFixed(1)}k`;
+  // Two decimals would print 0.0012 as 0, which a log axis does not have.
+  if (size > 0 && size < 0.1) return String(+value.toPrecision(2));
   return String(+value.toFixed(2));
 }
 

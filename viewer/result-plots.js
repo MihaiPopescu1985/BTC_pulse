@@ -235,6 +235,69 @@ export function lengthsChart({ groups, line, width = 900 }) {
   return built;
 }
 
+/**
+ * How often a predictor has to be right: one row for each distance ahead, a
+ * mark for each kind of predictor, and a dashed line at the share asked about.
+ *
+ * Marks and not bars, because half right is where the axis can start and not
+ * zero. The three kinds differ in shape as well as in shade.
+ *
+ * @param {Array<[string, number[]]>} groups  the distance, and a percentage for each kind
+ * @param {string[]} kinds
+ * @param {number} asked  the percentage the article asks about
+ * @param {number} least  the lowest percentage tried, which stands for all below it
+ */
+export function neededChart({ groups, kinds, asked, least, width = 900 }) {
+  const narrow = width < 480;
+  const written = (value) => (value <= least ? `\u2264${least}%` : `${value}%`);
+  const looks = [["circle", "--ink"], ["diamond", "--accent"], ["triangle", "--muted"]];
+  const every = groups.flatMap(([, values]) => values);
+  return {
+    ...frame(),
+    tooltip: { show: false },
+    grid: { left: narrow ? 56 : 72, right: 24, top: narrow ? 92 : 56, bottom: 28 },
+    legend: {
+      top: 0, data: kinds, orient: narrow ? "vertical" : "horizontal", left: narrow ? 0 : "center",
+      textStyle: { color: token("--muted"), fontSize: 12 },
+      inactiveColor: token("--line"),
+    },
+    xAxis: {
+      ...numberAxis({
+        format: (value) => `${value}%`, min: least - 5, max: Math.ceil(Math.max(asked, ...every) / 5) * 5 + 5,
+      }),
+      splitLine: { lineStyle: { color: token("--line") } },
+    },
+    yAxis: {
+      type: "category", inverse: true, data: groups.map(([name]) => name),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: token("--line") } },
+      axisLabel: { color: token("--muted"), fontSize: 12 },
+    },
+    dataZoom: [],
+    series: kinds.map((kind, index) => ({
+      name: kind, type: "scatter", symbol: looks[index][0], symbolSize: 14,
+      // Beside the mark where the dashed line would run through the figure.
+      data: groups.map(([name, values]) => ({
+        value: [values[index], name],
+        label: { position: values[index] === asked ? "right" : "top" },
+      })),
+      itemStyle: { color: token(looks[index][1]) },
+      label: {
+        show: true, color: token("--ink"), fontSize: narrow ? 12 : 14,
+        formatter: ({ value }) => written(value[0]),
+      },
+      ...(index === 0 ? {
+        markLine: {
+          silent: true, symbol: "none",
+          lineStyle: { color: token("--ink"), type: "dashed", width: 1.5 },
+          label: { show: false },
+          data: [{ xAxis: asked }],
+        },
+      } : {}),
+    })),
+  };
+}
+
 function barsUnderLine({ groups, line, width, bars, over, unit }) {
   const written = (value, digits) => `${decimals(digits).format(value * 100)}${unit}`;
   const narrow = width < 480;

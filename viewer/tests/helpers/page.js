@@ -621,8 +621,11 @@ export async function mountExplorer({
     "daily_price.json": data.price,
     "daily_amounts.json": data.amounts,
     "daily_tx_size.json": data.txSize,
+    ...(data.fees ? { "daily_fees.json": data.fees } : {}),
+    ...(data.coins ? { "daily_coins.json": data.coins } : {}),
+    ...(data.addresses ? { "daily_addresses.json": data.addresses } : {}),
   };
-  // A host with one of the three missing, which is what a half-finished sync
+  // A host with one of them missing, which is what a half-finished sync
   // looks like from here.
   if (without) delete bodies[without];
   const asked = [];

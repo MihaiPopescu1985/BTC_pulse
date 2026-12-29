@@ -260,9 +260,10 @@ const andList = (names) => (names.length <= 3
 function scaleSays(names) {
   const axes = axesFor(names, state.table, state.scale);
   const side = (axis) => (axis.scale === "log" ? "log scale" : "linear scale");
-  const because = (axis) => (axis.scale === "log" || axis.blocked.length === 0
-    ? ""
-    : `, ${andList(axis.blocked)} reaching zero or below`);
+  const because = (axis) => {
+    if (axis.gaps.length > 0) return `, with a gap on days at zero for ${andList(axis.gaps)}`;
+    return axis.blocked.length === 0 ? "" : `, ${andList(axis.blocked)} reaching zero or below`;
+  };
   if (axes.right) {
     return `${side(axes.left)} on the left and ${side(axes.right)} on the right`
       + `${because(axes.right)}${because(axes.left)}.`;
@@ -400,7 +401,10 @@ function syncSelections() {
   for (const button of el.selections.children) {
     const selection = SELECTIONS.find((one) => one.id === button.dataset.selection);
     const names = seriesOf(selection);
-    const exact = names.length === state.picked.size
+    // A pinned commit can be older than a dataset, and a button that draws
+    // nothing is not one to offer.
+    button.disabled = state.table !== null && names.length === 0;
+    const exact = names.length > 0 && names.length === state.picked.size
       && names.every((name) => state.picked.has(name));
     button.setAttribute("aria-pressed", String(exact));
   }
@@ -470,7 +474,9 @@ async function load() {
   say(linkProblem);
   el["picker-sub"].textContent = "Reading the published datasets…";
   try {
-    const published = await loadPublished({ commit: asked.state.data });
+    const published = await loadPublished({
+      commit: asked.state.data, also: ["fees", "coins", "addresses"],
+    });
     const table = tableFrom(published);
     const groups = table.groups.map((group) => `${group.name} ${group.series.length}`).join(", ");
     useTable(table, {

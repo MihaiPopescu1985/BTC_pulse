@@ -296,7 +296,7 @@ test("two links naming the same query are the same state", () => {
   assert.equal(sameState(readState("?qlen=5").state, readState("?qlen=10").state), false);
 });
 
-/* The explorer's own parameters. It shows any of seventy-eight series rather
+/* The explorer's own parameters. It shows any of about a hundred series rather
  * than three named charts, so what it holds is a list of names, a layout and
  * two overlays -- and none of the dashboard's. A page's shape is what decides
  * which parameters exist, so a link written for one page is read as a link

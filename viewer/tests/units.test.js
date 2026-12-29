@@ -3,10 +3,18 @@ import assert from "node:assert/strict";
 
 import { UNITS, axisOf, unitOf, unitSuffix, unitsClause } from "../features/units.js";
 import { UNITS as FEATURE_UNITS } from "../features/price.js";
-import { UNITS as ONCHAIN_UNITS } from "../features/onchain.js";
+import { tableFrom } from "../features/table.js";
 
-/* Both feature sets read one table, so a key is spent if either spends it. */
-const ALL_UNITS = { ...FEATURE_UNITS, ...ONCHAIN_UNITS };
+/* Every table reads these units, so a key is spent if any of them spends it. */
+const DAY = { date: "2024-01-01" };
+const ALL_UNITS = tableFrom({
+  price: [{ ...DAY, open: 1, high: 1, low: 1, close: 1, volume: 1 }],
+  amounts: [{ ...DAY, amount: 1 }],
+  bands: { labels: ["few", "some", "many"], rows: [{ ...DAY, counts: [1, 1, 1] }] },
+  fees: [{ ...DAY, fees: 1, medianRate: 1 }],
+  coins: [{ ...DAY, created: 1, spent: 1 }],
+  addresses: [{ ...DAY, addresses: [1, 1, 1], bitcoin: [1, 1, 1] }],
+}).units;
 
 /* Every key in the table is reachable, or it is a phrase nobody reads. */
 test("every declared unit is used by some series", () => {

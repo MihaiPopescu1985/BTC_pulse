@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   bandsChart, candleChart, compact, echartsReady, fitted, insideZoom, lineChart, precise,
 } from "../plots.js";
+import { neededChart } from "../result-plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -18,6 +19,11 @@ test("an axis label is short enough to be one", () => {
   assert.equal(compact(-1234), "-1.2k");
   assert.equal(compact(-45_600_000), "-45.6M");
   assert.equal(compact(-0.5), "-0.5");
+  // Something small is not nothing.
+  assert.equal(compact(0.00123), "0.0012");
+  assert.equal(compact(-0.0004), "-0.0004");
+  assert.equal(compact(0.000000032), "3.2e-8");
+  assert.equal(compact(0), "0");
 });
 
 test("the chart library already on the page is not fetched again", async () => {
@@ -328,4 +334,22 @@ test("the chart library is found from a page at any depth", async () => {
   assert.ok(!src.startsWith("lib/"), `${src} is relative to the page, so it moves with the page`);
   assert.match(src, /^[a-z]+:\/\//, `${src} should be absolute`);
   assert.match(src, /\/viewer\/lib\/echarts\.min\.js$/, `${src} should name the vendored copy`);
+});
+
+test("the needed shares are marks beside a line at the share asked about", () => {
+  const { series, xAxis } = withTokens(() => neededChart({
+    groups: [["1 day", [50, 70]], ["28 days", [57, 77]]],
+    kinds: ["on large", "on small"], asked: 70, least: 50,
+  }));
+  const [large, small] = series;
+  assert.deepEqual(large.data.map((one) => one.value), [[50, "1 day"], [57, "28 days"]]);
+  // A figure on the dashed line stands beside its mark, not under the line.
+  assert.deepEqual(small.data.map((one) => one.label.position), ["right", "top"]);
+  assert.deepEqual(large.markLine.data, [{ xAxis: 70 }]);
+  assert.equal(small.markLine, undefined, "one line, not one for each kind");
+  assert.notEqual(large.symbol, small.symbol);
+  // The lowest share tried stands for everything below it.
+  assert.equal(large.label.formatter({ value: [50] }), "\u226450%");
+  assert.equal(large.label.formatter({ value: [57] }), "57%");
+  assert.ok(xAxis.min < 50 && xAxis.max > 77);
 });

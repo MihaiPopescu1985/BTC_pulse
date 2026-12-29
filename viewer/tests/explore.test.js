@@ -190,7 +190,7 @@ test("stacked charts all open on the same window", async () => {
 
 /* What the link holds. Three pages can be linked to now, and this one is the
  * hardest of them: what it shows is not three named charts but any of
- * seventy-eight series, so the link has to carry names the page works out in
+ * about a hundred series, so the link has to carry names the page works out in
  * the browser from files the URL module never reads. */
 
 const PRICE = ["close", "sma_5", "sma_10", "sma_20", "sma_30"];
@@ -345,6 +345,12 @@ test("the scale is the reader's preference, and the panel says what became of it
   // in it, so this is the sample that turns.
   const signed = await mountExplorer({ search: "?series=r1", data: sampleThatTurns() });
   assert.match(signed.panels()[0].sub, /linear scale, r1 reaching zero or below\./);
+
+  // An amount with a day of none in it is drawn, and the gap is said.
+  const data = sampleData();
+  data.fees[3].fees = 0;
+  const gap = await mountExplorer({ search: "?series=daily_fees", data });
+  assert.match(gap.panels()[0].sub, /log scale, with a gap on days at zero for daily_fees\./);
 });
 
 test("the scale travels in the link, and the button says which one is on", async () => {
@@ -447,22 +453,22 @@ test("the table holds only the days that have finished, and says so", async () =
 });
 
 test("the picker's summary says how much is drawn, for when the panel is shut", async () => {
-  // It folds, and it starts folded: seventy-eight names is most of a screen,
+  // It folds, and it starts folded: a hundred names is most of a screen,
   // and what this page has to offer is the charts under them. So the one line
   // that stays visible has to answer what the list would have.
   const page = await mountExplorer();
-  assert.equal(page.text("picked-count"), "5 of 74 picked");
+  assert.equal(page.text("picked-count"), "5 of 84 picked");
 
   // How many are listed is worth saying only while the filter hides some.
   // "sma" catches ONCHAIN_TX_SMALL as well, the match being on the name.
   page.filter("sma");
-  assert.equal(page.text("picked-count"), "5 of 74 picked, 5 of them listed");
+  assert.equal(page.text("picked-count"), "5 of 84 picked, 5 of them listed");
   page.filter("");
-  assert.equal(page.text("picked-count"), "5 of 74 picked");
+  assert.equal(page.text("picked-count"), "5 of 84 picked");
 });
 
 test("the picker folds, and the page opens with it folded", () => {
-  // Seventy-eight names is most of a screen, and the charts under them are
+  // A hundred names is most of a screen, and the charts under them are
   // what this page has to offer. A <details> rather than a panel and a button:
   // the folding is the browser's, it is in the tab order, and it opens on
   // Enter and on Space without the page holding any state for it.
@@ -486,3 +492,33 @@ test("the charts are told how wide the page is, and told again when it changes",
   assert.equal(page.drawn()[0].option.grid.right, 28);
 });
 
+
+test("fees, coins and addresses are drawn beside the price", async () => {
+  const page = await mountExplorer();
+  page.choose("close", "median_fee_rate");
+  assert.deepEqual(names(page.drawn()[0]), ["close", "median_fee_rate"]);
+  assert.match(page.panels()[0].sub, /USDT per BTC and satoshi per virtual byte/);
+  page.selection("Coins");
+  assert.deepEqual(names(page.drawn()[0]), ["coins_created", "coins_spent"]);
+  page.selection("Bitcoin held");
+  assert.equal(names(page.drawn()[0]).length, 3);
+  assert.ok(names(page.drawn()[0]).every((name) => name.startsWith("bitcoin in addresses with")));
+});
+
+test("a link that names an address band opens on it", async () => {
+  const first = await mountExplorer();
+  first.choose("addresses with 1000+ BTC");
+  const again = await mountExplorer({ search: first.url().replace(/^[^?]*/, "") });
+  assert.equal(again.text("problem"), "");
+  assert.deepEqual(names(again.drawn()[0]), ["addresses with 1000+ BTC"]);
+});
+
+test("a commit older than a dataset opens without it, and its button is off", async () => {
+  const { fees, coins, addresses, ...older } = sampleData();
+  const page = await mountExplorer({ search: "?data=abcdef1", data: older });
+  assert.equal(page.text("problem"), "");
+  assert.ok(!page.listed().includes("median_fee_rate"));
+  const off = page.elements.selections.children.filter((one) => one.disabled)
+    .map((one) => one.textContent);
+  assert.deepEqual(off, ["Fees", "Coins", "Bitcoin held"]);
+});

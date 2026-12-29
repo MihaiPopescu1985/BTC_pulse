@@ -61,10 +61,11 @@ only file that may state them.
 - [Is splitting and merging coins related to the fees?](https://mihaipopescu1985.github.io/BTC_pulse/articles/is-splitting-and-merging-related-to-the-fees/): when it is cheaper to use Bitcoin, do people merge more of their coins? ([results.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/is-splitting-and-merging-related-to-the-fees/results.json))
 - [Has Bitcoin become calmer?](https://mihaipopescu1985.github.io/BTC_pulse/articles/has-bitcoin-become-calmer/): is an ordinary day's price change smaller than it used to be? ([results.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/has-bitcoin-become-calmer/results.json))
 - [How much history is enough?](https://mihaipopescu1985.github.io/BTC_pulse/articles/how-much-history-is-enough/): how many days of past prices are needed to know what the next year's days will be like? ([results.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/how-much-history-is-enough/results.json))
+- [What counts as predicting the price?](https://mihaipopescu1985.github.io/BTC_pulse/articles/what-counts-as-predicting-the-price/): is being right 70% of the time enough to say that somebody can predict the price? ([results.json](https://raw.githubusercontent.com/MihaiPopescu1985/BTC_pulse/main/articles/what-counts-as-predicting-the-price/results.json))
 - [How to check a number on this site](https://mihaipopescu1985.github.io/BTC_pulse/articles/how-to-check-a-number/): how a figure in an article is traced back to the script that measured it and the data it was measured from.
 
 ## Optional
 
 - [Dashboard](https://mihaipopescu1985.github.io/BTC_pulse/viewer/): the current data, charted.
-- [Explorer](https://mihaipopescu1985.github.io/BTC_pulse/viewer/explore.html): about eighty derived series over the same data, picked and overlaid.
+- [Explorer](https://mihaipopescu1985.github.io/BTC_pulse/viewer/explore.html): about a hundred series, published and derived, picked and overlaid.
 - [Repository](https://github.com/MihaiPopescu1985/BTC_pulse)

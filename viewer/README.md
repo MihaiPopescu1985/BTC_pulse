@@ -39,9 +39,9 @@ building its own chart. A view boundary is a boundary a chart cannot cross: a
 price feature and an on-chain amount were never in the same payload, so they
 could not be drawn against each other, which is the one thing the page is for.
 
-So there is one table. `features/table.js` merges the amounts, the
-bands and the price, and everything computed from them, onto one date axis --
-78 series, on the union of the days rather than on the assumption that the
+So there is one table. `features/table.js` merges every published dataset, and
+everything computed from the price, the amounts and the bands, onto one date
+axis -- 98 series, on the union of the days rather than on the assumption that the
 files agree about which days exist -- and keeps which file each series came out of, because that is the only
 grouping that is true before anybody measures how they relate.
 
@@ -54,6 +54,9 @@ What the views were are named selections over that table:
 | Amounts | every output of every transaction, summed per day |
 | Value bands | transactions per day in each of eight value bands |
 | On-chain shape | what the published counts say about how a day was distributed |
+| Fees | the fee rate half of a day's transactions paid or less |
+| Coins | how many coins each day created and how many it spent |
+| Bitcoin held | how much the addresses of each band hold together |
 
 A selection is a starting point, not a boundary: pressing one replaces what is
 picked, and then anything else in the table can be added to it.
@@ -101,9 +104,10 @@ The scale is in that link too, and means something slightly different here
 than on the dashboard: there it is an instruction, because its charts of
 prices, counts and fee rates can all take a log axis. Here it is a preference. A log axis
 has no zero and most of this table reaches one -- a z-score is signed by
-construction, a return is negative half the time, a band count is zero on the
-days that band saw nothing -- so each chart does what it can with it and its
-subtitle names what it did and which series stopped it. Where a line goes
+construction, a return is negative half the time -- so each chart does what it
+can with it and its subtitle names what it did and which series stopped it. A
+count or an amount does not stop it: zero there means there was none, and the
+day is a gap. Where a line goes
 either side of zero, zero is drawn.
 
 `pin.js` is the other half: "Copy link" pins a link to the commit the data came
@@ -197,8 +201,9 @@ Three things an article may write that ordinary Markdown does not:
   **own results**: `distribution`,
   `acf` -- which takes `of`, either `returns` or `absolute_returns` --
   `volatility`, `shares`, a bar for each group the analysis counted,
-  `years`, a bar for each year with the fitted line over them, and `lengths`,
-  a bar for each length of history with what luck alone leaves. A result chart
+  `years`, a bar for each year with the fitted line over them, `lengths`,
+  a bar for each length of history with what luck alone leaves, and `needed`,
+  how often each kind of predictor has to be right. A result chart
   takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.

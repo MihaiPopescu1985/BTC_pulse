@@ -9,7 +9,7 @@
 // otherwise keep the mode it was built in.
 
 import { ZOOM_KEY, compact, fitted, frame, precise, ramp, token, zeroLine } from "./plots.js";
-import { axisOf, unitSuffix } from "./features/units.js";
+import { axisOf, unitOf, unitSuffix } from "./features/units.js";
 
 export const CANDLESTICK_LABEL = "Candlestick (OHLC)";
 
@@ -121,23 +121,34 @@ export function unitsFor(payload) {
  * Which scale these series can actually be drawn on, and what stopped them.
  *
  * A log axis has no zero and no negative. Most of this table does: a z-score
- * is signed by construction, a return is negative on half the days, and a
- * count of transactions in a band is zero on the days that band saw none. A
- * page that honoured "log" regardless would drop those days in silence, which
- * on a chart looks like data that does not exist.
+ * is signed by construction, a return is negative on half the days, and a run
+ * of rising days is zero on every day that fell. Those stop it, and are
+ * `blocked`.
+ *
+ * A count or an amount is different, because zero there means there was none.
+ * One such day in 2009 would keep eighteen years on a linear axis, so those
+ * days become gaps instead. The series that have them are `gaps`, for the
+ * sentence under the chart: days dropped in silence look like data that does
+ * not exist.
  *
  * So "log" is a preference and this is what becomes of it. The series are read
  * whole rather than over the window on screen: an axis that changed kind
  * halfway through a drag would be worse than one that is linear throughout.
  */
 export function scaleFor(payload, names, want = "log") {
-  if (want !== "log") return { scale: "linear", blocked: [] };
-  const blocked = expand(names).filter((name) => {
-    const values = payload.series[name];
-    return Array.isArray(values)
-      && values.some((value) => value !== null && Number.isFinite(value) && value <= 0);
-  });
-  return { scale: blocked.length === 0 ? "log" : "linear", blocked };
+  if (want !== "log") return { scale: "linear", blocked: [], gaps: [] };
+  const units = unitsFor(payload);
+  const blocked = [];
+  const gaps = [];
+  for (const name of expand(names)) {
+    const lowest = numbers(payload.series[name])
+      .reduce((least, value) => (value !== null && value < least ? value : least), Infinity);
+    if (lowest > 0) continue;
+    (lowest === 0 && unitOf(name, units)?.none ? gaps : blocked).push(name);
+  }
+  return blocked.length === 0
+    ? { scale: "log", blocked, gaps }
+    : { scale: "linear", blocked, gaps: [] };
 }
 
 export function extentOf(payload, names) {
@@ -354,11 +365,12 @@ export function lineColours(count) {
   return ramp(count, LIGHTEST);
 }
 
-export function lineSeries(name, payload, axisIndex = 0, colour = undefined) {
+export function lineSeries(name, payload, axisIndex = 0, colour = undefined, scale = "linear") {
+  const data = numbers(payload.series[name]);
   return {
     name,
     type: "line",
-    data: numbers(payload.series[name]),
+    data: scale === "log" ? data.map((value) => (value === 0 ? null : value)) : data,
     yAxisIndex: axisIndex,
     showSymbol: false,
     smooth: false,
@@ -603,8 +615,11 @@ export function overlayOption(selected, payload,
   if (axes.right) option.yAxis = [option.yAxis, rightAxis(axes.right.scale)];
 
   const colours = lineColours(lineNames.length);
-  option.series.push(...markZero(lineNames.map((name, index) =>
-    lineSeries(name, payload, axes.right?.names.includes(name) ? 1 : 0, colours[index]))));
+  option.series.push(...markZero(lineNames.map((name, index) => {
+    const right = axes.right?.names.includes(name) ?? false;
+    const { scale: drawn } = right ? axes.right : axes.left;
+    return lineSeries(name, payload, right ? 1 : 0, colours[index], drawn);
+  })));
 
   if (withCandles && swings) {
     option.series.push(...swingSeries(payload, swings, showPivots));
@@ -624,7 +639,7 @@ export function singleSeriesOption(name, payload,
   const isCandles = axes.candles;
   option.series = isCandles
     ? [candlestickSeries(payload)]
-    : markZero([lineSeries(name, payload, 0, lineColours(1)[0])]);
+    : markZero([lineSeries(name, payload, 0, lineColours(1)[0], axes.left.scale)]);
   if (isCandles && swings) {
     option.series.push(...swingSeries(payload, swings, showPivots));
   }

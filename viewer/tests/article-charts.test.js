@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -263,4 +263,20 @@ test("a figure's way to the dashboard is found from the article's folder", () =>
   assert.equal(where.pathname, "/BTC_pulse/viewer/index.html");
   assert.equal(where.searchParams.get("charts"), "price");
   assert.equal(where.searchParams.get("from"), "2024-01-01");
+});
+
+test("a chart of needed shares says each of them, and what the lowest stands for", () => {
+  assert.deepEqual(readChartSpec('{"chart": "needed"}'), { chart: "needed" });
+  const needed = {
+    of: "periods to be right on", asked: 70, least: 50, kinds: ["on large", "on small"],
+    groups: [["1 day", [50, 66]], ["28 days", [57, 77]]],
+  };
+  const figure = figureFor({ chart: "needed" }, { published: null, results: { ...RESULTS, charts: { needed } } });
+  assert.equal(figure.about, "Share of periods to be right on. "
+    + "1 day ahead: 50% or less (on large), 66% (on small). 28 days ahead: 57% (on large), 77% (on small). "
+    + "The dashed line is at 70%.");
+
+  const short = { ...needed, groups: [["1 day", [50]]] };
+  assert.match(figureFor({ chart: "needed" }, { published: null, results: { ...RESULTS, charts: { needed: short } } }).why,
+    /no needed shares/);
 });
