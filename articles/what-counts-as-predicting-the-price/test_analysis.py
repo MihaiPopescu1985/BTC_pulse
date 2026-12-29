@@ -121,10 +121,10 @@ def test_periods_do_not_overlap_and_leave_no_day_out(analysis):
 
 def test_the_needed_share_is_the_first_at_which_nearly_all_are_ahead(analysis):
     moves = analysis.numpy.random.default_rng(1).normal(0.001, 0.03, 500)
-    crowd = analysis.Crowd(moves, "even", [1], size=1_000)
-    share = crowd.needed()
+    ahead = analysis.crowd(moves, "even", [1], size=1_000)
+    share = analysis.needed_share(ahead)
     assert 50 < share < 100
-    assert crowd.ahead_of_holding(share) >= analysis.MOST > crowd.ahead_of_holding(share - 1)
+    assert ahead(share) >= analysis.MOST > ahead(share - 1)
 
 
 def test_the_dates_and_the_periods_are_the_ones_the_question_names():
@@ -132,3 +132,12 @@ def test_the_dates_and_the_periods_are_the_ones_the_question_names():
     assert (results["meta"]["first_day"], results["meta"]["n"]) == ("2017-08-22", 3416)
     counted = {name: one["periods"] for name, one in results["numbers"]["luck"].items()}
     assert counted == {"days_1": 3416, "days_7": 488, "days_28": 122}
+
+
+def test_the_figure_draws_the_shares_the_text_cites():
+    results = json.loads(RESULTS.read_text("utf-8"))
+    needed = results["numbers"]["needed"]
+    assert results["charts"]["needed"]["groups"] == [
+        [name, [needed[key][kind] for kind in ("large", "even", "small")]]
+        for name, key in (("1 day", "days_1"), ("7 days", "days_7"), ("28 days", "days_28"))
+    ]

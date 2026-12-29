@@ -1,5 +1,42 @@
 {
-  "charts": {},
+  "charts": {
+    "needed": {
+      "asked": 70,
+      "groups": [
+        [
+          "1 day",
+          [
+            50,
+            56,
+            67
+          ]
+        ],
+        [
+          "7 days",
+          [
+            50,
+            60,
+            70
+          ]
+        ],
+        [
+          "28 days",
+          [
+            57,
+            67,
+            77
+          ]
+        ]
+      ],
+      "kinds": [
+        "better on large moves",
+        "the same on all",
+        "better on small moves"
+      ],
+      "least": 50,
+      "of": "periods a predictor has to be right on, 2017-08-22 to 2026-12-28 (UTC)"
+    }
+  },
   "meta": {
     "dataset_commit": "e82a2370c4dc6071ec06554425435e76c8d6ae0e",
     "first_day": "2017-08-22",
@@ -169,6 +206,7 @@
     "rules": {
       "asked": 70,
       "cost": 0.001,
+      "high_cost": 0.003,
       "lean": 0.2,
       "most": 0.95,
       "predictors": 10000

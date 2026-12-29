@@ -201,8 +201,9 @@ Three things an article may write that ordinary Markdown does not:
   **own results**: `distribution`,
   `acf` -- which takes `of`, either `returns` or `absolute_returns` --
   `volatility`, `shares`, a bar for each group the analysis counted,
-  `years`, a bar for each year with the fitted line over them, and `lengths`,
-  a bar for each length of history with what luck alone leaves. A result chart
+  `years`, a bar for each year with the fitted line over them, `lengths`,
+  a bar for each length of history with what luck alone leaves, and `needed`,
+  how often each kind of predictor has to be right. A result chart
   takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.

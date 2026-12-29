@@ -21,6 +21,7 @@ import sys
 import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Callable
 
 import numpy
 import scipy
@@ -169,42 +170,51 @@ def earned(moves: numpy.ndarray, right: numpy.ndarray) -> tuple[numpy.ndarray, n
     return holds @ moves, trades
 
 
-class Crowd:
-    """Predictors of one kind on one set of moves, asked at any share right.
+def outcomes(moves: numpy.ndarray, share: int, kind: str, seed: list[int], size: int) -> tuple:
+    """What `size` predictors right `share`% of the time earned and traded.
 
     The same luck is used at every share, so that a higher share only adds
     periods that are right.
     """
+    luck = numpy.random.default_rng(seed)
+    chance = chances(moves, share, KINDS[kind])
+    parts = [earned(moves, luck.random((AT_ONCE, len(moves))) < chance)
+             for _ in range(size // AT_ONCE)]
+    return tuple(numpy.concatenate(part) for part in zip(*parts))
 
-    def __init__(self, moves: numpy.ndarray, kind: str, seed: list[int], size: int = PREDICTORS):
-        self.moves, self.lean, self.seed, self.size = moves, KINDS[kind], seed, size
-        self.known: dict[int, tuple[numpy.ndarray, numpy.ndarray]] = {}
 
-    def at(self, share: int) -> tuple[numpy.ndarray, numpy.ndarray]:
-        if share not in self.known:
-            luck = numpy.random.default_rng(self.seed)
-            chance = chances(self.moves, share, self.lean)
-            parts = [earned(self.moves, luck.random((AT_ONCE, len(self.moves))) < chance)
-                     for _ in range(self.size // AT_ONCE)]
-            self.known[share] = tuple(numpy.concatenate(part) for part in zip(*parts))
-        return self.known[share]
+def ahead_of_holding(moves: numpy.ndarray, outcome: tuple, cost: float) -> float:
+    """The share of the predictors that end with more than the rival."""
+    gain, trades = outcome
+    fee = numpy.log(1 - cost)
+    return float(numpy.mean(gain + trades * fee > moves.sum() + fee))
 
-    def ahead_of_holding(self, share: int, cost: float = COST) -> float:
-        """The share of the predictors that end with more than the rival."""
-        gain, trades = self.at(share)
-        fee = numpy.log(1 - cost)
-        return float(numpy.mean(gain + trades * fee > self.moves.sum() + fee))
 
-    def needed(self, cost: float = COST) -> int:
-        """The smallest whole percentage from 50 at which nearly all are ahead."""
-        low, high = 49, 100
-        while high - low > 1:
-            middle = (low + high) // 2
-            if self.ahead_of_holding(middle, cost) >= MOST:
-                high = middle
-            else:
-                low = middle
-        return high
+def needed_share(ahead: Callable[[int], float]) -> int:
+    """The smallest whole percentage from 50 at which nearly all are ahead.
+
+    `ahead` gives the share of predictors ahead of the rival at a percentage.
+    """
+    low, high = 49, 100
+    while high - low > 1:
+        middle = (low + high) // 2
+        if ahead(middle) >= MOST:
+            high = middle
+        else:
+            low = middle
+    return high
+
+
+def crowd(moves: numpy.ndarray, kind: str, seed: list[int], size: int = PREDICTORS) -> Callable:
+    """The share of predictors of a kind that beat the rival, at any share right."""
+    known = {}
+
+    def ahead(share: int, cost: float = COST) -> float:
+        if share not in known:
+            known[share] = outcomes(moves, share, kind, seed, size)
+        return ahead_of_holding(moves, known[share], cost)
+
+    return ahead
 
 
 def answer(needed: list[int]) -> dict:
@@ -239,17 +249,18 @@ def measure(changes: numpy.ndarray) -> dict:
         needed[name], at_asked[name], halves[name], starts[name] = {}, {}, {}, {}
         costs[name] = {cost: {} for cost in OTHER_COSTS}
         for number, kind in enumerate(KINDS):
-            crowd = Crowd(moves, kind, [ahead, number])
-            needed[name][kind] = crowd.needed()
-            at_asked[name][kind] = crowd.ahead_of_holding(ASKED)
+            ahead_at = crowd(moves, kind, [ahead, number])
+            needed[name][kind] = needed_share(ahead_at)
+            at_asked[name][kind] = ahead_at(ASKED)
             for cost, rate in OTHER_COSTS.items():
-                costs[name][cost][kind] = crowd.needed(rate)
+                costs[name][cost][kind] = needed_share(lambda share: ahead_at(share, rate))
             halves[name][kind] = [
-                Crowd(periods(part, ahead), kind, [ahead, number, 1 + which]).needed()
+                needed_share(crowd(periods(part, ahead), kind, [ahead, number, 1 + which]))
                 for which, part in enumerate((changes[:half], changes[half:]))
             ]
             if ahead > 1:
-                found = [Crowd(periods(changes, ahead, start), kind, [ahead, number, 10 + start]).needed()
+                found = [needed_share(crowd(periods(changes, ahead, start), kind,
+                                            [ahead, number, 10 + start]))
                          for start in range(ahead)]
                 starts[name][kind] = {"lowest": min(found), "highest": max(found)}
     flat = [share for kinds in needed.values() for share in kinds.values()]
@@ -269,8 +280,23 @@ def measure(changes: numpy.ndarray) -> dict:
             "first_half": float(numpy.exp(changes[:half].sum())),
             "second_half": float(numpy.exp(changes[half:].sum())),
         },
-        "rules": {"asked": ASKED, "cost": COST, "lean": KINDS["large"], "most": MOST,
+        "rules": {"asked": ASKED, "cost": COST, "high_cost": OTHER_COSTS["high"],
+                  "lean": KINDS["large"], "most": MOST,
                   "predictors": PREDICTORS},
+    }
+
+
+def drawn(numbers: dict, first: str, last: str) -> dict:
+    """The nine needed shares, as the figure wants them."""
+    return {
+        "of": f"periods a predictor has to be right on, {first} to {last} (UTC)",
+        "asked": ASKED, "least": 50,
+        "kinds": ["better on large moves", "the same on all", "better on small moves"],
+        "groups": [
+            [f"{ahead} day{'s' if ahead > 1 else ''}",
+             [numbers["needed"][f"days_{ahead}"][kind] for kind in ("large", "even", "small")]]
+            for ahead in AHEAD
+        ],
     }
 
 
@@ -281,7 +307,7 @@ def tried(sets: int = 10, size: int = 1_000) -> None:
         for number in range(sets):
             made = numpy.random.default_rng([99, number]).standard_t(3, DAYS) * 0.035 / 3 ** 0.5
             changes = made - made.mean() + numpy.log(growth) / DAYS
-            found.append([Crowd(periods(changes, ahead), kind, [number, ahead], size).needed()
+            found.append([needed_share(crowd(periods(changes, ahead), kind, [number, ahead], size))
                           for ahead in AHEAD for kind in KINDS])
         print(name, numpy.median(found, axis=0).reshape(len(AHEAD), -1).tolist())
 
@@ -354,12 +380,13 @@ def main(out: Path | None = None) -> int:
     pinned()
     rows = daily_price(DATASET_COMMIT, LAST_DAY)[-DAYS - 1:]
     changes = numpy.diff(numpy.log([row["close"] for row in rows]))
+    numbers = measure(changes)
     results = write(
         out or HERE / "results.json",
         # The first row only lends its close to the first change.
         rows=rows[1:],
-        numbers=measure(changes),
-        charts={},
+        numbers=numbers,
+        charts={"needed": drawn(numbers, rows[1][DAY_FIELD], rows[-1][DAY_FIELD])},
         libraries={"numpy": numpy.__version__, "scipy": scipy.__version__},
         price_derived=True,
     )
