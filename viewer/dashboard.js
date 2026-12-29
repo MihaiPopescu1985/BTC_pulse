@@ -1,10 +1,11 @@
-// The dashboard: five charts on one time axis, drawn from the published
+// The dashboard: up to six charts on one time axis, drawn from the published
 // datasets every time the page is opened.
 //
 // Nothing here is stored or precomputed. The page fetches the files,
 // drops the day still being filled, and draws what is left.
 
-import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
+import { MEASURES, describeAddresses } from "./addresses.js";
+import { bucketCounts, bucketEnds, pickDetail, pointsFor } from "./buckets.js";
 import { changeText, describeCoins } from "./coins.js";
 import { loadPublished, timeSince, timeSinceBrief } from "./data.js";
 import { describeFees, rateText } from "./fees.js";
@@ -13,7 +14,9 @@ import { at, bandsChart, candleChart, changeChart, compact, grouped, lineChart, 
 import { installCopyLink, showPinned } from "./pin.js";
 import { describeSearch, mostSimilar, queryWindow } from "./similar.js";
 import { installTheme } from "./theme.js";
-import { DEFAULT_CHARTS, QUERY_LENGTHS, readState, writeSearch } from "./url-state.js";
+import {
+  ADDRESS_MEASURES, CHARTS, DEFAULT_CHARTS, QUERY_LENGTHS, readState, writeSearch,
+} from "./url-state.js";
 
 const MS_PER_DAY = 86400000;
 const GROUP = "btc";
@@ -30,7 +33,7 @@ const say = (id, text) => { document.getElementById(id).textContent = text; };
 // ---- the page --------------------------------------------------------------
 
 // Read before loading: the link decides which copy of the datasets is read.
-const asked = readState(location.search, { known: DEFAULT_CHARTS });
+const asked = readState(location.search, { known: CHARTS });
 if (asked.issues.length > 0) {
   const note = document.getElementById("problem");
   note.hidden = false;
@@ -38,13 +41,14 @@ if (asked.issues.length > 0) {
 }
 
 // The datasets that came after the first links to this page were copied.
-const LATER = ["fees", "coins"];
+const LATER = ["addresses", "fees", "coins"];
 const published = await loadPublished({ commit: asked.state.data, describing: true, also: LATER });
 const { coverage } = published;
 
 // A commit from before one of those was published does not have it, and its
 // links still open: the page then has no such chart and no button for one.
-const available = DEFAULT_CHARTS.filter((id) => !LATER.includes(id) || published[id] !== null);
+const available = CHARTS.filter((id) => !LATER.includes(id) || published[id] !== null);
+const byDefault = DEFAULT_CHARTS.filter((id) => available.includes(id));
 
 // The day in progress, where there is one. Drawn on every chart and counted on
 // none: `published.price` and the rest hold only days that are over, so the
@@ -131,6 +135,8 @@ showPinned(document.getElementById("pinned"), published.source, coverage.through
 
 let detail = pickDetail(spanDays);
 let scale = asked.state.scale;
+// Which of its two measures the addresses chart draws.
+let measure = asked.state.addresses;
 // The window the page is showing. Everything that draws reads it, so it is
 // declared before anything that draws.
 let current = { from: asked.state.from, to: asked.state.to };
@@ -175,6 +181,14 @@ const BUILDERS = {
     // name one day of the several it stands for.
     running: detail === "day" ? shaded(running.bands) : null,
   }),
+  addresses: () => bandsChart({
+    labels: published.bands.labels,
+    buckets: windowEnds(),
+    view, scale, text: MEASURES[measure].text,
+    // At any detail: a point here is the last day of its period, so the newest
+    // one is the running day itself.
+    running: shaded(running.addresses),
+  }),
   fees: () => lineChart({
     // Blank rather than dropped where there is nothing to draw: the median was
     // zero on many days until 2012, and a line drawn across them would show a
@@ -200,34 +214,47 @@ const BUILDERS = {
 // at day detail every one of the 6,548 days would be in the series again, and
 // spike 1.3 measured that at 193 ms a zoom step. filterMode is 'none' on a
 // stack, so the slicing has to happen here.
-function windowBuckets() {
+function inWindow(rows) {
   const from = current.from ? at(current.from) : view.from;
   const to = current.to ? at(current.to) : view.to;
   // A margin either side, so the areas reach the edges instead of stopping
   // short of them.
   const margin = 35 * MS_PER_DAY;
-  const rows = withRunning(published.bands.rows, running.bands).filter((row) => {
+  return rows.filter((row) => {
     const when = at(row.date);
     return when >= from - margin && when <= to + margin;
   });
-  return bucketCounts(rows, detail);
 }
 
+const windowBuckets = () => bucketCounts(
+  inWindow(withRunning(published.bands.rows, running.bands)), detail,
+);
+
+const windowEnds = () => bucketEnds(
+  inWindow(withRunning(published.addresses, running.addresses))
+    .map((row) => ({ date: row.date, counts: MEASURES[measure].counts(row) })),
+  detail,
+);
+
+// The charts that have been on screen. One is made the first time it is shown:
+// a panel that is hidden has no size to make a chart in.
 const charts = [];
 const panels = new Map();
-for (const id of LATER) document.getElementById(`panel-${id}`).hidden = !available.includes(id);
-for (const id of available) {
-  const build = BUILDERS[id];
-  const chart = echarts.init(document.getElementById(`plot-${id}`));
-  chart.setOption(build());
-  chart.group = GROUP;
-  const entry = { id, chart, build, panel: document.getElementById(`panel-${id}`) };
-  charts.push(entry);
-  panels.set(id, entry);
+function entryOf(id) {
+  if (!panels.has(id)) {
+    const panel = document.getElementById(`panel-${id}`);
+    panel.hidden = false;
+    const chart = echarts.init(document.getElementById(`plot-${id}`));
+    const entry = { id, chart, build: BUILDERS[id], panel };
+    chart.setOption(entry.build());
+    // Wrapped, not passed: ECharts hands the handler an event, and settle()
+    // reads its first argument as "the page did this".
+    chart.on("dataZoom", () => { if (!echoing) settle(); });
+    charts.push(entry);
+    panels.set(id, entry);
+  }
+  return panels.get(id);
 }
-const bands = panels.get("bands").chart;
-
-echarts.connect(GROUP);
 
 function describeBands() {
   const buckets = windowBuckets();
@@ -240,6 +267,19 @@ function describeBands() {
     stillRunning());
 }
 describeBands();
+
+function describeHoldings() {
+  if (!available.includes("addresses")) return;
+  const end = { day: "each UTC day", week: "each week", month: "each month" }[detail];
+  const { labels } = published.bands;
+  say("addresses-sub",
+    `${describeAddresses(published.addresses, labels, longDay)} An address is not a person: `
+    + "one person can have many, and one address of an exchange can hold the bitcoin of many people. "
+    + `The lines are ${MEASURES[measure].lines} at the end of ${end}, in eight bands by how much `
+    + `an address holds, from ${labels[0]} to ${labels.at(-1)}, ${scale} scale.`
+    + stillRunning());
+}
+describeHoldings();
 
 // The scale is in the subtitle because a price read off a log axis and one
 // read off a linear axis are not the same picture to anybody skimming, and by
@@ -295,13 +335,16 @@ if (available.includes("coins")) {
     + stillRunning());
 }
 
-// The stack is rebuilt for the window the reader is looking at: a new level of
-// detail when the span crosses a threshold, and new data whenever the window
-// moves, because what it holds is what it costs.
+// The two charts of bands are rebuilt for the window the reader is looking at: a
+// new level of detail when the span crosses a threshold, and new data whenever
+// the window moves, because what they hold is what they cost.
 function rebuildBands() {
   detail = pickDetail((at(current.to ?? bounds.last) - at(current.from ?? bounds.first)) / MS_PER_DAY);
-  bands.setOption({ series: BUILDERS.bands().series });
+  for (const id of ["bands", "addresses"]) {
+    panels.get(id)?.chart.setOption({ series: BUILDERS[id]().series });
+  }
   describeBands();
+  describeHoldings();
 }
 
 // ---- the period, which lives in the URL ------------------------------------
@@ -313,7 +356,7 @@ const asDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 // endValue are not set by every kind of zoom, and reading them would leave the
 // bands at the wrong level of detail after a drag.
 function shownEntries() {
-  return shown.map((id) => panels.get(id));
+  return shown.map(entryOf);
 }
 
 function windowMs() {
@@ -411,7 +454,7 @@ for (const name of PRESET_NAMES) {
 let shown = asked.state.charts.filter((id) => available.includes(id));
 if (shown.length === 0) {
   // The link asked only for charts of data that its commit does not have.
-  shown = [...available];
+  shown = [...byDefault];
   const note = document.getElementById("problem");
   note.hidden = false;
   note.textContent = "The data this link is pinned to is older than the chart it asks for, so it shows the others.";
@@ -428,9 +471,10 @@ const query = { day: asked.state.q, length: asked.state.qlen };
 function urlState(range = current) {
   return {
     from: range.from, to: range.to, scale, data: asked.state.data,
-    // Every chart there is reads as the default, also where one is missing.
-    charts: shown.join() === available.join() ? DEFAULT_CHARTS : shown,
-    q: query.day, qlen: query.length,
+    // What the default comes to in this data reads as the default, also where
+    // one of its charts is missing.
+    charts: shown.join() === byDefault.join() ? DEFAULT_CHARTS : shown,
+    q: query.day, qlen: query.length, addresses: measure,
   };
 }
 
@@ -449,7 +493,7 @@ const stack = document.getElementById("panels");
 
 function applyLayout() {
   for (const id of shown) {
-    const entry = panels.get(id);
+    const entry = entryOf(id);
     entry.panel.hidden = false;
     // Appending an element that is already in the parent moves it, so putting
     // them back in order is the whole reordering.
@@ -457,12 +501,12 @@ function applyLayout() {
     entry.chart.group = GROUP;
     entry.chart.resize();
   }
-  for (const entry of charts) {
-    if (shown.includes(entry.id)) continue;
-    entry.panel.hidden = true;
+  for (const id of CHARTS) {
+    if (shown.includes(id)) continue;
+    document.getElementById(`panel-${id}`).hidden = true;
     // Out of the group while hidden, so a zero-sized chart is never in the way
     // of an action meant for the others.
-    entry.chart.group = "";
+    if (panels.has(id)) panels.get(id).chart.group = "";
   }
   echarts.connect(GROUP);
   // A chart that has just reappeared was not following along while it was
@@ -477,7 +521,7 @@ function applyLayout() {
   }
 }
 
-const LABELS = { price: "Price", amounts: "Amounts", bands: "Bands", fees: "Fees", coins: "Coins" };
+const LABELS = { price: "Price", amounts: "Amounts", bands: "Bands", addresses: "Addresses", fees: "Fees", coins: "Coins" };
 const chartButtons = new Map();
 const chartControls = document.getElementById("charts");
 for (const id of available) {
@@ -497,6 +541,31 @@ for (const id of available) {
   chartButtons.set(id, button);
 }
 
+// Which of the two the addresses chart draws. A second axis would put both on
+// one picture and let them cross where nothing happened.
+const measureControls = document.getElementById("addresses-measure");
+const measureButtons = new Map();
+const reflectMeasure = () => {
+  for (const [name, button] of measureButtons) {
+    button.setAttribute("aria-pressed", String(name === measure));
+  }
+};
+for (const name of ADDRESS_MEASURES) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = { number: "Number of addresses", bitcoin: "Bitcoin they hold" }[name];
+  button.addEventListener("click", () => {
+    measure = name;
+    reflectMeasure();
+    redraw([panels.get("addresses")]);
+    describeHoldings();
+    writeUrl(current);
+  });
+  measureControls.append(button);
+  measureButtons.set(name, button);
+}
+reflectMeasure();
+
 const scaleButton = document.getElementById("scale");
 function reflectScale() {
   scaleButton.textContent = scale === "log" ? "Log scale" : "Linear scale";
@@ -514,6 +583,7 @@ scaleButton.addEventListener("click", () => {
   // plotted and not how, because a reader hears the subtitle beside them and
   // two descriptions of one chart are two things that can come to disagree.
   describeBands();
+  describeHoldings();
   describePrice();
   describeAmounts();
   describeFeeRate();
@@ -646,9 +716,6 @@ function settle(ours = false) {
     programmatic = false;
   }, 150);
 }
-// Wrapped, not passed: ECharts hands the handler an event, and settle() reads
-// its first argument as "the page did this".
-for (const entry of charts) entry.chart.on("dataZoom", () => { if (!echoing) settle(); });
 
 // A link that names neither end gets the default period rather than the whole
 // history. Nothing is written back to the address bar for it: applyRange marks

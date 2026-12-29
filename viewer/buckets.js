@@ -58,6 +58,23 @@ export function bucketCounts(rows, detail) {
   return [...buckets.values()];
 }
 
+/**
+ * Daily rows of balances, one for each period: that of its last day.
+ *
+ * What is held at the end of a day is not added up over a month, the way what
+ * happened in it is. So a period is its last day, and is plotted there.
+ *
+ * @returns {Array<{date: string, counts: number[], days: number}>}
+ */
+export function bucketEnds(rows, detail) {
+  if (rows.length === 0) return [];
+  const key = KEY[detail];
+  if (!key) throw new Error(`no detail "${detail}"`);
+  const first = ms(rows[0].date);
+  const ends = new Map();
+  for (const row of rows) ends.set(key(row.date, first), { ...row, days: 1 });
+  return [...ends.values()];
+}
 
 /** How many points a stack of this many series would hold at this detail. */
 export function pointsFor(buckets, seriesCount) {

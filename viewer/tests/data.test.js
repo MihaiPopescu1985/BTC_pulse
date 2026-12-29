@@ -8,6 +8,7 @@ import {
   coverage,
   isComplete,
   loadPublished,
+  readAddresses,
   readCoins, readFees, readAmounts,
   readPrice,
   readTxSize,
@@ -264,7 +265,7 @@ test("every source names every file", () => {
     // beside it, not today's, or it reports when the live sync last ran as
     // though it were when the snapshot was written.
     assert.deepEqual(Object.keys(source.paths).sort(),
-      ["amounts", "catalog", "coins", "fees", "price", "txSize"]);
+      ["addresses", "amounts", "catalog", "coins", "fees", "price", "txSize"]);
   }
 });
 
@@ -429,4 +430,19 @@ test("a page gets the datasets it names, each on its own", async () => {
 
   const one = await loadPublished({ clock: CLOCK, read: served(bodies), also: ["coins"] });
   assert.deepEqual([one.coins, one.fees, one.running.fees], [coins, null, null]);
+});
+
+test("the addresses are read as two halves of one row, under the bands of the transactions", () => {
+  const labels = ["0-1 BTC", "1+ BTC"];
+  const header = ["date", "addresses with 0-1 BTC", "addresses with 1+ BTC",
+    "bitcoin in addresses with 0-1 BTC", "bitcoin in addresses with 1+ BTC"];
+  const read = (...rows) => readAddresses(rows, undefined, labels);
+  assert.deepEqual(read(header, ["2026-12-12", 5, 1, 0.5, 3]),
+    [{ date: "2026-12-12", addresses: [5, 1], bitcoin: [0.5, 3] }]);
+  assert.throws(() => read(header), /daily_addresses\.json must be a header row/);
+  assert.throws(() => readAddresses([header, ["2026-12-12", 5, 1, 0.5, 3]], undefined, ["other"]),
+    /the header is not the date and the bands other/);
+  assert.throws(() => read(header, ["12 Dec", 5, 1, 0.5, 3]), /row 1: "12 Dec" is not a day/);
+  assert.throws(() => read(header, ["2026-12-12", 5, 1, 0.5]), /2026-12-12: expected 4 numbers/);
+  assert.throws(() => read(header, ["2026-12-12", 5, 1, null, 3]), /expected 4 numbers/);
 });

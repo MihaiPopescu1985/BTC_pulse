@@ -3,7 +3,7 @@
 // without a browser; the page owns history.replaceState.
 //
 // Two pages hold state, and they hold different things. The dashboard shows
-// five named charts over a period, on a scale, with a window the similarity
+// some of six named charts over a period, on a scale, with a window the similarity
 // search asks about; the explorer shows any of seventy-eight series over a
 // period, overlaid or stacked. So a parameter is described once -- how it
 // reads and whether it is a list -- and a page names the parameters it has,
@@ -20,6 +20,9 @@
 // `data` is a git commit the datasets are read from, or null for whatever is
 // published now.
 //
+// `addresses` is which of its two measures the addresses chart draws: how many
+// there are, or how much bitcoin they hold.
+//
 // `q` and `qlen` are the window the similarity search asks about: the last day
 // of it, or null for the most recent one the data can answer, and how many days
 // long it is. They are not `from` and `to`. The period is what the charts show,
@@ -27,9 +30,15 @@
 // reader comparing one week against the history is not also forced to look at
 // one week.
 
-export const DEFAULT_CHARTS = ["price", "amounts", "bands", "fees", "coins"];
+/** Every chart there is, in the order the page draws them. */
+export const CHARTS = ["price", "amounts", "bands", "addresses", "fees", "coins"];
+
+/** The ones a link that names none shows. The others are a button away. */
+export const DEFAULT_CHARTS = ["price", "amounts", "bands", "addresses"];
 
 export const SCALES = ["log", "linear"];
+
+export const ADDRESS_MEASURES = ["number", "bitcoin"];
 
 // Overlaid, everything on one pair of axes, or stacked, one chart each on a
 // shared and linked date axis. Not a third thing: a grid of small multiples
@@ -59,6 +68,7 @@ export const DEFAULTS = Object.freeze({
   // the most recent window there is, whenever it is opened.
   q: null,
   qlen: 5,
+  addresses: "number",
 });
 
 export const EXPLORER_DEFAULTS = Object.freeze({
@@ -89,8 +99,8 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** The parameters each page has, in the order its links spell them. */
 export const DASHBOARD = Object.freeze({
   // Appended rather than slotted in, so every link written before the search
-  // existed still serialises to exactly the string it did then.
-  keys: Object.freeze(["from", "to", "charts", "scale", "data", "q", "qlen"]),
+  // or the addresses existed still serialises to exactly the string it did then.
+  keys: Object.freeze(["from", "to", "charts", "scale", "data", "q", "qlen", "addresses"]),
   defaults: DEFAULTS,
 });
 
@@ -224,6 +234,7 @@ const READERS = {
   scale: oneOf(SCALES),
   data: readCommit,
   qlen: readLength,
+  addresses: oneOf(ADDRESS_MEASURES),
 };
 
 /**
@@ -233,7 +244,7 @@ const READERS = {
  */
 export function readState(search, options = {}) {
   const shape = options.shape ?? DASHBOARD;
-  const known = options.known ?? DEFAULT_CHARTS;
+  const known = options.known ?? CHARTS;
   const defaults = options.defaults ?? shape.defaults;
   const params = asParams(search);
   const issues = [];

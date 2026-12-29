@@ -86,14 +86,24 @@
            aria-label="Main-chain transactions counted in each of eight value bands"></div>
     </section>
 
-    <section class="panel" id="panel-fees">
+    <section class="panel" id="panel-addresses">
+      <h2>How many addresses hold how much bitcoin?</h2>
+      <div class="sub" id="addresses-sub">Addresses that hold bitcoin at the end of each UTC day, by how much they hold.</div>
+      <div class="controls window">
+        <div class="group" id="addresses-measure" role="group" aria-label="What the lines show"></div>
+      </div>
+      <div class="plot stacked" id="plot-addresses" role="img"
+           aria-label="Addresses in each of eight bands by how much bitcoin they hold at the end of a UTC day: how many there are, or how much they hold together"></div>
+    </section>
+
+    <section class="panel" id="panel-fees" hidden>
       <h2>Is it expensive to use Bitcoin now?</h2>
       <div class="sub" id="fees-sub">Median fee rate per UTC day, in satoshi per virtual byte.</div>
       <div class="plot" id="plot-fees" role="img"
            aria-label="Median transaction fee rate per UTC day, in satoshi per virtual byte"></div>
     </section>
 
-    <section class="panel" id="panel-coins">
+    <section class="panel" id="panel-coins" hidden>
       <h2>Are people splitting or merging coins?</h2>
       <div class="sub" id="coins-sub">Coins created less coins spent, per UTC day.</div>
       <div class="plot" id="plot-coins" role="img"
