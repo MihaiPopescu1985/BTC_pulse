@@ -180,6 +180,14 @@ This is for one person who tries once. If a hundred people without skill try, or
 person tries a hundred useless methods, about five of them can pass this bar by luck
 alone.
 
+**Correction, 29 December 2026.** The table is not about everybody without skill. It is about
+somebody whose chance is as good as always naming the more common direction. Somebody who
+guesses like a coin has a lower chance, so fewer than 1 in 20 of them pass these bars, and
+fewer than five in a hundred. The bars are the ones our rules use, and they stay as they are.
+The answer of this article does not change.
+[How good can a useless indicator look?](../how-good-can-a-useless-indicator-look/) shows both
+kinds of luck side by side.
+
 ```method
 {"method": "luck"}
 ```
