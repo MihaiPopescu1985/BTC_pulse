@@ -38,9 +38,9 @@ workspace root has the layer rules.
 
 ### One block file, one database
 
-`block_database.py` stores a block file as four tables: `block`, `tx`, `out`
-and `spent`. A block and a transaction are numbered, and the other tables refer
-to the number. A foreign key holds a full copy of what it points at, so
+`block_database.py` stores a block file as five tables: `block`, `tx`, `out`,
+`spent` and `shared`. A block and a transaction are numbered, and the other
+tables refer to the number. A foreign key holds a full copy of what it points at, so
 pointing at a 32-byte hash wrote each hash once per output and again in the
 index over them.
 
@@ -134,6 +134,20 @@ part of `python -m datagen` yet: the first run has to come before.
   an address cannot spend what it does not have yet. Measured up to 2013-01-07,
   the bitcoin held agrees to the satoshi on 1446 of 1461 days, and the other 15
   are days on which a block states an earlier time over midnight.
+
+### Two blocks at the same height
+
+Two miners can find a block at the same height, and the two hold mostly the same
+transactions. A transaction is stored once, under the block it was first read
+from, which can be the one that lost. So `shared` lists every block that holds a
+transaction found in more than one, and `shared_transactions.py` moves each to the
+block on the main chain, before anything is counted.
+
+It was written on 2026-12-29, after two blocks at height 982106 were stored in one
+file and 4148 of the 5026 transactions of the winner were not counted. It was the
+first time since the databases were built: a node that catches up is only given
+the blocks that won. A database loaded before that day has no such list, and gets
+one if its file is loaded again.
 
 ### Undo data that arrives late
 
@@ -328,9 +342,10 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
 | `sync_progress.py` | what has been done, so a run can resume | 23 |
 | `block_files.py` | which block files need parsing, and the progress through them, one file at a time or several | 25 |
-| `block_database.py` | one block file into one database, with the coins each block spent | 24 |
+| `block_database.py` | one block file into one database, with the coins each block spent | 25 |
 | `chain_database.py` | every stored block with its parent and file, and which files still lack undo data | 13 |
 | `main_chain.py` | which blocks are on the main chain, from the parent links | 30 |
+| `shared_transactions.py` | gives a transaction held by two blocks to the one on the main chain | 8 |
 | `amounts_database.py` | per-day output totals, aggregated across the databases | 21 |
 | `tx_size_database.py` | per-day counts by value band | 32 |
 | `fees_database.py` | per-day fees and the median fee rate | 25 |

@@ -20,6 +20,7 @@ from datagen import (
     daily_tx_size,
     main_chain,
     pipeline,
+    shared_transactions,
     spending_databases,
     tx_size_database,
 )
@@ -42,6 +43,10 @@ def calls(monkeypatch):
         "datagen.block_files.parse_pending", record("parse", ["blk00000.dat"])
     )
     monkeypatch.setattr("datagen.main_chain.rebuild", record("chain", chain))
+    monkeypatch.setattr(
+        "datagen.shared_transactions.settle",
+        record("shared", shared_transactions.Settled({"a": 7})),
+    )
     monkeypatch.setattr(
         "datagen.amounts_database.update",
         record("amounts db", amounts_database.Update(processed=["a"], skipped=[])),
@@ -105,7 +110,7 @@ def test_the_databases_are_brought_up_to_date_in_order(calls):
     """Each step needs what the one before it wrote."""
     pipeline.update_databases(verbose=False)
 
-    assert names(calls) == ["parse", "chain", "amounts db", "tx size db", "spending dbs"]
+    assert names(calls) == ["parse", "chain", "shared", "amounts db", "tx size db", "spending dbs"]
 
 
 def test_the_first_phase_reports_what_each_step_did(calls):
@@ -113,6 +118,7 @@ def test_the_first_phase_reports_what_each_step_did(calls):
 
     assert result.parsed == ["blk00000.dat"]
     assert result.chain.counted == 2
+    assert result.shared.moved == {"a": 7}
     assert result.amounts.processed == ["a"]
     assert result.tx_sizes.unchanged == 1
     assert result.spending.processed == ["a"]
@@ -213,7 +219,7 @@ def test_both_phases_run_when_no_phase_is_named(calls):
     assert __main__.main(["--quiet"]) == 0
 
     assert names(calls) == [
-        "parse", "chain", "amounts db", "tx size db", "spending dbs",
+        "parse", "chain", "shared", "amounts db", "tx size db", "spending dbs",
         "amounts json", "tx size json", "fees json", "coins json", "price json", "catalog", "catalog page",
     ]
 
@@ -221,7 +227,7 @@ def test_both_phases_run_when_no_phase_is_named(calls):
 def test_only_the_databases_are_updated_when_asked(calls):
     __main__.main(["databases", "--quiet"])
 
-    assert names(calls) == ["parse", "chain", "amounts db", "tx size db", "spending dbs"]
+    assert names(calls) == ["parse", "chain", "shared", "amounts db", "tx size db", "spending dbs"]
 
 
 def test_only_the_datasets_are_published_when_asked(calls):

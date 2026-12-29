@@ -168,7 +168,11 @@ def settled_blocks() -> list[tuple[int, str, str]]:
 
 
 def stored_block(database: Path, block_hash: str) -> dict[str, Any]:
-    """Everything a database holds about one block, in the order of the block."""
+    """Everything a database holds about one block, its transactions ordered by hash.
+
+    Not in the order of the block, which a database does not keep for the
+    transactions this block shares with another.
+    """
     with databases.open_read_only(database) as connection:
         number, *header = connection.execute(
             "SELECT id, hex(prev_hash), time, bits, size, hex(coinbase) FROM block WHERE hash = ?",
@@ -176,7 +180,7 @@ def stored_block(database: Path, block_hash: str) -> dict[str, Any]:
         ).fetchone()
         transactions = []
         for tx_id, *fields in connection.execute(
-            "SELECT id, hex(hash), size, weight FROM tx WHERE block_id = ? ORDER BY id", (number,)
+            "SELECT id, hex(hash), size, weight FROM tx WHERE block_id = ? ORDER BY hash", (number,)
         ).fetchall():
             transactions.append((
                 tuple(fields),
@@ -219,7 +223,7 @@ def node_block(node: node_rpc.Node, block_hash: str) -> dict[str, Any]:
         block.get("previousblockhash", "0" * 64).upper(), block["time"], int(block["bits"], 16),
         block["size"], block["tx"][0]["vin"][0]["coinbase"].upper(),
     )
-    return {"header": header, "transactions": transactions}
+    return {"header": header, "transactions": sorted(transactions)}
 
 
 def difference(stored: dict[str, Any], answered: dict[str, Any]) -> str | None:

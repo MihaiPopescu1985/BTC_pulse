@@ -68,6 +68,15 @@ SCHEMA = (
         PRIMARY KEY (tx_id, position)
     ) WITHOUT ROWID
     """,
+    # Every block that holds a transaction found in more than one of them.
+    # tx.block_id is the one it counts in, as far as is known.
+    """
+    CREATE TABLE IF NOT EXISTS shared (
+        tx_id INTEGER NOT NULL REFERENCES tx(id),
+        block_id INTEGER NOT NULL REFERENCES block(id),
+        PRIMARY KEY (tx_id, block_id)
+    ) WITHOUT ROWID
+    """,
 )
 
 # The statements understood, columns included: a column that moved must stop the
@@ -189,20 +198,25 @@ def _insert(connection: sqlite3.Connection, lines: Iterable[bytes]) -> None:
     # one again for every row that refers to it.
     block_ids = _known_ids(connection, "block")
     tx_ids = _known_ids(connection, "tx")
+    # Which block each transaction is under, by its number less one.
+    block_of = [block for block, in connection.execute("SELECT block_id FROM tx ORDER BY id")]
     transactions: list[tuple] = []
     outputs: list[tuple] = []
     spent: list[tuple] = []
+    shared: list[tuple] = []
 
     def flush() -> None:
         connection.executemany("INSERT INTO tx VALUES (?, ?, ?, ?, ?)", transactions)
         connection.executemany("INSERT INTO out VALUES (?, ?, ?, ?)", outputs)
         connection.executemany("INSERT OR IGNORE INTO spent VALUES (?, ?, ?, ?, ?, ?, ?, ?)", spent)
+        connection.executemany("INSERT OR IGNORE INTO shared VALUES (?, ?)", shared)
         transactions.clear()
         outputs.clear()
         spent.clear()
+        shared.clear()
 
     # The transaction whose outputs are being read, and its number, or None when
-    # it was stored before: a hash stays with the first block it was seen in.
+    # it was stored before: a hash is stored with the first block it was seen in.
     current: bytes | None = None
     current_id: int | None = None
 
@@ -231,12 +245,17 @@ def _insert(connection: sqlite3.Connection, lines: Iterable[bytes]) -> None:
                 ))
             elif head == TRANSACTION:
                 block_hash, current, size, weight = values
+                block_id = block_ids[block_hash]
                 if current in tx_ids:
                     current_id = None
+                    number = tx_ids[current]
+                    if block_of[number - 1] != block_id:
+                        shared += [(number, block_of[number - 1]), (number, block_id)]
                 else:
                     current_id = tx_ids[current] = len(tx_ids) + 1
+                    block_of.append(block_id)
                     transactions.append(
-                        (current_id, block_ids[block_hash], _blob(current), int(size), int(weight))
+                        (current_id, block_id, _blob(current), int(size), int(weight))
                     )
             elif head == BLOCK:
                 block_hash, prev_hash, time, bits, size, coinbase = values

@@ -20,7 +20,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--blocks", type=int, default=60)
     ap.add_argument("--files", type=int, default=3)
-    ap.add_argument("--orphan", action="store_true", help="stale block competing with height 20 (5000 BTC tx)")
+    ap.add_argument("--orphan", action="store_true", help="stale block competing with height 20: its payments, one more and a 5000 BTC tx, stored first")
     ap.add_argument("--duplicate", action="store_true", help="store main block 30 a second time in the last file")
     ap.add_argument("--out-of-order", action="store_true", help="store block 40 in a later file than its children")
     ap.add_argument("--shuffle", action="store_true", help="shuffle blocks inside each file (download order)")
@@ -31,7 +31,7 @@ def main():
     random.seed(a.seed)
     blocks_dir = os.path.join(a.out, "blocks"); os.makedirs(blocks_dir, exist_ok=True)
     t0 = bg.utc_ts(2013, 3, 15, 0, 30)
-    main_raw, prev, salt = [], bytes(32), 0
+    main_raw, main_txs, prev, salt = [], [], bytes(32), 0
     for h in range(a.blocks):
         ts = t0 + h * 7200 - (1200 if h % 7 == 3 else 0)          # some non-monotonic timestamps
         if a.midnight and h == 12:
@@ -44,13 +44,14 @@ def main():
         for o in outs:
             salt += 1; txs.append(bg.make_tx(o, salt))
         raw, prev = bg.make_block(prev, ts, txs, h)
-        main_raw.append(raw)
-    extra_first, extra_last = [], []
+        main_raw.append(raw); main_txs.append(txs)
+    orphans = []
     if a.orphan:
-        salt += 1
+        salt += 2
         orphan, _ = bg.make_block(bg.dsha(main_raw[19][:80]), int.from_bytes(main_raw[20][68:72], "little") + 60,
-                                  [bg.make_tx([500_000_000_000], salt)], 999)
-        extra_first.append(orphan)
+                                  [bg.make_tx([500_000_000_000], salt - 1), bg.make_tx([1_000], salt)]
+                                  + main_txs[20][1:], 999)
+        orphans.append(orphan)
     per = -(-a.blocks // a.files)
     files = [main_raw[i * per:(i + 1) * per] for i in range(a.files)]
     if a.out_of_order and a.blocks > 41:
@@ -60,7 +61,9 @@ def main():
         files[-1].insert(0, moved)
     if a.duplicate and a.blocks > 31:
         files[-1].insert(0, main_raw[30])
-    files[0] += extra_first
+    for f in files:
+        # Both in one file, which is how a node that sees them both stores them.
+        if main_raw[20] in f: f[:0] = orphans
     if a.shuffle:
         for f in files: random.shuffle(f)
     for i, f in enumerate(files):
