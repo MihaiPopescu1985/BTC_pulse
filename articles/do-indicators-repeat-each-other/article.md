@@ -1,12 +1,13 @@
 ---
 title: Do indicators repeat each other?
 date: 2026-12-30
-status: draft
+status: published
 summary: A chart can show dozens of indicators, and several may say the same thing in other words. We measured which of ours do, with the rules for the answer written down first.
 question: Do any of the indicators on this site tell the same story as another one?
 answer: Among the twenty we chose, none repeats another by our rules, but two pairs are close, and one of them would be the same story if both looked at the same number of days. Of the 55 older ones that the site still offers, about half repeat something we already have.
 data: 633704af066ea54edbbf883b66e349363d9a9450
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 A charting tool can show dozens of indicators about the same price. When five of them agree,
