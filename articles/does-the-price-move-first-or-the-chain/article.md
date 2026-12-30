@@ -1,12 +1,13 @@
 ---
 title: Does the price move first, or the chain?
 date: 2026-12-30
-status: draft
+status: published
 summary: Bitcoin's own records show how much is sent, what it costs and who holds it. We measured whether they change before the price moves or after it, with the rules for the answer written down first.
 question: When the Bitcoin network changes, does the price move after it, or has it already moved before?
 answer: We could not show that either comes first. Nothing we measured on the network said much about which way the price goes the next day. For how far it goes, no link we measured to the next day was large enough to matter, but for some we could not rule it out.
 data: 6a3ed7e065be6a20989f310e51f31bf4a880fc28
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 Every bitcoin payment is written in a public record, the chain. So people watch it: when a lot
