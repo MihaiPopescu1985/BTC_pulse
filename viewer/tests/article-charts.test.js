@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -316,4 +316,14 @@ test("a chart of weekdays says every day of every measure", () => {
   assert.equal(draw({ weekdays }).about, "Each day against the average of its own week, in percent: "
     + "9 weeks. Fee: Mon \u22126, Tue +5, Wed +12, Thu +16, Fri +21, Sat \u22129, Sun 0.");
   assert.match(draw({ weekdays: { ...weekdays, groups: [["Fee", [1, 2]]] } }).why, /no seven days/);
+});
+
+test("a chart of agreement says every length, and which is in use", () => {
+  assert.deepEqual(readChartSpec('{"chart": "agreement"}'), { chart: "agreement" });
+  const agreement = { of: "a with b", lengths: [7, 21], groups: [["Falls", [0.114, -0.041], 21]] };
+  const draw = (one) => figureFor({ chart: "agreement" }, { published: null, results: { ...RESULTS, charts: { agreement: one } } });
+  assert.equal(draw(agreement).about, "Agreement of a with b, by how many days back. "
+    + "1 is perfect and 0 says nothing. Falls, now 21 days: 7 days 0.11, 21 days \u22120.04.");
+  assert.match(draw({ ...agreement, groups: [["Falls", [0.1, 0.2], 20]] }).why, /no agreement/);
+  assert.equal(draw({ ...agreement, groups: Array(5).fill(agreement.groups[0]) }).rows, 3);
 });

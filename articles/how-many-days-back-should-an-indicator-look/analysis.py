@@ -264,6 +264,8 @@ def one_property(value, present: int, judged: range) -> dict:
     above, p_above = corrected([
         stats.ttest_1samp(blocks(part[days]), 0, alternative="greater").pvalue
         for days in LENGTHS])
+    _, p_not_zero = corrected([
+        stats.ttest_1samp(blocks(part[days]), 0).pvalue for days in LENGTHS])
     others = [days for days in LENGTHS if days != present]
     differs, p_differs = corrected([
         stats.ttest_1samp(blocks(part[days] - part[present]), 0).pvalue for days in others])
@@ -273,6 +275,8 @@ def one_property(value, present: int, judged: range) -> dict:
         days: {
             "agreement": agreement(now[days], ahead),
             "above_zero": above[k], "p_above_zero": p_above[k],
+            # In either direction, which the rules did not ask.
+            "p_not_zero": p_not_zero[k],
             "first_half": agreement(now[days][:middle], ahead[:middle]),
             "second_half": agreement(now[days][middle:], ahead[middle:]),
         } for k, days in enumerate(LENGTHS)
@@ -315,6 +319,23 @@ def measure(rows: list[dict]) -> dict:
         "gain": GAIN,
         "properties": measured,
         "changed": sum(one["result"]["name"] == "change" for one in measured.values()),
+    }
+
+
+def agreements(numbers: dict) -> dict:
+    """The agreement of every length, as the article's figure draws them."""
+    judged = numbers["judged"]
+    names = {"trading": "Trading", "wildness": "Wildness", "falls": "Falls",
+             "turning": "Turning", "straightness": "Straightness"}
+    return {
+        "of": f"the last days with the next {numbers['ahead']}, "
+              f"{judged['first']} to {judged['last']} (UTC)",
+        "lengths": list(LENGTHS),
+        "groups": [
+            [name, [numbers["properties"][key]["lengths"][f"days_{days}"]["agreement"]
+                    for days in LENGTHS], PRESENT[key]]
+            for key, name in names.items()
+        ],
     }
 
 
@@ -390,7 +411,7 @@ def main(out: Path | None = None) -> int:
         out or HERE / "results.json",
         rows=rows,
         numbers=numbers,
-        charts={},
+        charts={"agreement": agreements(numbers)},
         libraries={
             "numpy": numpy.__version__,
             "scipy": scipy.__version__,

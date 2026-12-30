@@ -152,3 +152,30 @@ def test_the_properties_are_what_they_say(analysis):
     assert value["falls"](4)[-1] == pytest.approx(0.25)
     assert value["turning"](3)[-1] == pytest.approx(2 / 3)
     assert value["wildness"](2)[-1] == pytest.approx(0, abs=1e-12)
+
+
+def test_the_figure_draws_the_agreements_the_results_hold(analysis):
+    results = json.loads(RESULTS.read_text("utf-8"))
+    chart = results["charts"]["agreement"]
+    groups = {name: (values, present) for name, values, present in chart["groups"]}
+    held = results["numbers"]["properties"]["turning"]
+    assert groups["Turning"] == (
+        [held["lengths"][f"days_{days}"]["agreement"] for days in chart["lengths"]], held["present"])
+    assert len(groups) == len(results["numbers"]["properties"])
+
+
+def test_what_the_text_says_in_words_is_in_the_results():
+    """No citation holds these sentences to the figures, so this does."""
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]["properties"]
+    names = {name: one["result"]["name"] for name, one in held.items()}
+    assert names == {"trading": "keep", "wildness": "keep", "falls": "keep",
+                     "turning": "cannot be measured", "straightness": "cannot be measured"}
+    falls = held["falls"]["lengths"]
+    assert [days for days, one in falls.items() if one["above_zero"]] == ["days_14", "days_7"]
+    assert held["trading"]["lengths"]["days_182"]["differs"]
+    straight = held["straightness"]["lengths"]
+    assert max(one["agreement"] for one in straight.values()) < 0
+    assert min(straight, key=lambda days: straight[days]["agreement"]) == "days_49"
+    ahead = held["wildness"]["also_ahead"]
+    assert max(ahead["days_14"], key=ahead["days_14"].get) == "days_14"
+    assert max(ahead["days_56"], key=ahead["days_56"].get) == "days_49"
