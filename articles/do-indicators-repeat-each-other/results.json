@@ -46,6 +46,37 @@
     "python": "3.11.13"
   },
   "numbers": {
+    "after_the_review": {
+      "drafted_and_did_not": 15,
+      "drafted_to_repeat": 35,
+      "falls_and_change_over_21_days": {
+        "all": -0.9241174143721441,
+        "first_half": -0.920113955594768,
+        "lowest": 0.920113955594768,
+        "second_half": -0.9283660797036153
+      },
+      "older_not_repeating": 29,
+      "older_the_same_as_each_other": [
+        "RVR_50 and TS_50",
+        "RVR_50 and LR_50",
+        "garman_klass_vol and atr_pct",
+        "TS_50 and LR_50",
+        "candle_range and true_range"
+      ],
+      "older_with_a_double": 7,
+      "parkinson_and_garman_klass": {
+        "all": 0.9887125855924868,
+        "first_half": 0.9895092584335394,
+        "lowest": 0.9879808698199102,
+        "second_half": 0.9879808698199102
+      },
+      "repeats_at": {
+        "limit_85": 31,
+        "limit_88": 27,
+        "limit_92": 22,
+        "limit_95": 17
+      }
+    },
     "day_of_the_week": {
       "ONCHAIN_AMOUNT_PCT": 0.43146486259793093,
       "ONCHAIN_DOM_PCT": 0.36469162013478196,

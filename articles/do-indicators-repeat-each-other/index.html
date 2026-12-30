@@ -50,8 +50,8 @@
       <article class="prose" id="prose"><p>A charting tool can show dozens of indicators about the same price. When five of them agree,
 it looks like strong evidence. <strong>But what if the five are one measurement with five names?</strong></p>
 <p>So we checked our own. We chose 20 indicators for this site, each
-with its own question, such as &quot;How wild are the days lately?&quot;. <strong>None of them repeats
-another, but two pairs are close.</strong> The site also still offers
+with its own question, such as &quot;How wild are the days lately?&quot;. <strong>By our rules, none of them
+repeats another, but two pairs are close.</strong> One of the two is closer than it looks. The site also still offers
 55 older ones, and about half of those repeat something.</p>
 <h2>When do two indicators tell the same story?</h2>
 <p><strong>First, we compare each value with its own past year.</strong> Is today&#39;s value high or low for this
@@ -85,13 +85,16 @@ the second half. The lowest of the three counts.</p>
 </tr>
 </tbody></table>
 <p><strong>One more check.</strong> An indicator can be different from every other one and still say nothing
-new, if a few others together give it. So we also tried to calculate each one from all the
-others.</p>
-<p>The two limits are our choice. We
+new, if a few others together give it. So we also tried to estimate each of the twenty from the
+other nineteen, and each older one from the twenty. We found a formula in one half of the days
+and tried it in the other half. A score of 1 means a perfect copy, and
+0.81 or more counts as a repeat.</p>
+<p>The limits are our choice. We
 <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/do-indicators-repeat-each-other/QUESTION.md">wrote them down</a>
 and <a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/335048665036f71c433fd74a04171f719df9d751">saved them</a>
-before we measured anything.</p>
-<details class="method"><summary>shares(), from analysis.py, lines 400 to 407</summary><pre><code class="language-python">def shares(values: pandas.Series, first: str) -&gt; numpy.ndarray:
+before we ran this. We had already made one quick count of the older price indicators, and it
+suggested that many repeat. It did not say which.</p>
+<details class="method"><summary>shares(), from analysis.py, lines 405 to 412</summary><pre><code class="language-python">def shares(values: pandas.Series, first: str) -&gt; numpy.ndarray:
     &quot;&quot;&quot;On what share of the year before each day the value was lower, in percent.&quot;&quot;&quot;
     start, held = values.index.get_loc(first), values.to_numpy()
     if start &lt; YEAR or numpy.isnan(held[start - YEAR:]).any():
@@ -99,14 +102,14 @@ before we measured anything.</p>
     return numpy.asarray([
         stats.percentileofscore(held[day - YEAR:day], held[day], kind=&quot;mean&quot;)
         for day in range(start, len(held))])</code></pre></details>
-<details class="method"><summary>alike(), from analysis.py, lines 415 to 421</summary><pre><code class="language-python">def alike(one: numpy.ndarray, other: numpy.ndarray) -&gt; dict:
+<details class="method"><summary>alike(), from analysis.py, lines 420 to 426</summary><pre><code class="language-python">def alike(one: numpy.ndarray, other: numpy.ndarray) -&gt; dict:
     &quot;&quot;&quot;How alike two series are, on all the days and in each half.&quot;&quot;&quot;
     first, second = (
         float(numpy.corrcoef(one[half], other[half])[0, 1]) for half in halves(len(one)))
     whole = float(numpy.corrcoef(one, other)[0, 1])
     return {&quot;all&quot;: whole, &quot;first_half&quot;: first, &quot;second_half&quot;: second,
             &quot;lowest&quot;: min(abs(whole), abs(first), abs(second))}</code></pre></details>
-<details class="method"><summary>made_from(), from analysis.py, lines 431 to 438</summary><pre><code class="language-python">def made_from(target: numpy.ndarray, others: numpy.ndarray) -&gt; float:
+<details class="method"><summary>made_from(), from analysis.py, lines 436 to 443</summary><pre><code class="language-python">def made_from(target: numpy.ndarray, others: numpy.ndarray) -&gt; float:
     &quot;&quot;&quot;How well the others give it, by a formula found in one half of the days
     and tried in the other. The lower score of the two ways round.&quot;&quot;&quot;
     first, second = halves(len(target))
@@ -116,10 +119,10 @@ before we measured anything.</p>
         for found, tried in ((first, second), (second, first)))</code></pre></details>
 <h2>The twenty: no repeats</h2>
 <p>Twenty indicators make 190 pairs. The figure shows how alike they
-are. The bars in the stronger colour are the close pairs.</p>
+are. The bar in the stronger colour holds the close pairs.</p>
 <figure class="figure"><div class="plot" id="figure-1" role="img" aria-label="How many pairs are how alike: 190 pairs of 20 indicators, 2019-08-16 to 2026-12-29 (UTC). 0 is nothing in common and 1 is the same. 0 to 0.1: 138, 0.1 to 0.2: 35, 0.2 to 0.3: 6, 0.3 to 0.4: 3, 0.4 to 0.5: 2, 0.5 to 0.6: 2, 0.6 to 0.7: 2, 0.7 to 0.8: 2, 0.8 to 0.9: 0, 0.9 to 1: 0."></div><p class="sub">How many pairs are how alike: 190 pairs of 20 indicators, 2019-08-16 to 2026-12-29 (UTC). 0 is nothing in common and 1 is the same. 0 to 0.1: 138, 0.1 to 0.2: 35, 0.2 to 0.3: 6, 0.3 to 0.4: 3, 0.4 to 0.5: 2, 0.5 to 0.6: 2, 0.6 to 0.7: 2, 0.7 to 0.8: 2, 0.8 to 0.9: 0, 0.9 to 1: 0.</p></figure>
-<p><strong>Most pairs have almost nothing in common that lasts through both halves.</strong> None is the same story, and none of the twenty can
-be calculated from the others well enough to be left out.</p>
+<p><strong>Most pairs have almost nothing in common that this method can see.</strong> None is the same story,
+and none of the twenty can be estimated well enough from the others to be left out.</p>
 <p>These are the two close pairs:</p>
 <p><strong>Today&#39;s change, and how many days in a row the price has gone the same way</strong>
 (0.77). This is easy to understand. If the price rose today, then
@@ -127,13 +130,14 @@ the row of days is a row of rises.</p>
 <p><strong>The change over 30 days, and whether the falls are wilder than the rises</strong>
 (0.74). These two go opposite ways: when the price has gone
 up, the falls look small. This one surprised us. &quot;Are the falls wilder than the rises?&quot; sounds
-like a question about how the price moves. <strong>To a large part, it only says that the price has
-been falling.</strong></p>
-<p>An older indicator shows it even better. <code>TS_20</code> measures how strongly the price went up or down
-in 20 days. It is so close to the falls indicator, at
-0.90, that by our rules the two are the same story.</p>
-<p>We keep both indicators of each pair, because each answers its own question. But when the two
-agree, count them as a bit more than one piece of evidence, and not as two.</p>
+like a question about how the price moves. <strong>Mostly, it says that the price has been
+falling.</strong></p>
+<p>The two even look at different numbers of days: 30 for the change, and 21 for the falls. The
+review of this article asked what happens when both look at 21. They are then
+0.92 alike, which is the same
+story. So this pair passes our rules only because the two look at different numbers of days.</p>
+<p>By our rules we keep both indicators of each pair. But when the two agree, do not count them as
+two separate pieces of evidence.</p>
 <h2>The older ones: about half repeat</h2>
 <p>We compared each of the 55 older indicators with the twenty, and with
 the plain data that the site draws, such as how much was traded.</p>
@@ -149,7 +153,7 @@ the plain data that the site draws, such as how much was traded.</p>
 <td>21</td>
 </tr>
 <tr>
-<td>Can be calculated from several</td>
+<td>Can be estimated well from the twenty together</td>
 <td>5</td>
 </tr>
 <tr>
@@ -161,21 +165,44 @@ the plain data that the site draws, such as how much was traded.</p>
 <td>12</td>
 </tr>
 </tbody></table>
-<p><strong>Five are plain copies.</strong> They are the same data with another name, or on another scale.</p>
+<p><strong>Some of this was built in.</strong> Five are plain copies: the same data with another name, or on
+another scale. Four more are our own indicators over 20 or 50 days in place of 21 or 49.</p>
+<p>This is what repeats what. A (+) marks an older one that repeats several of the
+twenty together, and it stands beside the one it is most like.</p>
+<ul>
+<li><strong>Change of the day:</strong> <code>candle_body</code>, <code>body_to_range_ratio</code>, <code>close_in_range</code> (+).</li>
+<li><strong>Days in a row:</strong> <code>run_length_up</code>, <code>run_length_down</code>, <code>run_magnitude_up</code> (+),
+<code>run_magnitude_down</code> (+).</li>
+<li><strong>Change over 30 days:</strong> <code>dist_from_mean_vol_units</code>.</li>
+<li><strong>Change over 200 days:</strong> <code>TS_200</code>, <code>RVR_200</code>.</li>
+<li><strong>Falls against rises:</strong> <code>TS_20</code>, <code>RVR_20</code>.</li>
+<li><strong>How wild the days are:</strong> <code>vol_20</code>, <code>ewma_vol</code>, <code>parkinson_vol</code>, <code>upside_semi_vol</code> (+),
+<code>downside_semi_vol</code> (+).</li>
+<li><strong>Straight, or back and forth:</strong> <code>ER_20</code>.</li>
+<li><strong>How often it turns:</strong> <code>switch_rate_50</code>.</li>
+<li><strong>Traded against usual:</strong> <code>relative_volume_20</code>.</li>
+<li><strong>Traded in a day:</strong> <code>volume_log1p</code>, <code>volume_z</code>.</li>
+<li><strong>Bitcoin moved in a day:</strong> <code>ONCHAIN_AMOUNT_TOTAL</code>, <code>ONCHAIN_AMOUNT_LOG</code>.</li>
+<li><strong>Large transactions:</strong> <code>ONCHAIN_TX_WHALE</code>, <code>ONCHAIN_TX_MID</code>.</li>
+</ul>
+<p><strong>We expected more.</strong> Before we measured, we thought that
+35 of the older ones would repeat another one.
+Of those, 15 did not.</p>
 <p><strong>Different formulas can measure the same thing.</strong> <code>parkinson_vol</code> looks at the highest and
 lowest price of each day. Our own measure of how wild the days are looks only at the last price
 of each day. Still, the two are 0.91 alike.</p>
 <p><strong>The same formula can measure different things.</strong> Does the price go straight, or back and
 forth? Over 21 days and over 50 days the answers are only
-0.33 alike. We had expected these to be nearly the same,
-and we were wrong.</p>
+0.33 alike. This is one of those we were wrong about.</p>
 <p><strong>Some partly follow the calendar.</strong> <code>ONCHAIN_AMOUNT_PCT</code> compares the bitcoin moved in a day
 with the day before. Weekends are <a href="../are-weekends-quieter/">quieter</a>, so it falls and rises
 every week. The day of the week alone explains
-43% of how it moves.</p>
+43% of how it moves. For
+<code>ONCHAIN_WHALE_TX_PCT</code> and <code>ONCHAIN_DOM_PCT</code>, which do the same with transactions, it is
+36% for each.</p>
 <p>The indicators that repeat will leave the list on this site. The others do not stay just because
 they are different. Each still needs a question that it answers.</p>
-<details class="method"><summary>result_of_older(), from analysis.py, lines 441 to 449</summary><pre><code class="language-python">def result_of_older(lowest_of_three: float, score: float) -&gt; dict:
+<details class="method"><summary>result_of_older(), from analysis.py, lines 446 to 454</summary><pre><code class="language-python">def result_of_older(lowest_of_three: float, score: float) -&gt; dict:
     &quot;&quot;&quot;The first line of the third table of QUESTION.md that fits.&quot;&quot;&quot;
     if lowest_of_three &gt;= SAME:
         return {&quot;line&quot;: 1, &quot;name&quot;: &quot;repeats one&quot;}
@@ -186,19 +213,29 @@ they are different. Each still needs a question that it answers.</p>
     return {&quot;line&quot;: 4, &quot;name&quot;: &quot;something else&quot;}</code></pre></details>
 <h2>How sure is this?</h2>
 <p><strong>A limit can separate two that are almost the same.</strong> <code>parkinson_vol</code> repeats, at
-0.907. <code>garman_klass_vol</code>, which measures almost
-the same thing, is only close, at
-0.848. With other limits, the counts in the
-table would be different.</p>
+0.907. <code>garman_klass_vol</code> is only close, at
+0.848. Yet these two are
+0.99 alike. With the limit at 0.88 in
+place of 0.9, 27 older
+ones would repeat, and with 0.92 it would be
+22.</p>
 <p><strong>Slow indicators can be more alike than they look here.</strong> We tried our rules on made-up series
-first. They never found a repeat where there was none. But for indicators that change slowly,
-such as the change over 200 days, they often said &quot;close&quot; where &quot;the same&quot; was right.</p>
-<p><strong>Seven years is not long.</strong> The two halves meet on 23 April 2023.
+first. When two had nothing to do with each other, the rules never called them alike. But for
+series as slow as the change over 200 days, they often said &quot;close&quot; where &quot;the same&quot; was right.
+So a slow pair among our twenty may be closer than we say.</p>
+<p><strong>The past year does not decide it.</strong> For the two close pairs we also compared the values as they
+are, without their past year. The result is almost the same:
+0.77 and -0.76.</p>
+<p><strong>Seven years is not long.</strong> The two halves meet on 23 April 2023. One older indicator, <code>volume_z</code>, begins
+later and has a year less.
 Two indicators that went together in both may still part later.</p>
 <h2>What this cannot tell you</h2>
 <ul>
 <li><strong>Which indicator is useful.</strong> We did not ask what the price did next. An indicator that is
 unlike all the others can still be worthless.</li>
+<li><strong>How many different stories the older ones tell.</strong> We compared them with the twenty and with
+the plain data. Among the 29 that do not
+repeat those, some repeat each other: <code>RVR_50</code> and <code>TS_50</code> are the same number on another scale.</li>
 <li><strong>Whether two are related in a more complicated way.</strong> We only see the simple kind, where one
 goes up when the other goes up, or down.</li>
 <li><strong>Whether one follows the other later.</strong> We compared the same days only.</li>

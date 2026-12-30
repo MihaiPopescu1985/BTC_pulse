@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -206,3 +207,37 @@ def test_what_the_text_says_in_words_is_in_the_results():
     copies = [name for name, one in older.items() if one["alike"]["lowest"] > 0.9999]
     assert sorted(copies) == ["ONCHAIN_AMOUNT_LOG", "ONCHAIN_AMOUNT_TOTAL", "ONCHAIN_TX_MID",
                               "ONCHAIN_TX_WHALE", "volume_log1p"]
+
+
+def test_the_list_of_repeats_is_the_one_in_the_results():
+    older = json.loads(RESULTS.read_text("utf-8"))["numbers"]["older"]["each"]
+    text = (HERE / "article.md").read_text("utf-8")
+    listed = text.split("This is what repeats what.")[1].split("**We expected more.**")[0]
+    groups = {what: re.findall(r"`(\w+)`( \(\+\))?", names)
+              for what, names in re.findall(r"^- \*\*(.+?):\*\*((?:.|\n(?!- ))+)", listed, re.M)}
+    said = {name: "repeats several together" if star else "repeats one"
+            for names in groups.values() for name, star in names}
+    assert said == {name: one["result"]["name"] for name, one in older.items()
+                    if one["result"]["line"] <= 2}
+    beside = {
+        "Change of the day": {"r1"}, "Days in a row": {"run_length"},
+        "Change over 30 days": {"change_30"}, "Change over 200 days": {"change_200"},
+        "Falls against rises": {"falls_share_21"}, "How wild the days are": {"vol_21"},
+        "Straight, or back and forth": {"ER_21"}, "How often it turns": {"switch_rate_49"},
+        "Traded against usual": {"relative_volume_21"}, "Traded in a day": {"volume"},
+        "Bitcoin moved in a day": {"daily_amount"},
+        "Large transactions": {"1000+ BTC", "100-1000 BTC"},
+    }
+    assert {what: {older[name]["nearest"] for name, _ in names}
+            for what, names in groups.items()} == beside
+
+
+def test_what_was_added_after_the_review_is_said_as_it_is():
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    after = held["after_the_review"]
+    assert after["falls_and_change_over_21_days"]["all"] < 0
+    assert after["falls_and_change_over_21_days"]["lowest"] >= held["limits"]["same"]
+    assert "RVR_50 and TS_50" in after["older_the_same_as_each_other"]
+    # One figure is given for the two.
+    week = held["day_of_the_week"]
+    assert round(week["ONCHAIN_WHALE_TX_PCT"], 2) == round(week["ONCHAIN_DOM_PCT"], 2)

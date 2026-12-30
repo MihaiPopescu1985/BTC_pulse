@@ -173,4 +173,15 @@ The method is unchanged. The analysis was run on 2026-12-30, as written above.
 Every series was compared with the one the explorer draws, on every judged day,
 and they agree to the ninth digit. For `upside_semi_vol` and `downside_semi_vol`
 the last digits differ, and that turns a few equal values into unequal ones: the
-share of the past year is then different by up to 0.55 points of 100.
+share of the past year is then different by up to 0.55 points of 100. That check and
+the trial on made-up series were run once, and are not part of `analysis.py`.
+
+**After a review of the article, on the same day,** these were added. They decide
+nothing, and the results above stay as they were.
+
+- The falls' share looks back 21 days, and the change it is close to looks back 30.
+  Compared with the change over the same 21 days it is 0.92, which would be the
+  same story.
+- How many older series would repeat with other limits.
+- Which of the older series that do not repeat one of the 24 repeat each other.
+- How many of the 35 that the draft said were replaced, or repeat, did not.

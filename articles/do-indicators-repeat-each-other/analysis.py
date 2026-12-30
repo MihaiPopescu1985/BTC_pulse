@@ -195,6 +195,10 @@ OLDER = {
 }
 
 
+# What the draft expected to repeat another.
+DRAFTED_TO_REPEAT = ("replaced", "by_formula", "nearly")
+
+
 def over(values: numpy.ndarray, days: int, measure) -> numpy.ndarray:
     """A measure of the last so many days, on every day that has them."""
     out = numpy.full(len(values), numpy.nan)
@@ -271,6 +275,7 @@ def price_series(rows: list[dict]) -> dict[str, numpy.ndarray]:
     log_volume = numpy.log1p(volume)
 
     out = {
+        "close": close,
         "volume": volume,
         "r1": change,
         "day_range": 100 * (high / low - 1),
@@ -456,6 +461,38 @@ def answer(pairs: list[str], scores: list[float]) -> str:
     return "no, but some are close" if "close" in pairs else "no"
 
 
+def repeats(older: dict, limit: float) -> int:
+    """How many older series repeat, if this were the limit. The other limit is
+    its square, as it is in QUESTION.md."""
+    return sum(one["alike"]["lowest"] >= limit or one["from_the_twenty"] >= limit ** 2
+               for one in older.values())
+
+
+def after_the_review(values: pandas.DataFrame, share: dict, older: dict) -> dict:
+    """Added when the result was known, and deciding nothing."""
+    level = numpy.log(values["close"])
+    same_days = shares((level - level.shift(21)).rename("change_21"), FIRST_JUDGED)
+    kept = [name for name, one in older.items() if one["result"]["line"] > 2]
+    own = {name: shares(values[name], FIRST_JUDGED) for name in kept}
+    same = [(one, other) for one, other in itertools.combinations(kept, 2)
+            if alike(own[one], own[other])["lowest"] >= SAME]
+    drafted = [one for one in older.values() if one["draft"] in DRAFTED_TO_REPEAT]
+    return {
+        # The falls' share looks back 21 days, and the change it is close to 30.
+        "falls_and_change_over_21_days": alike(share["falls_share_21"], same_days),
+        "parkinson_and_garman_klass": alike(
+            shares(values["parkinson_vol"], FIRST_JUDGED), own["garman_klass_vol"]),
+        "drafted_to_repeat": len(drafted),
+        "drafted_and_did_not": sum(one["result"]["line"] > 2 for one in drafted),
+        "repeats_at": {f"limit_{round(100 * limit)}": repeats(older, limit)
+                       for limit in (0.85, 0.88, 0.92, 0.95)},
+        # Among the older ones that repeat nothing they were compared with.
+        "older_not_repeating": len(kept),
+        "older_the_same_as_each_other": [f"{one} and {other}" for one, other in same],
+        "older_with_a_double": len({name for pair in same for name in pair}),
+    }
+
+
 def ranks_alike(values: pandas.DataFrame, one: str, other: str, first: str) -> float:
     """The same comparison without the past year: the values as they are."""
     held = values.loc[first:]
@@ -538,6 +575,7 @@ def measure(values: pandas.DataFrame) -> dict:
         "day_of_the_week": {
             name: day_of_the_week(shares(values[name], FIRST_JUDGED), days)
             for name in BY_WEEKDAY},
+        "after_the_review": after_the_review(values, share, older),
     }
 
 
