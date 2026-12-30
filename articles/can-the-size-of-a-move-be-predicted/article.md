@@ -1,12 +1,13 @@
 ---
 title: Can the size of a move be predicted, if not its direction?
 date: 2026-12-30
-status: draft
+status: published
 summary: Wild days tend to come together. We tested how often a simple rule can tell whether the price will move more than usual tomorrow, with the rules for the answer written down first.
 question: Can a simple rule tell whether the price will move more than usual tomorrow?
 answer: A little. A rule that looks at the last two weeks was right more often than luck allows, but over all the days, simply saying "large" on weekdays and "small" on weekends did as well. Neither says whether the price will rise or fall.
 data: 7de86c9f45cab9f3f228eff2127752413365fc8e
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 Will Bitcoin rise or fall tomorrow? That is very hard to say. **But can we at least say
