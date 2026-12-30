@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 import { readForecast } from "../data.js";
-import { DECIDED_AFTER, SCORED_FROM, describeForecast, describeScore, scoreOf } from "../forecast.js";
+import { DECIDED_AFTER, SCORED_FROM, describeForecast, describeScore, describeSecond, scoreOf } from "../forecast.js";
 
 const day = (date) => `<${date}>`;
 const row = (date, chance, further) => ({ date, chance, further });
@@ -43,6 +43,40 @@ test("only days that are over and scored count, each rule by its own chance", ()
   near(calendar.miss, (0.44 ** 2 + 0.73 ** 2) / 2);
   near(same.miss, 0.52 ** 2);
   assert.deepEqual(rules.map((one) => one.right), [0.5, 0.5, 0]);
+});
+
+test("the second rule is scored on the days of the first, or not at all", () => {
+  const rows = [row("2027-01-03", 0.45, true), row("2027-01-04", 0.75, true), row("2027-01-05", 0.75, false)];
+  const second = [row("2027-01-04", 0.8, true), row("2027-01-05", 0.4, false)];
+  const { rules } = scoreOf(rows, second);
+  assert.deepEqual(rules.map((one) => one.name),
+    ["The first rule", "The second rule", "The calendar alone", "The same chance every day"]);
+  assert.ok(Math.abs(rules[1].miss - (0.2 ** 2 + 0.4 ** 2) / 2) < 1e-12);
+  assert.equal(rules[1].right, 1);
+  // A day it has no chance for would be a day only the others are scored on.
+  for (const missing of [second.slice(1), [], null]) {
+    const names = scoreOf(rows, missing).rules.map((one) => one.name);
+    assert.ok(!names.includes("The second rule"));
+    assert.equal(names.length, 3);
+  }
+});
+
+test("both rules are compared from the same first day, as the catalogue says", () => {
+  const { datasets } = JSON.parse(
+    readFileSync(new URL("../../datasets/catalog.json", import.meta.url), "utf8"));
+  const said = datasets.find((one) => one.file === "daily_range_forecast_2.json").surprises.join(" ");
+  assert.ok(said.includes(`scored from ${SCORED_FROM}, against the rule of daily_range_forecast.json`));
+  assert.ok(said.includes("after 1,092 scored days"));
+});
+
+test("the second rule speaks of the same day as the first, or says nothing", () => {
+  const today = row("2027-01-05", 0.75, null);
+  const over = [row("2027-01-04", 0.41, true)];
+  const second = [row("2027-01-04", 0.3349, true), row("2027-01-05", 0.7641, null)];
+  assert.equal(describeSecond(over, today, second), "The second rule gives it 76%.");
+  assert.equal(describeSecond(over, null, second), "The second rule gave it 33%.");
+  assert.equal(describeSecond(over, today, second.slice(0, 1)), "");
+  assert.equal(describeSecond([], null, second), "");
 });
 
 test("without a scored day there is no score rather than a division by none", () => {

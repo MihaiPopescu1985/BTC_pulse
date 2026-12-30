@@ -20,6 +20,7 @@ export const DATASET_FILES = {
   coins: "daily_coins.json",
   addresses: "daily_addresses.json",
   forecast: "daily_range_forecast.json",
+  forecast2: "daily_range_forecast_2.json",
 };
 
 /** Where the published files are, resolved against this module rather than
@@ -269,8 +270,9 @@ export function readAddresses(payload, where = DATASETS.addresses, labels = []) 
 }
 
 /**
- * daily_range_forecast.json: the chance a fixed rule gave each day, and whether
- * the day then travelled further than usual, which is null until that is known.
+ * daily_range_forecast.json, and daily_range_forecast_2.json: the chance a fixed
+ * rule gave each day, and whether the day then travelled further than usual,
+ * which is null until that is known.
  */
 export function readForecast(payload, where = DATASETS.forecast) {
   if (!Array.isArray(payload)) {
@@ -292,10 +294,11 @@ export function readForecast(payload, where = DATASETS.forecast) {
 
 /** The datasets a page has to ask for by name, and what reads each. */
 const ALSO = {
-  fees: readFees, coins: readCoins, addresses: readAddresses, forecast: readForecast,
+  fees: readFees, coins: readCoins, addresses: readAddresses,
+  forecast: readForecast, forecast2: readForecast,
 };
 /** Those that are not a history, so how far the others reach is not up to them. */
-const NO_HISTORY = ["forecast"];
+const NO_HISTORY = ["forecast", "forecast2"];
 
 /**
  * The UTC day a clock is in. Everything here is reckoned in UTC because the
