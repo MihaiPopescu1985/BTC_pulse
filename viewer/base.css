@@ -84,7 +84,6 @@ input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); ou
 .panel .sub { font-size: 14px; color: var(--muted); margin: 4px 0 12px; }
 .panel .note { font-size: 14px; color: var(--muted); max-width: 78ch; margin: 12px 0 0; }
 .plot { width: 100%; height: clamp(220px, 32vw, 300px); }
-.plot.stacked { height: clamp(300px, 34vw, 320px); }
 
 /* Notices --------------------------------------------------------------- */
 

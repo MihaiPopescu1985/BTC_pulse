@@ -75,6 +75,6 @@ only file that may state them.
 
 ## Optional
 
-- [Dashboard](https://mihaipopescu1985.github.io/BTC_pulse/viewer/): the current data, charted.
+- [Dashboard](https://mihaipopescu1985.github.io/BTC_pulse/viewer/): the price today, the chance that it travels far, and the earlier weeks most like this one.
 - [Explorer](https://mihaipopescu1985.github.io/BTC_pulse/viewer/explore.html): about a hundred series, published and derived, picked and overlaid.
 - [Repository](https://github.com/MihaiPopescu1985/BTC_pulse)

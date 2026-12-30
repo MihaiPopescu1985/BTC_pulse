@@ -34,7 +34,7 @@ import {
   acfChart, agreed, agreementChart, callsChart, gained, gainsChart, histogramChart, lengthsChart, neededChart, nextDayChart, pairsChart, sharesChart, signed, times,
   triesChart, WEEKDAYS, weekdaysChart, yearsChart,
 } from "./result-plots.js";
-import { writeSearch } from "./url-state.js";
+import { DEFAULTS, writeSearch } from "./url-state.js";
 
 const BLOCK = /<pre><code class="language-chart">([\s\S]*?)<\/code><\/pre>/g;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -621,12 +621,16 @@ function resultFigure(spec, results, { width }) {
   };
 }
 
-/** Where on the dashboard the same window can be moved about. */
+/**
+ * Where the same window can be moved about: the dashboard for the price, which
+ * hands the other charts to the explorer. The chart is always named, because
+ * the link is frozen with its article and the default is not.
+ */
 export function dashboardLink(spec, commit, { viewer = "" } = {}) {
   return `${viewer}index.html${writeSearch({
     from: spec.from, to: spec.to, charts: [spec.chart],
     scale: spec.chart === "bands" ? null : spec.scale, data: commit,
-  })}`;
+  }, { defaults: { ...DEFAULTS, charts: null } })}`;
 }
 
 /**

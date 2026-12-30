@@ -208,20 +208,6 @@ export function zeroLine() {
 }
 
 /**
- * A line that goes either side of zero, such as a change from day to day.
- *
- * Always linear: a log axis has no zero and nothing below it. Zero is drawn,
- * because which side of it the line is on is what the chart is read for, and
- * the days stay at the bottom rather than following it up the plot.
- */
-export function changeChart(options) {
-  const chart = lineChart({ ...options, scale: "linear" });
-  chart.xAxis.axisLine.onZero = false;
-  chart.series[0].markLine = zeroLine();
-  return chart;
-}
-
-/**
  * How much room to leave above the highest point and below the lowest.
  *
  * A log axis left to itself rounds out to whole powers of ten: sixty days of a
@@ -330,26 +316,8 @@ export function candleChart({ data, view, scale, unit, zoom = true, running = nu
   };
 }
 
-/**
- * How much one step up a log axis of these buckets multiplies by: ten, or a
- * hundred where they span ten powers of ten and more. ECharts goes from a label
- * at each power to one at every tenth there, and rounds the ends as widely: an
- * amount of bitcoin was drawn from 1e-10 to ten billion.
- */
-export function logBaseFor(buckets) {
-  let [min, max] = [Infinity, 0];
-  for (const { counts } of buckets) {
-    for (const count of counts) {
-      if (count > 0 && count < min) min = count;
-      if (count > max) max = count;
-    }
-  }
-  if (max === 0) return 10;
-  return Math.ceil(Math.log10(max)) - Math.floor(Math.log10(min)) >= 10 ? 100 : 10;
-}
-
 export function bandsChart({
-  labels, buckets, view, scale = "log", zoom = true, running = null, text = grouped.format,
+  labels, buckets, view, scale = "log", zoom = true, running = null,
 }) {
   const colours = ramp(labels.length);
   const narrow = view.width < 640;
@@ -360,7 +328,7 @@ export function bandsChart({
       ...common(view).tooltip,
       // The points answer for themselves, so this survives a redraw at another
       // level of detail -- which only the series are rebuilt for.
-      formatter: (params) => bandsTooltip(params, text),
+      formatter: (params) => bandsTooltip(params, grouped.format),
     },
     grid: { left: narrow ? 56 : 72, right: 16, top: narrow ? 108 : 44, bottom: 28 },
     legend: {
@@ -371,7 +339,6 @@ export function bandsChart({
     yAxis: {
       type: log ? "log" : "value",
       min: log ? null : 0,
-      logBase: logBaseFor(buckets),
       axisLabel: { color: token("--muted"), fontSize: 12, formatter: (value) => compact(value) },
       splitLine: { lineStyle: { color: token("--line") } },
     },

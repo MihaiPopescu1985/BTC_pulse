@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  bandsChart, candleChart, compact, echartsReady, fitted, insideZoom, lineChart, logBaseFor, precise,
+  bandsChart, candleChart, compact, echartsReady, fitted, insideZoom, lineChart, precise,
 } from "../plots.js";
 import { agreementChart, callsChart, gainsChart, neededChart, triesChart, weekdaysChart } from "../result-plots.js";
 
@@ -104,20 +104,6 @@ test("a log axis leaves the same room as a ratio, not as a distance", () => {
   assert.ok(max(extent) > 100000 && max(extent) < 140000, max(extent));
   const span = Math.log10(max(extent) / min(extent));
   assert.ok(Math.abs(span - 2 * 1.12) < 0.01, `padded span ${span}`);
-});
-
-test("a log axis of bands takes steps of a hundred where ten powers of ten would lose its labels", () => {
-  const base = (...counts) => logBaseFor([{ counts }]);
-  assert.equal(base(2.099e-5, 7236833), 100);
-  assert.equal(base(1, 12e6), 10);
-  assert.equal(base(1, 1e9), 10);
-  assert.equal(base(1, 1e10), 100);
-  assert.equal(logBaseFor([{ counts: [0, 2.099e-5] }, { counts: [7236833, 0] }]), 100, "over all the days");
-  assert.equal(base(0, 5), 10, "a zero is not drawn");
-  assert.equal(logBaseFor([]), 10);
-  const { yAxis } = withTokens(() => bandsChart({
-    labels: ["a", "b"], buckets: [{ date: "2010-09-28", counts: [2.099e-5, 7236833] }], view: VIEW }));
-  assert.equal(yAxis.logBase, 100);
 });
 
 test("a log axis is not asked to show a zero it cannot", () => {

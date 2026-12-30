@@ -107,12 +107,10 @@ const element = (id) => ({
 });
 
 const IDS = [
-  "addresses-measure", "addresses-sub", "amounts-sub", "bands-sub", "charts", "copy", "coverage", "fig-amount",
-  "fig-amount-under", "fees-sub", "coins-sub",
+  "copy", "coverage", "explorer", "fig-amount", "fig-amount-under",
   "fig-price", "fig-price-under", "fig-transactions", "fig-transactions-under",
   "forecast-chance", "forecast-decided", "forecast-list", "forecast-score", "forecast-table", "panel-forecast",
-  "panel-addresses", "panel-amounts", "panel-bands", "panel-coins", "panel-fees", "panel-price", "panel-similar", "panels",
-  "pinned", "plot-addresses", "plot-amounts", "plot-bands", "plot-coins", "plot-fees", "plot-price", "presets", "price-sub",
+  "panel-price", "panel-similar", "pinned", "plot-price", "presets", "price-sub",
   "problem", "running", "synced",
   "scale", "similar-day", "similar-latest", "similar-length", "similar-list",
   "similar-sub", "theme", "through",
@@ -178,6 +176,8 @@ export async function mount({
   catalog = true,
 } = {}) {
   const elements = Object.fromEntries(IDS.map((id) => [id, element(id)]));
+  let leave;
+  const left = new Promise((resolve) => { leave = resolve; });
   const made = [];
   const charts = {};
 
@@ -195,6 +195,9 @@ export async function mount({
   globalThis.location = {
     search, pathname: "/viewer/", origin: "http://127.0.0.1:8000",
     href: `http://127.0.0.1:8000/viewer/${search}`,
+    // A page that sends its reader elsewhere stops where it is and never
+    // finishes loading, so this is what the mount waits for as well.
+    replace: (url) => leave(url),
   };
   const copied = [];
   globalThis.history = { replaceState(unused, title, url) { globalThis.__url = url; } };
@@ -268,7 +271,8 @@ export async function mount({
   // A fresh copy per mount: an ES module is cached by URL, and these tests
   // need a page that has not been clicked on yet.
   mounted += 1;
-  await import(`../../dashboard.js?mount=${mounted}`);
+  const sentTo = await Promise.race([
+    import(`../../dashboard.js?mount=${mounted}`).then(() => null), left]);
 
   const control = (id, label) => {
     const holder = elements[id];
@@ -282,12 +286,12 @@ export async function mount({
     charts,
     data,
     copied,
+    /** Where the page sent its reader instead of opening, or null. */
+    sentTo,
     asked: () => [...asked],
     url: () => globalThis.__url,
     text: (id) => elements[id].textContent,
     preset: (name) => control("presets", name),
-    chartButton: (label) => control("charts", label),
-    measureButton: (label) => control("addresses-measure", label),
     /** The window a chart is showing, as days. */
     window: (id) => {
       const chart = charts[id];
