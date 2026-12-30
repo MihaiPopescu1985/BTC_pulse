@@ -1,0 +1,201 @@
+{
+  "charts": {},
+  "meta": {
+    "dataset_commit": "6a3ed7e065be6a20989f310e51f31bf4a880fc28",
+    "first_day": "2017-08-17",
+    "last_day": "2026-12-29",
+    "libraries": {
+      "numpy": "2.4.3",
+      "scipy": "1.17.1"
+    },
+    "license": "Analysis CC0; contains values derived from Binance price data, which BTC_pulse does not license.",
+    "n": 3422,
+    "python": "3.11.13"
+  },
+  "numbers": {
+    "how_far": {
+      "answer": "no",
+      "each": {
+        "addresses": {
+          "first_half": -0.002266075,
+          "gain": -0.001035706,
+          "high": 0.000617242,
+          "low": -0.002688654,
+          "second_half": 0.000203866
+        },
+        "bitcoin_moved": {
+          "first_half": 0.006270931,
+          "gain": 0.004155532,
+          "high": 0.008596651,
+          "low": -0.000285587,
+          "second_half": 0.002024311
+        },
+        "fee_rate": {
+          "first_half": -0.000841685,
+          "gain": -0.000169084,
+          "high": 0.003016156,
+          "low": -0.003354324,
+          "second_half": 0.000508548
+        },
+        "largest_holders": {
+          "first_half": -0.000760765,
+          "gain": -0.000498723,
+          "high": 0.000567551,
+          "low": -0.001564997,
+          "second_half": -0.000234721
+        },
+        "splitting": {
+          "first_half": -0.002771487,
+          "gain": -0.002219816,
+          "high": 0.00076401,
+          "low": -0.005203643,
+          "second_half": -0.00166402
+        },
+        "transactions": {
+          "first_half": -0.000418105,
+          "gain": -0.000319998,
+          "high": 0.001938876,
+          "low": -0.002578871,
+          "second_half": -0.000221156
+        },
+        "very_large": {
+          "first_half": 0.005482644,
+          "gain": 0.0030616,
+          "high": 0.007777373,
+          "low": -0.001654174,
+          "second_half": 0.000622447
+        }
+      },
+      "first_half": 0.000600133,
+      "gain": -0.00078019,
+      "high": 0.00716786,
+      "knowing_trade": {
+        "first_half": -0.002551991,
+        "gain": -0.004976343,
+        "high": 0.002509072,
+        "low": -0.012461757,
+        "second_half": -0.007393282
+      },
+      "low": -0.008728241,
+      "next_seven_days": {
+        "first_half": -0.001557831,
+        "gain": 0.000983796,
+        "high": 0.019843091,
+        "low": -0.017875498,
+        "second_half": 0.004011782
+      },
+      "price_only": {
+        "first_half": 0.41119686,
+        "gain": 0.48488518,
+        "high": 0.61109315,
+        "low": 0.358677209,
+        "second_half": 0.542561483
+      },
+      "second_half": -0.002170838,
+      "trade_alone": {
+        "first_half": 0.020070994,
+        "gain": 0.014911707,
+        "high": 0.026459644,
+        "low": 0.00336377,
+        "second_half": 0.009713832
+      }
+    },
+    "judged": {
+      "days": 2660,
+      "first": "2019-09-18",
+      "last": "2026-12-29",
+      "learned_from": "2017-09-22",
+      "periods": 95,
+      "second_half_from": "2023-04-26"
+    },
+    "level": 0.025,
+    "size": 0.01,
+    "which_way": {
+      "answer": "no",
+      "each": {
+        "addresses": {
+          "first_half": 0.000816847,
+          "gain": 0.000867395,
+          "high": 0.003714661,
+          "low": -0.001979872,
+          "second_half": 0.000990056
+        },
+        "bitcoin_moved": {
+          "first_half": -0.000493704,
+          "gain": -0.000367614,
+          "high": 0.000701426,
+          "low": -0.001436654,
+          "second_half": -6.1639e-05
+        },
+        "fee_rate": {
+          "first_half": -0.000862621,
+          "gain": -0.001728262,
+          "high": 0.003177025,
+          "low": -0.006633548,
+          "second_half": -0.003828854
+        },
+        "largest_holders": {
+          "first_half": 0.001196856,
+          "gain": -4.6519e-05,
+          "high": 0.002141485,
+          "low": -0.002234522,
+          "second_half": -0.003063734
+        },
+        "splitting": {
+          "first_half": 2.0007e-05,
+          "gain": 0.000294876,
+          "high": 0.004268068,
+          "low": -0.003678316,
+          "second_half": 0.000961883
+        },
+        "transactions": {
+          "first_half": 0.000240745,
+          "gain": -0.002490841,
+          "high": 0.003024173,
+          "low": -0.008005856,
+          "second_half": -0.009119396
+        },
+        "very_large": {
+          "first_half": -0.000931518,
+          "gain": -0.001071058,
+          "high": 0.004519516,
+          "low": -0.006661631,
+          "second_half": -0.001409668
+        }
+      },
+      "first_half": -0.002577579,
+      "gain": -0.005286307,
+      "high": 0.006052898,
+      "knowing_trade": {
+        "first_half": -0.002639361,
+        "gain": -0.005229935,
+        "high": 0.006150401,
+        "low": -0.016610271,
+        "second_half": -0.011518734
+      },
+      "low": -0.016625512,
+      "next_seven_days": {
+        "first_half": -0.02458684,
+        "gain": -0.024196428,
+        "high": -0.002296564,
+        "low": -0.046096291,
+        "second_half": -0.023241084
+      },
+      "price_only": {
+        "first_half": -0.003426903,
+        "gain": -0.00050711,
+        "high": 0.010159982,
+        "low": -0.011174202,
+        "second_half": 0.006508003
+      },
+      "second_half": -0.011859396,
+      "trade_alone": {
+        "first_half": -0.000715929,
+        "gain": -0.000603235,
+        "high": 0.000181858,
+        "low": -0.001388329,
+        "second_half": -0.000329769
+      }
+    }
+  }
+}

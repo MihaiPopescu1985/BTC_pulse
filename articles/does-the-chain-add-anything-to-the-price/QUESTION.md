@@ -148,4 +148,15 @@ It made the predictions worse, so only the last day is used.
 
 ## Changes to the method after looking
 
-None yet. The analysis has not been run.
+The method is unchanged. The analysis was run on 2026-12-30, as written above.
+
+**One figure stands beside the promised ones** and decides nothing: the gain when "price
+only" also knows how much was traded, without the chain. It was written into the analysis
+before it was run, but it is not in the list above. It is needed to read the promised figure
+that knows the trade.
+
+For the next seven days, the last six days have no seven days after them. They are left out
+of the last period.
+
+`python analysis.py tried` repeats the trial on made-up histories with 100 of each kind and
+other random numbers. It gave nearly the same counts as the table above.

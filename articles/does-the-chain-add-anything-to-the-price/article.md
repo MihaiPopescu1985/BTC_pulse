@@ -4,6 +4,7 @@ date: 2026-12-30
 status: draft
 summary: The price's own past says a little about its next day. We want to measure whether a prediction gets better when it also knows what happened on the Bitcoin network, with the rules for the answer written down first.
 question: If we already use the price's own past to predict its next day, does the prediction get better when we also use what the Bitcoin network shows?
+data: 6a3ed7e065be6a20989f310e51f31bf4a880fc28
 written: Claude Opus 5.6
 ---
 
@@ -17,5 +18,5 @@ price did before. The other knows that, and also what the chain showed. If the c
 the second one should be closer to what happened. We ask this for how far the price travels in
 a day, and for which way it goes.
 
-**Nothing has been measured yet.** The method, and what would count as an answer,
-are written down in `QUESTION.md`.
+**It has been measured, and the text is not written yet.** The method, and what counts as an
+answer, are written down in `QUESTION.md`, and the figures are in `results.json`.
