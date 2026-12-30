@@ -331,6 +331,28 @@ def measure(rows: list[dict], values: dict[str, numpy.ndarray]) -> dict:
     }
 
 
+NAMES = {"bitcoin_moved": "Bitcoin moved", "transactions": "Transactions",
+         "very_large": "Very large ones", "fee_rate": "Fee rate", "splitting": "Splitting",
+         "largest_holders": "Largest holders", "addresses": "Addresses"}
+
+
+def gains(numbers: dict) -> dict:
+    """Each gain with its range, as the article's figures draw them: all seven
+    together, each alone, and the trade on the market."""
+    judged = numbers["judged"]
+
+    def rows(found: dict) -> list:
+        named = [("All seven", found), *((NAMES[name], found["each"][name]) for name in CHAIN),
+                 ("Market trading", found["trade_alone"])]
+        return [[name, [one["low"], one["gain"], one["high"]]] for name, one in named]
+
+    return {
+        "of": f"{judged['days']} days, {judged['first']} to {judged['last']} (UTC)",
+        "size": SIZE,
+        "groups": {price: rows(numbers[price]) for price in PRICE},
+    }
+
+
 # --- the rules on made-up histories ------------------------------------------
 
 KINDS = [("nothing", 0), ("explains", 0.01), ("explains", 0.02), ("explains", 0.03),
@@ -447,11 +469,12 @@ def main(out: Path | None = None) -> int:
     """Compute everything the article claims, and write it down."""
     pinned()
     data = published()
+    numbers = measure(data["price"], measures(data))
     results = write(
         out or HERE / "results.json",
         rows=data["price"],
-        numbers=measure(data["price"], measures(data)),
-        charts={},
+        numbers=numbers,
+        charts={"gains": gains(numbers)},
         libraries={"numpy": numpy.__version__, "scipy": scipy.__version__},
         price_derived=True,
     )

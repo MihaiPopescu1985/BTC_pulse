@@ -162,3 +162,38 @@ def test_the_rules_find_nothing_where_nothing_is(analysis):
 
 def test_the_rules_find_what_is_there(analysis):
     assert analysis.made_up("explains", 0.1, 1) == ("yes", "yes")
+
+
+def test_the_figures_draw_what_the_results_hold():
+    results = json.loads(RESULTS.read_text("utf-8"))
+    for price, rows in results["charts"]["gains"]["groups"].items():
+        held = results["numbers"][price]
+        drawn = dict(rows)
+        assert len(rows) == 9
+        for name, one in (("All seven", held), ("Bitcoin moved", held["each"]["bitcoin_moved"]),
+                          ("Market trading", held["trade_alone"])):
+            assert drawn[name] == [one["low"], one["gain"], one["high"]]
+
+
+def test_what_the_text_says_in_words_is_in_the_results():
+    """No citation holds these sentences to the figures, so this does."""
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    far, way = held["how_far"], held["which_way"]
+    assert far["answer"] == way["answer"] == "no"
+    # Slightly worse with the chain, and not surely so.
+    assert all(one["gain"] < 0 < one["high"] < held["size"] for one in (far, way))
+    # None of the seven alone has a range above zero, or a gain of 1%.
+    for one in (far, way):
+        assert all(each["low"] < 0 and each["gain"] < 0.005 for each in one["each"].values())
+    assert max(far["each"], key=lambda name: far["each"][name]["gain"]) == "bitcoin_moved"
+    # The price's own past: a lot about how far, and nothing seen about which way.
+    assert far["price_only"]["low"] > 0.3
+    assert way["price_only"]["low"] < 0 < way["price_only"]["high"]
+    # The market's trade, for how far only, and the chain when it is known.
+    trade = far["trade_alone"]
+    assert min(trade["low"], trade["first_half"], trade["second_half"]) > 0
+    assert way["trade_alone"]["high"] < 0.001
+    assert all(one["knowing_trade"]["gain"] < 0 for one in (far, way))
+    # Seven days: not clear for how far, and worse for which way.
+    assert far["next_seven_days"]["low"] < 0 < held["size"] < far["next_seven_days"]["high"]
+    assert way["next_seven_days"]["high"] < 0
