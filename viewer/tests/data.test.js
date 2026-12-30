@@ -265,7 +265,7 @@ test("every source names every file", () => {
     // beside it, not today's, or it reports when the live sync last ran as
     // though it were when the snapshot was written.
     assert.deepEqual(Object.keys(source.paths).sort(),
-      ["addresses", "amounts", "catalog", "coins", "fees", "price", "txSize"]);
+      ["addresses", "amounts", "catalog", "coins", "fees", "forecast", "price", "txSize"]);
   }
 });
 

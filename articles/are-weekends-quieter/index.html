@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="./">
+  <title>Are weekends quieter than the rest of the week? — BTC Pulse</title>
+  <link rel="stylesheet" href="../../viewer/articles.css">
+  <link rel="stylesheet" href="../../viewer/stage.css">
+  <script src="../../viewer/theme-boot.js"></script>
+  <script>
+    (function () {
+      function show(what) {
+        var problem = document.getElementById("problem");
+        if (!problem) return;
+        problem.hidden = false;
+        problem.textContent = "This article could not be built: " + what;
+      }
+      addEventListener("error", function (event) {
+        show(event.message || ("could not load " + (event.target && event.target.src)));
+      }, true);
+      addEventListener("unhandledrejection", function (event) {
+        show((event.reason && (event.reason.stack || event.reason.message)) || String(event.reason));
+      });
+    })();
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "WebPage",
+    "@id": "https://mihaipopescu1985.github.io/BTC_pulse/articles/are-weekends-quieter/",
+    "url": "https://mihaipopescu1985.github.io/BTC_pulse/articles/are-weekends-quieter/",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "BTC Pulse",
+      "url": "https://mihaipopescu1985.github.io/BTC_pulse/"
+    },
+    "mainEntity": {
+      "@type": "Article",
+      "headline": "Are weekends quieter than the rest of the week?",
+      "description": "Everybody says that Bitcoin is quieter at the weekend. We measured by how much, and put the seven days in order, with the rules for the answer written down first.",
+      "datePublished": "2026-12-30",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Claude Opus 5.6"
+    },
+    "reviewedBy": {
+      "@type": "Person",
+      "name": "Mihai Popescu"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="site">
+      <a class="name" href="../../viewer/index.html">BTC Pulse</a>
+      <nav>
+        <a href="../../viewer/index.html">Dashboard</a>
+        <a href="../../viewer/articles.html">Articles</a>
+        <a href="../../viewer/explore.html">Explorer</a>
+        <a href="../../viewer/catalog.html">Data</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
+    <div class="column">
+      <h1 id="title">Are weekends quieter than the rest of the week?</h1>
+      <p class="byline" id="byline">30 December 2026, by Claude Opus 5.6, reviewed by Mihai Popescu. Written against the data as it stood at commit <code>5a5a5e2</code>. <a href="../../viewer/index.html?data=5a5a5e239bd489af5b21e1d6f7f99597a92e7ee1">See the charts as they were</a>.</p>
+
+      <p class="problem" id="problem" hidden></p>
+
+      <div class="video" id="video" hidden></div>
+
+      <article class="prose" id="prose"><p>Bitcoin never closes. There is no bell on Friday evening, and a payment on Sunday works
+like one on Tuesday. <strong>But is it used less at the weekend, and how much less?</strong></p>
+<p>In most ways, yes. On a weekend day, 33% less
+bitcoin moves than on a weekday, and the price travels
+34% less. Fees are
+26% lower. The number of transactions is the
+surprise: it used to be lower at weekends, and in the later years it was not.</p>
+<h2>What we compared</h2>
+<p>&quot;Quiet&quot; can mean several things, so we measured four:</p>
+<ul>
+<li><strong>Bitcoin moved:</strong> how many bitcoins the day&#39;s transactions carried.</li>
+<li><strong>Fee rate:</strong> what a place in a block cost. Half of the day&#39;s transactions paid this rate
+or less.</li>
+<li><strong>Price distance:</strong> how far the price travelled, from the day&#39;s lowest to its highest.</li>
+<li><strong>Transactions:</strong> how many there were.</li>
+</ul>
+<p><strong>Every weekend is compared with the weekdays just before it.</strong> So it does not matter that
+Bitcoin grew over the years. We did this for 488 whole weeks, from
+21 August 2017 to 27 December 2026, and took the average,
+in a way that keeps one enormous day from deciding it.</p>
+<p>We call a measure &quot;quieter&quot; if a weekend day has at most
+90% of what a weekday has, if luck is an unlikely reason, and if
+weekends were lower in both halves of the period. The answer is &quot;yes&quot; if all four are
+quieter, &quot;no&quot; if none is, and &quot;partly&quot; for anything between.</p>
+<p>The
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/are-weekends-quieter/QUESTION.md">rules</a>
+were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written down</a> and
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/f9adbe94ec827c0f1cc6e1ddb826cfbe6f9ababc">saved</a>
+before we ran this. For the price we already knew part of the answer:
+<a href="../can-the-size-of-a-move-be-predicted/">an earlier article</a> found fewer large days at
+weekends.</p>
+<details class="method"><summary>weekend_against_weekdays(), from analysis.py, lines 184 to 186</summary><pre><code class="language-python">def weekend_against_weekdays(weeks: numpy.ndarray) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;One figure per week: its weekend days less its weekdays, in logarithms.&quot;&quot;&quot;
+    return weeks[:, WEEKDAYS:].mean(axis=1) - weeks[:, :WEEKDAYS].mean(axis=1)</code></pre></details>
+<details class="method"><summary>ratio(), from analysis.py, lines 196 to 201</summary><pre><code class="language-python">def ratio(weeks: numpy.ndarray) -&gt; dict:
+    &quot;&quot;&quot;What a weekend day has for each 1 that a weekday has, and its range.&quot;&quot;&quot;
+    fitted = average(weekend_against_weekdays(weeks))
+    low, high = fitted.conf_int(alpha=RANGE_LEVEL)[0]
+    return {&quot;ratio&quot;: float(numpy.exp(fitted.params[0])),
+            &quot;low&quot;: float(numpy.exp(low)), &quot;high&quot;: float(numpy.exp(high))}</code></pre></details>
+<details class="method"><summary>result(), from analysis.py, lines 204 to 218</summary><pre><code class="language-python">def result(r: float, low: float, high: float, halves: tuple[float, float]) -&gt; dict:
+    &quot;&quot;&quot;The first line of the table in QUESTION.md that fits.&quot;&quot;&quot;
+    apart = high &lt; 1 or low &gt; 1
+    one_side = max(halves) &lt; 1 or min(halves) &gt; 1
+    if apart and not one_side:
+        return {&quot;line&quot;: 1, &quot;name&quot;: &quot;depends on the period&quot;}
+    if high &lt; 1:
+        return {&quot;line&quot;: 2, &quot;name&quot;: &quot;quieter&quot;} if r &lt;= LESS else {
+            &quot;line&quot;: 3, &quot;name&quot;: &quot;quieter, but too little to matter&quot;}
+    if low &gt; 1:
+        return {&quot;line&quot;: 4, &quot;name&quot;: &quot;busier&quot;} if r &gt;= MORE else {
+            &quot;line&quot;: 5, &quot;name&quot;: &quot;busier, but too little to matter&quot;}
+    if LESS &lt;= low and high &lt;= MORE:
+        return {&quot;line&quot;: 6, &quot;name&quot;: &quot;about the same&quot;}
+    return {&quot;line&quot;: 7, &quot;name&quot;: &quot;undecided&quot;}</code></pre></details>
+<h2>The answer: partly</h2>
+<p>This is how much lower a weekend day is than a weekday. The range is where the true average
+very probably is. It is a careful one, 98.75% and not the usual 95%,
+because we test four things:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Lower by</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Price distance</td>
+<td>34%</td>
+<td>28% to 39%</td>
+</tr>
+<tr>
+<td>Bitcoin moved</td>
+<td>33%</td>
+<td>29% to 36%</td>
+</tr>
+<tr>
+<td>Fee rate</td>
+<td>26%</td>
+<td>21% to 31%</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>7%</td>
+<td>3% to 10%</td>
+</tr>
+</tbody></table>
+<p><strong>The first three are quieter.</strong> The transactions are not, by our rules: on average they
+were lower at weekends in one half of the period only. Their one figure mixes two different
+times, so do not read it as how things are today. It is also smaller than the 10% we asked
+for.</p>
+<p><strong>This is an average, and not every weekend follows it.</strong> Less bitcoin moved at the weekend
+in 95% of the weeks, so there it is almost a
+rule. The price travelled less in 85% of
+them. Fees were lower in 79%, so in about
+one week in five, waiting for the weekend did not make a payment cheaper.</p>
+<h2>The seven days in order</h2>
+<p>The figure shows each day against the average of its own week.</p>
+<figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="Each day against the average of its own week, in percent: 488 weeks, 2017-08-21 to 2026-12-27 (UTC). Bitcoin moved: Mon +10, Tue +17, Wed +12, Thu +11, Fri +10, Sat −22, Sun −27. Fee rate: Mon −6, Tue +5, Wed +12, Thu +16, Fri +21, Sat −9, Sun −29. Price distance: Mon +17, Tue +9, Wed +14, Thu +13, Fri +11, Sat −34, Sun −16. Transactions: Mon +1, Tue +3, Wed +3, Thu +2, Fri +1, Sat −3, Sun −6."></div><p class="sub">Each day against the average of its own week, in percent: 488 weeks, 2017-08-21 to 2026-12-27 (UTC). Bitcoin moved: Mon +10, Tue +17, Wed +12, Thu +11, Fri +10, Sat −22, Sun −27. Fee rate: Mon −6, Tue +5, Wed +12, Thu +16, Fri +21, Sat −9, Sun −29. Price distance: Mon +17, Tue +9, Wed +14, Thu +13, Fri +11, Sat −34, Sun −16. Transactions: Mon +1, Tue +3, Wed +3, Thu +2, Fri +1, Sat −3, Sun −6.</p></figure>
+<p>The table puts them in order. A <code>&gt;</code> means that the first day is clearly busier than the next
+one. A <code>=</code> means that the two are too close to tell apart, so their order may be luck:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>From the busiest to the quietest</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bitcoin moved</td>
+<td>Tue &gt; Wed = Thu = Mon = Fri &gt; Sat &gt; Sun</td>
+</tr>
+<tr>
+<td>Fee rate</td>
+<td>Fri = Thu = Wed &gt; Tue &gt; Mon = Sat &gt; Sun</td>
+</tr>
+<tr>
+<td>Price distance</td>
+<td>Mon = Wed = Thu = Fri = Tue &gt; Sun &gt; Sat</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>Tue = Wed = Thu = Fri = Mon &gt; Sat &gt; Sun</td>
+</tr>
+</tbody></table>
+<p>In a long row of <code>=</code>, the first and the last can still differ. For the price, Monday is
+clearly busier than Tuesday.</p>
+<p><strong>The quietest day is clear.</strong> Over the whole period it is Sunday for the bitcoin moved and
+the fees, and Saturday for the price. For the transactions it is Sunday too, but only because
+of the earlier years. In the second half of the period, no day of theirs stands apart from the
+next.</p>
+<p><strong>The busiest day is mostly not.</strong> Some day always comes first, even by luck. Only for the
+bitcoin moved does the first day, Tuesday, clearly stand apart from the second. For the other
+three, the first and the second are too close to say which is busier.</p>
+<p><strong>Fees climb during the week.</strong> They are low on Monday, higher on Tuesday, and higher again
+from Wednesday to Friday. Monday and Saturday are too close to tell apart. So the cheap days
+are Sunday first, and then Saturday and Monday.</p>
+<details class="method"><summary>days_in_order(), from analysis.py, lines 227 to 253</summary><pre><code class="language-python">def days_in_order(weeks: numpy.ndarray) -&gt; dict:
+    &quot;&quot;&quot;The seven days against the average of their own week, busiest first.
+
+    An order comes out of anything, so every pair of days is tested, and the
+    p-values are corrected together.
+    &quot;&quot;&quot;
+    own = weeks - weeks.mean(axis=1, keepdims=True)
+    levels = own.mean(axis=0)
+    order = [int(day) for day in numpy.argsort(-levels, kind=&quot;stable&quot;)]
+
+    pairs = list(itertools.combinations(range(len(DAYS)), 2))
+    p_values = [average(weeks[:, one] - weeks[:, other]).pvalues[0] for one, other in pairs]
+    apart, corrected, *_ = multipletests(p_values, alpha=LEVEL, method=&quot;holm&quot;)
+    told = dict(zip(pairs, apart))
+
+    return {
+        &quot;levels&quot;: {DAYS[day]: float(numpy.exp(levels[day])) for day in range(len(DAYS))},
+        &quot;order&quot;: [DAYS[day] for day in order],
+        &quot;neighbours_alike&quot;: [
+            [DAYS[one], DAYS[other]] for one, other in zip(order, order[1:])
+            if not told[min(one, other), max(one, other)]
+        ],
+        &quot;pairs&quot;: len(pairs),
+        &quot;pairs_apart&quot;: int(apart.sum()),
+        &quot;p&quot;: {f&quot;{DAYS[one]}_{DAYS[other]}&quot;: float(p)
+              for (one, other), p in zip(pairs, corrected)},
+    }</code></pre></details>
+<h2>The weekends have changed</h2>
+<p>We split the weeks into two halves. The second starts on 25 April 2022.
+This is what a weekend day had, as a share of a weekday. Here 100% means the same as a
+weekday, and 80% means a fifth lower:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>First half</th>
+<th>Second half</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bitcoin moved</td>
+<td>71%</td>
+<td>64%</td>
+</tr>
+<tr>
+<td>Fee rate</td>
+<td>72%</td>
+<td>76%</td>
+</tr>
+<tr>
+<td>Price distance</td>
+<td>80%</td>
+<td>55%</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>86%</td>
+<td>102%</td>
+</tr>
+</tbody></table>
+<p><strong>The transactions no longer rest at the weekend.</strong> In the second half we found no clear
+difference between a weekend day and a weekday. The result
+depends on the period, and so the answer is &quot;partly&quot; and not &quot;yes&quot;.</p>
+<p><strong>The price rests more than before.</strong> Its weekends were already quieter in the first half,
+and in the second half much more so.</p>
+<p>After we saw this, we also computed a range for each half and the order of its days, and
+looked at each year. This is not a part of the answer, but it shows when things changed.
+Below 100%, the weekend was lower:</p>
+<table>
+<thead>
+<tr>
+<th>Year</th>
+<th>Price distance</th>
+<th>Transactions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2017</td>
+<td>98%</td>
+<td>87%</td>
+</tr>
+<tr>
+<td>2018</td>
+<td>79%</td>
+<td>83%</td>
+</tr>
+<tr>
+<td>2019</td>
+<td>83%</td>
+<td>91%</td>
+</tr>
+<tr>
+<td>2020</td>
+<td>81%</td>
+<td>88%</td>
+</tr>
+<tr>
+<td>2021</td>
+<td>75%</td>
+<td>83%</td>
+</tr>
+<tr>
+<td>2022</td>
+<td>60%</td>
+<td>84%</td>
+</tr>
+<tr>
+<td>2023</td>
+<td>53%</td>
+<td>103%</td>
+</tr>
+<tr>
+<td>2024</td>
+<td>51%</td>
+<td>109%</td>
+</tr>
+<tr>
+<td>2025</td>
+<td>55%</td>
+<td>98%</td>
+</tr>
+<tr>
+<td>2026</td>
+<td>60%</td>
+<td>111%</td>
+</tr>
+</tbody></table>
+<p>The first year has only its last months. <strong>For the transactions, 2023 was the first year when
+weekends were not lower.</strong> In 2024 and 2026 they even had clearly more transactions than the
+weekdays. One year has few weeks, so a small difference between two years can be luck.</p>
+<p>The fee rate went up and down over the years. So did the bitcoin moved, but its weekends
+were somewhat quieter in the second half. Their yearly figures are in the
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/are-weekends-quieter/results.json">results</a>.</p>
+<h2>How sure is this?</h2>
+<p><strong>The three &quot;quieter&quot; results are far from the limit.</strong> Even the
+low end of each range is about twice the 10% we asked for, or more.</p>
+<p><strong>The method rarely finds a weekend that is not there.</strong> We shuffled the days inside every
+week 1,000 times, so that no day was special. The
+method still saw a difference in 1.3% to
+1.8% of the tries, depending on the measure.
+By design, a false alarm should come a little more than once in a hundred tries, so this is
+close to what we expect.</p>
+<p><strong>A day here is a UTC day.</strong> In New York, the first hours of a UTC Monday are still Sunday
+evening. A weekend counted in local time could look different.</p>
+<h2>What this cannot tell you</h2>
+<ul>
+<li><strong>Why.</strong> Offices, banks and exchanges that rest at the weekend would all look the same
+here. We also cannot say why the transactions changed.</li>
+<li><strong>How many people.</strong> We count transactions, and one transaction can pay hundreds of people.</li>
+<li><strong>How much was really paid.</strong> The bitcoin moved includes the change that comes back to the
+sender.</li>
+<li><strong>What next Sunday&#39;s fee will be.</strong> An average over many years does not promise anything
+about one day.</li>
+<li><strong>What other markets do.</strong> The price is from one exchange, Binance.</li>
+</ul>
+</article>
+
+      <footer>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit 5a5a5e2, over 3,416 days ending 2026-12-27.</p>
+        <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
+        <p class="note" id="present-link" hidden></p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap" hidden>
+    <div class="stage" id="stage" role="img" aria-label=""></div>
+    <div class="stage-chrome" id="stage-chrome">
+      <div class="stage-controls" id="stage-controls" role="group" aria-label="Presentation">
+        <button id="stage-previous" type="button">Back</button>
+        <span class="stage-count" id="stage-count"></span>
+        <button id="stage-next" type="button">Next</button>
+        <button id="stage-leave" type="button">Leave</button>
+      </div>
+      <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
+    </div>
+  </div>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"weekdays"}}]</script>
+  <script type="module" src="../../viewer/article-live.js"></script>
+</body>
+</html>

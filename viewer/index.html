@@ -27,9 +27,9 @@
     <h1>BTC Pulse</h1>
     <p class="lede">
       Bitcoin's chain and its price, drawn from the published datasets every
-      time this page is opened. Nothing here is stored or precomputed: the
-      figures below are computed in your browser from the same files you can
-      download. The day still in progress is drawn apart from the days that
+      time this page is opened. The figures below are computed in your browser
+      from the same files you can download. Only the forecast is written down
+      beforehand, because a forecast made afterwards proves nothing. The day still in progress is drawn apart from the days that
       finished, and nothing is counted from it.
     </p>
 
@@ -110,6 +110,35 @@
            aria-label="Coins created less coins spent per UTC day, above and below zero"></div>
     </section>
     </div>
+
+    <section class="panel" id="panel-forecast" hidden>
+      <h2>Will the price travel far today?</h2>
+      <p class="answer" id="forecast-chance"></p>
+      <div class="sub" id="forecast-score"></div>
+
+      <table class="matches" id="forecast-table" hidden>
+        <thead>
+          <tr>
+            <th scope="col">Who gives the chance</th>
+            <th scope="col">Average miss</th>
+            <th scope="col">Right side of 50%</th>
+          </tr>
+        </thead>
+        <tbody id="forecast-list"></tbody>
+      </table>
+
+      <p class="note">
+        How far a day travels is its highest price against its lowest, and usual
+        is the middle one of the 364 days before it. The rule looks at the last
+        two weeks and at the calendar, and it never changes. A miss is the
+        distance between the chance and what happened, squared, so lower is
+        better. The prices are Binance's, on Binance's terms.
+      </p>
+      <p class="note" id="forecast-decided"></p>
+      <p class="note">
+        It does not say whether the price will rise or fall.
+      </p>
+    </section>
 
     <section class="panel" id="panel-similar">
       <h2>Which earlier weeks looked like this one?</h2>

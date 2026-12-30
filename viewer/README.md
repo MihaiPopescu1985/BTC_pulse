@@ -204,8 +204,9 @@ Three things an article may write that ordinary Markdown does not:
   `years`, a bar for each year with the fitted line over them, `lengths`,
   a bar for each length of history with what luck alone leaves, `needed`,
   how often each kind of predictor has to be right, `tries`, the money of the
-  best of so many tries, on a log axis, and `calls`, how often a day was large
-  after each call of a rule. A result chart
+  best of so many tries, on a log axis, `calls`, how often a day was large
+  after each call of a rule, and `weekdays`, the seven days against their week,
+  a small chart for each measure. A result chart
   takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.
@@ -273,6 +274,7 @@ addresses.js      how the bitcoin is spread over addresses, and the two
 coins.js          whether bitcoin was being split into more coins or merged
 fees.js           whether a day's fee rate was high or low, against the year
                   before it
+forecast.js       the chance of the day, and its score beside two simpler rules
 similar.js        earlier windows whose candles resembled a chosen one,
                   and the sentence that says what was ranked against what
 snapshot.js       which commit the live datasets came from
