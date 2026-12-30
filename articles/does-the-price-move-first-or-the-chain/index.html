@@ -50,17 +50,137 @@
       <article class="prose" id="prose"><p>Every bitcoin payment is written in a public record, the chain. So people watch it: when a lot
 of bitcoin moves, they expect the price to move next. <strong>But maybe it is the other way round, and
 the chain only reacts to the price.</strong></p>
-<p>This article measures it. We take seven things about the chain, such as how much bitcoin
-moved and what it cost to send. For each one we ask two questions. Does today on the chain say
-something about tomorrow&#39;s price? And does today&#39;s price say something about tomorrow on the
-chain?</p>
-<p><strong>The analysis has run and the text is not written yet.</strong> The figures are in
-<code>results.json</code>. The method, and what would count as an answer, were written down in
-<code>QUESTION.md</code> before.</p>
+<p>We checked 3,387 days. <strong>We could not show that either comes first.</strong> What
+links them happens mostly on the same day. And nothing we measured on the chain said much about
+whether the price would go up or down the next day.</p>
+<h2>What did we compare?</h2>
+<p><strong>Two things about the price of a day:</strong> how far it travelled, from its lowest to its highest,
+and which way it went.</p>
+<p><strong>Seven things about the chain:</strong></p>
+<ul>
+<li><strong>Bitcoin moved:</strong> how much was sent.</li>
+<li><strong>Transactions:</strong> how many there were.</li>
+<li><strong>Very large ones:</strong> what share of them moved 1000 bitcoin or more.</li>
+<li><strong>Fee rate:</strong> what it cost to send.</li>
+<li><strong>Splitting:</strong> whether coins were split into more coins or merged into fewer.</li>
+<li><strong>Largest holders:</strong> whether addresses with 1000 bitcoin or more gained or lost.</li>
+<li><strong>Addresses:</strong> whether more addresses held bitcoin.</li>
+</ul>
+<p>For each pair we asked twice. Does today&#39;s price say something about tomorrow on the chain?
+And does today on the chain say something about tomorrow&#39;s price?</p>
+<h2>How do we know that a day says something new?</h2>
+<p><strong>We take out what was known already.</strong> Weekends are <a href="../are-weekends-quieter/">quieter</a>, and a
+wild day is often followed by another. So we compare each day with its own last month. Then we
+take out what the day of the week and the last seven days already say about tomorrow. We
+look only at what is left. For which way the price goes, we use the change itself.</p>
+<p><strong>Then we measure the link.</strong> At 0, today in the one says nothing new about tomorrow in the
+other. At 1, or at −1, it says everything. We decided that a link matters from
+0.1. That is already small: today would then explain one part in a hundred of what
+is left.</p>
+<p><strong>&quot;First&quot; needs two things.</strong> The price comes first only if it says something about the chain&#39;s
+next day, and the chain is shown to say little about the price&#39;s next day. Not finding something
+is not enough.</p>
+<p>We <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/does-the-price-move-first-or-the-chain/QUESTION.md">wrote the rules down</a>
+and <a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/b8daa30c7d71fcdfef4158c7fb652668cc2105e9">saved them</a>
+before we compared any day with the next. We expected that the chain would follow how far the price
+travels.</p>
+<details class="method"><summary>says(), from analysis.py, lines 246 to 259</summary><pre><code class="language-python">def says(one: numpy.ndarray, other: numpy.ndarray, weekday: numpy.ndarray) -&gt; dict:
+    &quot;&quot;&quot;What a day of the one says about the next day of the other.&quot;&quot;&quot;
+    judged = numpy.arange(BEFORE, len(other))
+    known = known_before(other, judged, weekday)
+    today, tomorrow = left_of(one[judged - 1], known), left_of(other[judged], known)
+    fitted = statsmodels.api.OLS(tomorrow, today).fit(
+        cov_type=&quot;HAC&quot;, cov_kwds={&quot;maxlags&quot;: HAC_LAGS})
+    r = float(fitted.params[0])
+    low, high = (float(end) for end in fitted.conf_int(LEVEL)[0])
+    middle = len(judged) // 2
+    halves = tuple(float(numpy.corrcoef(today[half], tomorrow[half])[0, 1])
+                   for half in (slice(0, middle), slice(middle, None)))
+    return {&quot;r&quot;: r, &quot;low&quot;: low, &quot;high&quot;: high, &quot;first_half&quot;: halves[0],
+            &quot;second_half&quot;: halves[1], &quot;result&quot;: named(r, low, high, halves)}</code></pre></details>
+<details class="method"><summary>named(), from analysis.py, lines 239 to 243</summary><pre><code class="language-python">def named(r: float, low: float, high: float, halves: tuple[float, float]) -&gt; str:
+    &quot;&quot;&quot;The first table of QUESTION.md.&quot;&quot;&quot;
+    if (low &gt; 0 or high &lt; 0) and abs(r) &gt;= SIZE and halves[0] * halves[1] &gt; 0:
+        return &quot;says something&quot;
+    return &quot;says little&quot; if -SIZE &lt; low and high &lt; SIZE else &quot;open&quot;</code></pre></details>
+<details class="method"><summary>pair(), from analysis.py, lines 288 to 295</summary><pre><code class="language-python">def pair(price_about_chain: str, chain_about_price: str) -&gt; str:
+    &quot;&quot;&quot;The second table of QUESTION.md.&quot;&quot;&quot;
+    return {
+        (&quot;says something&quot;, &quot;says little&quot;): &quot;price first&quot;,
+        (&quot;says little&quot;, &quot;says something&quot;): &quot;chain first&quot;,
+        (&quot;says something&quot;, &quot;says something&quot;): &quot;both ways&quot;,
+        (&quot;says little&quot;, &quot;says little&quot;): &quot;neither&quot;,
+    }.get((price_about_chain, chain_about_price), &quot;open&quot;)</code></pre></details>
+<h2>The answer: open</h2>
+<p>Fourteen pairs, both ways round, make 28 tests:</p>
+<table>
+<thead>
+<tr>
+<th>Today says about the other&#39;s tomorrow</th>
+<th>Tests</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Something that matters</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Little, and we could show it</td>
+<td>20</td>
+</tr>
+<tr>
+<td>Not clear</td>
+<td>8</td>
+</tr>
+</tbody></table>
+<p>By our rules the answer is open. But it is not empty: <strong>no link to the next day was large enough
+to matter.</strong> The ones that are not clear could still be a little larger than they look. For the
+strongest of them, the range that our test allows goes up to
+0.14.</p>
+<p>We had expected that the chain follows how far the price travels. We could not confirm it.</p>
+<h3>How far the price travels</h3>
+<figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="The chain and how far the price travels: 3387 days, 2017-09-21 to 2026-12-29 (UTC). 0 is no relation and 1 is a perfect one. The figures are for the same day; price today, chain tomorrow; chain today, price tomorrow. Bitcoin moved: 0.23, 0.06, 0.09. Transactions: −0.02, −0.03, 0.00. Very large ones: 0.19, 0.08, 0.06. Fee rate: 0.11, 0.08, 0.04. Splitting: 0.00, 0.02, 0.01. Largest holders: 0.00, 0.04, 0.04. Addresses: 0.02, 0.02, 0.00. Between the dashed lines, at −0.1 and 0.1, it is too small to matter."></div><p class="sub">The chain and how far the price travels: 3387 days, 2017-09-21 to 2026-12-29 (UTC). 0 is no relation and 1 is a perfect one. The figures are for the same day; price today, chain tomorrow; chain today, price tomorrow. Bitcoin moved: 0.23, 0.06, 0.09. Transactions: −0.02, −0.03, 0.00. Very large ones: 0.19, 0.08, 0.06. Fee rate: 0.11, 0.08, 0.04. Splitting: 0.00, 0.02, 0.01. Largest holders: 0.00, 0.04, 0.04. Addresses: 0.02, 0.02, 0.00. Between the dashed lines, at −0.1 and 0.1, it is too small to matter.</p></figure>
+<p><strong>The link is mostly on the same day.</strong> On days when the price travels far, more bitcoin moves,
+more of the transactions are very large, and it costs more to send. These are the three marks on
+the right of the figure, from about 0.1
+to about 0.2. That is not strong either.</p>
+<p><strong>By the next day most of it is gone.</strong> The highest is bitcoin moved, which says
+0.09 about how far the price travels
+tomorrow. The other way round it is
+0.06. The two are too close to say that
+one comes first.</p>
+<p>For transactions, splitting and addresses we could show that both ways are small.</p>
+<h3>Which way the price goes</h3>
+<figure class="figure tall"><div class="plot" id="figure-2" role="img" aria-label="The chain and which way the price goes: 3387 days, 2017-09-21 to 2026-12-29 (UTC). 0 is no relation and 1 is a perfect one. The figures are for the same day; price today, chain tomorrow; chain today, price tomorrow. Bitcoin moved: −0.02, 0.00, 0.01. Transactions: 0.04, 0.06, 0.01. Very large ones: −0.02, −0.03, −0.02. Fee rate: 0.01, 0.06, 0.00. Splitting: 0.01, −0.03, −0.01. Largest holders: 0.00, 0.03, 0.00. Addresses: 0.04, 0.00, −0.01. Between the dashed lines, at −0.1 and 0.1, it is too small to matter."></div><p class="sub">The chain and which way the price goes: 3387 days, 2017-09-21 to 2026-12-29 (UTC). 0 is no relation and 1 is a perfect one. The figures are for the same day; price today, chain tomorrow; chain today, price tomorrow. Bitcoin moved: −0.02, 0.00, 0.01. Transactions: 0.04, 0.06, 0.01. Very large ones: −0.02, −0.03, −0.02. Fee rate: 0.01, 0.06, 0.00. Splitting: 0.01, −0.03, −0.01. Largest holders: 0.00, 0.03, 0.00. Addresses: 0.04, 0.00, −0.01. Between the dashed lines, at −0.1 and 0.1, it is too small to matter.</p></figure>
+<p><strong>This is our clearest result.</strong> For all seven, we could show that the chain says little about
+whether tomorrow&#39;s price goes up or down. Even on the same day there is almost no link.</p>
+<p>The other way round, five of the seven are small too. For the fee rate and the number of
+transactions it is not clear.</p>
+<h2>Are the small links real?</h2>
+<p><strong>Some probably are.</strong> For six of the 28 tests, luck alone would hardly give
+such a result, but the link is smaller than 0.1. Our rules had no name for that, so
+these six count as &quot;not clear&quot;. The largest is the one above, for bitcoin moved.</p>
+<p><strong>A small link does not show who leads.</strong> Imagine that some news excites people for a week. Then
+the price travels far on all those days, and more bitcoin moves on all of them. One day of the
+chain can then say a little about the next day of the price, although neither leads the other.</p>
+<h2>What if the reaction takes longer?</h2>
+<p>We also looked at the average of the next seven days in place of the next day. This does not
+decide anything. No link was much above 0.1 there either.</p>
+<h2>What this cannot tell you</h2>
+<ul>
+<li><strong>Who is first within a day.</strong> We have one value for each day. If the chain reacts in an hour,
+both are on the same day here. To see it, we would need the price and the chain by the hour.</li>
+<li><strong>What causes what.</strong> The same news can move both.</li>
+<li><strong>What happens inside exchanges.</strong> Most trading is there, and it is not written on the chain.</li>
+<li><strong>Small delays.</strong> A payment is on the chain only when it is in a block, so the chain can look a
+little late.</li>
+<li><strong>Whether something else on the chain says more.</strong> We tried seven measures, one at a time, and not
+several together.</li>
+</ul>
 </article>
 
       <footer>
-        <p class="note" id="footnote"></p>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit 6a3ed7e, over 3,422 days ending 2026-12-29.</p>
         <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
         <p class="note" id="present-link" hidden></p>
       </footer>
@@ -79,7 +199,7 @@ chain?</p>
       <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
     </div>
   </div>
-  <script type="application/json" id="figures">[]</script>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"nextday","of":"how_far"}},{"id":"figure-2","spec":{"chart":"nextday","of":"which_way"}}]</script>
   <script type="module" src="../../viewer/article-live.js"></script>
 </body>
 </html>

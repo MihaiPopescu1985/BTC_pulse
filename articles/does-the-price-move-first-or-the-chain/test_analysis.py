@@ -165,3 +165,41 @@ def test_the_measures_are_of_the_day_they_stand_on(analysis):
 
 def test_the_rules_find_nothing_where_nothing_is(analysis):
     assert analysis.made_up(1)["nothing to do with each other"] == (LITTLE, LITTLE)
+
+
+def test_the_figures_draw_what_the_results_hold():
+    results = json.loads(RESULTS.read_text("utf-8"))
+    for price, groups in results["charts"]["nextday"]["groups"].items():
+        held = results["numbers"][price]["each"]
+        assert len(groups) == len(held) == 7
+        moved = dict(groups)["Bitcoin moved"]
+        assert moved[1:] == [held["bitcoin_moved"][way]["r"]
+                             for way in ("price_about_chain", "chain_about_price")]
+
+
+def test_what_the_text_says_in_words_is_in_the_results():
+    """No citation holds these sentences to the figures, so this does."""
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    far, way = held["how_far"], held["which_way"]
+    assert far["answer"] == way["answer"] == "open"
+    assert held["results"]["says_something"] == 0
+    # The chain says little about which way, in all seven.
+    assert {one["chain_about_price"]["result"] for one in way["each"].values()} == {LITTLE}
+    assert {name for name, one in way["each"].items()
+            if one["price_about_chain"]["result"] == OPEN} == {"fee_rate", "transactions"}
+    assert {name for name, one in far["each"].items() if one["pair"] == "neither"} == {
+        "transactions", "splitting", "addresses"}
+    # Surely there, and small.
+    small = [one[name] for side in (far, way) for one in side["each"].values()
+             for name in ("price_about_chain", "chain_about_price")
+             if one[name]["low"] * one[name]["high"] > 0]
+    assert len(small) == 6 and all(one["result"] == OPEN and one["r"] < 0.1 for one in small)
+    # Three stand out on the same day, for how far, and none for which way.
+    same = {name: one["price_about_chain"]["same_day"] for name, one in far["each"].items()}
+    assert sorted(same, key=same.get)[-3:] == ["fee_rate", "very_large", "bitcoin_moved"]
+    assert max(abs(one[name]["same_day"]) for one in way["each"].values()
+               for name in ("price_about_chain", "chain_about_price")) < 0.05
+    # The average of the next seven days shows nothing larger to speak of.
+    assert max(abs(one[name]["next_seven_days"]) for side in (far, way)
+               for one in side["each"].values()
+               for name in ("price_about_chain", "chain_about_price")) < 0.11

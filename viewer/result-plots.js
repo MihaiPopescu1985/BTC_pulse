@@ -320,6 +320,29 @@ export function callsChart({ groups, kinds, width = 900 }) {
   });
 }
 
+/**
+ * What a day of the one says about the next day of the other, both ways round
+ * and beside the same day: one row for each measure of the chain.
+ *
+ * The marks carry no figures: three of them often stand on each other, and the
+ * sentence under the figure has them all.
+ *
+ * @param {Array<[string, number[]]>} groups
+ * @param {number} size  from where a relation matters, in either direction
+ */
+export function nextDayChart({ groups, kinds, size, width = 900 }) {
+  const furthest = Math.max(size, ...groups.flatMap(([, values]) => values.map(Math.abs)));
+  // One tenth more than the furthest mark needs, and the same on both sides.
+  const end = (Math.floor(furthest * 10) + 1) / 10;
+  return marksByRow({
+    groups, kinds, width, line: [-size, size],
+    written: agreed, place: () => ({ show: false }),
+    axis: numberAxis({
+      format: (value) => `${Number(value.toFixed(1))}`.replace("-", "\u2212"), min: -end, max: end,
+    }),
+  });
+}
+
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** A difference with its sign, and a minus that is as wide as the plus. */
@@ -460,6 +483,7 @@ function smallBars({ groups, names, step, strong, written, width, figured = () =
 /**
  * Rows of marks, one mark for each kind, and a dashed line across them.
  *
+ * @param {number|number[]} line  where it stands, or where each of several does
  * @param {(value: number, index: number) => object} place  where the figure of a
  *   mark stands, by its value and its kind
  */
@@ -505,7 +529,7 @@ function marksByRow({ groups, kinds, line, axis, written, place, width }) {
           silent: true, symbol: "none",
           lineStyle: { color: token("--ink"), type: "dashed", width: 1.5 },
           label: { show: false },
-          data: [{ xAxis: line }],
+          data: [line].flat().map((at) => ({ xAxis: at })),
         },
       } : {}),
     })),

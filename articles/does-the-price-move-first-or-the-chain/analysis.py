@@ -356,6 +356,30 @@ def measure(rows: list[dict], values: dict[str, numpy.ndarray]) -> dict:
     }
 
 
+NAMES = {"bitcoin_moved": "Bitcoin moved", "transactions": "Transactions",
+         "very_large": "Very large ones", "fee_rate": "Fee rate", "splitting": "Splitting",
+         "largest_holders": "Largest holders", "addresses": "Addresses"}
+
+
+def next_days(numbers: dict) -> dict:
+    """The next day both ways round and the same day, as the article's figures
+    draw them. The same day was measured both ways round too, and hardly differs,
+    so the figure has the average."""
+    judged = numbers["judged"]
+    held = {price: [
+        [name, [round((one["price_about_chain"]["same_day"]
+                       + one["chain_about_price"]["same_day"]) / 2, 9),
+                one["price_about_chain"]["r"], one["chain_about_price"]["r"]]]
+        for name, one in ((NAMES[chain], numbers[price]["each"][chain]) for chain in CHAIN)]
+        for price in PRICE}
+    return {
+        "of": f"{judged['days']} days, {judged['first']} to {judged['last']} (UTC)",
+        "kinds": ["the same day", "price today, chain tomorrow", "chain today, price tomorrow"],
+        "size": SIZE,
+        "groups": held,
+    }
+
+
 # --- the rules on made-up histories ------------------------------------------
 
 
@@ -468,11 +492,12 @@ def main(out: Path | None = None) -> int:
     """Compute everything the article claims, and write it down."""
     pinned()
     data = published()
+    numbers = measure(data["price"], measures(data))
     results = write(
         out or HERE / "results.json",
         rows=data["price"],
-        numbers=measure(data["price"], measures(data)),
-        charts={},
+        numbers=numbers,
+        charts={"nextday": next_days(numbers)},
         libraries={
             "numpy": numpy.__version__,
             "scipy": scipy.__version__,

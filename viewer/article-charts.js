@@ -31,7 +31,7 @@ import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import {
-  acfChart, agreed, agreementChart, callsChart, histogramChart, lengthsChart, neededChart, pairsChart, sharesChart, signed, times,
+  acfChart, agreed, agreementChart, callsChart, histogramChart, lengthsChart, neededChart, nextDayChart, pairsChart, sharesChart, signed, times,
   triesChart, WEEKDAYS, weekdaysChart, yearsChart,
 } from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
@@ -43,9 +43,12 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
+
+/** What about the price a `nextday` chart compares with the chain. */
+export const PRICE_SIDES = { how_far: "how far the price travels", which_way: "which way the price goes" };
 
 const ALL = [...CHART_NAMES, ...RESULT_CHARTS];
 
@@ -71,6 +74,7 @@ const KEYS = {
   weekdays: ["chart"],
   agreement: ["chart"],
   pairs: ["chart"],
+  nextday: ["chart", "of"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -179,6 +183,13 @@ function readResultSpec(spec, where) {
         + `There are ${ACF_SERIES.join(", ")}.`);
     }
     return { chart: "acf", of: spec.of };
+  }
+  if (spec.chart === "nextday") {
+    if (!Object.hasOwn(PRICE_SIDES, spec.of ?? "")) {
+      throw new ArticleError(`${where}: a nextday block says what about the price, as "of". `
+        + `There are ${Object.keys(PRICE_SIDES).join(", ")}.`);
+    }
+    return { chart: "nextday", of: spec.of };
   }
   if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
@@ -477,6 +488,26 @@ function resultFigure(spec, results, { width }) {
       },
       about: `How often a day moved more than usual, after each call of the rule: ${of}. `
         + `${lines.join(". ")}. The dashed line is half of the days.`,
+      empty: false,
+      legend: true,
+    };
+  }
+
+  if (spec.chart === "nextday") {
+    const { of, kinds, size, groups: sides } = charts.nextday ?? {};
+    const groups = sides?.[spec.of];
+    if (!of || !size || !Array.isArray(groups) || groups.length === 0
+      || !groups.every(([, values]) => values.length === kinds?.length)) {
+      return missing("its results hold no figures for the next day.");
+    }
+    const lines = groups.map(([name, values]) =>
+      `${name}: ${values.map(agreed).join(", ")}`);
+    return {
+      get option() {
+        return nextDayChart({ groups, kinds, size, width });
+      },
+      about: `The chain and ${PRICE_SIDES[spec.of]}: ${of}. 0 is no relation and 1 is a perfect one. `
+        + `The figures are for ${kinds.join("; ")}. ${lines.join(". ")}. Between the dashed lines, at \u2212${size} and ${size}, it is too small to matter.`,
       empty: false,
       legend: true,
     };
