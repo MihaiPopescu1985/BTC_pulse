@@ -4,7 +4,7 @@ date: 2026-12-30
 status: draft
 summary: Wild days tend to come together. We tested how often a simple rule can tell whether the price will move more than usual tomorrow, with the rules for the answer written down first.
 question: Can a simple rule tell whether the price will move more than usual tomorrow?
-answer: A little. A rule that looks at the last two weeks was right more often than luck allows, but so was simply saying "large" on weekdays and "small" on weekends, just as often. Neither says whether the price will rise or fall.
+answer: A little. A rule that looks at the last two weeks was right more often than luck allows, but over all the days, simply saying "large" on weekdays and "small" on weekends did as well. Neither says whether the price will rise or fall.
 data: 7de86c9f45cab9f3f228eff2127752413365fc8e
 written: Claude Opus 5.6
 ---
@@ -14,7 +14,7 @@ whether it will move a lot?** Wild days tend to come together, so the last two w
 tell us something about the next day.
 
 They do, a little. A simple rule was right on `#numbers.rule.right percent 1` of the days,
-where a coin would be right on half. But the calendar did just as well: saying "large" on
+where a coin would be right on half. But over all the days the calendar did as well: saying "large" on
 every weekday and "small" on every weekend was right on
 `#numbers.rivals.calendar.right percent 1`.
 
@@ -36,8 +36,8 @@ luck allows, and "no" for anything else.
 
 **What luck allows** is `#numbers.rule.bar percent 1`. Large days were not exactly half of
 all days, so always giving the more common answer is right on
-`#numbers.rule.commoner percent 1`. Only 1 in 20 people that good would be right on more
-than `#numbers.rule.bar percent 1` by luck.
+`#numbers.rule.commoner percent 1`. If 20 people guessed with no more skill than that, about
+one of them would be right on more than `#numbers.rule.bar percent 1`, by luck.
 
 The
 [rules](https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/can-the-size-of-a-move-be-predicted/QUESTION.md)
@@ -72,14 +72,23 @@ simpler ways to guess:
 | Tomorrow will be like today | `#numbers.rivals.same_as_today.right percent 1` |
 | Always the more common answer | `#numbers.rule.commoner percent 1` |
 
-**The calendar is as good as the rule.** The two said different things on
+**Over all the days, the calendar is as good as the rule.** The two said different things on
 `#numbers.beside_calendar.apart.days count` days, and the rule was right on
-`#numbers.beside_calendar.apart.rule_right count` of those, which is about half. So we
-cannot say that either is better.
+`#numbers.beside_calendar.apart.rule_right count` of those, which is about half.
+
+**But they took turns.** In the first half of the days the rule was ahead:
+`#numbers.halves.first.right percent 1` against `#numbers.halves.first.calendar percent 1`
+for the calendar. In the second half, from `#numbers.halves.second.first_day date`, the
+calendar was: `#numbers.halves.second.calendar percent 1` against
+`#numbers.halves.second.right percent 1`. We looked at the halves of the calendar only after
+the first results. They do not tell us which one will do better from now on.
 
 ## Do they know the same thing?
 
-No. If the rule only repeated the calendar, its call would tell us nothing more once we know
+No, as far as we can see. We looked at this only after we saw how well the calendar did, so
+it is something to test on new days, and not a part of the answer.
+
+If the rule only repeated the calendar, its call would tell us nothing more once we know
 whether tomorrow is a weekday. The figure shows how often a day was large after each call.
 
 ```chart
@@ -91,15 +100,14 @@ whether tomorrow is a weekday. The figure shows how often a day was large after 
 the rule said "large", and `#numbers.beside_calendar.large.weekdays.after_small percent 0`
 after it said "small". On weekends it was
 `#numbers.beside_calendar.large.weekends.after_large percent 0` and
-`#numbers.beside_calendar.large.weekends.after_small percent 0`.
+`#numbers.beside_calendar.large.weekends.after_small percent 0`. So "small" on a weekday is
+no better than tossing a coin, and "small" on a weekend is the clearest call.
 
 **The kind of day matters too.** A weekend was less often large than a weekday, whatever the
 rule said. When the rule and the calendar agreed, they were right on
 `#numbers.beside_calendar.agree.right percent 0` of the days. But they agreed on only
-`#numbers.beside_calendar.agree.days count` of the `#numbers.rule.days count` days.
-
-We looked at this only after we saw how well the calendar did. So it is something to test on
-new days, and not a part of the answer.
+`#numbers.beside_calendar.agree.days count` of the `#numbers.rule.days count` days. On
+the others they contradicted each other, so together they gave no call at all.
 
 ```method
 {"method": "beside_the_calendar"}
@@ -126,16 +134,17 @@ about how far the price will go, and this rule found nothing in them about which
 
 ## How sure is this?
 
-**It was better in the past.** In the first half of the days the rule was right on
-`#numbers.halves.first.right percent 1`, and in the second half, from
-`#numbers.halves.second.first_day date`, on `#numbers.halves.second.right percent 1`. Luck
-allows `#numbers.halves.second.bar percent 1` there, so what is left is small.
+**It was right more often in the first half.** In the first half of the days the rule was right on
+`#numbers.halves.first.right percent 1`, and in the second half on
+`#numbers.halves.second.right percent 1`. Luck allows `#numbers.halves.second.bar percent 1`
+there, so what is left is small and less certain. Part of the fall can be luck too.
 
 **A single year shows little.** The rule was above what luck allows in
 `#numbers.years_counted.above_bar count` of the `#numbers.years_counted.all count` calendar
 years, two of which are not complete. One year has few days, so luck can go further in it.
 Still, in `#numbers.years_counted.all count` years the rule did better than always giving
 that year's more common answer only `#numbers.years_counted.above_commoner count` times.
+That is a hard rival, since nobody can know a year's more common answer before it is over.
 
 **The number of days we look back does not change the answer.** We chose
 `#numbers.rules.recent count` days on made-up prices, before we saw the real result:

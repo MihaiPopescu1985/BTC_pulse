@@ -155,6 +155,19 @@ def test_the_rule_and_the_calendar_are_compared_where_they_differ(analysis):
     # They differ on the third and the fifth day, and the rule is right on both.
     assert found["apart"] == {"days": 2, "rule_right": 2, "p": 0.5}
     assert (found["agree"]["days"], found["agree"]["right"]) == (4, 0.5)
+    half = analysis.one_half(slice(3, None), said, weekday, large)
+    assert (half["days"], half["right"], half["calendar"]) == (3, 2 / 3, 1 / 3)
+    assert half["apart"] == {"days": 1, "rule_right": 1, "p": 1.0}
+
+
+def test_the_two_halves_add_up_to_all_the_days():
+    numbers = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    halves = numbers["halves"].values()
+    for name in ("days", "rule_right"):
+        assert sum(half["apart"][name] for half in halves) == (
+            numbers["beside_calendar"]["apart"][name])
+    assert sum(half["calendar"] * half["days"] for half in halves) / numbers["rule"]["days"] == (
+        pytest.approx(numbers["rivals"]["calendar"]["right"]))
 
 
 def test_wild_stretches_are_seen_and_plain_noise_is_not(analysis):

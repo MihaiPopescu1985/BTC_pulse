@@ -51,7 +51,7 @@
 whether it will move a lot?</strong> Wild days tend to come together, so the last two weeks may
 tell us something about the next day.</p>
 <p>They do, a little. A simple rule was right on 56.8% of the days,
-where a coin would be right on half. But the calendar did just as well: saying &quot;large&quot; on
+where a coin would be right on half. But over all the days the calendar did as well: saying &quot;large&quot; on
 every weekday and &quot;small&quot; on every weekend was right on
 57.4%.</p>
 <h2>The rule</h2>
@@ -68,8 +68,8 @@ It never uses anything from tomorrow.</p>
 luck allows, and &quot;no&quot; for anything else.</p>
 <p><strong>What luck allows</strong> is 52.3%. Large days were not exactly half of
 all days, so always giving the more common answer is right on
-50.9%. Only 1 in 20 people that good would be right on more
-than 52.3% by luck.</p>
+50.9%. If 20 people guessed with no more skill than that, about
+one of them would be right on more than 52.3%, by luck.</p>
 <p>The
 <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/can-the-size-of-a-move-be-predicted/QUESTION.md">rules</a>
 were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written down</a> and
@@ -77,17 +77,17 @@ were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written d
 before we ran this. We already knew from
 <a href="../are-daily-returns-random/">an earlier article</a> that large days tend to follow large days,
 so a &quot;no&quot; would have been a surprise. We did not know how often the rule would be right.</p>
-<details class="method"><summary>middle_of_last(), from analysis.py, lines 143 to 149</summary><pre><code class="language-python">def middle_of_last(sizes: numpy.ndarray, days: int) -&gt; numpy.ndarray:
+<details class="method"><summary>middle_of_last(), from analysis.py, lines 145 to 151</summary><pre><code class="language-python">def middle_of_last(sizes: numpy.ndarray, days: int) -&gt; numpy.ndarray:
     &quot;&quot;&quot;The median of the last `days` sizes, at the end of each day before a judged one.
 
     The first judged day is the one after the first whole year, whatever `days`
     is, and the last value here belongs to the day before the last.
     &quot;&quot;&quot;
     return numpy.median(sliding_window_view(sizes[YEAR - days:-1], days), axis=1)</code></pre></details>
-<details class="method"><summary>says_large(), from analysis.py, lines 157 to 159</summary><pre><code class="language-python">def says_large(sizes: numpy.ndarray, days: int = RECENT) -&gt; numpy.ndarray:
+<details class="method"><summary>says_large(), from analysis.py, lines 159 to 161</summary><pre><code class="language-python">def says_large(sizes: numpy.ndarray, days: int = RECENT) -&gt; numpy.ndarray:
     &quot;&quot;&quot;The rule: were the last days larger than usual?&quot;&quot;&quot;
     return middle_of_last(sizes, days) &gt; middle_of_last(sizes, YEAR)</code></pre></details>
-<details class="method"><summary>score(), from analysis.py, lines 167 to 179</summary><pre><code class="language-python">def score(said: numpy.ndarray, happened: numpy.ndarray) -&gt; dict:
+<details class="method"><summary>score(), from analysis.py, lines 169 to 181</summary><pre><code class="language-python">def score(said: numpy.ndarray, happened: numpy.ndarray) -&gt; dict:
     &quot;&quot;&quot;How often a call was right, and what luck allows on those days.
 
     `commoner` is what always naming the more common answer gets right. `bar` is
@@ -128,12 +128,19 @@ simpler ways to guess:</p>
 <td>50.9%</td>
 </tr>
 </tbody></table>
-<p><strong>The calendar is as good as the rule.</strong> The two said different things on
+<p><strong>Over all the days, the calendar is as good as the rule.</strong> The two said different things on
 1,551 days, and the rule was right on
-766 of those, which is about half. So we
-cannot say that either is better.</p>
+766 of those, which is about half.</p>
+<p><strong>But they took turns.</strong> In the first half of the days the rule was ahead:
+59.2% against 55.2%
+for the calendar. In the second half, from 23 October 2022, the
+calendar was: 59.5% against
+54.3%. We looked at the halves of the calendar only after
+the first results. They do not tell us which one will do better from now on.</p>
 <h2>Do they know the same thing?</h2>
-<p>No. If the rule only repeated the calendar, its call would tell us nothing more once we know
+<p>No, as far as we can see. We looked at this only after we saw how well the calendar did, so
+it is something to test on new days, and not a part of the answer.</p>
+<p>If the rule only repeated the calendar, its call would tell us nothing more once we know
 whether tomorrow is a weekday. The figure shows how often a day was large after each call.</p>
 <figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="How often a day moved more than usual, after each call of the rule: 2018-08-17 to 2026-12-29 (UTC). All days: 56% (after “large”), 43% (after “small”). Weekdays: 60% (after “large”), 49% (after “small”). Weekends: 45% (after “large”), 26% (after “small”). The dashed line is half of the days."></div><p class="sub">How often a day moved more than usual, after each call of the rule: 2018-08-17 to 2026-12-29 (UTC). All days: 56% (after “large”), 43% (after “small”). Weekdays: 60% (after “large”), 49% (after “small”). Weekends: 45% (after “large”), 26% (after “small”). The dashed line is half of the days.</p></figure>
 <p><strong>The call matters on both kinds of days.</strong> On weekdays,
@@ -141,34 +148,32 @@ whether tomorrow is a weekday. The figure shows how often a day was large after 
 the rule said &quot;large&quot;, and 49%
 after it said &quot;small&quot;. On weekends it was
 45% and
-26%.</p>
+26%. So &quot;small&quot; on a weekday is
+no better than tossing a coin, and &quot;small&quot; on a weekend is the clearest call.</p>
 <p><strong>The kind of day matters too.</strong> A weekend was less often large than a weekday, whatever the
 rule said. When the rule and the calendar agreed, they were right on
 64% of the days. But they agreed on only
-1,506 of the 3,057 days.</p>
-<p>We looked at this only after we saw how well the calendar did. So it is something to test on
-new days, and not a part of the answer.</p>
-<details class="method"><summary>beside_the_calendar(), from analysis.py, lines 198 to 219</summary><pre><code class="language-python">def beside_the_calendar(said: numpy.ndarray, weekday: numpy.ndarray,
+1,506 of the 3,057 days. On
+the others they contradicted each other, so together they gave no call at all.</p>
+<details class="method"><summary>beside_the_calendar(), from analysis.py, lines 212 to 231</summary><pre><code class="language-python">def beside_the_calendar(said: numpy.ndarray, weekday: numpy.ndarray,
                         large: numpy.ndarray) -&gt; dict:
     &quot;&quot;&quot;Whether the rule knows something the calendar does not.
 
-    `large` is how often a day was large, in all and after each call, for every day
-    and apart for weekdays and weekends. `apart` looks at the days on which the two said different things:
-    `p` is how often luck alone would split those at least as unevenly.
+    `large` is how often a day was large: all such days, those after the rule
+    said &quot;large&quot;, and those after it said &quot;small&quot;.
     &quot;&quot;&quot;
-    differ = said != weekday
-    won = int((said == large)[differ].sum())
+    same = said == weekday
+    every_day = numpy.ones_like(weekday)
     return {
         &quot;large&quot;: {
             name: {&quot;days&quot;: int(days.sum()), &quot;of_all&quot;: float(large[days].mean()),
                    &quot;after_large&quot;: float(large[days &amp; said].mean()),
                    &quot;after_small&quot;: float(large[days &amp; ~said].mean())}
             for name, days in ((&quot;weekdays&quot;, weekday), (&quot;weekends&quot;, ~weekday),
-                               (&quot;every_day&quot;, numpy.ones_like(weekday)))
+                               (&quot;every_day&quot;, every_day))
         },
-        &quot;apart&quot;: {&quot;days&quot;: int(differ.sum()), &quot;rule_right&quot;: won,
-                  &quot;p&quot;: float(binomtest(won, int(differ.sum())).pvalue)},
-        &quot;agree&quot;: score(said[~differ], large[~differ]),
+        &quot;apart&quot;: where_they_differ(said, weekday, large),
+        &quot;agree&quot;: score(said[same], large[same]),
     }</code></pre></details>
 <h2>How much larger is &quot;large&quot;?</h2>
 <p>A typical day after &quot;large&quot; moved 1.5 times as much as a typical day
@@ -185,15 +190,16 @@ But most days after &quot;large&quot; are not wild, and &quot;small&quot; is no 
 52.2%, so this shows no skill. <strong>The last two weeks say a little
 about how far the price will go, and this rule found nothing in them about which way.</strong></p>
 <h2>How sure is this?</h2>
-<p><strong>It was better in the past.</strong> In the first half of the days the rule was right on
-59.2%, and in the second half, from
-23 October 2022, on 54.3%. Luck
-allows 52.7% there, so what is left is small.</p>
+<p><strong>It was right more often in the first half.</strong> In the first half of the days the rule was right on
+59.2%, and in the second half on
+54.3%. Luck allows 52.7%
+there, so what is left is small and less certain. Part of the fall can be luck too.</p>
 <p><strong>A single year shows little.</strong> The rule was above what luck allows in
 2 of the 9 calendar
 years, two of which are not complete. One year has few days, so luck can go further in it.
 Still, in 9 years the rule did better than always giving
-that year&#39;s more common answer only 5 times.</p>
+that year&#39;s more common answer only 5 times.
+That is a hard rival, since nobody can know a year&#39;s more common answer before it is over.</p>
 <p><strong>The number of days we look back does not change the answer.</strong> We chose
 14 days on made-up prices, before we saw the real result:</p>
 <table>

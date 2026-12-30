@@ -19,7 +19,9 @@ import platform
 import re
 import sys
 import urllib.request
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date, timedelta
+from functools import partial
 from pathlib import Path
 
 import numpy
@@ -195,28 +197,46 @@ def wild_days(said: numpy.ndarray, times_usual: numpy.ndarray) -> dict:
     }
 
 
+def where_they_differ(said: numpy.ndarray, weekday: numpy.ndarray,
+                      large: numpy.ndarray) -> dict:
+    """The days on which the rule and the calendar said different things.
+
+    `p` is how often luck alone would split them at least as unevenly, if each
+    were as likely to be the right one.
+    """
+    differ = said != weekday
+    days, won = int(differ.sum()), int((said == large)[differ].sum())
+    return {"days": days, "rule_right": won, "p": float(binomtest(won, days).pvalue)}
+
+
 def beside_the_calendar(said: numpy.ndarray, weekday: numpy.ndarray,
                         large: numpy.ndarray) -> dict:
     """Whether the rule knows something the calendar does not.
 
-    `large` is how often a day was large, in all and after each call, for every day
-    and apart for weekdays and weekends. `apart` looks at the days on which the two said different things:
-    `p` is how often luck alone would split those at least as unevenly.
+    `large` is how often a day was large: all such days, those after the rule
+    said "large", and those after it said "small".
     """
-    differ = said != weekday
-    won = int((said == large)[differ].sum())
+    same = said == weekday
+    every_day = numpy.ones_like(weekday)
     return {
         "large": {
             name: {"days": int(days.sum()), "of_all": float(large[days].mean()),
                    "after_large": float(large[days & said].mean()),
                    "after_small": float(large[days & ~said].mean())}
             for name, days in (("weekdays", weekday), ("weekends", ~weekday),
-                               ("every_day", numpy.ones_like(weekday)))
+                               ("every_day", every_day))
         },
-        "apart": {"days": int(differ.sum()), "rule_right": won,
-                  "p": float(binomtest(won, int(differ.sum())).pvalue)},
-        "agree": score(said[~differ], large[~differ]),
+        "apart": where_they_differ(said, weekday, large),
+        "agree": score(said[same], large[same]),
     }
+
+
+def one_half(part: slice, said: numpy.ndarray, weekday: numpy.ndarray,
+             large: numpy.ndarray) -> dict:
+    """The rule in one part of the days, with the calendar beside it."""
+    said, weekday, large = said[part], weekday[part], large[part]
+    return {**score(said, large), "calendar": float((weekday == large).mean()),
+            "apart": where_they_differ(said, weekday, large)}
 
 
 def answer(right: float, bar: float) -> dict:
@@ -253,8 +273,10 @@ def measure(changes: numpy.ndarray, days: list[str]) -> dict:
         "lengths": {f"days_{many}": score(says_large(sizes, many), large)
                     for many in OTHER_LENGTHS},
         "halves": {
-            "first": {**score(said[:half], large[:half]), "last_day": days[half - 1]},
-            "second": {**score(said[half:], large[half:]), "first_day": days[half]},
+            "first": {**one_half(slice(None, half), said, weekday, large),
+                      "last_day": days[half - 1]},
+            "second": {**one_half(slice(half, None), said, weekday, large),
+                       "first_day": days[half]},
         },
         "years": by_year,
         "years_counted": {
@@ -279,23 +301,38 @@ def drawn(numbers: dict, last: str) -> dict:
     }
 
 
-def tried(sets: int = 400, days: int = 3421) -> None:
-    """The same rule on made-up prices, for a reader who doubts the method."""
+def made_up(memory: float, falls: float, quiet: float, number: int,
+            days: int = 3421) -> tuple:
+    """The rule on one set of made-up prices.
+
+    `memory` is how strongly wild stretches come and go, one half fading in 30
+    days; `falls` how much calmer the last day is than the first, in logarithms;
+    and `quiet` the same for weekends beside weekdays.
+    """
     keeps = 0.5 ** (1 / 30)
-    print("memory, right, above the bar, 60% or more, large against small")
-    for name, memory in (("none", 0), ("weak", 0.3), ("medium", 0.5), ("strong", 0.7)):
-        found = []
-        for number in range(sets):
-            random = numpy.random.default_rng([99, number])
-            wildness = lfilter([1], [1, -keeps], random.standard_normal(days + 2000))[2000:]
-            wildness *= memory * (1 - keeps ** 2) ** 0.5
-            sizes = numpy.abs(numpy.exp(wildness) * random.standard_t(4, days))
-            size, usual = judged(sizes)
-            said = says_large(sizes)
-            main = score(said, size > usual)
-            found.append((main["right"], main["right"] > main["bar"], main["right"] >= ENOUGH,
-                          how_much_larger(said, size / usual)["ratio"]))
-        print(name, numpy.mean(found, axis=0).round(3).tolist())
+    random = numpy.random.default_rng([99, number])
+    wildness = lfilter([1], [1, -keeps], random.standard_normal(days + 2000))[2000:]
+    wildness *= memory * (1 - keeps ** 2) ** 0.5
+    wildness -= numpy.linspace(0, falls, days) + quiet * (numpy.arange(days) % 7 >= 5)
+    sizes = numpy.abs(numpy.exp(wildness) * random.standard_t(4, days))
+    size, usual = judged(sizes)
+    said = says_large(sizes)
+    main = score(said, size > usual)
+    weekday = numpy.arange(YEAR, days) % 7 < 5
+    return (main["right"], main["right"] > main["bar"], main["right"] >= ENOUGH,
+            how_much_larger(said, size / usual)["ratio"],
+            score(weekday, size > usual)["right"])
+
+
+def tried(sets: int = 400) -> None:
+    """The same rule on made-up prices, for a reader who doubts the method."""
+    print("prices: right, above the bar, 60% or more, large against small, calendar right")
+    with ProcessPoolExecutor(4) as pool:
+        for name, *kind in (("no memory", 0, 0, 0), ("no memory, slowly calmer", 0, 0.8, 0),
+                            ("no memory, quiet weekends", 0, 0, 0.6), ("weak", 0.3, 0, 0),
+                            ("medium", 0.5, 0, 0), ("strong", 0.7, 0, 0)):
+            found = list(pool.map(partial(made_up, *kind), range(sets), chunksize=20))
+            print(f"{name}:", numpy.mean(found, axis=0).round(3).tolist())
 
 
 # --- writer v3 ---------------------------------------------------------------
