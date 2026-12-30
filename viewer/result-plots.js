@@ -365,6 +365,46 @@ export function agreementChart({ lengths, groups, width = 900 }) {
 }
 
 /**
+ * How many pairs are how alike, with the ones that are close in the darker
+ * colour.
+ *
+ * @param {number[]} edges  of the bars, one more than there are bars
+ * @param {number[]} counts  pairs in each
+ * @param {number} close  the edge from which two are called close
+ */
+export function pairsChart({ edges, counts, close, width = 900 }) {
+  const narrow = width < 480;
+  return {
+    ...frame(),
+    tooltip: { show: false },
+    grid: { left: 8, right: 8, top: 24, bottom: 48 },
+    xAxis: {
+      type: "category",
+      // A phone has room for where each bar starts, and not for both its ends.
+      data: counts.map((_, bar) => (narrow ? `${edges[bar]}` : `${edges[bar]}\u2013${edges[bar + 1]}`)),
+      name: narrow ? "How alike, from" : "How alike two indicators are",
+      nameLocation: "middle", nameGap: 32,
+      nameTextStyle: { color: token("--muted"), fontSize: 13 },
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: token("--muted") } },
+      axisLabel: { color: token("--muted"), fontSize: 12, interval: 0 },
+    },
+    // No numbers on the scale: the bars carry their own.
+    yAxis: { type: "value", min: 0, show: false },
+    dataZoom: [],
+    series: [{
+      name: "pairs", type: "bar", barWidth: "80%",
+      data: counts.map((value, bar) => ({
+        value, itemStyle: { color: token("--accent"), opacity: edges[bar] >= close ? 1 : 0.35 },
+      })),
+      label: {
+        show: true, position: "top", color: token("--ink"), opacity: 1, fontSize: narrow ? 12 : 14,
+      },
+    }],
+  };
+}
+
+/**
  * A small bar chart for each group, two by two and all on one scale.
  *
  * @param {number} step  what the ends of the scale are rounded out to

@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -326,4 +326,13 @@ test("a chart of agreement says every length, and which is in use", () => {
     + "1 is perfect and 0 says nothing. Falls, now 21 days: 7 days 0.11, 21 days \u22120.04.");
   assert.match(draw({ ...agreement, groups: [["Falls", [0.1, 0.2], 20]] }).why, /no agreement/);
   assert.equal(draw({ ...agreement, groups: Array(5).fill(agreement.groups[0]) }).rows, 3);
+});
+
+test("a chart of pairs says every bar, and marks the close ones", () => {
+  assert.deepEqual(readChartSpec('{"chart": "pairs"}'), { chart: "pairs" });
+  const pairs = { of: "3 pairs", edges: [0, 0.5, 0.7, 1], counts: [2, 0, 1], close: 0.7 };
+  const draw = (one) => figureFor({ chart: "pairs" }, { published: null, results: { ...RESULTS, charts: { pairs: one } } });
+  assert.equal(draw(pairs).about, "How many pairs are how alike: 3 pairs. 0 is nothing in common and "
+    + "1 is the same. 0 to 0.5: 2, 0.5 to 0.7: 0, 0.7 to 1: 1.");
+  assert.match(draw({ ...pairs, edges: [0, 1] }).why, /no count of pairs/);
 });
