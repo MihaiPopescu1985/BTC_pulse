@@ -45,9 +45,9 @@ export const QUESTIONS = {
     asks: "How wild are the days lately?",
     reads: "Higher is wilder, over the last 21 days.",
   },
-  falls_share_21: {
+  wild_falls_21: {
     asks: "Are the falls wilder than the rises?",
-    reads: "Above 0.5 they are, over the last 21 days.",
+    reads: "Above 0.5 they are, against the average day of the last 21.",
   },
   from_high_365: {
     asks: "How far is the price below its highest of the last year?",

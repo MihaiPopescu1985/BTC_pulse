@@ -296,6 +296,21 @@ test("the falls' share is a half when both ways are as wild, and has both ends",
   assert.equal(computeFeatures(priced(Array(22).fill(5))).series.falls_share_21.at(-1), null);
 });
 
+test("wild falls are told from a price that falls", () => {
+  const last = (changes) => computeFeatures(priced(
+    changes.reduce((prices, change) => [...prices, prices.at(-1) * Math.exp(change)], [100]),
+  )).series.wild_falls_21.at(-1);
+  // Small rises and one sharp fall, whichever way the price went in the end.
+  const sharp = [...Array(20).fill(0.01), -0.1];
+  assert.ok(last(sharp) > 0.9);
+  assert.ok(last(sharp.map((change) => change + 0.05)) > 0.9);
+  near(last(sharp), last(sharp.map((change) => change - 0.05)));
+  // The same turned over is the rest of the whole.
+  near(last(sharp.map((change) => -change)), 1 - last(sharp));
+  // A fall as steady as a rise has nothing wild in it.
+  assert.equal(last(Array(21).fill(-0.02)), null);
+});
+
 test("a run is counted up while rising and below zero while falling", () => {
   const { series } = computeFeatures(priced([5, 6, 7, 6, 5, 4, 4, 5]));
   assert.deepEqual(series.run_length, [null, 1, 2, -1, -2, -3, 0, 1]);
@@ -313,7 +328,7 @@ test("the share of days that turned waits for days that could have", () => {
 });
 
 test("the whole-week windows are as long as their names say", () => {
-  for (const [name, first] of [["vol_21", 21], ["ER_21", 21], ["falls_share_21", 21],
+  for (const [name, first] of [["vol_21", 21], ["ER_21", 21], ["falls_share_21", 21], ["wild_falls_21", 21],
     ["relative_volume_21", 20], ["switch_rate_49", 50], ["change_200", 200], ["from_high_365", 364]]) {
     assert.equal(COMPUTED.series[name].findIndex((value) => value !== null), first, name);
   }

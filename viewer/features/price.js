@@ -18,6 +18,7 @@ import {
   forwardFill,
   map1,
   map2,
+  rolling,
   rollingAgeOfExtreme,
   rollingMax,
   rollingMean,
@@ -130,6 +131,7 @@ export const FEATURES = [
   "switch_rate_49",
   "run_length",
   "relative_volume_21",
+  "wild_falls_21",
 ];
 
 /**
@@ -228,6 +230,7 @@ export const UNITS = {
   // Below zero while the price is falling.
   run_length: "days",
   relative_volume_21: "ratio",
+  wild_falls_21: "share",
 };
 
 const LN2 = Math.log(2);
@@ -396,6 +399,30 @@ function fallsShare(returns, window) {
   return divide(rollingSum(square(falls), window), rollingSum(square(returns), window));
 }
 
+/**
+ * How much of the spread around the average day lies below it: a half when the
+ * wild days fall as far below the average as they rise above it.
+ *
+ * Counted from the average day and not from zero. From zero, days that fall a
+ * little and often count as wild falls, and the share says which way the price
+ * went instead of how it moved.
+ */
+function wildFalls(returns, window) {
+  return rolling(returns, window, (values, start, end) => {
+    let mean = 0;
+    for (let index = start; index <= end; index += 1) mean += values[index] / window;
+    let below = 0;
+    let all = 0;
+    for (let index = start; index <= end; index += 1) {
+      const square = (values[index] - mean) ** 2;
+      all += square;
+      if (values[index] < mean) below += square;
+    }
+    // Days that are all alike have no spread, only what rounding leaves.
+    return all > EPS ** 2 ? below / all : null;
+  });
+}
+
 /** How far one price is above another, in percent, and below it under zero. */
 const percentFrom = (values, others) =>
   map2(values, others, (value, other) => 100 * (value / other - 1));
@@ -520,6 +547,7 @@ export function computeFeatures(rows, config = CONFIG) {
     from_high_365: percentFrom(close, rollingMax(high, config.year)),
     vol_21: rollingStd(r1, config.weeks),
     falls_share_21: fallsShare(r1, config.weeks),
+    wild_falls_21: wildFalls(r1, config.weeks),
     ER_21: efficiencyRatio(logClose, config.weeks),
     switch_rate_49: shareTurned(r1, config.weeksSwitching),
     // Counted from the first change: the first day has none.

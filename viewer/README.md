@@ -41,7 +41,7 @@ could not be drawn against each other, which is the one thing the page is for.
 
 So there is one table. `features/table.js` merges every published dataset, and
 everything computed from the price, the amounts and the bands, onto one date
-axis -- 114 series, on the union of the days rather than on the assumption that the
+axis -- 115 series, on the union of the days rather than on the assumption that the
 files agree about which days exist -- and keeps which file each series came out of, because that is the only
 grouping that is true before anybody measures how they relate.
 
@@ -134,7 +134,7 @@ The features live in `features/`:
 | `series.js` | the rolling primitives: windowed mean, population spread, slope, extremes, exponential mean |
 | `past.js` | a day against the year before it: on what share of those days the value was lower |
 | `questions.js` | the question each of the twenty indicators answers, and how to read it |
-| `price.js` | 66 descriptive features from the daily OHLCV |
+| `price.js` | 67 descriptive features from the daily OHLCV |
 | `swings.js` | swings, by a ZigZag whose reversal threshold moves with volatility |
 | `onchain.js` | concentration and z-score measures from the two on-chain datasets |
 | `chain.js` | how the chain is used, by the week: bitcoin moved, transactions, the share of large ones, splitting and merging, and who holds |
@@ -145,7 +145,7 @@ by column: all 52 price features, all 13 on-chain features, and all 593 swings
 agreed to the last digit the comparison could see. The four moving averages
 came later, when the view that drew them was folded into the features, and
 were not part of that comparison. Nor were the ten after them, from `day_range`
-to `relative_volume_21`; those were compared with numpy, on every day of the
+to `relative_volume_21`; those, and `wild_falls_21`, were compared with numpy, on every day of the
 published prices, and agreed. So were the six in `chain.js`, on every day of the
 chain.
 
