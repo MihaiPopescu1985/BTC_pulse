@@ -693,7 +693,7 @@ known on the day; and "no" is published like "yes".
 | 14.2 | Article: if we try a thousand useless indicators, how good does the best one look? | DONE 2026-12-29 | `how-good-can-a-useless-indicator-look`. At a cost of 0.1% the best of a thousand random indicators beat holding in every search, and typically fell behind it in the years after. From here an article that tries many things uses the bar for that many tries |
 | 14.3 | Article: does the price move first, or the chain? | TODO | After 13.4. They can be related only because the chain follows the price |
 | 14.4 | Article: does the chain add anything to a prediction made from the price alone? | TODO | After 14.3. Compared with the price-only prediction, not with nothing |
-| 14.5 | Article: can the size of a move be predicted, if not its direction? | TODO | The most promising: `are-daily-returns-random` found that size carries over from day to day. The draft `how-likely-is-a-sharp-fall` asks a near question and was never scored |
+| 14.5 | Article: can the size of a move be predicted, if not its direction? | WIP | The most promising: `are-daily-returns-random` found that size carries over from day to day. The draft `how-likely-is-a-sharp-fall` asks a near question and was never scored |
 | 14.6 | A rule that is fixed, published, and scored every day after | TODO | Only if one of the above finds something. The strongest test, since nobody can adjust it afterwards. A result that changes daily is a dataset and not an article |
 
 ## Bugs
