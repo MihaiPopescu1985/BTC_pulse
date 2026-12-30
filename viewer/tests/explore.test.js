@@ -90,10 +90,9 @@ test("a filter narrows the list without unpicking what it hides", async () => {
   const page = await mountExplorer();
   page.choose("close", "daily_amount");
   page.filter("sma");
-  // A plain substring of the name, which is why ONCHAIN_TX_SMALL is in here
-  // too. Anything cleverer would need a reader to know the rule.
-  assert.deepEqual(page.listed(),
-    ["sma_5", "sma_10", "sma_20", "sma_30", "ONCHAIN_TX_SMALL"]);
+  // A plain substring of the name. Anything cleverer would need a reader to
+  // know the rule.
+  assert.deepEqual(page.listed(), ["sma_5", "sma_10", "sma_20", "sma_30"]);
   assert.deepEqual(names(page.drawn()[0]), ["close", "daily_amount"], "still drawn");
 
   // And picking in the narrowed list leaves them alone: only the names on
@@ -104,7 +103,7 @@ test("a filter narrows the list without unpicking what it hides", async () => {
 
   page.elements["select-visible"].click();
   assert.deepEqual(names(page.drawn()[0]),
-    ["close", "sma_5", "sma_10", "sma_20", "sma_30", "daily_amount", "ONCHAIN_TX_SMALL"]);
+    ["close", "sma_5", "sma_10", "sma_20", "sma_30", "daily_amount"]);
 });
 
 test("picking a selection replaces what was picked, by name and not by position", async () => {
@@ -409,7 +408,7 @@ test("a moving average is drawn against the price it averages", async () => {
 });
 
 test("more units than a chart has sides is said, and Stack is named", async () => {
-  const page = await mountExplorer({ search: "?series=close,daily_amount,ONCHAIN_VOL_Z" });
+  const page = await mountExplorer({ search: "?series=close,daily_amount,switch_rate_49" });
   assert.match(page.panels()[0].sub, /These 3 units share one axis/);
   assert.match(page.panels()[0].sub, /Stack draws each series on its own/);
 
@@ -419,7 +418,7 @@ test("more units than a chart has sides is said, and Stack is named", async () =
 
   // And stacking is the answer, so a stacked chart does not go on offering it.
   const stacked = await mountExplorer({
-    search: "?series=close,daily_amount,ONCHAIN_VOL_Z&layout=stacked",
+    search: "?series=close,daily_amount,switch_rate_49&layout=stacked",
   });
   assert.doesNotMatch(stacked.panels()[0].sub, /share one axis/);
 });
@@ -457,14 +456,13 @@ test("the picker's summary says how much is drawn, for when the panel is shut", 
   // and what this page has to offer is the charts under them. So the one line
   // that stays visible has to answer what the list would have.
   const page = await mountExplorer();
-  assert.equal(page.text("picked-count"), "5 of 101 picked");
+  assert.equal(page.text("picked-count"), "5 of 45 picked");
 
   // How many are listed is worth saying only while the filter hides some.
-  // "sma" catches ONCHAIN_TX_SMALL as well, the match being on the name.
   page.filter("sma");
-  assert.equal(page.text("picked-count"), "5 of 101 picked, 5 of them listed");
+  assert.equal(page.text("picked-count"), "5 of 45 picked, 4 of them listed");
   page.filter("");
-  assert.equal(page.text("picked-count"), "5 of 101 picked");
+  assert.equal(page.text("picked-count"), "5 of 45 picked");
 });
 
 test("the picker folds, and the page opens with it folded", () => {
@@ -583,7 +581,7 @@ test("the candles are left out of the comparison, and the page says so", async (
 
 test("a share is drawn from 0 to 1, on whichever side it is", async () => {
   const ends = (axis) => [axis.type, axis.min, axis.max];
-  const alone = await mountExplorer({ search: "?series=falls_share_21,ER_21", data: sampleThatTurns() });
+  const alone = await mountExplorer({ search: "?series=wild_falls_21,ER_21", data: sampleThatTurns() });
   assert.deepEqual(ends(alone.drawn()[0].option.yAxis), ["value", 0, 1]);
   assert.match(alone.panels()[0].sub, /a share from 0 to 1, linear scale, as shares always are\./);
 
@@ -591,7 +589,7 @@ test("a share is drawn from 0 to 1, on whichever side it is", async () => {
   assert.deepEqual(ends(stacked.drawn()[0].option.yAxis), ["value", 0, 1]);
 
   // The price keeps the log scale the reader asked for.
-  const beside = await mountExplorer({ search: "?series=close,falls_share_21", data: sampleThatTurns() });
+  const beside = await mountExplorer({ search: "?series=close,wild_falls_21", data: sampleThatTurns() });
   const [left, right] = beside.drawn()[0].option.yAxis;
   assert.equal(left.type, "log");
   assert.deepEqual(ends(right), ["value", 0, 1]);
@@ -607,4 +605,28 @@ test("the share of very large transactions keeps an axis fitted to it", async ()
   const [left, right] = page.drawn()[0].option.yAxis;
   const own = [left, right].filter((axis) => axis.max !== 1);
   assert.equal(own.length, 1, "one of the two is from 0 to 1");
+});
+
+test("a series that left the list is not offered, and a link still draws it", async () => {
+  const fresh = await mountExplorer();
+  for (const name of ["vol_20", "ONCHAIN_VOL_Z", "falls_share_21"]) {
+    assert.ok(!fresh.listed().includes(name), name);
+  }
+  assert.ok(!/on-chain/.test(fresh.text("picker-sub")), fresh.text("picker-sub"));
+
+  const page = await mountExplorer({ search: "?series=close,vol_20,ER_50" });
+  assert.equal(page.text("problem"), "");
+  assert.deepEqual(names(page.drawn()[0]), ["close", "ER_50", "vol_20"]);
+  assert.equal(page.url(), "?series=close,ER_50,vol_20");
+  const [note] = page.elements.panels.children;
+  assert.equal(note.allText(), "Not in the list any more: ER_50, vol_20. A saved link still draws what it names."
+    + " The most alike in the list: vol_21 for vol_20. Why they left");
+  assert.match(note.children[0].getAttribute("href"), /do-indicators-repeat-each-other/);
+
+  // In the list while it is drawn, so that it can be taken off, and then gone.
+  assert.ok(page.listed().includes("vol_20"));
+  page.choose("close");
+  page.filter("");
+  assert.ok(!page.listed().includes("vol_20"));
+  assert.equal(page.panels().length, 1);
 });
