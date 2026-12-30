@@ -541,6 +541,21 @@ def measure(values: pandas.DataFrame) -> dict:
     }
 
 
+def by_likeness(numbers: dict) -> dict:
+    """How many pairs of the twenty are how alike, as the article's figure draws them."""
+    judged, twenty = numbers["judged"], numbers["twenty"]
+    # In tenths, so that the two limits are edges.
+    edges = [tenth / 10 for tenth in range(11)]
+    counts, _ = numpy.histogram(list(twenty["lowest_of_each_pair"].values()), bins=edges)
+    return {
+        "of": f"{twenty['pairs']} pairs of {twenty['count']} indicators, "
+              f"{judged['first']} to {judged['last']} (UTC)",
+        "edges": edges,
+        "counts": [int(count) for count in counts],
+        "close": CLOSE,
+    }
+
+
 # --- writer v3 ---------------------------------------------------------------
 # `results.json` is the article's evidence and the only thing its text may
 # quote. It is committed, so it has to be byte-identical from one run to the
@@ -608,11 +623,12 @@ def main(out: Path | None = None) -> int:
     """Compute everything the article claims, and write it down."""
     pinned()
     data = published()
+    numbers = measure(all_series(data))
     results = write(
         out or HERE / "results.json",
         rows=data["price"],
-        numbers=measure(all_series(data)),
-        charts={},
+        numbers=numbers,
+        charts={"pairs": by_likeness(numbers)},
         libraries={
             "numpy": numpy.__version__,
             "pandas": pandas.__version__,

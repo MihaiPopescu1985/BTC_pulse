@@ -31,7 +31,7 @@ import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import {
-  acfChart, agreed, agreementChart, callsChart, histogramChart, lengthsChart, neededChart, sharesChart, signed, times,
+  acfChart, agreed, agreementChart, callsChart, histogramChart, lengthsChart, neededChart, pairsChart, sharesChart, signed, times,
   triesChart, WEEKDAYS, weekdaysChart, yearsChart,
 } from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
@@ -43,7 +43,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -70,6 +70,7 @@ const KEYS = {
   calls: ["chart"],
   weekdays: ["chart"],
   agreement: ["chart"],
+  pairs: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -179,7 +180,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: "acf", of: spec.of };
   }
-  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement"].includes(spec.chart)) return { chart: spec.chart };
+  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -519,6 +520,23 @@ function resultFigure(spec, results, { width }) {
       empty: false,
       // Small charts, two to a row, and every row needs its own height.
       rows: Math.ceil(groups.length / 2),
+    };
+  }
+
+  if (spec.chart === "pairs") {
+    const { of, edges, counts, close } = charts.pairs ?? {};
+    if (!of || !Array.isArray(counts) || counts.length === 0
+      || edges?.length !== counts.length + 1 || !edges.includes(close)) {
+      return missing("its results hold no count of pairs by how alike they are.");
+    }
+    const bars = counts.map((count, k) => `${edges[k]} to ${edges[k + 1]}: ${count}`);
+    return {
+      get option() {
+        return pairsChart({ edges, counts, close, width });
+      },
+      about: `How many pairs are how alike: ${of}. 0 is nothing in common and 1 is the same. `
+        + `${bars.join(", ")}.`,
+      empty: false,
     };
   }
 

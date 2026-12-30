@@ -170,3 +170,39 @@ def test_what_is_known_from_the_formulas_is_found(analysis):
         assert each[name]["alike"]["lowest"] == pytest.approx(1)
     for days in (20, 50, 200):
         assert each[f"TS_{days}"]["alike"]["all"] == pytest.approx(each[f"RVR_{days}"]["alike"]["all"])
+
+
+def test_the_figure_counts_every_pair_once(analysis):
+    results = json.loads(RESULTS.read_text("utf-8"))
+    chart, twenty = results["charts"]["pairs"], results["numbers"]["twenty"]
+    assert sum(chart["counts"]) == twenty["pairs"]
+    close = chart["edges"].index(chart["close"])
+    assert sum(chart["counts"][close:]) == twenty["close"] + twenty["same"]
+
+
+def test_what_the_text_says_in_words_is_in_the_results():
+    """No citation holds these sentences to the figures, so this does."""
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    twenty, older = held["twenty"], held["older"]["each"]
+    assert twenty["answer"] == "no, but some are close"
+    assert (twenty["same"], twenty["close"], twenty["can_be_made"]) == (0, 2, 0)
+    assert [(one["one"], one["other"]) for one in twenty["alike"]] == [
+        ("r1", "run_length"), ("change_30", "falls_share_21")]
+    assert twenty["alike"][0]["all"] > 0 > twenty["alike"][1]["all"]
+    # More than two thirds of the pairs are in the lowest bar.
+    lowest = [one for one in twenty["lowest_of_each_pair"].values() if one < 0.1]
+    assert len(lowest) > 2 / 3 * twenty["pairs"]
+
+    assert older["TS_20"]["nearest"] == "falls_share_21"
+    assert older["TS_20"]["alike"]["all"] < 0
+    assert older["TS_20"]["result"]["name"] == "repeats one"
+    assert older["run_magnitude_up"]["result"]["name"] == "repeats several together"
+    assert older["garman_klass_vol"]["result"]["name"] == "close to one"
+    assert older["garman_klass_vol"]["nearest"] == older["parkinson_vol"]["nearest"] == "vol_21"
+    assert older["parkinson_vol"]["result"]["name"] == "repeats one"
+    for name in ("ER_50", "ER_200"):
+        assert older[name]["result"]["name"] == "something else"
+    assert older["ER_50"]["nearest"] == "ER_21"
+    copies = [name for name, one in older.items() if one["alike"]["lowest"] > 0.9999]
+    assert sorted(copies) == ["ONCHAIN_AMOUNT_LOG", "ONCHAIN_AMOUNT_TOTAL", "ONCHAIN_TX_MID",
+                              "ONCHAIN_TX_WHALE", "volume_log1p"]
