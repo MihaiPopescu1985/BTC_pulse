@@ -39,6 +39,7 @@ DAILY_FEES_JSON = DATASETS_DIR / "daily_fees.json"
 DAILY_COINS_JSON = DATASETS_DIR / "daily_coins.json"
 DAILY_ADDRESSES_JSON = DATASETS_DIR / "daily_addresses.json"
 DAILY_RANGE_FORECAST_JSON = DATASETS_DIR / "daily_range_forecast.json"
+DAILY_RANGE_FORECAST_2_JSON = DATASETS_DIR / "daily_range_forecast_2.json"
 
 # The node writes blk*.dat continuously, on a large spinning disk; the databases
 # are written once and then only read, on an SSD. Both are mount points, so they

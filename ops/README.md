@@ -202,7 +202,7 @@ So a pull request that touched the catalogue can conflict there, and only
 there. Never hand-merge it. It is generated, so:
 
 ```bash
-git checkout --theirs -- datasets/daily_amounts.json datasets/daily_tx_size.json datasets/daily_fees.json datasets/daily_coins.json datasets/daily_addresses.json datasets/daily_price.json datasets/daily_range_forecast.json
+git checkout --theirs -- datasets/daily_amounts.json datasets/daily_tx_size.json datasets/daily_fees.json datasets/daily_coins.json datasets/daily_addresses.json datasets/daily_price.json datasets/daily_range_forecast.json datasets/daily_range_forecast_2.json
 python -m datagen.catalog
 python -m datagen.catalog_page
 git add datasets viewer/catalog.html

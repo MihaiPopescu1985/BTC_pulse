@@ -13,8 +13,8 @@ workspace root has the layer rules.
   that writes them.
 - **The published datasets.** `daily_price.json`, `daily_amounts.json`,
   `daily_tx_size.json`, `daily_fees.json`, `daily_coins.json`,
-  `daily_addresses.json` and `daily_range_forecast.json`, created and kept up to
-  date.
+  `daily_addresses.json`, `daily_range_forecast.json` and
+  `daily_range_forecast_2.json`, created and kept up to date.
 - **The catalogue, and the page that states it.** `catalog.json` beside the
   data, a schema per dataset, and `viewer/catalog.html` -- the one file this
   layer writes that is not data. It is written here because the catalogue it
@@ -342,7 +342,7 @@ on a loopback port: what it checks is the conversation, not the chain.
 
 | Module | What it does | Tests |
 |---|---|---|
-| `paths.py` | every path this layer reads or writes, configured by environment | 24 |
+| `paths.py` | every path this layer reads or writes, configured by environment | 25 |
 | `validation.py` | the field checks and file mechanics the writers share | — |
 | `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
 | `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
@@ -366,10 +366,12 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `daily_fees.py` | the fees dataset: read and published | 23 |
 | `daily_coins.py` | the coins dataset: read and published | 19 |
 | `daily_addresses.py` | the addresses dataset: read and published | 32 |
-| `daily_range_forecast.py` | the range forecasts: a fixed rule's chance for each day, never rewritten | 30 |
+| `fixed_rules.py` | what the rules below share: a chance for each day, never rewritten | with the first rule |
+| `daily_range_forecast.py` | the first rule: were the last two weeks wild or calm | 30 |
+| `daily_range_forecast_2.py` | the second rule: how wild the last 1, 7 and 28 days were | 19 |
 | `binance_candles.py` | the exchange conversation | 65 |
 | `node_rpc.py` | the node conversation | 47 |
-| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 40 |
+| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 42 |
 | `catalog_page.py` | the catalogue stated as `viewer/catalog.html` | 12 |
 | `structured_data.py` | the same datasets stated again in schema.org, for a reader that indexes | 15 |
 | `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 21 |
@@ -391,19 +393,21 @@ see it.
 
 ## The range forecasts are fixed
 
-`daily_range_forecast.json` is the one dataset that is worked out from another.
-It is published because a forecast is worth something only if it was written down
-before the day it is about.
+`daily_range_forecast.json` and `daily_range_forecast_2.json` are the only
+datasets that are worked out from another. They are published because a forecast
+is worth something only if it was written down before the day it is about.
 
-- **Nothing in the rule may change** while it is scored: not the 364 and 14 days,
-  not the four chances, not the first scored day. A test holds them. A better
-  idea is another dataset with a score of its own.
-- **A chance in the file is never written again**, so do not delete the file to
+- **Nothing in a rule may change** while it is scored: not the lengths, not the
+  chances or the weights, not the first scored day. A test holds them. A better
+  idea is another dataset with a score of its own, which is how the second came
+  about.
+- **A chance in the files is never written again**, so do not delete one to
   "fetch it again". Git has it, and that is where to take it from.
 - **A missing candle stops the run**, because a median of fewer days would be
   another rule.
 
-`ROADMAP.md` has the rule, its rivals and the dates that decide, under 14.6.
+`ROADMAP.md` has the rules, their rivals and the dates that decide, under 14.6 and
+14.7.
 
 ## What the schema.org markup leaves out, and why
 

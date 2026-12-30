@@ -17,7 +17,10 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from datagen import catalog, daily_addresses, daily_fees, daily_range_forecast, daily_tx_size
+from datagen import (
+    catalog, daily_addresses, daily_fees, daily_range_forecast, daily_range_forecast_2,
+    daily_tx_size,
+)
 from datagen.coins_database import DayCoins
 
 #: Any fixed time. What matters in these tests is never which one, only
@@ -52,6 +55,7 @@ def sample():
         coins={day: DayCoins(5, 3) for day in days},
         addresses={day: ONE_ADDRESS for day in days},
         forecasts=ONE_FORECAST,
+        second_forecasts=ONE_FORECAST,
     )
 
 
@@ -64,6 +68,7 @@ def _fixtures():
         "coins": {day: DayCoins(5, 3) for day in days},
         "addresses": {day: ONE_ADDRESS for day in days},
         "forecasts": ONE_FORECAST,
+        "second_forecasts": ONE_FORECAST,
         "records": [
             {"timestamp": day, "open": 1.0, "high": 2.0, "low": 0.5, "close": 1.5,
              "volume": 3.0}
@@ -212,6 +217,7 @@ def test_every_dataset_is_described(sample):
     assert files == [
         "daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_coins.json",
         "daily_addresses.json", "daily_price.json", "daily_range_forecast.json",
+        "daily_range_forecast_2.json",
     ]
     for entry in sample["datasets"]:
         assert entry["meaning"]
@@ -244,6 +250,7 @@ def test_coverage_is_read_and_not_typed(sample):
         coins={"2024-04-01": DayCoins(1, 0)},
         addresses={"2024-04-01": ONE_ADDRESS},
         forecasts=ONE_FORECAST,
+        second_forecasts=ONE_FORECAST,
         records=[{"timestamp": "2024-04-01", "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0}],
         written=WRITTEN,
@@ -293,13 +300,27 @@ def test_the_forecasts_are_described_by_the_rule_that_makes_them(sample):
             jsonschema.validate([{**row, **wrong}], schema)
 
 
+def test_the_second_rule_is_described_by_its_own_numbers(sample):
+    forecast = sample["datasets"][7]
+    rule = next(said for said in forecast["surprises"] if "never changes" in said)
+    assert "z = 0.40 + 0.49 d1 + 1.89 d7 + 0.69 d28, less 1.42 on a Saturday" in rule
+    assert any(daily_range_forecast_2.SCORED_FROM in said for said in forecast["surprises"])
+
+    schema = catalog.schemas(sample)["daily_range_forecast_2.schema.json"]
+    row = {"date": "2026-12-30", "chance": 0.4321, "further": None}
+    jsonschema.validate([row], schema)
+    for wrong in ({"chance": 1.5}, {"chance": "0.4"}, {"further": 1}, {"extra": 1}):
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate([{**row, **wrong}], schema)
+
+
 def test_the_price_is_labelled_and_not_licensed(sample):
     price = sample["datasets"][5]
     assert price["license"] == "NOASSERTION"
     assert price["license_note"] == catalog.PRICE_TERMS
-    forecast = sample["datasets"][6]
-    assert forecast["license"] == "NOASSERTION"
-    assert catalog.PRICE_TERMS in forecast["license_note"]
+    for forecast in sample["datasets"][6:]:
+        assert forecast["license"] == "NOASSERTION"
+        assert catalog.PRICE_TERMS in forecast["license_note"]
     for entry in sample["datasets"][:5]:
         assert entry["license"] == "CC0-1.0"
         assert "license_note" not in entry
@@ -323,11 +344,11 @@ def test_no_keyword_claims_what_the_licence_and_the_source_deny(sample):
     most -- and they are exactly the words that a shared list of keywords,
     written once for all of them, would have put there.
     """
-    *ours, price, forecast = sample["datasets"]
+    *ours, price, first, second = sample["datasets"]
     for entry in ours:
         assert "on-chain data" in entry["keywords"], entry["file"]
         assert "open data" in entry["keywords"], entry["file"]
-    for entry in (price, forecast):
+    for entry in (price, first, second):
         assert "on-chain data" not in entry["keywords"]
         assert "open data" not in entry["keywords"]
         assert "Binance" in entry["keywords"]
@@ -335,8 +356,8 @@ def test_no_keyword_claims_what_the_licence_and_the_source_deny(sample):
 
 def test_a_halving_inside_the_coverage_is_notable(sample):
     """The day a reader goes looking for is the day the catalogue answers."""
-    *described, forecast = sample["datasets"]
-    assert forecast["notable_days"] == [], "a chance has no usual level"
+    *described, first, second = sample["datasets"]
+    assert first["notable_days"] == second["notable_days"] == [], "a chance has no usual level"
     for entry in described:
         days = [note["day"] for note in entry["notable_days"]]
         assert "2024-04-20" in days, entry["file"]
@@ -367,6 +388,7 @@ def test_the_unfinished_last_day_is_never_notable():
         coins={day: DayCoins(5, 3) for day in days},
         addresses={day: ONE_ADDRESS for day in days},
         forecasts=ONE_FORECAST,
+        second_forecasts=ONE_FORECAST,
         records=[{"timestamp": day, "open": 1.0, "high": 1.0, "low": 1.0,
                   "close": 1.0, "volume": 0.0} for day in days],
         written=WRITTEN,
@@ -399,6 +421,7 @@ def test_publishing_writes_a_schema_for_every_dataset(tmp_path, sample):
         "daily_fees.schema.json",
         "daily_price.schema.json",
         "daily_range_forecast.schema.json",
+        "daily_range_forecast_2.schema.json",
         "daily_tx_size.schema.json",
     ]
 
@@ -414,7 +437,8 @@ def _published(name):
 @pytest.mark.parametrize(
     "dataset",
     ["daily_amounts.json", "daily_tx_size.json", "daily_fees.json", "daily_coins.json",
-     "daily_addresses.json", "daily_price.json", "daily_range_forecast.json"],
+     "daily_addresses.json", "daily_price.json", "daily_range_forecast.json",
+     "daily_range_forecast_2.json"],
 )
 def test_each_published_dataset_matches_its_published_schema(dataset):
     """The check the schemas exist for.

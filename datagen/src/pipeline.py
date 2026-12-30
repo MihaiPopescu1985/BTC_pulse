@@ -25,6 +25,7 @@ from datagen import (
     daily_fees,
     daily_price,
     daily_range_forecast,
+    daily_range_forecast_2,
     daily_tx_size,
     main_chain,
     shared_transactions,
@@ -55,6 +56,7 @@ class Datasets(NamedTuple):
     address_days: int
     price_days: int
     forecast_days: int
+    second_forecast_days: int
     catalogued: int
 
 
@@ -89,7 +91,7 @@ def publish_datasets(
 
     The price dataset is fetched last, so a failed request leaves the
     on-chain datasets published rather than holding them back. The range
-    forecast comes after it, because it is made from the prices.
+    forecasts come after it, because they are made from the prices.
 
     The catalogue is written after all of them, because it reads them: it is a
     description of what was just published, and describing a file before
@@ -126,6 +128,9 @@ def publish_datasets(
     forecasts = daily_range_forecast.publish()
     _say(verbose, f"{len(forecasts)} days in {daily_range_forecast.DEFAULT_PATH}")
 
+    second = daily_range_forecast_2.publish()
+    _say(verbose, f"{len(second)} days in {daily_range_forecast_2.DEFAULT_PATH}")
+
     catalogue = catalog.publish(
         written=datetime.now(timezone.utc) if written is None else written
     )
@@ -142,6 +147,7 @@ def publish_datasets(
         address_days=len(addresses),
         price_days=len(prices),
         forecast_days=len(forecasts),
+        second_forecast_days=len(second),
         catalogued=len(catalogue["datasets"]),
     )
 

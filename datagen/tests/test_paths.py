@@ -26,6 +26,7 @@ def test_the_datasets_sit_beside_the_subprojects():
         ("DAILY_COINS_JSON", "daily_coins.json"),
         ("DAILY_ADDRESSES_JSON", "daily_addresses.json"),
         ("DAILY_RANGE_FORECAST_JSON", "daily_range_forecast.json"),
+        ("DAILY_RANGE_FORECAST_2_JSON", "daily_range_forecast_2.json"),
     ],
 )
 def test_each_dataset_is_named_after_its_file(constant, filename):
@@ -40,7 +41,8 @@ def test_the_published_datasets_are_present():
         path.name
         for path in (paths.DAILY_PRICE_JSON, paths.DAILY_AMOUNTS_JSON,
                      paths.DAILY_TX_SIZE_JSON, paths.DAILY_FEES_JSON, paths.DAILY_COINS_JSON,
-                     paths.DAILY_ADDRESSES_JSON, paths.DAILY_RANGE_FORECAST_JSON)
+                     paths.DAILY_ADDRESSES_JSON, paths.DAILY_RANGE_FORECAST_JSON,
+                     paths.DAILY_RANGE_FORECAST_2_JSON)
         if not path.is_file()
     ]
 

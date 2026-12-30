@@ -1,10 +1,10 @@
 {
-    "about": "Bitcoin's daily history, parsed from a full node's own block files. These files hold raw daily values and nothing derived: no moving average, no volatility, no z-score. A derived series is defined where it is computed -- in the viewer for what the charts draw, and in an article's analysis.py for what that article claims -- because the window and the convention are part of the figure and travel with it. daily_range_forecast.json is the one exception: it holds what a fixed rule said about each day, written down when it said it, and a forecast that is worked out afterwards proves nothing.",
+    "about": "Bitcoin's daily history, parsed from a full node's own block files. These files hold raw daily values and nothing derived: no moving average, no volatility, no z-score. A derived series is defined where it is computed -- in the viewer for what the charts draw, and in an article's analysis.py for what that article claims -- because the window and the convention are part of the figure and travel with it. The two range forecasts are the one exception: each holds what a fixed rule said about each day, written down when it said it, and a forecast that is worked out afterwards proves nothing.",
     "generated": "2026-12-30T18:00:00Z",
     "repository": "https://github.com/MihaiPopescu1985/BTC_pulse",
     "archive": "https://doi.org/10.5281/zenodo.25541212",
     "pinned_url_template": "https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/{file}",
-    "notable_days_how_chosen": "Two rules, both reproducible, applied to each dataset and then merged in date order. First, every day on which the block subsidy halved that falls inside the dataset's coverage: a reader who knows the date goes looking for it. Second, the 3 days whose value sits furthest from the median of the 28 days before it, measured as the size of the log ratio, counting only days whose trailing median is at least the dataset's own all-time median -- which leaves out the years when the chain was small enough that any day could double it. The final day is never considered, because it may still be in progress. The forecasts have none, because a chance of one of four sizes has no usual level. No cause is attributed to any day: the notes say what the data shows and stop there.",
+    "notable_days_how_chosen": "Two rules, both reproducible, applied to each dataset and then merged in date order. First, every day on which the block subsidy halved that falls inside the dataset's coverage: a reader who knows the date goes looking for it. Second, the 3 days whose value sits furthest from the median of the 28 days before it, measured as the size of the log ratio, counting only days whose trailing median is at least the dataset's own all-time median -- which leaves out the years when the chain was small enough that any day could double it. The final day is never considered, because it may still be in progress. The forecasts have none, because a chance has no usual level. No cause is attributed to any day: the notes say what the data shows and stop there.",
     "datasets": [
         {
             "file": "daily_amounts.json",
@@ -634,7 +634,7 @@
                 "The quote currency is USDT, not US dollars. The two are close and are not the same thing.",
                 "Volume counts bitcoin, not money: it is the kline's base-asset volume.",
                 "The history starts where Binance's BTCUSDT market does, in August 2017, so it is far shorter than the on-chain files beside it.",
-                "BTC_pulse does not license this file, nor the forecasts worked out from it in daily_range_forecast.json.",
+                "BTC_pulse does not license this file, nor the forecasts worked out from it in daily_range_forecast.json and daily_range_forecast_2.json.",
                 "The last day may still be in progress."
             ],
             "notable_days": [
@@ -717,6 +717,67 @@
                 "It says nothing about up or down: a day that travels far can be a fall or a rise.",
                 "The rule never changes: 0.75 for a weekday after wild weeks, 0.41 for a weekday after calm weeks, 0.45 for a weekend day after wild weeks, 0.14 for a weekend day after calm weeks. The weeks are wild when the median of the last 14 days is above the usual distance, and calm otherwise.",
                 "It is scored from 2027-01-04. The days before that are published and not scored. Whether it works is decided on two dates only, after 364 and after 1,092 scored days.",
+                "The chance for a day uses only the days before it, and is written in the first hours of that day, or later if the hourly run was down. A chance that is written is never changed, so the history of the file shows when it was made."
+            ],
+            "notable_days": [],
+            "mirrors": []
+        },
+        {
+            "file": "daily_range_forecast_2.json",
+            "title": "Chance of a wide day, second rule",
+            "meaning": "The chance a second fixed rule, a finer one, gives each UTC day of travelling further than usual, and whether the day then did. How far a day travels is ln(high / low) of its candle in daily_price.json, and usual is the median of the 364 days before it.",
+            "shape": "A JSON array of objects, one per day, in day order.",
+            "keywords": [
+                "bitcoin",
+                "forecast",
+                "probability",
+                "volatility",
+                "daily range",
+                "BTCUSDT",
+                "Binance",
+                "UTC days",
+                "time series"
+            ],
+            "fields": [
+                {
+                    "name": "date",
+                    "unit": "date",
+                    "what": "the UTC day, YYYY-MM-DD"
+                },
+                {
+                    "name": "chance",
+                    "unit": "probability, 0 to 1",
+                    "what": "the chance that the day travels further than usual"
+                },
+                {
+                    "name": "further",
+                    "unit": "true or false",
+                    "what": "whether it did; null while the day is still in progress"
+                }
+            ],
+            "timezone": "UTC",
+            "day_boundary": "Binance's own 1d kline boundary, which is midnight UTC.",
+            "coverage": {
+                "first_day": "2026-12-30",
+                "last_day": "2026-12-30",
+                "days": 1
+            },
+            "produced_by": "datagen/src/daily_range_forecast_2.py",
+            "source": "The candles in daily_price.json, which are Binance's, and the calendar.",
+            "verification": {
+                "tool": null,
+                "compares": "A test works out every chance and every result again from the published prices and compares them with the file."
+            },
+            "license": "NOASSERTION",
+            "license_note": "Worked out by BTC_pulse from daily_price.json. Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to Binance's terms.",
+            "urls": {
+                "live": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_range_forecast_2.json",
+                "pinned": "https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_range_forecast_2.json"
+            },
+            "surprises": [
+                "It says nothing about up or down: a day that travels far can be a fall or a rise.",
+                "The rule never changes: the chance is 1 / (1 + exp(-z)), where z = 0.40 + 0.49 d1 + 1.89 d7 + 0.69 d28, less 1.42 on a Saturday or Sunday. d1, d7 and d28 are the average of ln(distance) over the last 1, 7 and 28 days, less ln(usual distance).",
+                "It is scored from 2027-01-04, against the rule of daily_range_forecast.json. The days before that are published and not scored. Whether it says more is decided on one date only, after 1,092 scored days.",
                 "The chance for a day uses only the days before it, and is written in the first hours of that day, or later if the hourly run was down. A chance that is written is never changed, so the history of the file shows when it was made."
             ],
             "notable_days": [],
