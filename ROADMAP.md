@@ -736,6 +736,7 @@ known on the day; and "no" is published like "yes".
 | 14.4 | Article: does the chain add anything to a prediction made from the price alone? | DONE 2026-12-30 | `does-the-chain-add-anything-to-the-price`. **Measured 2026-12-30: no, for how far and for which way.** With the chain the error was 0.1% and 0.5% larger, and the ranges end at 0.7% and 0.6%, below the 1% that would matter. How much was traded on the market, which is not on the chain, made it 1.5% smaller for how far; that was not judged. All seven measures of 14.3 are used together, because the days are nearly the same as there and picking the best would be choosing after looking. After 14.3. Compared with the price-only prediction, not with nothing |
 | 14.5 | Article: can the size of a move be predicted, if not its direction? | DONE 2026-12-30 | `can-the-size-of-a-move-be-predicted`. A little: a rule that looks at the last 14 days was right on 56.8% of 3,057 days, and saying "large" on weekdays and "small" on weekends on 57.4%. The rule was ahead in the first half of the days and the calendar in the second. Each seems to know something the other does not, so a rule that uses both is a candidate for 14.6 |
 | 14.6 | A rule that is fixed, published, and scored every day after | WIP | Follows 14.5. The strongest test, since nobody can adjust it afterwards. The rule is below, accepted by the maintainer on 2026-12-30. The dataset is written: `daily_range_forecast.json`. It is on `main` since 2026-12-30, before the first scored day, Monday 2027-01-04. The dashboard shows the chance of the day and the score beside its two rivals. Left: the two decisions, after 2028-01-02 and after 2029-12-30, each with the test written below |
+| 14.7 | A second fixed rule, scored beside the first | TODO | **Proposed 2026-12-30, not accepted yet.** It began as a rule that uses how much was traded, after the hint in 14.4. On past days the trade did not help, so what is proposed uses the price alone. The proposal is below |
 
 ### The fixed rule of 14.6
 
@@ -797,6 +798,85 @@ written again, so the history of the file shows when it was made. The sync runs
 hourly, so the chance for a day appears within its first hours, and uses only
 the days before it. It comes from Binance's prices, so it carries that note and
 not CC0.
+
+**What it is not.** It does not say up or down, and it is not a way to earn money.
+
+### The proposed second rule, 14.7
+
+**Not accepted yet.** Everything here was tried on past days, up to 2026-12-29. That is
+allowed, as for 14.6, because none of them is scored.
+
+**Trading was the idea, and it did not hold.** 14.4 saw that yesterday's trade made the
+error 1.5% smaller for how far the price travels, with a prediction that was learned again
+every 28 days. The question of 14.6 is another one, whether a day travels further than
+usual. For that question trading was added to rules learned on the early days, and they
+were scored on the days after:
+
+| Learned on the days before | The error with trading | Days scored |
+|---|---|---|
+| 2020-08-17 | the same | 2,324 |
+| 2021-08-17 | 1.1% larger | 1,960 |
+| 2022-08-17 | 0.4% larger | 1,596 |
+| 2023-08-17 | 0.6% larger | 1,204 |
+| 2024-08-17 | 0.4% larger | 840 |
+
+Other forms made no difference that luck could not: with the days of the week apart, when
+learned again every 28 days, or in the table of 14.6 against the same weekday of the weeks
+before, where it was worse. One check went the other way. Learned on the later days and
+scored on those before 2021-08-17, trading made the error 0.6% smaller. So it may have said
+something in the early years, and a rule for the coming days cannot count on that. **So a
+rule with trading is not proposed.** It would most likely wait three years to say "not shown".
+
+**What did hold is a finer use of the price alone.** The first rule asks only whether the
+last 14 days were wild or calm. This one asks how wild, over three lengths.
+
+**The question** is the one of 14.6: will the price travel further than usual today? The
+distance, `ln(high / low)`, and the usual one, the median of the last 364 days, are the
+same too.
+
+**The rule.** For the last day, the last 7 days and the last 28 days, take the average of
+`ln(distance)` less `ln(usual distance)`. Call them *d1*, *d7* and *d28*. Then
+
+    z = 0.40 - 1.42 (on a Saturday or Sunday) + 0.49 d1 + 1.89 d7 + 0.69 d28
+    chance = 1 / (1 + exp(-z))
+
+| If all three lengths were | Monday to Friday | Saturday or Sunday |
+|---|---|---|
+| 30% above usual | 77% | 45% |
+| As usual | 60% | 27% |
+| 30% below usual | 40% | 14% |
+
+The five numbers come from `statsmodels.api.Logit` on the 3,058 days from 2018-08-16 to
+2026-12-29. **They never change.**
+
+**Its rival is the first rule.** The score is the same, the squared distance between the
+chance and what happened, on the same days, from 2027-01-04.
+
+**When it is judged.** Once, after 1,092 days, so after 2029-12-30, the date that already
+decides for 14.6. The average gain over the first rule in each period of 28 days is tested
+with `scipy.stats.ttest_1samp`, one-sided at 5%:
+
+| If it is better by more than luck | If not |
+|---|---|
+| **A finer look at the price says more** | Not shown to say more |
+
+**How likely is it to pass, if the coming days are like the past?** Learned on the days
+before 2021-08-17 and scored on those after, its error was 6.9% smaller than that of the
+first rule, and it was right on 69% of the days against 65%. In periods drawn again at
+random it would pass 85% of the time after three years, 68% after two and 38% after one.
+Learned on the days before the four other dates of the table above, the gain was between
+4.3% and 8.5%, and three years were enough between 70% and 98% of the time.
+
+**What was tried before choosing.** Four forms with the price alone: the last 14 days only;
+1, 7 and 28 days, with weekends apart; the same with every weekday apart; and that with
+which way the price went. The last three were nearly equal, so the simplest of them is
+proposed.
+
+**What stays as it is.** The first rule, its file and its two dates. This one is a dataset
+of its own, written by `datagen` on the same run, with the same promise: a chance that is
+written is never written again. To be scored from 2027-01-04 it has to be on `main` before
+that day begins. If it is later, the first Monday after counts, and the date that decides
+moves with it.
 
 **What it is not.** It does not say up or down, and it is not a way to earn money.
 
