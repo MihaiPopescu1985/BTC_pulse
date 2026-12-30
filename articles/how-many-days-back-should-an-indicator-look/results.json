@@ -131,6 +131,11 @@
           "first_half": 14,
           "second_half": 14
         },
+        "cut_elsewhere": {
+          "above_zero": 85,
+          "not_zero": 44,
+          "places": 91
+        },
         "lengths": {
           "days_14": {
             "above_zero": true,
@@ -233,6 +238,11 @@
           "agreement": 7,
           "first_half": 182,
           "second_half": 7
+        },
+        "cut_elsewhere": {
+          "above_zero": 0,
+          "not_zero": 73,
+          "places": 91
         },
         "lengths": {
           "days_14": {
@@ -337,6 +347,11 @@
           "first_half": 21,
           "second_half": 7
         },
+        "cut_elsewhere": {
+          "above_zero": 91,
+          "not_zero": 91,
+          "places": 91
+        },
         "lengths": {
           "days_14": {
             "above_zero": true,
@@ -440,6 +455,11 @@
           "first_half": 28,
           "second_half": 182
         },
+        "cut_elsewhere": {
+          "above_zero": 0,
+          "not_zero": 0,
+          "places": 91
+        },
         "lengths": {
           "days_14": {
             "above_zero": false,
@@ -542,6 +562,11 @@
           "agreement": 7,
           "first_half": 7,
           "second_half": 14
+        },
+        "cut_elsewhere": {
+          "above_zero": 91,
+          "not_zero": 91,
+          "places": 91
         },
         "lengths": {
           "days_14": {

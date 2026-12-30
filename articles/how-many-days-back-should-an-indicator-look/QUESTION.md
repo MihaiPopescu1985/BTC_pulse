@@ -149,7 +149,13 @@ of this. It never changes, whatever is found here.
 
 The method is unchanged. The analysis was run on 2026-12-30, as written above.
 
-One check was added on the same day, after the result was known, and it decides
-nothing. Every agreement for straightness was below zero, and the first tests
+Two checks were added on the same day, after the result was known, and they
+decide nothing.
+
+Every agreement for straightness was below zero, and the first tests
 only ask about above. So the same seven tests are also made in both directions,
 corrected together in the same way.
+
+After a review of the article, the tests of the agreements are also made with the
+blocks cut in each of the 91 possible places, because where the first block starts
+is arbitrary.

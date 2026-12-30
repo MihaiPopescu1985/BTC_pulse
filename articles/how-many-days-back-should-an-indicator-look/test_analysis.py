@@ -179,3 +179,14 @@ def test_what_the_text_says_in_words_is_in_the_results():
     ahead = held["wildness"]["also_ahead"]
     assert max(ahead["days_14"], key=ahead["days_14"].get) == "days_14"
     assert max(ahead["days_56"], key=ahead["days_56"].get) == "days_49"
+    assert held["wildness"]["best"]["agreement"] == 7
+    assert falls["days_21"]["agreement"] > falls["days_7"]["agreement"]
+
+
+def test_the_blocks_are_cut_in_every_place_once(analysis):
+    numpy = analysis.numpy
+    noise = numpy.random.default_rng(1).normal(size=2 * 91 * 10)
+    cut = analysis.cut_elsewhere({7: noise + 1, 14: noise})
+    assert cut == {"places": 91, "above_zero": 91, "not_zero": 91}
+    # Far below zero is not above it.
+    assert analysis.cut_elsewhere({7: noise - 1})["above_zero"] == 0

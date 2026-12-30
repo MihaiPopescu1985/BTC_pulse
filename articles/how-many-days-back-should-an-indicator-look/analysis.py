@@ -13,6 +13,7 @@ Standalone on purpose: the standard library and the packages pinned in
 
 from __future__ import annotations
 
+import gc
 import json
 import platform
 import re
@@ -230,10 +231,35 @@ def blocks(values: numpy.ndarray) -> numpy.ndarray:
     return values[len(values) % BLOCK:].reshape(-1, BLOCK).mean(axis=1)
 
 
-def corrected(p_values: list[float]) -> tuple[list[bool], list[float]]:
+def corrected(p_values) -> tuple[list[bool], list[float]]:
     """Which tests pass together, and their p-values corrected for it."""
     passed, p, *_ = multipletests(p_values, alpha=LEVEL, method="holm")
     return [bool(one) for one in passed], [float(one) for one in p]
+
+
+def cut_elsewhere(part: dict[int, numpy.ndarray]) -> dict:
+    """How often the tests of the agreements pass, wherever the blocks are cut.
+
+    Where the first block starts is arbitrary, so every place is tried, by
+    leaving out the last days one by one.
+    """
+    def passes(left_out: int, alternative: str) -> bool:
+        cut = numpy.column_stack([blocks(one[:len(one) - left_out]) for one in part.values()])
+        # One test for each length, made in a single call because there are many.
+        passed, _ = corrected(stats.ttest_1samp(cut, 0, alternative=alternative).pvalue)
+        return any(passed)
+
+    # `multipletests` collects garbage on every call, which goes through all that
+    # is loaded. Set aside, that takes no time, and nothing computed changes.
+    gc.freeze()
+    try:
+        return {
+            "places": BLOCK,
+            "above_zero": sum(passes(day, "greater") for day in range(BLOCK)),
+            "not_zero": sum(passes(day, "two-sided") for day in range(BLOCK)),
+        }
+    finally:
+        gc.unfreeze()
 
 
 def result(lengths: dict[int, dict], present: int) -> dict:
@@ -301,6 +327,7 @@ def one_property(value, present: int, judged: range) -> dict:
         "lengths": {f"days_{days}": one for days, one in lengths.items()},
         "best": {which: best(which) for which in ("agreement", "first_half", "second_half")},
         "also_ahead": also,
+        "cut_elsewhere": cut_elsewhere(part),
         "result": result(lengths, present),
     }
 
