@@ -24,6 +24,7 @@ from datagen import (
     daily_coins,
     daily_fees,
     daily_price,
+    daily_range_forecast,
     daily_tx_size,
     main_chain,
     shared_transactions,
@@ -53,6 +54,7 @@ class Datasets(NamedTuple):
     coin_days: int
     address_days: int
     price_days: int
+    forecast_days: int
     catalogued: int
 
 
@@ -86,7 +88,8 @@ def publish_datasets(
     """Write the datasets from the databases and from Binance.
 
     The price dataset is fetched last, so a failed request leaves the
-    on-chain datasets published rather than holding them back.
+    on-chain datasets published rather than holding them back. The range
+    forecast comes after it, because it is made from the prices.
 
     The catalogue is written after all of them, because it reads them: it is a
     description of what was just published, and describing a file before
@@ -120,6 +123,9 @@ def publish_datasets(
     prices = daily_price.update()
     _say(verbose, f"{len(prices)} days in {daily_price.DEFAULT_PATH}")
 
+    forecasts = daily_range_forecast.publish()
+    _say(verbose, f"{len(forecasts)} days in {daily_range_forecast.DEFAULT_PATH}")
+
     catalogue = catalog.publish(
         written=datetime.now(timezone.utc) if written is None else written
     )
@@ -135,6 +141,7 @@ def publish_datasets(
         coin_days=len(coins),
         address_days=len(addresses),
         price_days=len(prices),
+        forecast_days=len(forecasts),
         catalogued=len(catalogue["datasets"]),
     )
 

@@ -37,12 +37,14 @@ LICENSE_URLS = {
     catalog.CC0: "https://creativecommons.org/publicdomain/zero/1.0/",
 }
 
-#: Who made the data. The catalogue already draws this line and draws it by
-#: the licence: the file this project does not license is the file this
-#: project did not measure. `CITATION.cff` is where the project states its
+#: Who made the data: this project, except the file it republishes as somebody
+#: else served it. That is not the line the licence draws, because forecasts
+#: worked out from the prices are ours to have made and not ours to license.
+#: `CITATION.cff` is where the project states its
 #: authorship, and a test holds the two together.
 CREATOR = {"@type": "Person", "name": "Mihai Popescu"}
 SOURCE_CREATOR = {"@type": "Organization", "name": "Binance"}
+REPUBLISHED = frozenset({catalog.daily_price.DAILY_PRICE_JSON.name})
 
 #: Every file here is one fetch away, with no account and no key.
 FREE = True
@@ -107,7 +109,7 @@ def dataset_node(
     block it sits in is about.
     """
     coverage = entry["coverage"]
-    ours = entry["license"] != catalog.NOT_OURS
+    ours = entry["file"] not in REPUBLISHED
     node: dict[str, Any] = {
         "@context": CONTEXT,
         "@type": "Dataset",

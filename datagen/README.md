@@ -12,8 +12,9 @@ workspace root has the layer rules.
   `btc_coins.db`, `btc_coin_age.db` and `btc_balances.db`. It is the only thing
   that writes them.
 - **The published datasets.** `daily_price.json`, `daily_amounts.json`,
-  `daily_tx_size.json`, `daily_fees.json`, `daily_coins.json` and
-  `daily_addresses.json`, created and kept up to date.
+  `daily_tx_size.json`, `daily_fees.json`, `daily_coins.json`,
+  `daily_addresses.json` and `daily_range_forecast.json`, created and kept up to
+  date.
 - **The catalogue, and the page that states it.** `catalog.json` beside the
   data, a schema per dataset, and `viewer/catalog.html` -- the one file this
   layer writes that is not data. It is written here because the catalogue it
@@ -341,7 +342,7 @@ on a loopback port: what it checks is the conversation, not the chain.
 
 | Module | What it does | Tests |
 |---|---|---|
-| `paths.py` | every path this layer reads or writes, configured by environment | 23 |
+| `paths.py` | every path this layer reads or writes, configured by environment | 24 |
 | `validation.py` | the field checks and file mechanics the writers share | — |
 | `databases.py` | read-only access, and the shared write and progress mechanics | 23 |
 | `thermal_guard.py` | pauses the sync while the drive or the processor is too hot | 26 |
@@ -365,11 +366,12 @@ on a loopback port: what it checks is the conversation, not the chain.
 | `daily_fees.py` | the fees dataset: read and published | 23 |
 | `daily_coins.py` | the coins dataset: read and published | 19 |
 | `daily_addresses.py` | the addresses dataset: read and published | 32 |
+| `daily_range_forecast.py` | the range forecasts: a fixed rule's chance for each day, never rewritten | 30 |
 | `binance_candles.py` | the exchange conversation | 65 |
 | `node_rpc.py` | the node conversation | 47 |
-| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 38 |
+| `catalog.py` | the catalogue and a JSON Schema per dataset, computed from the published data | 40 |
 | `catalog_page.py` | the catalogue stated as `viewer/catalog.html` | 12 |
-| `structured_data.py` | the same datasets stated again in schema.org, for a reader that indexes | 14 |
+| `structured_data.py` | the same datasets stated again in schema.org, for a reader that indexes | 15 |
 | `pipeline.py`, `__main__.py` | the two phases in order: `python -m datagen` | 21 |
 
 Three tools exist to check the generated data against something that did not
@@ -387,6 +389,22 @@ on-chain datasets are built from the same main chain, so they hold the same
 days. That is what a truncated export breaks, and a per-file check cannot
 see it.
 
+## The range forecasts are fixed
+
+`daily_range_forecast.json` is the one dataset that is worked out from another.
+It is published because a forecast is worth something only if it was written down
+before the day it is about.
+
+- **Nothing in the rule may change** while it is scored: not the 364 and 14 days,
+  not the four chances, not the first scored day. A test holds them. A better
+  idea is another dataset with a score of its own.
+- **A chance in the file is never written again**, so do not delete the file to
+  "fetch it again". Git has it, and that is where to take it from.
+- **A missing candle stops the run**, because a median of fewer days would be
+  another rule.
+
+`ROADMAP.md` has the rule, its rivals and the dates that decide, under 14.6.
+
 ## What the schema.org markup leaves out, and why
 
 `structured_data.py` writes a `Dataset` block into each panel of the catalogue
@@ -398,8 +416,8 @@ Two properties that were planned are absent, and both absences are the point
 rather than an omission. Two more were added once the records existed to point
 at, and where they sit is the point there.
 
-**The price series carries no `license`.** It is the one file here that nobody
-may relicense, and `license` is read by a machine as a grant. A property saying
+**The price series carries no `license`, nor do the forecasts made from it.**
+Nobody here may relicense it, and `license` is read by a machine as a grant. A property saying
 "NOASSERTION" does not exist; a property naming Binance's terms would read as
 this project licensing the data under them. So the property is left off and the
 exact wording of the terms is carried in `description` instead, where it is the

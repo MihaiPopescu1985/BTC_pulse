@@ -19,6 +19,7 @@ from datagen import (
     daily_coins,
     daily_fees,
     daily_price,
+    daily_range_forecast,
     daily_tx_size,
     main_chain,
     pipeline,
@@ -88,6 +89,10 @@ def calls(monkeypatch):
         "datagen.daily_price.update", record("price json", [{"timestamp": "2020-01-01"}])
     )
     monkeypatch.setattr(
+        "datagen.daily_range_forecast.publish",
+        record("forecast json", {f"2020-01-0{day}": None for day in range(1, 7)}),
+    )
+    monkeypatch.setattr(
         "datagen.catalog.publish",
         record("catalog", {"datasets": [{"file": "a"}, {"file": "b"}, {"file": "c"}]}),
     )
@@ -145,13 +150,13 @@ def test_the_first_phase_does_not_publish_anything(calls):
 # --- the second phase -------------------------------------------------------
 
 
-def test_the_price_dataset_is_fetched_last(calls):
+def test_the_price_dataset_is_fetched_after_the_on_chain_ones(calls):
     """A failed request must not hold back the on-chain datasets."""
     pipeline.publish_datasets(verbose=False)
 
     assert names(calls) == [
         "amounts json", "tx size json", "fees json", "coins json", "addresses json",
-        "price json", "catalog", "catalog page",
+        "price json", "forecast json", "catalog", "catalog page",
     ]
 
 
@@ -172,7 +177,7 @@ def test_the_second_phase_reports_how_many_days_each_dataset_holds(calls):
 
     assert result == pipeline.Datasets(
         amount_days=1, tx_size_days=2, fee_days=3, coin_days=4, address_days=5,
-        price_days=1, catalogued=3
+        price_days=1, forecast_days=6, catalogued=3
     )
 
 
@@ -218,6 +223,7 @@ def test_each_dataset_is_written_where_its_module_says(calls, capsys):
     assert daily_coins.DEFAULT_PATH in printed
     assert daily_addresses.DEFAULT_PATH in printed
     assert daily_price.DEFAULT_PATH in printed
+    assert daily_range_forecast.DEFAULT_PATH in printed
 
 
 def test_nothing_is_printed_when_quiet(calls, capsys):
@@ -235,7 +241,7 @@ def test_both_phases_run_when_no_phase_is_named(calls):
     assert names(calls) == [
         "parse", "chain", "shared", "amounts db", "tx size db", "spending dbs", "balances db",
         "amounts json", "tx size json", "fees json", "coins json", "addresses json",
-        "price json", "catalog", "catalog page",
+        "price json", "forecast json", "catalog", "catalog page",
     ]
 
 
@@ -250,7 +256,7 @@ def test_only_the_datasets_are_published_when_asked(calls):
 
     assert names(calls) == [
         "amounts json", "tx size json", "fees json", "coins json", "addresses json",
-        "price json", "catalog", "catalog page",
+        "price json", "forecast json", "catalog", "catalog page",
     ]
 
 

@@ -596,9 +596,11 @@ weekday or a week's total; 13.1 decides which.
 predicting the price.** Finding out whether it predicts means comparing it with
 the price, and a list chosen that way has picked its winners before the test.
 
-### The questions, first draft
+### The questions
 
-A draft for the maintainer to change in 13.1. "New" is not computed today.
+Accepted by the maintainer on 2026-12-30, with none added and none removed.
+"New" is not computed today. The lengths in the table are the ones in use until
+13.1b measures them.
 
 | # | Question | Measured as | From |
 |---|---|---|---|
@@ -622,6 +624,25 @@ A draft for the maintainer to change in 13.1. "New" is not computed today.
 | 18 | Are coins being split or merged? | created less spent, as a share of both | new here, from `daily_coins` |
 | 19 | Are the largest addresses gaining or losing? | 30-day change in the share of all bitcoin held by addresses with 1000+ BTC | new here, from `daily_addresses` |
 | 20 | Are more addresses holding bitcoin? | 30-day change in their number, percent | new here, from `daily_addresses` |
+
+### How a length is chosen
+
+Not guessed, and not chosen by the price that follows: that would pick the
+winners before the test. **A length is good when the last days tell the most
+about the same property in the days after.** For question 9 that is: how many
+past days say best how wild the next 28 will be?
+
+- **Measured:** the lengths behind questions 5, 8, 9, 10 and 13. Each has a
+  property that can be compared with its own next 28 days.
+- **Part of the question, so written down and not measured:** 6, 7, 11, 19 and
+  20. "This month" is a month. For 6 and 7 the property is the change of the
+  price, so measuring the best length would be predicting the price.
+- **No length:** the others.
+
+**Looked at again once a year**, on a fixed day, because the best length may
+change. It is replaced only when another one is better by more than luck. The
+whole series is then computed again with the new length and the change is dated,
+so no line on a chart has two lengths in it.
 
 ### The 78 series of today, first draft
 
@@ -649,7 +670,8 @@ does it properly.
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 13.1 | Agree on the questions and the marks | TODO | The two tables above, changed by the maintainer. Also decides the weekday question, and the lengths: 20, 30, 50 and 200 days are habits too |
+| 13.1 | Agree on the questions and the marks | WIP | The 20 questions are accepted, 2026-12-30. Still open: quiet weekends on the chain, compared with the same weekday or by a week's total. A week's total is proposed, because it is easier to explain |
+| 13.1b | Measure the lengths | TODO | As in "How a length is chosen". What counts as better is written down before measuring. Before 13.4, which needs the lengths |
 | 13.2 | Fees, coins and addresses join the explorer's table | DONE 2026-12-29 | 20 series, all raw data: the median fee rate and the fees, coins created and spent, and for each of the eight bands how many addresses are in it and what they hold. The table has 98 series now, and the marks above are about the 78 before. **Found:** one empty day in 2009 puts the value bands, the addresses and the fees on a linear axis for ever, because the scale is decided on a series' whole history. Fixed the same day: for a count or an amount, a day at zero is a gap on a log axis |
 | 13.3 | Article: are any of these the same story? | TODO | Was 9.6. The series correlated pairwise and grouped, offline, by pinned libraries. Before 13.5, because the article describes the series as they are; it says nothing about the price that follows |
 | 13.4 | The new indicators, and the comparison with the past | TODO | One function for the comparison, used by all. Each indicator carries its question, which the explorer shows |
@@ -694,7 +716,70 @@ known on the day; and "no" is published like "yes".
 | 14.3 | Article: does the price move first, or the chain? | TODO | After 13.4. They can be related only because the chain follows the price |
 | 14.4 | Article: does the chain add anything to a prediction made from the price alone? | TODO | After 14.3. Compared with the price-only prediction, not with nothing |
 | 14.5 | Article: can the size of a move be predicted, if not its direction? | DONE 2026-12-30 | `can-the-size-of-a-move-be-predicted`. A little: a rule that looks at the last 14 days was right on 56.8% of 3,057 days, and saying "large" on weekdays and "small" on weekends on 57.4%. The rule was ahead in the first half of the days and the calendar in the second. Each seems to know something the other does not, so a rule that uses both is a candidate for 14.6 |
-| 14.6 | A rule that is fixed, published, and scored every day after | TODO | Only if one of the above finds something. The strongest test, since nobody can adjust it afterwards. A result that changes daily is a dataset and not an article |
+| 14.6 | A rule that is fixed, published, and scored every day after | WIP | Follows 14.5. The strongest test, since nobody can adjust it afterwards. The rule is below, accepted by the maintainer on 2026-12-30. The dataset is written: `daily_range_forecast.json`. **It has to be on `main` before Monday 2027-01-04**, the first scored day; if it is late, that date moves to the next Monday before anything is published. Left: a page that shows the chance of the day and the score so far |
+
+### The fixed rule of 14.6
+
+**The question:** will the price travel further than usual today?
+
+**How far a day travels** is its highest price against its lowest, as
+`ln(high / low)`. 14.5 used the change from close to close. A day can travel far
+and close where it began, so the distance says more about how wild it was, and
+the past below shows that it can be told better. **Usual** is the median of the
+last 364 days.
+
+**The rule.** When a day ends, take the median distance of the last 14 days. If
+it is above the usual one, the last two weeks were wild, and otherwise calm. The
+rule then gives the next day a chance of travelling further than usual:
+
+| The next day is | After two wild weeks | After two calm weeks |
+|---|---|---|
+| Monday to Friday | 75% | 41% |
+| Saturday or Sunday | 45% | 14% |
+
+These four numbers are how often it happened on the 3,058 days from 2018-08-16
+to 2026-12-29. **They never change**, and neither does anything else here. A
+better idea later is a second rule with a score of its own.
+
+**Its rivals** are fixed on the same days: one chance for every day, 48%, and the
+calendar alone, 56% for weekdays and 27% for weekends.
+
+**The score** of a day is the squared distance between the chance and what
+happened, 1 or 0 (the Brier score). Lower is better, and a chance of 75% that
+comes true costs less than one of 55%. The share of days on the right side of
+50% is shown beside it, because it is easier to read, and decides nothing.
+
+**When it is judged.** On days that had not begun when the rule went live, from
+the first Monday after, 2027-01-04. The days are cut into periods of 28, and the average gain
+over the rival in each period is tested with `scipy.stats.ttest_1samp`, one-sided
+at 5%:
+
+| After | Compared with | If it is better by more than luck | If not |
+|---|---|---|---|
+| 364 days | one chance for every day | **It works** | Not shown to work |
+| 1,092 days | the calendar | **The last two weeks add something** | Not shown to add anything |
+
+The score is public every day, but only these two dates decide. Somebody who may
+stop on any good day will always find one.
+
+**How likely is it to pass, if the coming days are like the past?** Fixed on the
+days before 2021-08-17 and scored on those after, in periods drawn again at
+random: 88% for the first test and 78% for the second. There the rule was right
+on 65% of the days and the calendar on 62%. A few months say almost nothing: the
+first test would pass only half of the time after half a year.
+
+**What was tried before choosing.** Close to close and high to low; the last 1,
+3, 7, 14 and 28 days; and a fitted model with more inputs, for close to close
+only. All on past days, which is allowed here because none of them is scored.
+
+**Where it lives.** `datagen` writes it as a small dataset on every sync: the day,
+the chance, and once the day is over what happened. A row's chance is never
+written again, so the history of the file shows when it was made. The sync runs
+hourly, so the chance for a day appears within its first hours, and uses only
+the days before it. It comes from Binance's prices, so it carries that note and
+not CC0.
+
+**What it is not.** It does not say up or down, and it is not a way to earn money.
 
 ## Bugs
 
@@ -793,3 +878,4 @@ Record decisions here with the date, so the reasoning is not lost.
 | 2026-12-29 | An indicator is never removed for telling nothing about the price. That can only be known by comparing it with the price, and a list chosen that way makes every later test of it worthless. Meaning and repetition decide; the articles of Phase 14 find out the rest. |
 | 2026-12-29 | "Can the price be predicted?" is a series of articles, and its first one says what would count. A share of right answers cannot: 70% loses money when the wrong 30% are the large moves, and 54% can be enough. The question is also narrowed to the price's own past and the chain, because that is all the data there is here. |
 | 2026-12-29 | A trend indicator offered as a finished package was not taken: `trend_rate_21` and `trend_rate_50`, the daily change of a moving average, drawn half a window back in time. **It showed the future.** The value drawn on a day used the 10 or 24 days after it, so the 21-day line agreed with the direction of the next ten days 76% of the time, and 53% when dated on the day it was known. It is also only the change over 21 days divided by 21. Its line at zero was worth having and is in the explorer. |
+| 2026-12-30 | The length behind an indicator is measured and not guessed, by how well the last days tell the same property of the days after. **Never by the price that follows**, which would pick the winners before the test. It is looked at again once a year, because the best length may change. |

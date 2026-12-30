@@ -90,6 +90,14 @@ def test_the_price_grants_nothing_and_says_so(blocks):
     assert price["creator"]["name"] == "Binance"
 
 
+def test_the_forecasts_are_made_here_and_grant_nothing_either(blocks):
+    """Made by this project, out of prices it may not license."""
+    forecast = blocks["daily_range_forecast"]
+    assert "license" not in forecast
+    assert catalog.PRICE_TERMS in forecast["description"]
+    assert forecast["creator"] == structured_data.CREATOR
+
+
 def test_what_the_project_licenses_names_one_version(blocks):
     """A licence URL without a version identifies a family, not a licence."""
     for anchor in ("daily_amounts", "daily_tx_size", "daily_fees", "daily_coins", "daily_addresses"):

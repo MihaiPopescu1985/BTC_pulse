@@ -28,6 +28,7 @@ listed in THIRD-PARTY-NOTICES.md.
 WHAT THIS DOES NOT COVER
 
   datasets/daily_price.json
+  datasets/daily_range_forecast.json  worked out from the prices
 
 Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no
 rights are granted by BTC_pulse; use is subject to Binance's terms.
