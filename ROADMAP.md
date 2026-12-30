@@ -599,24 +599,24 @@ the price, and a list chosen that way has picked its winners before the test.
 ### The questions
 
 Accepted by the maintainer on 2026-12-30, with none added and none removed.
-"New" is not computed today. The lengths in the table are the ones in use. 13.1b
-found none better, and 13.4 makes them whole weeks: 20 becomes 21 and 50 becomes 49.
+"New" is not computed yet. 13.1b found no better lengths, and 13.4 made them
+whole weeks: 20 became 21 and 50 became 49.
 
 | # | Question | Measured as | From |
 |---|---|---|---|
 | 1 | How much did the price change today? | close against the close before, percent | `r1` |
-| 2 | How far did it travel during the day? | high against low, percent | new |
+| 2 | How far did it travel during the day? | high against low, percent | `day_range` |
 | 3 | How much of the day's rise was given back? | upper shadow, share of the day's range | `upper_wick_ratio` |
 | 4 | How much of the day's fall was won back? | lower shadow, share of the day's range | `lower_wick_ratio` |
-| 5 | Was more traded than usual? | volume against its 20-day mean; one exchange only | `relative_volume_20` |
-| 6 | Where has the price gone this month? | change over 30 days, percent | new |
-| 7 | Where has it gone over the longer run? | change over 200 days, percent | new |
-| 8 | Did it go straight there or back and forth? | distance gained over distance travelled | `ER_20` |
-| 9 | How wild are the days lately? | spread of 20 daily changes | `vol_20` |
-| 10 | Are the falls wilder than the rises? | downside spread over upside spread | new, from the two semi-volatilities |
-| 11 | How far is it below its highest price of the last year? | percent | new |
-| 12 | How many days in a row has it gone the same way? | days, negative when falling | new, from the two run lengths |
-| 13 | Does the direction keep changing? | share of the last 50 days that reversed | `switch_rate_50` |
+| 5 | Was more traded than usual? | volume against its 21-day mean; one exchange only | `relative_volume_21` |
+| 6 | Where has the price gone this month? | change over 30 days, percent | `change_30` |
+| 7 | Where has it gone over the longer run? | change over 200 days, percent | `change_200` |
+| 8 | Did it go straight there or back and forth? | distance gained over distance travelled, 21 days | `ER_21` |
+| 9 | How wild are the days lately? | spread of 21 daily changes | `vol_21` |
+| 10 | Are the falls wilder than the rises? | squared falls as a share of all squared changes, 21 days; a half is even | `falls_share_21` |
+| 11 | How far is it below its highest price of the last year? | percent, zero or below | `from_high_365` |
+| 12 | How many days in a row has it gone the same way? | days, negative when falling | `run_length` |
+| 13 | Does the direction keep changing? | share of the last 49 days that reversed | `switch_rate_49` |
 | 14 | How much bitcoin moved? | total of the outputs, against its past | `daily_amount` |
 | 15 | How many transactions were there? | sum of the eight bands, against its past | new |
 | 16 | What share of them were very large? | those of 1000 BTC or more | `ONCHAIN_WHALE_SHARE` |
@@ -648,7 +648,8 @@ so no line on a chart has two lengths in it.
 
 | Mark | Series | Why |
 |---|---|---|
-| Keep | `r1`, `upper_wick_ratio`, `lower_wick_ratio`, `relative_volume_20`, `ER_20`, `vol_20`, `switch_rate_50`, `ONCHAIN_WHALE_SHARE` | Each answers a question above |
+| Keep | `r1`, `upper_wick_ratio`, `lower_wick_ratio`, `ONCHAIN_WHALE_SHARE` | Each answers a question above |
+| Replaced in 13.4 | `relative_volume_20`, `ER_20`, `vol_20`, `switch_rate_50` | The same at whole weeks: 21 and 49 days |
 | Raw, stays to be drawn | `open`, `high`, `low`, `close`, `volume`, `sma_5`, `sma_10`, `sma_20`, `sma_30`, `band_hi`, `band_lo`, `daily_amount`, the eight value bands | Data, or the price smoothed |
 | Repeat, exactly | `RVR_20`, `RVR_50`, `RVR_200` | `TS_*` times a constant |
 | Repeat, exactly | `ONCHAIN_AMOUNT_TOTAL`, `ONCHAIN_TX_WHALE`, `ONCHAIN_TX_MID` | `daily_amount` and the two highest bands under a second name |
@@ -675,7 +676,7 @@ does it properly.
 | 13.1b | Article: how many days back should an indicator look? | DONE 2026-12-30 | `how-many-days-back-should-an-indicator-look`. As in "How a length is chosen". **Measured 2026-12-30: no length changes.** Questions 5, 9 and 10 keep 21 days. For 8 and 13 no length was shown to say anything about the next 28 days, so 21 and 49 stay as a habit. In 13.4, 20 becomes 21 and 50 becomes 49, so that each length holds whole weeks. Before 13.4, which needs the lengths |
 | 13.2 | Fees, coins and addresses join the explorer's table | DONE 2026-12-29 | 20 series, all raw data: the median fee rate and the fees, coins created and spent, and for each of the eight bands how many addresses are in it and what they hold. The table has 98 series now, and the marks above are about the 78 before. **Found:** one empty day in 2009 puts the value bands, the addresses and the fees on a linear axis for ever, because the scale is decided on a series' whole history. Fixed the same day: for a count or an amount, a day at zero is a gap on a log axis |
 | 13.3 | Article: are any of these the same story? | TODO | Was 9.6. The series correlated pairwise and grouped, offline, by pinned libraries. Before 13.5, because the article describes the series as they are; it says nothing about the price that follows |
-| 13.4 | The new indicators, and the comparison with the past | WIP | One function for the comparison, used by all: `viewer/features/past.js`, which the sentence about the fees uses too. A day without a whole year before it has no comparison, and a day with the same value counts half. Left: the whole-week lengths, the new indicators, and each indicator carrying its question, which the explorer shows |
+| 13.4 | The new indicators, and the comparison with the past | WIP | One function for the comparison, used by all: `viewer/features/past.js`, which the sentence about the fees uses too. A day without a whole year before it has no comparison, and a day with the same value counts half. The price indicators are there, beside the old ones, which stay until 13.5 because shared links name them. Left: the indicators from the chain, and each indicator carrying its question, which the explorer shows |
 | 13.5 | The explorer offers the clean list | TODO | **Open:** a shared link names the series it draws. Whether a removed name goes on being drawn from an old link is decided before anything is removed |
 
 ## Phase 14 — Can the price be predicted?

@@ -51,6 +51,16 @@ export const CONFIG = {
   // rather than the whole history.
   adapt: 365 * 2,
   ewmaSpan: 20,
+  // Whole weeks. Weekends are quieter than weekdays, and twenty days hold
+  // sometimes five weekend days and sometimes six, so a window of twenty moves
+  // when nothing has happened.
+  weeks: 21,
+  weeksSwitching: 49,
+  // A month, the longer run and a year: these are part of what is asked, and
+  // not a length that could be better or worse.
+  month: 30,
+  longRun: 200,
+  year: 365,
 };
 
 /** The averages of the close, named for their windows. */
@@ -110,6 +120,16 @@ export const FEATURES = [
   "return_accel",
   "time_since_local_high",
   "time_since_local_low",
+  "day_range",
+  "change_30",
+  "change_200",
+  "from_high_365",
+  "vol_21",
+  "falls_share_21",
+  "ER_21",
+  "switch_rate_49",
+  "run_length",
+  "relative_volume_21",
 ];
 
 /**
@@ -195,6 +215,19 @@ export const UNITS = {
   return_accel: "log_return_change",
   time_since_local_high: "days",
   time_since_local_low: "days",
+
+  day_range: "percent",
+  change_30: "percent",
+  change_200: "percent",
+  // Never above zero: the day itself is one of the days compared.
+  from_high_365: "percent",
+  vol_21: "volatility",
+  falls_share_21: "share",
+  ER_21: "share",
+  switch_rate_49: "share",
+  // Below zero while the price is falling.
+  run_length: "days",
+  relative_volume_21: "ratio",
 };
 
 const LN2 = Math.log(2);
@@ -343,6 +376,31 @@ function switchRate(returns, window) {
 }
 
 /**
+ * On what share of the last days the direction was not the one of the day
+ * before. A flat day keeps the direction before it, and a day with no
+ * direction before it is a gap and not a day that kept going.
+ */
+function shareTurned(returns, window) {
+  const direction = forwardFill(map1(sign(returns), (value) => (value === 0 ? null : value)));
+  const turned = map2(direction, shift(direction), (now, before) => (now === before ? 0 : 1));
+  return rollingMean(turned, window);
+}
+
+/**
+ * The falls' part in how much the price moved: squared falls over all squared
+ * changes. At a half the falls are as wild as the rises. A share and not falls
+ * over rises, which three weeks without a rise would divide by zero.
+ */
+function fallsShare(returns, window) {
+  const falls = map1(returns, (value) => Math.min(value, 0));
+  return divide(rollingSum(square(falls), window), rollingSum(square(returns), window));
+}
+
+/** How far one price is above another, in percent, and below it under zero. */
+const percentFrom = (values, others) =>
+  map2(values, others, (value, other) => 100 * (value / other - 1));
+
+/**
  * Compute every feature from OHLCV rows.
  *
  * @param {Array<{date: string, open: number, high: number, low: number, close: number, volume: number}>} rows
@@ -455,6 +513,19 @@ export function computeFeatures(rows, config = CONFIG) {
     return_accel: diff(r1),
     time_since_local_high: rollingAgeOfExtreme(high, config.localExtrema, "max"),
     time_since_local_low: rollingAgeOfExtreme(low, config.localExtrema, "min"),
+
+    day_range: percentFrom(high, low),
+    change_30: percentFrom(close, shift(close, config.month)),
+    change_200: percentFrom(close, shift(close, config.longRun)),
+    from_high_365: percentFrom(close, rollingMax(high, config.year)),
+    vol_21: rollingStd(r1, config.weeks),
+    falls_share_21: fallsShare(r1, config.weeks),
+    ER_21: efficiencyRatio(logClose, config.weeks),
+    switch_rate_49: shareTurned(r1, config.weeksSwitching),
+    // Counted from the first change: the first day has none.
+    run_length: r1.map((change, index) => (change === null
+      ? null : runDescriptors.lengthUp[index] - runDescriptors.lengthDown[index])),
+    relative_volume_21: divide(volume, clipLower(rollingMean(volume, config.weeks), EPS)),
   };
 
   for (const window of config.smaWindows) {

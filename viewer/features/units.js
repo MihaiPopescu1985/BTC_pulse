@@ -42,6 +42,7 @@ export const UNITS = {
   addresses: { short: "addresses", phrase: "addresses at the end of the day", none: true },
   fee_rate: { short: "sat/vB", phrase: "satoshi per virtual byte", none: true },
   days: { short: "days", phrase: "days" },
+  percent: { short: "%", phrase: "percent" },
   sd: { short: "\u03c3", phrase: "standard deviations" },
 
   log_return: { short: "", phrase: "log returns" },
