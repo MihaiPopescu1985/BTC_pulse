@@ -1,12 +1,13 @@
 ---
 title: How many days back should an indicator look?
 date: 2026-12-30
-status: draft
+status: published
 summary: Many indicators look at the last 20 or 50 days, mostly out of habit. We measured which length says the most about the weeks that follow, with the rules for the answer written down first.
 question: Does another length than the usual 20 or 50 days say more about what the next weeks will be like?
 answer: No, as far as we can see. For how much is traded and how wild the days are, we saw little difference between one week and four. Whether falls are wilder than rises says only a little. For how straight the price goes and how often it turns, we could not show that any length says what the next weeks will be like.
 data: 66458b7803e237c222672766af34e73a374e19ba
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 Many indicators look at the last 20 days, and some at the last 50. **But why 20, and not 10
