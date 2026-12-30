@@ -330,6 +330,24 @@ export function candleChart({ data, view, scale, unit, zoom = true, running = nu
   };
 }
 
+/**
+ * How much one step up a log axis of these buckets multiplies by: ten, or a
+ * hundred where they span ten powers of ten and more. ECharts goes from a label
+ * at each power to one at every tenth there, and rounds the ends as widely: an
+ * amount of bitcoin was drawn from 1e-10 to ten billion.
+ */
+export function logBaseFor(buckets) {
+  let [min, max] = [Infinity, 0];
+  for (const { counts } of buckets) {
+    for (const count of counts) {
+      if (count > 0 && count < min) min = count;
+      if (count > max) max = count;
+    }
+  }
+  if (max === 0) return 10;
+  return Math.ceil(Math.log10(max)) - Math.floor(Math.log10(min)) >= 10 ? 100 : 10;
+}
+
 export function bandsChart({
   labels, buckets, view, scale = "log", zoom = true, running = null, text = grouped.format,
 }) {
@@ -353,6 +371,7 @@ export function bandsChart({
     yAxis: {
       type: log ? "log" : "value",
       min: log ? null : 0,
+      logBase: logBaseFor(buckets),
       axisLabel: { color: token("--muted"), fontSize: 12, formatter: (value) => compact(value) },
       splitLine: { lineStyle: { color: token("--line") } },
     },

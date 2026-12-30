@@ -805,6 +805,18 @@ test("a balance is that of the last day of a week or a month, and is not added u
   assert.match(page.text("addresses-sub"), /at the end of each month/);
 });
 
+test("the step of the axis follows the period on screen", async () => {
+  // Two early months with next to nothing in the smallest band, as in 2010.
+  const addresses = DATA.addresses.map((row, index) => (index > 0 && index < 60
+    ? [...row.slice(0, 4), 2.099e-5, row[5], 7e6] : row));
+  const page = await mount({ search: `?addresses=bitcoin&from=${DATA.first}&to=${DATA.last}`,
+    data: { ...DATA, addresses } });
+  assert.equal(page.charts.addresses.option.yAxis.logBase, 100);
+  page.charts.price.zoomTo("2024-10-01", "2024-12-01");
+  await page.settled();
+  assert.equal(page.charts.addresses.option.yAxis.logBase, 10);
+});
+
 // ---- the chance of the day --------------------------------------------------
 
 test("the forecast panel gives today's chance and says when it is decided", async () => {

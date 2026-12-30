@@ -344,7 +344,11 @@ if (available.includes("coins")) {
 function rebuildBands() {
   detail = pickDetail((at(current.to ?? bounds.last) - at(current.from ?? bounds.first)) / MS_PER_DAY);
   for (const id of ["bands", "addresses"]) {
-    panels.get(id)?.chart.setOption({ series: BUILDERS[id]().series });
+    const chart = panels.get(id)?.chart;
+    if (!chart) continue;
+    const { series, yAxis } = BUILDERS[id]();
+    // The axis with them, since its step follows from what is drawn.
+    chart.setOption({ series, yAxis });
   }
   describeBands();
   describeHoldings();
