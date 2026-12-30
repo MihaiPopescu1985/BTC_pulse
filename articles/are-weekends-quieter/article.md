@@ -4,13 +4,13 @@ date: 2026-12-30
 status: draft
 summary: Everybody says that Bitcoin is quieter at the weekend. We measured by how much, and put the seven days in order, with the rules for the answer written down first.
 question: Are Saturdays and Sundays quieter than Monday to Friday, and by how much?
-answer: Partly. At weekends about a third less bitcoin moves, the price travels about a third less, and fees are about a quarter lower. The number of transactions was lower at weekends only in the first half of the period.
+answer: Partly. At weekends about a third less bitcoin moves, the price travels about a third less, and fees are about a quarter lower. The number of transactions was lower at weekends until 2022, but not after.
 data: 5a5a5e239bd489af5b21e1d6f7f99597a92e7ee1
 written: Claude Opus 5.6
 ---
 
 Bitcoin never closes. There is no bell on Friday evening, and a payment on Sunday works
-like one on Tuesday. **But do people use it less at the weekend, and how much less?**
+like one on Tuesday. **But is it used less at the weekend, and how much less?**
 
 In most ways, yes. On a weekend day, `#numbers.measures.amount.less.size percent 0` less
 bitcoin moves than on a weekday, and the price travels
@@ -61,7 +61,8 @@ weekends.
 ## The answer: partly
 
 This is how much lower a weekend day is than a weekday. The range is where the true average
-probably is, because even nine years are only a sample:
+very probably is. It is a careful one, `#numbers.range_level percent 2` and not the usual 95%,
+because we test four things:
 
 | | Lower by | Range |
 |---|---|---|
@@ -70,8 +71,10 @@ probably is, because even nine years are only a sample:
 | Fee rate | `#numbers.measures.fee_rate.less.size percent 0` | `#numbers.measures.fee_rate.less.from percent 0` to `#numbers.measures.fee_rate.less.to percent 0` |
 | Transactions | `#numbers.measures.transactions.less.size percent 0` | `#numbers.measures.transactions.less.from percent 0` to `#numbers.measures.transactions.less.to percent 0` |
 
-**The first three are quieter.** The transactions are not, by our rules: they were lower at
-weekends in one half of the period only, as we show below.
+**The first three are quieter.** The transactions are not, by our rules: on average they
+were lower at weekends in one half of the period only. Their one figure mixes two different
+times, so do not read it as how things are today. It is also smaller than the 10% we asked
+for.
 
 **This is an average, and not every weekend follows it.** Less bitcoin moved at the weekend
 in `#numbers.measures.amount.how_often.share percent 0` of the weeks, so there it is almost a
@@ -87,15 +90,23 @@ The figure shows each day against the average of its own week.
 {"chart": "weekdays"}
 ```
 
+The table puts them in order. A `>` means that the first day is clearly busier than the next
+one. A `=` means that the two are too close to tell apart, so their order may be luck:
+
 | | From the busiest to the quietest |
 |---|---|
-| Bitcoin moved | Tue, Wed, Thu, Mon, Fri, Sat, Sun |
-| Fee rate | Fri, Thu, Wed, Tue, Mon, Sat, Sun |
-| Price distance | Mon, Wed, Thu, Fri, Tue, Sun, Sat |
-| Transactions | Tue, Wed, Thu, Fri, Mon, Sat, Sun |
+| Bitcoin moved | Tue > Wed = Thu = Mon = Fri > Sat > Sun |
+| Fee rate | Fri = Thu = Wed > Tue > Mon = Sat > Sun |
+| Price distance | Mon = Wed = Thu = Fri = Tue > Sun > Sat |
+| Transactions | Tue = Wed = Thu = Fri = Mon > Sat > Sun |
 
-**The quietest day is clear.** It is Sunday for everything on the chain, and Saturday for the
-price.
+In a long row of `=`, the first and the last can still differ. For the price, Monday is
+clearly busier than Tuesday.
+
+**The quietest day is clear.** Over the whole period it is Sunday for the bitcoin moved and
+the fees, and Saturday for the price. For the transactions it is Sunday too, but only because
+of the earlier years. In the second half of the period, no day of theirs stands apart from the
+next.
 
 **The busiest day is mostly not.** Some day always comes first, even by luck. Only for the
 bitcoin moved does the first day, Tuesday, clearly stand apart from the second. For the other
@@ -112,7 +123,8 @@ are Sunday first, and then Saturday and Monday.
 ## The weekends have changed
 
 We split the weeks into two halves. The second starts on `#numbers.second_half_from date`.
-This is what a weekend day had, as a share of a weekday:
+This is what a weekend day had, as a share of a weekday. Here 100% means the same as a
+weekday, and 80% means a fifth lower:
 
 | | First half | Second half |
 |---|---|---|
@@ -122,47 +134,51 @@ This is what a weekend day had, as a share of a weekday:
 | Transactions | `#numbers.measures.transactions.halves.first.ratio percent 0` | `#numbers.measures.transactions.halves.second.ratio percent 0` |
 
 **The transactions no longer rest at the weekend.** In the second half we found no clear
-difference between a weekend day and a weekday. The result depends on
-the period, and so the answer is "partly" and not "yes".
+difference between a weekend day and a weekday. The result
+depends on the period, and so the answer is "partly" and not "yes".
 
 **The price rests more than before.** Its weekends were already quieter in the first half,
 and in the second half much more so.
 
-After we saw this, we also looked at each year. It is not a part of the answer, but it shows
-when things changed. Below 100%, the weekend was quieter:
+After we saw this, we also computed a range for each half and the order of its days, and
+looked at each year. This is not a part of the answer, but it shows when things changed.
+Below 100%, the weekend was lower:
 
 | Year | Price distance | Transactions |
 |---|---|---|
-| 2017 | `#numbers.measures.distance.years.2017 percent 0` | `#numbers.measures.transactions.years.2017 percent 0` |
-| 2018 | `#numbers.measures.distance.years.2018 percent 0` | `#numbers.measures.transactions.years.2018 percent 0` |
-| 2019 | `#numbers.measures.distance.years.2019 percent 0` | `#numbers.measures.transactions.years.2019 percent 0` |
-| 2020 | `#numbers.measures.distance.years.2020 percent 0` | `#numbers.measures.transactions.years.2020 percent 0` |
-| 2021 | `#numbers.measures.distance.years.2021 percent 0` | `#numbers.measures.transactions.years.2021 percent 0` |
-| 2022 | `#numbers.measures.distance.years.2022 percent 0` | `#numbers.measures.transactions.years.2022 percent 0` |
-| 2023 | `#numbers.measures.distance.years.2023 percent 0` | `#numbers.measures.transactions.years.2023 percent 0` |
-| 2024 | `#numbers.measures.distance.years.2024 percent 0` | `#numbers.measures.transactions.years.2024 percent 0` |
-| 2025 | `#numbers.measures.distance.years.2025 percent 0` | `#numbers.measures.transactions.years.2025 percent 0` |
-| 2026 | `#numbers.measures.distance.years.2026 percent 0` | `#numbers.measures.transactions.years.2026 percent 0` |
+| 2017 | `#numbers.measures.distance.years.2017.ratio percent 0` | `#numbers.measures.transactions.years.2017.ratio percent 0` |
+| 2018 | `#numbers.measures.distance.years.2018.ratio percent 0` | `#numbers.measures.transactions.years.2018.ratio percent 0` |
+| 2019 | `#numbers.measures.distance.years.2019.ratio percent 0` | `#numbers.measures.transactions.years.2019.ratio percent 0` |
+| 2020 | `#numbers.measures.distance.years.2020.ratio percent 0` | `#numbers.measures.transactions.years.2020.ratio percent 0` |
+| 2021 | `#numbers.measures.distance.years.2021.ratio percent 0` | `#numbers.measures.transactions.years.2021.ratio percent 0` |
+| 2022 | `#numbers.measures.distance.years.2022.ratio percent 0` | `#numbers.measures.transactions.years.2022.ratio percent 0` |
+| 2023 | `#numbers.measures.distance.years.2023.ratio percent 0` | `#numbers.measures.transactions.years.2023.ratio percent 0` |
+| 2024 | `#numbers.measures.distance.years.2024.ratio percent 0` | `#numbers.measures.transactions.years.2024.ratio percent 0` |
+| 2025 | `#numbers.measures.distance.years.2025.ratio percent 0` | `#numbers.measures.transactions.years.2025.ratio percent 0` |
+| 2026 | `#numbers.measures.distance.years.2026.ratio percent 0` | `#numbers.measures.transactions.years.2026.ratio percent 0` |
 
 The first year has only its last months. **For the transactions, 2023 was the first year when
-weekends were not quieter.** One year has few weeks, so a small difference between two years
-can be luck. The bitcoin moved and the fee rate went up and down over the years, with no clear
-direction. Their yearly figures are in the
+weekends were not lower.** In 2024 and 2026 they even had clearly more transactions than the
+weekdays. One year has few weeks, so a small difference between two years can be luck.
+
+The fee rate went up and down over the years. So did the bitcoin moved, but its weekends
+were somewhat quieter in the second half. Their yearly figures are in the
 [results](https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/are-weekends-quieter/results.json).
 
 ## How sure is this?
 
 **The three "quieter" results are far from the limit.** Even the
-low end of each range is about twice the difference we asked for, or more.
+low end of each range is about twice the 10% we asked for, or more.
 
 **The method rarely finds a weekend that is not there.** We shuffled the days inside every
 week `#numbers.measures.amount.shuffled.times count` times, so that no day was special. The
 method still saw a difference in `#numbers.measures.amount.shuffled.share percent 1` to
 `#numbers.measures.fee_rate.shuffled.share percent 1` of the tries, depending on the measure.
-It is built to do so in a little more than one of a hundred.
+By design, a false alarm should come a little more than once in a hundred tries, so this is
+close to what we expect.
 
 **A day here is a UTC day.** In New York, the first hours of a UTC Monday are still Sunday
-evening. A weekend counted in local time could look a little different.
+evening. A weekend counted in local time could look different.
 
 ## What this cannot tell you
 

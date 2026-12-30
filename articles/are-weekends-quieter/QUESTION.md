@@ -135,10 +135,13 @@ neighbours that cannot be told apart named.
 
 The method is unchanged. The analysis was run on 2026-12-30, as written above.
 
-Two things were added on the same day, after the result was known, because the
+Four things were added on the same day, after the result was known, because the
 number of transactions had changed sides between the two halves. They decide
 nothing:
 
 - the same ratio for each calendar year, a week belonging to the year of its
   Monday;
-- the range of each half, and not only its ratio.
+- the range of each year;
+- the range of each half, and not only its ratio;
+- the order of the days in each half, after a review of the article, because the
+  order of the whole period hid that it had changed for the transactions.

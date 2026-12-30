@@ -253,6 +253,12 @@ def days_in_order(weeks: numpy.ndarray) -> dict:
     }
 
 
+def order_of(weeks: numpy.ndarray) -> dict:
+    """The order of the days alone, with the neighbours too close to tell apart."""
+    days = days_in_order(weeks)
+    return {name: days[name] for name in ("order", "neighbours_alike")}
+
+
 def shuffled(weeks: numpy.ndarray) -> dict:
     """How often a weekend is found when the days of each week are shuffled."""
     random = numpy.random.default_rng(SEED)
@@ -265,10 +271,8 @@ def shuffled(weeks: numpy.ndarray) -> dict:
 
 def by_year(weeks: numpy.ndarray, mondays: list[str]) -> dict:
     """The ratio of each year, a week belonging to the year of its Monday."""
-    gaps = weekend_against_weekdays(weeks)
     years = numpy.asarray([monday[:4] for monday in mondays])
-    return {str(year): float(numpy.exp(gaps[years == year].mean()))
-            for year in numpy.unique(years)}
+    return {str(year): ratio(weeks[years == year]) for year in numpy.unique(years)}
 
 
 def one_measure(weeks: numpy.ndarray, mondays: list[str]) -> dict:
@@ -281,7 +285,8 @@ def one_measure(weeks: numpy.ndarray, mondays: list[str]) -> dict:
         **whole,
         "less": {"size": 1 - whole["ratio"],
                  "from": 1 - whole["high"], "to": 1 - whole["low"]},
-        "halves": {"first": first, "second": second},
+        "halves": {"first": {**first, **order_of(weeks[:middle])},
+                   "second": {**second, **order_of(weeks[middle:])}},
         "result": result(whole["ratio"], whole["low"], whole["high"],
                          (first["ratio"], second["ratio"])),
         "how_often": {"weeks": lower, "share": lower / len(weeks)},
@@ -298,6 +303,7 @@ def measure(rows: list[dict]) -> dict:
     return {
         "weeks": len(mondays),
         "second_half_from": mondays[len(mondays) // 2],
+        "range_level": 1 - RANGE_LEVEL,
         "limits": {"less": LESS, "more": MORE},
         "measures": measures,
         "answer": answer([one["result"]["name"] for one in measures.values()]),

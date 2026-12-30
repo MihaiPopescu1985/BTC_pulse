@@ -135,9 +135,11 @@ def test_weeks_that_do_not_start_on_monday_are_refused(analysis):
 
 def test_a_week_belongs_to_the_year_of_its_monday(analysis):
     numpy = analysis.numpy
-    weeks = numpy.log([[1.0] * 5 + [0.5] * 2, [1.0] * 5 + [2.0] * 2])
-    years = analysis.by_year(weeks, ["2024-12-30", "2025-01-06"])
-    assert years == {"2024": pytest.approx(0.5), "2025": pytest.approx(2.0)}
+    # Ten weeks each, because a range allows for weeks eight apart.
+    weeks = numpy.log([[1.0] * 5 + [0.5] * 2] * 10 + [[1.0] * 5 + [2.0] * 2] * 10)
+    years = analysis.by_year(weeks, ["2024-12-30"] * 10 + ["2025-01-06"] * 10)
+    assert {year: one["ratio"] for year, one in years.items()} == {
+        "2024": pytest.approx(0.5), "2025": pytest.approx(2.0)}
 
 
 def test_the_figure_draws_the_days_the_results_hold(analysis):
@@ -147,3 +149,17 @@ def test_the_figure_draws_the_days_the_results_hold(analysis):
     assert groups["Fee rate"] == [
         pytest.approx(100 * (levels[day] - 1)) for day in analysis.DAYS]
     assert len(groups) == 4
+
+
+@pytest.mark.parametrize("measure, name", [
+    ("amount", "Bitcoin moved"), ("fee_rate", "Fee rate"),
+    ("distance", "Price distance"), ("transactions", "Transactions"),
+])
+def test_the_order_in_the_text_is_the_one_in_the_results(measure, name):
+    """The days are words, so no citation holds them to the results."""
+    days = json.loads(RESULTS.read_text("utf-8"))["numbers"]["measures"][measure]["days"]
+    order, alike = days["order"], days["neighbours_alike"]
+    written = order[0][:3].title()
+    for one, other in zip(order, order[1:]):
+        written += (" = " if [one, other] in alike else " > ") + other[:3].title()
+    assert f"| {name} | {written} |" in (HERE / "article.md").read_text("utf-8")
