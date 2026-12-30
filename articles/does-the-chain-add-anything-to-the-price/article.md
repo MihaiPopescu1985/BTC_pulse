@@ -1,12 +1,13 @@
 ---
 title: Does the chain add anything to the price?
 date: 2026-12-30
-status: draft
+status: published
 summary: The price's own past helps to tell how far it will travel tomorrow. We measured whether a prediction gets better when it also knows what happened on the Bitcoin network, with the rules for the answer written down first. It did not, for how far or for which way.
 question: If we already use the price's own past to predict its next day, does the prediction get better when we also use what the Bitcoin network shows?
 answer: Not in a way that matters. We gave a simple prediction seven measures of the network, and it did not get better, neither for how far the price travels the next day nor for which way it goes. A small gain could still have been missed.
 data: 6a3ed7e065be6a20989f310e51f31bf4a880fc28
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 Every bitcoin payment is written in a public record, the chain. In
