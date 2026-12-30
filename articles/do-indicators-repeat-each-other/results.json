@@ -1,0 +1,1250 @@
+{
+  "charts": {},
+  "meta": {
+    "dataset_commit": "633704af066ea54edbbf883b66e349363d9a9450",
+    "first_day": "2017-08-17",
+    "last_day": "2026-12-29",
+    "libraries": {
+      "numpy": "2.4.3",
+      "pandas": "3.0.1",
+      "scikit-learn": "1.8.0",
+      "scipy": "1.17.1",
+      "statsmodels": "0.15.0"
+    },
+    "license": "Analysis CC0; contains values derived from Binance price data, which BTC_pulse does not license.",
+    "n": 3422,
+    "python": "3.11.13"
+  },
+  "numbers": {
+    "day_of_the_week": {
+      "ONCHAIN_AMOUNT_PCT": 0.43146486259793093,
+      "ONCHAIN_DOM_PCT": 0.36469162013478196,
+      "ONCHAIN_WHALE_TX_PCT": 0.36103999615422544
+    },
+    "judged": {
+      "days": 2693,
+      "first": "2019-08-16",
+      "last": "2026-12-29",
+      "second_half_from": "2023-04-23"
+    },
+    "limits": {
+      "close": 0.7,
+      "made": 0.81,
+      "same": 0.9
+    },
+    "older": {
+      "close": 17,
+      "count": 55,
+      "each": {
+        "ER_20": {
+          "alike": {
+            "all": 0.9151183061122123,
+            "first_half": 0.9164073242927405,
+            "lowest": 0.9136887749365328,
+            "second_half": 0.9136887749365328
+          },
+          "draft": "replaced",
+          "from_the_twenty": 0.8311245984899809,
+          "nearest": "ER_21",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9178350098813391
+        },
+        "ER_200": {
+          "alike": {
+            "all": 0.2849947694177137,
+            "first_half": 0.2619787257678835,
+            "lowest": 0.2619787257678835,
+            "second_half": 0.31486918009579384
+          },
+          "draft": "nearly",
+          "from_the_twenty": -0.19385037343668898,
+          "nearest": "change_200",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.3888235810809707
+        },
+        "ER_50": {
+          "alike": {
+            "all": 0.34341846081841965,
+            "first_half": 0.33035439962475693,
+            "lowest": 0.33035439962475693,
+            "second_half": 0.35383797116119603
+          },
+          "draft": "nearly",
+          "from_the_twenty": -0.04083943041442972,
+          "nearest": "ER_21",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.33750968269113046
+        },
+        "LR_20": {
+          "alike": {
+            "all": -0.837762518025482,
+            "first_half": -0.8406604619490099,
+            "lowest": 0.8347768377258975,
+            "second_half": -0.8347768377258975
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.7015119372917202,
+          "nearest": "falls_share_21",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": -0.8444399828514618
+        },
+        "LR_200": {
+          "alike": {
+            "all": 0.873434779506967,
+            "first_half": 0.9261769371893686,
+            "lowest": 0.8082056934468778,
+            "second_half": 0.8082056934468778
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.6307723674709869,
+          "nearest": "change_200",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.9049424067885561
+        },
+        "LR_50": {
+          "alike": {
+            "all": 0.8084656316199029,
+            "first_half": 0.8087418503282386,
+            "lowest": 0.8083614072013118,
+            "second_half": 0.8083614072013118
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.6210005620603556,
+          "nearest": "change_30",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.8051989454699249
+        },
+        "ONCHAIN_AMOUNT_LOG": {
+          "alike": {
+            "all": 1.0,
+            "first_half": 0.9999999999999998,
+            "lowest": 0.9999999999999998,
+            "second_half": 1.0
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.4350822950555773,
+          "nearest": "daily_amount",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9999999999999999
+        },
+        "ONCHAIN_AMOUNT_PCT": {
+          "alike": {
+            "all": 0.3483335005413586,
+            "first_half": 0.25883247857702113,
+            "lowest": 0.25883247857702113,
+            "second_half": 0.4373652198328321
+          },
+          "draft": "misleading",
+          "from_the_twenty": 0.021245778505704083,
+          "nearest": "relative_volume_21",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.353087893154144
+        },
+        "ONCHAIN_AMOUNT_TOTAL": {
+          "alike": {
+            "all": 1.0,
+            "first_half": 0.9999999999999998,
+            "lowest": 0.9999999999999998,
+            "second_half": 1.0
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.4350822950555773,
+          "nearest": "daily_amount",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9999999999999999
+        },
+        "ONCHAIN_DOMINANCE": {
+          "alike": {
+            "all": 0.8351456587013977,
+            "first_half": 0.8737568544406006,
+            "lowest": 0.8060202302497848,
+            "second_half": 0.8060202302497848
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.12622627108757378,
+          "nearest": "100-1000 BTC",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.8166809417662405
+        },
+        "ONCHAIN_DOM_PCT": {
+          "alike": {
+            "all": 0.3134987439630916,
+            "first_half": 0.2888612091552627,
+            "lowest": 0.2888612091552627,
+            "second_half": 0.3382535852868692
+          },
+          "draft": "misleading",
+          "from_the_twenty": 0.03659222284487429,
+          "nearest": "100-1000 BTC",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.27927052120164936
+        },
+        "ONCHAIN_DOM_Z": {
+          "alike": {
+            "all": 0.7787837737997744,
+            "first_half": 0.7973383662300192,
+            "lowest": 0.7787837737997744,
+            "second_half": 0.7822702660310997
+          },
+          "draft": "compared_already",
+          "from_the_twenty": -0.3457936261445931,
+          "nearest": "100-1000 BTC",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.6310345997578248
+        },
+        "ONCHAIN_TX_MID": {
+          "alike": {
+            "all": 1.0,
+            "first_half": 1.0,
+            "lowest": 1.0,
+            "second_half": 1.0
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.14426045863699377,
+          "nearest": "100-1000 BTC",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 1.0
+        },
+        "ONCHAIN_TX_SMALL": {
+          "alike": {
+            "all": 0.7643466123397641,
+            "first_half": 0.6473818459486995,
+            "lowest": 0.6473818459486995,
+            "second_half": 0.8327748027166137
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.26791196903878767,
+          "nearest": "transactions_7",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.9349313751582891
+        },
+        "ONCHAIN_TX_WHALE": {
+          "alike": {
+            "all": 0.9999999999999999,
+            "first_half": 1.0,
+            "lowest": 0.9999999999999999,
+            "second_half": 1.0
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.25901653285581505,
+          "nearest": "1000+ BTC",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 1.0
+        },
+        "ONCHAIN_VOL_Z": {
+          "alike": {
+            "all": 0.8363177562643749,
+            "first_half": 0.8885563753605673,
+            "lowest": 0.8363177562643749,
+            "second_half": 0.8472554665384124
+          },
+          "draft": "compared_already",
+          "from_the_twenty": 0.10197924893231314,
+          "nearest": "daily_amount",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.6428920022664937
+        },
+        "ONCHAIN_WHALE_SHARE": {
+          "alike": {
+            "all": 0.9217570034096163,
+            "first_half": 0.9659055831532044,
+            "lowest": 0.8848020037946234,
+            "second_half": 0.8848020037946234
+          },
+          "draft": "replaced",
+          "from_the_twenty": 0.4246592832686953,
+          "nearest": "1000+ BTC",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.9316390358826558
+        },
+        "ONCHAIN_WHALE_SHARE_Z": {
+          "alike": {
+            "all": 0.7701618823436758,
+            "first_half": 0.7924924090254576,
+            "lowest": 0.7544143954493485,
+            "second_half": 0.7544143954493485
+          },
+          "draft": "compared_already",
+          "from_the_twenty": 0.09373825901690014,
+          "nearest": "1000+ BTC",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.7428611801722885
+        },
+        "ONCHAIN_WHALE_TX_PCT": {
+          "alike": {
+            "all": 0.337711508739936,
+            "first_half": 0.29141610628687326,
+            "lowest": 0.29141610628687326,
+            "second_half": 0.38625444503631584
+          },
+          "draft": "misleading",
+          "from_the_twenty": 0.03361895174819851,
+          "nearest": "1000+ BTC",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.25679836828367236
+        },
+        "RVR_20": {
+          "alike": {
+            "all": -0.9078886121504932,
+            "first_half": -0.9046309249713029,
+            "lowest": 0.9046309249713029,
+            "second_half": -0.9114530870757571
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.8401015286067741,
+          "nearest": "falls_share_21",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": -0.9132017467928525
+        },
+        "RVR_200": {
+          "alike": {
+            "all": 0.9836138020840933,
+            "first_half": 0.9933741331217837,
+            "lowest": 0.9731840877031184,
+            "second_half": 0.9731840877031184
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.9427475714056178,
+          "nearest": "change_200",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9845823867310616
+        },
+        "RVR_50": {
+          "alike": {
+            "all": 0.7903612848240236,
+            "first_half": 0.7898941927859177,
+            "lowest": 0.7898941927859177,
+            "second_half": 0.7915796580573066
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.5661397677945471,
+          "nearest": "change_30",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.7938877918115733
+        },
+        "R_14": {
+          "alike": {
+            "all": -0.7685826735877008,
+            "first_half": -0.7732267631216001,
+            "lowest": 0.7630688872332343,
+            "second_half": -0.7630688872332343
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.6015106557818559,
+          "nearest": "falls_share_21",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": -0.7726916423362412
+        },
+        "R_3": {
+          "alike": {
+            "all": 0.562458468957416,
+            "first_half": 0.545030886682146,
+            "lowest": 0.545030886682146,
+            "second_half": 0.5805173206183318
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.37231914440164926,
+          "nearest": "run_length",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.5586539429999443
+        },
+        "R_7": {
+          "alike": {
+            "all": -0.5492223452173958,
+            "first_half": -0.564306297639385,
+            "lowest": 0.5334276983760786,
+            "second_half": -0.5334276983760786
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.3628825312761961,
+          "nearest": "falls_share_21",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": -0.5506950041788657
+        },
+        "TS_20": {
+          "alike": {
+            "all": -0.9078886121504932,
+            "first_half": -0.9046309249713029,
+            "lowest": 0.9046309249713029,
+            "second_half": -0.9114530870757571
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.8401015286067741,
+          "nearest": "falls_share_21",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": -0.9132017467928525
+        },
+        "TS_200": {
+          "alike": {
+            "all": 0.9836138020840933,
+            "first_half": 0.9933741331217837,
+            "lowest": 0.9731840877031184,
+            "second_half": 0.9731840877031184
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.9427475714056178,
+          "nearest": "change_200",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9845823867310616
+        },
+        "TS_50": {
+          "alike": {
+            "all": 0.7903612848240236,
+            "first_half": 0.7898941927859177,
+            "lowest": 0.7898941927859177,
+            "second_half": 0.7915796580573066
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.5661397677945471,
+          "nearest": "change_30",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.7938877918115733
+        },
+        "atr": {
+          "alike": {
+            "all": 0.5770947198897097,
+            "first_half": 0.5766156172660464,
+            "lowest": 0.5766156172660464,
+            "second_half": 0.5881898044212355
+          },
+          "draft": "misleading",
+          "from_the_twenty": 0.29794841132607075,
+          "nearest": "vol_21",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.20252477955033082
+        },
+        "atr_pct": {
+          "alike": {
+            "all": 0.8269714489036679,
+            "first_half": 0.8276322837779673,
+            "lowest": 0.8265999199559575,
+            "second_half": 0.8265999199559575
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.7200786279571718,
+          "nearest": "vol_21",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.886840110251753
+        },
+        "band_pos": {
+          "alike": {
+            "all": 0.7576106255925762,
+            "first_half": 0.7596490930012278,
+            "lowest": 0.7576106255925762,
+            "second_half": 0.7614072203476452
+          },
+          "draft": "no_question",
+          "from_the_twenty": 0.7446649690361061,
+          "nearest": "from_high_365",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.6957400715636913
+        },
+        "band_w": {
+          "alike": {
+            "all": 0.5817272808581314,
+            "first_half": 0.5918369324248711,
+            "lowest": 0.5726453666155519,
+            "second_half": 0.5726453666155519
+          },
+          "draft": "no_question",
+          "from_the_twenty": 0.19426042470445992,
+          "nearest": "vol_21",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.7165522177970757
+        },
+        "body_to_range_ratio": {
+          "alike": {
+            "all": 0.9636309320213381,
+            "first_half": 0.961205038073064,
+            "lowest": 0.961205038073064,
+            "second_half": 0.9661308597578814
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.9235342434746339,
+          "nearest": "r1",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9623584062429719
+        },
+        "candle_body": {
+          "alike": {
+            "all": 0.9859856932402886,
+            "first_half": 0.9803035062261681,
+            "lowest": 0.9803035062261681,
+            "second_half": 0.9915522965965303
+          },
+          "draft": "misleading",
+          "from_the_twenty": 0.9613329165482005,
+          "nearest": "r1",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9507888673272445
+        },
+        "candle_range": {
+          "alike": {
+            "all": 0.8607264466913329,
+            "first_half": 0.8382015469572951,
+            "lowest": 0.8382015469572951,
+            "second_half": 0.8877283427564134
+          },
+          "draft": "misleading",
+          "from_the_twenty": 0.736836971786942,
+          "nearest": "day_range",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.5489057853070792
+        },
+        "close_in_range": {
+          "alike": {
+            "all": 0.8048415001347284,
+            "first_half": 0.8166685608454596,
+            "lowest": 0.7932614519993294,
+            "second_half": 0.7932614519993294
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.9190701321253407,
+          "nearest": "r1",
+          "result": {
+            "line": 2,
+            "name": "repeats several together"
+          },
+          "values_alike": 0.805217933807361
+        },
+        "dist_from_mean_vol_units": {
+          "alike": {
+            "all": 0.9263511339666748,
+            "first_half": 0.9200471877777268,
+            "lowest": 0.9200471877777268,
+            "second_half": 0.9327817717977483
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.879113133607735,
+          "nearest": "change_30",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9296414430841031
+        },
+        "downside_semi_vol": {
+          "alike": {
+            "all": 0.7263819247581697,
+            "first_half": 0.7473482389816954,
+            "lowest": 0.7065441096266851,
+            "second_half": 0.7065441096266851
+          },
+          "draft": "part_of_another",
+          "from_the_twenty": 0.8730557451611229,
+          "nearest": "vol_21",
+          "result": {
+            "line": 2,
+            "name": "repeats several together"
+          },
+          "values_alike": 0.785997564161702
+        },
+        "ewma_vol": {
+          "alike": {
+            "all": 0.9196888776096842,
+            "first_half": 0.90997844873425,
+            "lowest": 0.90997844873425,
+            "second_half": 0.9286735414604226
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.8518235259366158,
+          "nearest": "vol_21",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9448552837938577
+        },
+        "garman_klass_vol": {
+          "alike": {
+            "all": 0.8590517421631326,
+            "first_half": 0.8707262857074066,
+            "lowest": 0.8481705163373409,
+            "second_half": 0.8481705163373409
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.7338902420093146,
+          "nearest": "vol_21",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.9087674280744616
+        },
+        "parkinson_vol": {
+          "alike": {
+            "all": 0.9128039440931759,
+            "first_half": 0.919229927153222,
+            "lowest": 0.9068113729467734,
+            "second_half": 0.9068113729467734
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.8289595795058092,
+          "nearest": "vol_21",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9454582513709116
+        },
+        "relative_volume_20": {
+          "alike": {
+            "all": 0.997978126982292,
+            "first_half": 0.9978769765445701,
+            "lowest": 0.9978769765445701,
+            "second_half": 0.9980814310612548
+          },
+          "draft": "replaced",
+          "from_the_twenty": 0.9958500570671742,
+          "nearest": "relative_volume_21",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9981164329927396
+        },
+        "return_accel": {
+          "alike": {
+            "all": 0.7067139858298707,
+            "first_half": 0.71286582797793,
+            "lowest": 0.7006712058628428,
+            "second_half": 0.7006712058628428
+          },
+          "draft": "no_question",
+          "from_the_twenty": 0.6461103763097089,
+          "nearest": "r1",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.7055215046294683
+        },
+        "run_length_down": {
+          "alike": {
+            "all": -0.9421635320690505,
+            "first_half": -0.9410290214620611,
+            "lowest": 0.9410290214620611,
+            "second_half": -0.9432901622882054
+          },
+          "draft": "part_of_another",
+          "from_the_twenty": 0.9098796086116959,
+          "nearest": "run_length",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": -0.9437281612892842
+        },
+        "run_length_up": {
+          "alike": {
+            "all": 0.9449991924999447,
+            "first_half": 0.9464880532896734,
+            "lowest": 0.9434994273179762,
+            "second_half": 0.9434994273179762
+          },
+          "draft": "part_of_another",
+          "from_the_twenty": 0.9092163880128155,
+          "nearest": "run_length",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9449700694021743
+        },
+        "run_magnitude_down": {
+          "alike": {
+            "all": -0.8937689585691421,
+            "first_half": -0.8910058588564971,
+            "lowest": 0.8910058588564971,
+            "second_half": -0.8968663499428927
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.9320934320013577,
+          "nearest": "run_length",
+          "result": {
+            "line": 2,
+            "name": "repeats several together"
+          },
+          "values_alike": -0.8924925170375585
+        },
+        "run_magnitude_up": {
+          "alike": {
+            "all": 0.8946509584952768,
+            "first_half": 0.8939440510810867,
+            "lowest": 0.8939440510810867,
+            "second_half": 0.8953369131325002
+          },
+          "draft": "nearly",
+          "from_the_twenty": 0.9189499952459355,
+          "nearest": "run_length",
+          "result": {
+            "line": 2,
+            "name": "repeats several together"
+          },
+          "values_alike": 0.8947128569654862
+        },
+        "switch_rate_50": {
+          "alike": {
+            "all": 0.9858493945662073,
+            "first_half": 0.9873537438228085,
+            "lowest": 0.9844887126470002,
+            "second_half": 0.9844887126470002
+          },
+          "draft": "replaced",
+          "from_the_twenty": 0.9687726136777605,
+          "nearest": "switch_rate_49",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9886157392960143
+        },
+        "time_since_local_high": {
+          "alike": {
+            "all": -0.638562098734689,
+            "first_half": -0.6330420090627569,
+            "lowest": 0.6330420090627569,
+            "second_half": -0.6439061879055937
+          },
+          "draft": "no_question",
+          "from_the_twenty": 0.36825943811844564,
+          "nearest": "change_30",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": -0.6583889285374139
+        },
+        "time_since_local_low": {
+          "alike": {
+            "all": 0.5419413618999631,
+            "first_half": 0.5458919158591431,
+            "lowest": 0.5404529338391768,
+            "second_half": 0.5404529338391768
+          },
+          "draft": "no_question",
+          "from_the_twenty": 0.21315755151631877,
+          "nearest": "change_30",
+          "result": {
+            "line": 4,
+            "name": "something else"
+          },
+          "values_alike": 0.5646810226699636
+        },
+        "true_range": {
+          "alike": {
+            "all": 0.8607253546149488,
+            "first_half": 0.8381993647619865,
+            "lowest": 0.8381993647619865,
+            "second_half": 0.8877283427564134
+          },
+          "draft": "misleading",
+          "from_the_twenty": 0.7368286702928393,
+          "nearest": "day_range",
+          "result": {
+            "line": 3,
+            "name": "close to one"
+          },
+          "values_alike": 0.5489057853070792
+        },
+        "upside_semi_vol": {
+          "alike": {
+            "all": 0.7435745567357397,
+            "first_half": 0.7234687654771474,
+            "lowest": 0.7234687654771474,
+            "second_half": 0.7642159913283082
+          },
+          "draft": "part_of_another",
+          "from_the_twenty": 0.8494771739252508,
+          "nearest": "vol_21",
+          "result": {
+            "line": 2,
+            "name": "repeats several together"
+          },
+          "values_alike": 0.7954415308492716
+        },
+        "vol_20": {
+          "alike": {
+            "all": 0.9849180362862099,
+            "first_half": 0.9831699467775399,
+            "lowest": 0.9831699467775399,
+            "second_half": 0.9865457554798852
+          },
+          "draft": "replaced",
+          "from_the_twenty": 0.9662651088062583,
+          "nearest": "vol_21",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9900599383731123
+        },
+        "volume_log1p": {
+          "alike": {
+            "all": 1.0,
+            "first_half": 1.0,
+            "lowest": 1.0,
+            "second_half": 1.0
+          },
+          "draft": "by_formula",
+          "from_the_twenty": 0.01953319618863192,
+          "nearest": "volume",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.9999999999999999
+        },
+        "volume_z": {
+          "alike": {
+            "all": 0.9356733005214882,
+            "first_half": 0.9750391397325896,
+            "lowest": 0.9356733005214882,
+            "second_half": 0.968037188666948
+          },
+          "draft": "compared_already",
+          "from_the_twenty": 0.19968165499722346,
+          "nearest": "volume",
+          "result": {
+            "line": 1,
+            "name": "repeats one"
+          },
+          "values_alike": 0.8008023417543304
+        }
+      },
+      "repeats_one": 21,
+      "repeats_several": 5,
+      "something_else": 12
+    },
+    "twenty": {
+      "alike": [
+        {
+          "all": 0.7669661024080996,
+          "called": "close",
+          "first_half": 0.7689176061804512,
+          "lowest": 0.7654991676516939,
+          "one": "r1",
+          "other": "run_length",
+          "second_half": 0.7654991676516939,
+          "values_alike": 0.7710469775459189
+        },
+        {
+          "all": -0.7547915384789851,
+          "called": "close",
+          "first_half": -0.738645844353163,
+          "lowest": 0.738645844353163,
+          "one": "change_30",
+          "other": "falls_share_21",
+          "second_half": -0.7712389165590557,
+          "values_alike": -0.759863336246144
+        }
+      ],
+      "answer": "no, but some are close",
+      "can_be_made": 0,
+      "close": 2,
+      "count": 20,
+      "different": 188,
+      "each": {
+        "ER_21": {
+          "alike": 0.17078275275406346,
+          "from_the_others": -0.07068253278403192,
+          "nearest": "amount_7"
+        },
+        "addresses_change_30": {
+          "alike": 0.5087029336126617,
+          "from_the_others": -0.024719917102500766,
+          "nearest": "splitting_7"
+        },
+        "amount_7": {
+          "alike": 0.6676839314096396,
+          "from_the_others": 0.16359658284518308,
+          "nearest": "large_share_7"
+        },
+        "change_200": {
+          "alike": 0.629942959934484,
+          "from_the_others": -0.026105743015147675,
+          "nearest": "from_high_365"
+        },
+        "change_30": {
+          "alike": 0.738645844353163,
+          "from_the_others": 0.5634790859046268,
+          "nearest": "falls_share_21"
+        },
+        "day_range": {
+          "alike": 0.5918830874566142,
+          "from_the_others": 0.5815525283421774,
+          "nearest": "relative_volume_21"
+        },
+        "falls_share_21": {
+          "alike": 0.738645844353163,
+          "from_the_others": 0.4893876737353594,
+          "nearest": "change_30"
+        },
+        "from_high_365": {
+          "alike": 0.629942959934484,
+          "from_the_others": 0.2926565094107909,
+          "nearest": "change_200"
+        },
+        "large_held_change_30": {
+          "alike": 0.13717895967159455,
+          "from_the_others": -0.5518191844191633,
+          "nearest": "falls_share_21"
+        },
+        "large_share_7": {
+          "alike": 0.6676839314096396,
+          "from_the_others": 0.46790870747062885,
+          "nearest": "amount_7"
+        },
+        "lower_wick_ratio": {
+          "alike": 0.22233717292196056,
+          "from_the_others": 0.06569809041437003,
+          "nearest": "day_range"
+        },
+        "median_fee_rate": {
+          "alike": 0.3618208888244577,
+          "from_the_others": -0.48032285644186845,
+          "nearest": "change_200"
+        },
+        "r1": {
+          "alike": 0.7654991676516939,
+          "from_the_others": 0.5795604346457812,
+          "nearest": "run_length"
+        },
+        "relative_volume_21": {
+          "alike": 0.5918830874566142,
+          "from_the_others": 0.49302502164949635,
+          "nearest": "day_range"
+        },
+        "run_length": {
+          "alike": 0.7654991676516939,
+          "from_the_others": 0.5865334590353273,
+          "nearest": "r1"
+        },
+        "splitting_7": {
+          "alike": 0.5087029336126617,
+          "from_the_others": 0.04064385142429927,
+          "nearest": "addresses_change_30"
+        },
+        "switch_rate_49": {
+          "alike": 0.1308093726873999,
+          "from_the_others": -0.6047995401787156,
+          "nearest": "from_high_365"
+        },
+        "transactions_7": {
+          "alike": 0.2878598926479664,
+          "from_the_others": -0.5453903233114525,
+          "nearest": "large_share_7"
+        },
+        "upper_wick_ratio": {
+          "alike": 0.21309291168206806,
+          "from_the_others": 0.013647597626374242,
+          "nearest": "day_range"
+        },
+        "vol_21": {
+          "alike": 0.4234933184005599,
+          "from_the_others": 0.4113913737641208,
+          "nearest": "day_range"
+        }
+      },
+      "lowest_of_each_pair": {
+        "ER_21 and addresses_change_30": 0.012761956574537436,
+        "ER_21 and amount_7": 0.17078275275406346,
+        "ER_21 and falls_share_21": 0.10078569211898565,
+        "ER_21 and from_high_365": 0.11125852097689407,
+        "ER_21 and large_held_change_30": 0.05473139761026672,
+        "ER_21 and large_share_7": 0.12501895917090472,
+        "ER_21 and median_fee_rate": 0.04430604054004969,
+        "ER_21 and run_length": 0.013030137009828418,
+        "ER_21 and splitting_7": 0.0023646277830892937,
+        "ER_21 and switch_rate_49": 0.08886687062217254,
+        "ER_21 and transactions_7": 0.022032027904037868,
+        "ER_21 and vol_21": 0.0678176575504521,
+        "amount_7 and addresses_change_30": 0.007020237789230491,
+        "amount_7 and large_held_change_30": 0.021113521518892696,
+        "amount_7 and large_share_7": 0.6676839314096396,
+        "amount_7 and median_fee_rate": 0.05454715052200367,
+        "amount_7 and splitting_7": 0.04471584286199135,
+        "amount_7 and transactions_7": 0.010049507620584843,
+        "change_200 and ER_21": 0.050645318343973456,
+        "change_200 and addresses_change_30": 0.053991941694293256,
+        "change_200 and amount_7": 0.06250674199981268,
+        "change_200 and falls_share_21": 0.15299381884750185,
+        "change_200 and from_high_365": 0.629942959934484,
+        "change_200 and large_held_change_30": 0.022753730889804164,
+        "change_200 and large_share_7": 0.014239163881861975,
+        "change_200 and median_fee_rate": 0.3618208888244577,
+        "change_200 and run_length": 0.05491716959099683,
+        "change_200 and splitting_7": 0.11061209485948881,
+        "change_200 and switch_rate_49": 0.009079203383816374,
+        "change_200 and transactions_7": 0.1286634925685407,
+        "change_200 and vol_21": 0.05241743760558199,
+        "change_30 and ER_21": 0.15163654637984617,
+        "change_30 and addresses_change_30": 0.01376218163141897,
+        "change_30 and amount_7": 0.004943743670407501,
+        "change_30 and change_200": 0.30236646386390503,
+        "change_30 and falls_share_21": 0.738645844353163,
+        "change_30 and from_high_365": 0.48022045811495,
+        "change_30 and large_held_change_30": 0.06640490651783262,
+        "change_30 and large_share_7": 0.03987964094959772,
+        "change_30 and median_fee_rate": 0.1519159039173272,
+        "change_30 and run_length": 0.17228106053348963,
+        "change_30 and splitting_7": 0.00744392801034794,
+        "change_30 and switch_rate_49": 0.0033510156493727805,
+        "change_30 and transactions_7": 0.0052701000645609605,
+        "change_30 and vol_21": 0.14576772471816157,
+        "day_range and ER_21": 0.09990315864431164,
+        "day_range and addresses_change_30": 0.002435998268688896,
+        "day_range and amount_7": 0.147064592356356,
+        "day_range and change_200": 0.027788980651771246,
+        "day_range and change_30": 0.03823890232222674,
+        "day_range and falls_share_21": 0.05615006360649199,
+        "day_range and from_high_365": 0.016934161496308314,
+        "day_range and large_held_change_30": 0.05401917272003419,
+        "day_range and large_share_7": 0.2043850184038851,
+        "day_range and lower_wick_ratio": 0.22233717292196056,
+        "day_range and median_fee_rate": 0.1360376391320392,
+        "day_range and relative_volume_21": 0.5918830874566142,
+        "day_range and run_length": 0.02954303456798427,
+        "day_range and splitting_7": 0.025952398470065235,
+        "day_range and switch_rate_49": 0.11537855025096766,
+        "day_range and transactions_7": 0.07167480970499564,
+        "day_range and upper_wick_ratio": 0.21309291168206806,
+        "day_range and vol_21": 0.4234933184005599,
+        "falls_share_21 and addresses_change_30": 0.019117648919332302,
+        "falls_share_21 and amount_7": 0.023034497653861227,
+        "falls_share_21 and from_high_365": 0.3390735191571669,
+        "falls_share_21 and large_held_change_30": 0.13717895967159455,
+        "falls_share_21 and large_share_7": 0.013651616380164891,
+        "falls_share_21 and median_fee_rate": 0.055578317136991226,
+        "falls_share_21 and run_length": 0.1418397164572903,
+        "falls_share_21 and splitting_7": 0.09928050258439808,
+        "falls_share_21 and switch_rate_49": 0.05907549716932225,
+        "falls_share_21 and transactions_7": 0.049092618266221286,
+        "from_high_365 and addresses_change_30": 0.06638031047603872,
+        "from_high_365 and amount_7": 0.05739293339305835,
+        "from_high_365 and large_held_change_30": 0.04010926870601115,
+        "from_high_365 and large_share_7": 0.14611877826223638,
+        "from_high_365 and median_fee_rate": 0.27737501990405883,
+        "from_high_365 and run_length": 0.15043198108362144,
+        "from_high_365 and splitting_7": 0.12754428120505013,
+        "from_high_365 and switch_rate_49": 0.1308093726873999,
+        "from_high_365 and transactions_7": 0.02647185817498354,
+        "large_held_change_30 and addresses_change_30": 0.009054527627636913,
+        "large_share_7 and addresses_change_30": 0.02328892116090916,
+        "large_share_7 and large_held_change_30": 0.05415546574470638,
+        "large_share_7 and median_fee_rate": 0.01131743316814021,
+        "large_share_7 and splitting_7": 0.03846236653177272,
+        "lower_wick_ratio and ER_21": 0.02288769012667789,
+        "lower_wick_ratio and addresses_change_30": 0.008503994656146686,
+        "lower_wick_ratio and amount_7": 0.0010306954782162393,
+        "lower_wick_ratio and change_200": 0.016130526413839896,
+        "lower_wick_ratio and change_30": 0.02704180647634489,
+        "lower_wick_ratio and falls_share_21": 0.049963531255770854,
+        "lower_wick_ratio and from_high_365": 0.038957835318248854,
+        "lower_wick_ratio and large_held_change_30": 0.01288958839619371,
+        "lower_wick_ratio and large_share_7": 0.0031904740501831432,
+        "lower_wick_ratio and median_fee_rate": 0.021616146285858936,
+        "lower_wick_ratio and relative_volume_21": 0.10441332404559635,
+        "lower_wick_ratio and run_length": 0.1353277673787904,
+        "lower_wick_ratio and splitting_7": 0.008829725100928458,
+        "lower_wick_ratio and switch_rate_49": 0.011067154524663505,
+        "lower_wick_ratio and transactions_7": 0.015012247455226087,
+        "lower_wick_ratio and vol_21": 0.015278455122916023,
+        "median_fee_rate and addresses_change_30": 0.1939858003260107,
+        "median_fee_rate and large_held_change_30": 0.017651918534760502,
+        "median_fee_rate and splitting_7": 0.16258428722574111,
+        "r1 and ER_21": 0.011724750766434696,
+        "r1 and addresses_change_30": 0.003234950029053945,
+        "r1 and amount_7": 0.0036272477530696987,
+        "r1 and change_200": 0.06850791297657104,
+        "r1 and change_30": 0.17302518623830587,
+        "r1 and day_range": 0.008859261345848609,
+        "r1 and falls_share_21": 0.17088547443046398,
+        "r1 and from_high_365": 0.13664741329685076,
+        "r1 and large_held_change_30": 0.005349617918005018,
+        "r1 and large_share_7": 0.0068467706805142,
+        "r1 and lower_wick_ratio": 0.17545111478066555,
+        "r1 and median_fee_rate": 0.009684645294156127,
+        "r1 and relative_volume_21": 0.0005497621176616815,
+        "r1 and run_length": 0.7654991676516939,
+        "r1 and splitting_7": 0.004003487104908511,
+        "r1 and switch_rate_49": 0.0005859442419234937,
+        "r1 and transactions_7": 0.0053058319110738305,
+        "r1 and upper_wick_ratio": 0.044231193102069,
+        "r1 and vol_21": 0.0033086255274029325,
+        "relative_volume_21 and ER_21": 0.10752872042722066,
+        "relative_volume_21 and addresses_change_30": 0.013938868080378948,
+        "relative_volume_21 and amount_7": 0.09637464219062236,
+        "relative_volume_21 and change_200": 0.004044706029866611,
+        "relative_volume_21 and change_30": 0.009536743425728337,
+        "relative_volume_21 and falls_share_21": 0.038381398671289854,
+        "relative_volume_21 and from_high_365": 0.011186448862331383,
+        "relative_volume_21 and large_held_change_30": 0.021152739237057017,
+        "relative_volume_21 and large_share_7": 0.11241183205881312,
+        "relative_volume_21 and median_fee_rate": 0.15749335825109062,
+        "relative_volume_21 and run_length": 0.0008031909847934685,
+        "relative_volume_21 and splitting_7": 0.013905268867698274,
+        "relative_volume_21 and switch_rate_49": 0.04854017165452202,
+        "relative_volume_21 and transactions_7": 0.0006635968949311848,
+        "relative_volume_21 and vol_21": 0.028796973696518846,
+        "run_length and addresses_change_30": 0.00629517645098679,
+        "run_length and amount_7": 0.0013343694655780973,
+        "run_length and large_held_change_30": 0.0077047812134890484,
+        "run_length and large_share_7": 0.007729166556183614,
+        "run_length and median_fee_rate": 0.038637499140678384,
+        "run_length and splitting_7": 0.0008295931203377404,
+        "run_length and switch_rate_49": 0.01912452612932666,
+        "run_length and transactions_7": 0.010540744573846128,
+        "splitting_7 and addresses_change_30": 0.5087029336126617,
+        "splitting_7 and large_held_change_30": 0.004434534637467424,
+        "switch_rate_49 and addresses_change_30": 0.055386668375154394,
+        "switch_rate_49 and amount_7": 0.006790337965947694,
+        "switch_rate_49 and large_held_change_30": 0.0013273491453955893,
+        "switch_rate_49 and large_share_7": 0.02859587595214635,
+        "switch_rate_49 and median_fee_rate": 0.0059688642919227,
+        "switch_rate_49 and splitting_7": 0.010073750208712389,
+        "switch_rate_49 and transactions_7": 0.05413355230137429,
+        "transactions_7 and addresses_change_30": 0.1846858232653251,
+        "transactions_7 and large_held_change_30": 0.0900523980686497,
+        "transactions_7 and large_share_7": 0.2878598926479664,
+        "transactions_7 and median_fee_rate": 0.0795378998250677,
+        "transactions_7 and splitting_7": 0.18435271657412058,
+        "upper_wick_ratio and ER_21": 0.004339682969793256,
+        "upper_wick_ratio and addresses_change_30": 0.011394010109602925,
+        "upper_wick_ratio and amount_7": 0.018259694640320418,
+        "upper_wick_ratio and change_200": 0.0003934390393458765,
+        "upper_wick_ratio and change_30": 0.03002175515725058,
+        "upper_wick_ratio and falls_share_21": 0.04344269508119588,
+        "upper_wick_ratio and from_high_365": 0.0048904031252964665,
+        "upper_wick_ratio and large_held_change_30": 0.010288579174847325,
+        "upper_wick_ratio and large_share_7": 0.041685740614172725,
+        "upper_wick_ratio and lower_wick_ratio": 0.05967004882861968,
+        "upper_wick_ratio and median_fee_rate": 0.024281752571531073,
+        "upper_wick_ratio and relative_volume_21": 0.1307249534383209,
+        "upper_wick_ratio and run_length": 0.04192003711391076,
+        "upper_wick_ratio and splitting_7": 0.020648461800989247,
+        "upper_wick_ratio and switch_rate_49": 0.01096972143667288,
+        "upper_wick_ratio and transactions_7": 0.007228884952014442,
+        "upper_wick_ratio and vol_21": 0.018415357470413746,
+        "vol_21 and addresses_change_30": 0.031340942374230116,
+        "vol_21 and amount_7": 0.09814984209571112,
+        "vol_21 and falls_share_21": 0.05072413225744781,
+        "vol_21 and from_high_365": 0.17878345234785128,
+        "vol_21 and large_held_change_30": 0.019981786823814067,
+        "vol_21 and large_share_7": 0.2348391729710088,
+        "vol_21 and median_fee_rate": 0.06872853455916868,
+        "vol_21 and run_length": 0.005446485238891998,
+        "vol_21 and splitting_7": 0.003665915305264884,
+        "vol_21 and switch_rate_49": 0.023880887271481233,
+        "vol_21 and transactions_7": 0.030845209833613874
+      },
+      "pairs": 190,
+      "same": 0
+    }
+  }
+}

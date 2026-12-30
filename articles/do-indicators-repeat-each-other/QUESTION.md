@@ -168,4 +168,9 @@ story.
 
 ## Changes to the method after looking
 
-None. Nothing has been measured yet.
+The method is unchanged. The analysis was run on 2026-12-30, as written above.
+
+Every series was compared with the one the explorer draws, on every judged day,
+and they agree to the ninth digit. For `upside_semi_vol` and `downside_semi_vol`
+the last digits differ, and that turns a few equal values into unequal ones: the
+share of the past year is then different by up to 0.55 points of 100.
