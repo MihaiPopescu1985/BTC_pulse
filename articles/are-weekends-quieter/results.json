@@ -1,0 +1,361 @@
+{
+  "charts": {},
+  "meta": {
+    "dataset_commit": "5a5a5e239bd489af5b21e1d6f7f99597a92e7ee1",
+    "first_day": "2017-08-21",
+    "last_day": "2026-12-27",
+    "libraries": {
+      "numpy": "2.4.3",
+      "statsmodels": "0.15.0"
+    },
+    "license": "Analysis CC0; contains values derived from Binance price data, which BTC_pulse does not license.",
+    "n": 3416,
+    "python": "3.11.13"
+  },
+  "numbers": {
+    "answer": "partly",
+    "limits": {
+      "less": 0.9,
+      "more": 1.11
+    },
+    "measures": {
+      "amount": {
+        "days": {
+          "levels": {
+            "friday": 1.0961311025669278,
+            "monday": 1.104553364248923,
+            "saturday": 0.7761325809880486,
+            "sunday": 0.7342073063902256,
+            "thursday": 1.1066705220424737,
+            "tuesday": 1.1683864291547552,
+            "wednesday": 1.1209631431076716
+          },
+          "neighbours_alike": [
+            [
+              "wednesday",
+              "thursday"
+            ],
+            [
+              "thursday",
+              "monday"
+            ],
+            [
+              "monday",
+              "friday"
+            ]
+          ],
+          "order": [
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "monday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "p": {
+            "friday_saturday": 1.3214766555855242e-78,
+            "friday_sunday": 2.324981522033476e-83,
+            "monday_friday": 1.0,
+            "monday_saturday": 2.1937709018886675e-72,
+            "monday_sunday": 4.325025877002376e-84,
+            "monday_thursday": 1.0,
+            "monday_tuesday": 6.855713218710698e-05,
+            "monday_wednesday": 1.0,
+            "saturday_sunday": 3.250969676982366e-06,
+            "thursday_friday": 1.0,
+            "thursday_saturday": 3.934557033474461e-73,
+            "thursday_sunday": 2.0424461272805845e-81,
+            "tuesday_friday": 0.003173652393423826,
+            "tuesday_saturday": 2.419336731137278e-84,
+            "tuesday_sunday": 1.9591292817244096e-87,
+            "tuesday_thursday": 0.0008624421986736338,
+            "tuesday_wednesday": 0.003173652393423826,
+            "wednesday_friday": 0.8409596407502702,
+            "wednesday_saturday": 4.3391394150362573e-66,
+            "wednesday_sunday": 1.305781429794549e-72,
+            "wednesday_thursday": 1.0
+          },
+          "pairs": 21,
+          "pairs_apart": 15
+        },
+        "halves": {
+          "first": 0.7066590941413428,
+          "second": 0.6439416430121966
+        },
+        "high": 0.7061673850941517,
+        "how_often": {
+          "share": 0.9528688524590164,
+          "weeks": 465
+        },
+        "less": 0.32542812233914853,
+        "low": 0.6443900238612922,
+        "ratio": 0.6745718776608515,
+        "result": {
+          "line": 2,
+          "name": "quieter"
+        },
+        "shuffled": {
+          "found": 13,
+          "share": 0.013,
+          "times": 1000
+        }
+      },
+      "distance": {
+        "days": {
+          "levels": {
+            "friday": 1.1051333185097831,
+            "monday": 1.1685723616744736,
+            "saturday": 0.6608796279063865,
+            "sunday": 0.8412519638113718,
+            "thursday": 1.125047935994074,
+            "tuesday": 1.0861130286498024,
+            "wednesday": 1.1398172115854353
+          },
+          "neighbours_alike": [
+            [
+              "monday",
+              "wednesday"
+            ],
+            [
+              "wednesday",
+              "thursday"
+            ],
+            [
+              "thursday",
+              "friday"
+            ],
+            [
+              "friday",
+              "tuesday"
+            ]
+          ],
+          "order": [
+            "monday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "tuesday",
+            "sunday",
+            "saturday"
+          ],
+          "p": {
+            "friday_saturday": 1.0179908280029458e-24,
+            "friday_sunday": 1.871485263868885e-15,
+            "monday_friday": 0.366746950929151,
+            "monday_saturday": 8.950636358271544e-33,
+            "monday_sunday": 1.7801471069573327e-25,
+            "monday_thursday": 0.9261455091672959,
+            "monday_tuesday": 0.034565966144790405,
+            "monday_wednesday": 1.0,
+            "saturday_sunday": 1.256539448702857e-12,
+            "thursday_friday": 1.0,
+            "thursday_saturday": 4.991075676788178e-31,
+            "thursday_sunday": 1.6109654045201688e-21,
+            "tuesday_friday": 1.0,
+            "tuesday_saturday": 2.4671249144191415e-22,
+            "tuesday_sunday": 2.8185081675024415e-11,
+            "tuesday_thursday": 1.0,
+            "tuesday_wednesday": 0.4354137790412408,
+            "wednesday_friday": 1.0,
+            "wednesday_saturday": 3.5428345126326307e-34,
+            "wednesday_sunday": 9.624105335345992e-21,
+            "wednesday_thursday": 1.0
+          },
+          "pairs": 21,
+          "pairs_apart": 12
+        },
+        "halves": {
+          "first": 0.7959830607180302,
+          "second": 0.5522859719822437
+        },
+        "high": 0.7197070185074161,
+        "how_often": {
+          "share": 0.8463114754098361,
+          "weeks": 413
+        },
+        "less": 0.33696887073828985,
+        "low": 0.6108183845167389,
+        "ratio": 0.6630311292617102,
+        "result": {
+          "line": 2,
+          "name": "quieter"
+        },
+        "shuffled": {
+          "found": 16,
+          "share": 0.016,
+          "times": 1000
+        }
+      },
+      "fee_rate": {
+        "days": {
+          "levels": {
+            "friday": 1.2057805607218086,
+            "monday": 0.9397912019405814,
+            "saturday": 0.9089912138138239,
+            "sunday": 0.7121706945633874,
+            "thursday": 1.1595043022593565,
+            "tuesday": 1.0496975309694037,
+            "wednesday": 1.1200051581806207
+          },
+          "neighbours_alike": [
+            [
+              "friday",
+              "thursday"
+            ],
+            [
+              "thursday",
+              "wednesday"
+            ],
+            [
+              "monday",
+              "saturday"
+            ]
+          ],
+          "order": [
+            "friday",
+            "thursday",
+            "wednesday",
+            "tuesday",
+            "monday",
+            "saturday",
+            "sunday"
+          ],
+          "p": {
+            "friday_saturday": 1.355261157538575e-17,
+            "friday_sunday": 7.535066144079799e-32,
+            "monday_friday": 4.712422066533759e-19,
+            "monday_saturday": 0.22734429740988893,
+            "monday_sunday": 1.7190531389578503e-14,
+            "monday_thursday": 3.355763393318419e-17,
+            "monday_tuesday": 9.639965492849205e-09,
+            "monday_wednesday": 2.3849322220189604e-09,
+            "saturday_sunday": 5.33175144504738e-28,
+            "thursday_friday": 0.15963274014728476,
+            "thursday_saturday": 3.8284110182256086e-18,
+            "thursday_sunday": 5.148982877842794e-37,
+            "tuesday_friday": 2.3267737346329995e-05,
+            "tuesday_saturday": 9.664881331257357e-07,
+            "tuesday_sunday": 7.913607724785797e-27,
+            "tuesday_thursday": 2.904762614074354e-06,
+            "tuesday_wednesday": 0.0032074205849945826,
+            "wednesday_friday": 0.08687703170306146,
+            "wednesday_saturday": 1.255481450963021e-13,
+            "wednesday_sunday": 1.293097417492077e-31,
+            "wednesday_thursday": 0.12169739577156452
+          },
+          "pairs": 21,
+          "pairs_apart": 17
+        },
+        "halves": {
+          "first": 0.7191786484001377,
+          "second": 0.7564226288999643
+        },
+        "high": 0.7904755046858585,
+        "how_often": {
+          "share": 0.7930327868852459,
+          "weeks": 387
+        },
+        "less": 0.2624344070717811,
+        "low": 0.688197168219332,
+        "ratio": 0.7375655929282189,
+        "result": {
+          "line": 2,
+          "name": "quieter"
+        },
+        "shuffled": {
+          "found": 18,
+          "share": 0.018,
+          "times": 1000
+        }
+      },
+      "transactions": {
+        "days": {
+          "levels": {
+            "friday": 1.011360049998536,
+            "monday": 1.0069619142557245,
+            "saturday": 0.9695287756010973,
+            "sunday": 0.9368234461507368,
+            "thursday": 1.0244965841235518,
+            "tuesday": 1.0282627392864085,
+            "wednesday": 1.026238001297728
+          },
+          "neighbours_alike": [
+            [
+              "tuesday",
+              "wednesday"
+            ],
+            [
+              "wednesday",
+              "thursday"
+            ],
+            [
+              "thursday",
+              "friday"
+            ],
+            [
+              "friday",
+              "monday"
+            ]
+          ],
+          "order": [
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "monday",
+            "saturday",
+            "sunday"
+          ],
+          "p": {
+            "friday_saturday": 0.024975772780175123,
+            "friday_sunday": 0.008949007462011166,
+            "monday_friday": 1.0,
+            "monday_saturday": 0.004507274163660263,
+            "monday_sunday": 0.0011823785642996393,
+            "monday_thursday": 0.16460016674533853,
+            "monday_tuesday": 0.014937726521081093,
+            "monday_wednesday": 0.0773276377963568,
+            "saturday_sunday": 0.012106446095264827,
+            "thursday_friday": 0.19244117136151023,
+            "thursday_saturday": 0.0015125862476500628,
+            "thursday_sunday": 0.0011823785642996393,
+            "tuesday_friday": 0.2307670469692651,
+            "tuesday_saturday": 0.0003395244227036478,
+            "tuesday_sunday": 0.0002804384352741255,
+            "tuesday_thursday": 1.0,
+            "tuesday_wednesday": 1.0,
+            "wednesday_friday": 0.2307670469692651,
+            "wednesday_saturday": 0.0004173206334143624,
+            "wednesday_sunday": 0.0004132710628211481,
+            "wednesday_thursday": 1.0
+          },
+          "pairs": 21,
+          "pairs_apart": 12
+        },
+        "halves": {
+          "first": 0.8597867928061441,
+          "second": 1.016517985672226
+        },
+        "high": 0.9738410621521384,
+        "how_often": {
+          "share": 0.7151639344262295,
+          "weeks": 349
+        },
+        "less": 0.06512635146192869,
+        "low": 0.8974654825084242,
+        "ratio": 0.9348736485380713,
+        "result": {
+          "line": 1,
+          "name": "depends on the period"
+        },
+        "shuffled": {
+          "found": 15,
+          "share": 0.015,
+          "times": 1000
+        }
+      }
+    },
+    "weeks": 488
+  }
+}

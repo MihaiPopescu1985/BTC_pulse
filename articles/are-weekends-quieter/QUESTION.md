@@ -133,4 +133,4 @@ neighbours that cannot be told apart named.
 
 ## Changes to the method after looking
 
-None yet.
+None. The analysis was run on 2026-12-30, as written above.
