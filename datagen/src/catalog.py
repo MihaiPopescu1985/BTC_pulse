@@ -37,9 +37,11 @@ from datagen import (
     daily_fees,
     daily_price,
     daily_range_forecast,
+    daily_range_forecast_2,
     daily_tx_size,
 )
 from datagen.coins_database import DayCoins
+from datagen.fixed_rules import USUAL_DAYS, Forecast
 from datagen.paths import DATASETS_DIR
 from datagen.validation import write_json_file
 
@@ -140,7 +142,7 @@ ABOUT = (
     "-- in the viewer for what the charts draw, and in an article's analysis.py "
     "for what that article claims -- because the window and the convention are "
     "part of the figure and travel with it. "
-    "daily_range_forecast.json is the one exception: it holds what a fixed rule "
+    "The two range forecasts are the one exception: each holds what a fixed rule "
     "said about each day, written down when it said it, and a forecast that is "
     "worked out afterwards proves nothing."
 )
@@ -171,8 +173,8 @@ HOW_CHOSEN = (
     "only days whose trailing median is at least the dataset's own all-time "
     "median -- which leaves out the years when the chain was small enough that "
     "any day could double it. The final day is never considered, because it "
-    "may still be in progress. The forecasts have none, because a chance of one "
-    "of four sizes has no usual level. No cause is attributed to any day: the notes "
+    "may still be in progress. The forecasts have none, because a chance "
+    "has no usual level. No cause is attributed to any day: the notes "
     "say what the data shows and stop there."
 )
 
@@ -696,7 +698,7 @@ def _price_entry(records: list[dict[str, Any]]) -> dict[str, Any]:
             "The history starts where Binance's BTCUSDT market does, in August "
             "2017, so it is far shorter than the on-chain files beside it.",
             "BTC_pulse does not license this file, nor the forecasts worked out "
-            "from it in daily_range_forecast.json.",
+            "from it in daily_range_forecast.json and daily_range_forecast_2.json.",
             "The last day may still be in progress.",
         ],
         "notable_days": _notable(days, closes, "USDT per BTC"),
@@ -704,22 +706,18 @@ def _price_entry(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _range_forecast_entry(
-    forecasts: dict[str, daily_range_forecast.Forecast],
+    forecasts: dict[str, Forecast], *, file: str, title: str, which: str,
+    produced_by: str, rule: list[str],
 ) -> dict[str, Any]:
-    usual, recent = daily_range_forecast.USUAL_DAYS, daily_range_forecast.RECENT_DAYS
-    chances = ", ".join(
-        f"{chance:.2f} for a {'weekend day' if kind.weekend else 'weekday'} after "
-        f"{'wild' if kind.after_wild_weeks else 'calm'} weeks"
-        for kind, chance in daily_range_forecast.CHANCES.items()
-    )
+    """One rule's forecasts. `which` tells it from the others and `rule` states it."""
     return {
-        "file": daily_range_forecast.DAILY_RANGE_FORECAST_JSON.name,
-        "title": "Chance of a wide day",
+        "file": file,
+        "title": title,
         "meaning": (
-            "The chance a fixed rule gives each UTC day of travelling further "
+            f"The chance {which} gives each UTC day of travelling further "
             "than usual, and whether the day then did. How far a day travels is "
             "ln(high / low) of its candle in daily_price.json, and usual is the "
-            f"median of the {usual} days before it."
+            f"median of the {USUAL_DAYS} days before it."
         ),
         "shape": "A JSON array of objects, one per day, in day order.",
         "keywords": list(RANGE_FORECAST_KEYWORDS),
@@ -739,7 +737,7 @@ def _range_forecast_entry(
         "timezone": "UTC",
         "day_boundary": "Binance's own 1d kline boundary, which is midnight UTC.",
         "coverage": _coverage(sorted(forecasts)),
-        "produced_by": "datagen/src/daily_range_forecast.py",
+        "produced_by": produced_by,
         "source": (
             "The candles in daily_price.json, which are Binance's, and the "
             "calendar."
@@ -753,16 +751,11 @@ def _range_forecast_entry(
         },
         "license": NOT_OURS,
         "license_note": FROM_PRICE_TERMS,
-        "urls": _urls(daily_range_forecast.DAILY_RANGE_FORECAST_JSON.name),
+        "urls": _urls(file),
         "surprises": [
             "It says nothing about up or down: a day that travels far can be a "
             "fall or a rise.",
-            f"The rule never changes: {chances}. The weeks are wild when the "
-            f"median of the last {recent} days is above the usual distance, and "
-            "calm otherwise.",
-            f"It is scored from {daily_range_forecast.SCORED_FROM}. The days "
-            "before that are published and not scored. Whether it works is "
-            "decided on two dates only, after 364 and after 1,092 scored days.",
+            *rule,
             "The chance for a day uses only the days before it, and is written "
             "in the first hours of that day, or later if the hourly run was "
             "down. A chance that is written is never changed, so the history of "
@@ -770,6 +763,53 @@ def _range_forecast_entry(
         ],
         "notable_days": [],
     }
+
+
+def _first_forecast_entry(forecasts: dict[str, Forecast]) -> dict[str, Any]:
+    chances = ", ".join(
+        f"{chance:.2f} for a {'weekend day' if kind.weekend else 'weekday'} after "
+        f"{'wild' if kind.after_wild_weeks else 'calm'} weeks"
+        for kind, chance in daily_range_forecast.CHANCES.items()
+    )
+    return _range_forecast_entry(
+        forecasts,
+        file=daily_range_forecast.DAILY_RANGE_FORECAST_JSON.name,
+        title="Chance of a wide day",
+        which="a fixed rule",
+        produced_by="datagen/src/daily_range_forecast.py",
+        rule=[
+            f"The rule never changes: {chances}. The weeks are wild when the "
+            f"median of the last {daily_range_forecast.RECENT_DAYS} days is above "
+            "the usual distance, and calm otherwise.",
+            f"It is scored from {daily_range_forecast.SCORED_FROM}. The days "
+            "before that are published and not scored. Whether it works is "
+            "decided on two dates only, after 364 and after 1,092 scored days.",
+        ],
+    )
+
+
+def _second_forecast_entry(forecasts: dict[str, Forecast]) -> dict[str, Any]:
+    weights = " + ".join(
+        f"{weight:.2f} d{days}" for days, weight in daily_range_forecast_2.WEIGHTS.items()
+    )
+    return _range_forecast_entry(
+        forecasts,
+        file=daily_range_forecast_2.DAILY_RANGE_FORECAST_2_JSON.name,
+        title="Chance of a wide day, second rule",
+        which="a second fixed rule, a finer one,",
+        produced_by="datagen/src/daily_range_forecast_2.py",
+        rule=[
+            "The rule never changes: the chance is 1 / (1 + exp(-z)), where z = "
+            f"{daily_range_forecast_2.START:.2f} + {weights}, less "
+            f"{-daily_range_forecast_2.WEEKEND:.2f} on a Saturday or Sunday. d1, d7 "
+            "and d28 are the average of ln(distance) over the last 1, 7 and 28 days, "
+            "less ln(usual distance).",
+            f"It is scored from {daily_range_forecast_2.SCORED_FROM}, against the rule "
+            "of daily_range_forecast.json. The days before that are published and not "
+            "scored. Whether it says more is decided on one date only, after 1,092 "
+            "scored days.",
+        ],
+    )
 
 
 def _urls(file: str) -> dict[str, str]:
@@ -804,7 +844,8 @@ def build(
     coins: dict[str, DayCoins] | None = None,
     addresses: dict[str, daily_addresses.DayAddresses] | None = None,
     records: list[dict[str, Any]] | None = None,
-    forecasts: dict[str, daily_range_forecast.Forecast] | None = None,
+    forecasts: dict[str, Forecast] | None = None,
+    second_forecasts: dict[str, Forecast] | None = None,
     written: datetime,
 ) -> dict[str, Any]:
     """The catalogue, computed from the published datasets.
@@ -827,6 +868,8 @@ def build(
     addresses = daily_addresses.load_addresses() if addresses is None else addresses
     records = daily_price.load_records() if records is None else records
     forecasts = daily_range_forecast.load_forecasts() if forecasts is None else forecasts
+    if second_forecasts is None:
+        second_forecasts = daily_range_forecast_2.load_forecasts()
     counts = {day: sum(row) for day, row in buckets.items()}
 
     datasets = [
@@ -836,7 +879,8 @@ def build(
         _coins_entry(coins),
         _addresses_entry(addresses),
         _price_entry(records),
-        _range_forecast_entry(forecasts),
+        _first_forecast_entry(forecasts),
+        _second_forecast_entry(second_forecasts),
     ]
     # Filled from each entry's own licence rather than written beside it, so
     # that a dataset cannot come to claim a copy elsewhere while saying this
@@ -953,7 +997,11 @@ def _schema_for(entry: dict[str, Any]) -> dict[str, Any]:
                 },
             },
         }
-    if entry["file"] == "daily_range_forecast.json":
+    chances = {
+        "daily_range_forecast.json": {"enum": sorted(daily_range_forecast.CHANCES.values())},
+        "daily_range_forecast_2.json": {"type": "number", "minimum": 0, "maximum": 1},
+    }
+    if entry["file"] in chances:
         return {
             **base,
             "type": "array",
@@ -964,7 +1012,7 @@ def _schema_for(entry: dict[str, Any]) -> dict[str, Any]:
                 "additionalProperties": False,
                 "properties": {
                     "date": {"type": "string", "pattern": day},
-                    "chance": {"enum": sorted(daily_range_forecast.CHANCES.values())},
+                    "chance": chances[entry["file"]],
                     "further": {"type": ["boolean", "null"]},
                 },
             },

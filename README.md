@@ -59,8 +59,8 @@ numbers under it. Two exceptions. An article answers its question offline, in
 Python, and the results it computed are committed beside its text. They are
 read by that article's page and by nothing else, because an article is a claim
 about one day's data rather than a view of the current data. The other exception
-is `daily_range_forecast.json`, because a forecast has to be written down before
-the day it is about.
+is `daily_range_forecast.json` and `daily_range_forecast_2.json`, because a
+forecast has to be written down before the day it is about.
 
 ## Running it
 
@@ -101,7 +101,7 @@ pause is not a hang.
 Tests:
 
 ```bash
-python -m pytest datagen -q                    # 1038, warnings are errors
+python -m pytest datagen -q                    # 1060, warnings are errors
 cd viewer && node --test tests/                # 833, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline end to end, after make in crawler/
 ```
@@ -185,7 +185,7 @@ description gives all three positions, the price series included.
 | Our code: `crawler/`, `datagen/`, `viewer/`, each article's `analysis.py`, the tests, the tooling | `MIT` | `LICENSE` |
 | `datasets/daily_amounts.json`, `datasets/daily_tx_size.json`, `datasets/daily_fees.json`, `datasets/daily_coins.json`, `datasets/daily_addresses.json` | `CC0-1.0` | `LICENSE-DATA` |
 | Article text, `QUESTION.md`, each article's `results.json` | `CC0-1.0` | `LICENSE-DATA` |
-| `datasets/daily_price.json`, `datasets/daily_range_forecast.json` | `NOASSERTION` | see below |
+| `datasets/daily_price.json`, `datasets/daily_range_forecast.json`, `datasets/daily_range_forecast_2.json` | `NOASSERTION` | see below |
 | Vendored libraries | their own | `THIRD-PARTY-NOTICES.md` |
 
 What is ours is given away as loosely as the law allows: CC0 is a public-domain
@@ -194,7 +194,8 @@ dedication, so there is no permission to seek and no condition to meet.
 The price series is not ours. Source: Binance (BTCUSDT, public API). Not
 covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is
 subject to Binance's terms. It is republished unaltered.
-`daily_range_forecast.json` is worked out from it, so the same holds there.
+`daily_range_forecast.json` and `daily_range_forecast_2.json` are worked out from
+it, so the same holds there.
 
 Some articles' `results.json` hold values derived from that price data, such as
 a volatility series or a table of largest moves. Each of those says so in its

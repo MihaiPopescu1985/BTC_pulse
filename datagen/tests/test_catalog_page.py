@@ -42,6 +42,7 @@ def sample():
         fees={day: daily_fees.DayFees(2.0, 1.5) for day in days},
         coins={day: DayCoins(5, 3) for day in days},
         forecasts={"2026-12-30": Forecast(0.41, None)},
+        second_forecasts={"2026-12-30": Forecast(0.4321, None)},
         addresses={
             day: DayAddresses([1] + [0] * 7, [0.00000001] + [0.0] * 7) for day in days
         },
