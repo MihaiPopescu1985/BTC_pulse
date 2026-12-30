@@ -124,4 +124,21 @@ the 3 times of a wild day are choices too.
 
 ## Changes to the method after looking
 
-None yet. The analysis has not been run.
+The method is unchanged. The analysis was run on 2026-12-30, as written above.
+
+**One sentence above is wrong.** It says that the rule adds nothing if a rival is
+right as often. The calendar was right slightly more often, so this was checked,
+and it does not follow: two rules can be right equally often on different days.
+As promised, the answer names the calendar in the same sentence.
+
+The check was added after seeing that result, and it decides nothing:
+
+- how often a day was large after each call of the rule, apart for weekdays and
+  weekends;
+- the days on which the rule and the calendar said different things, and which of
+  the two was right (`scipy.stats.binomtest`);
+- how often both were right when they said the same.
+
+The check on made-up prices is part of `analysis.py`, so that a reader can run it:
+`python analysis.py tried`. It uses other random numbers than the table above, so
+it differs from it by a point or so, and by 3 points for the 60%.

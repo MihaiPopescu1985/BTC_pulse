@@ -15,5 +15,6 @@ This article will measure how much. When a day ends, a simple rule will say whet
 tomorrow's move will be larger or smaller than usual. Then we will count how often it is
 right.
 
-**Nothing has been measured yet.** The method, and what would count as an answer,
-are written down in `QUESTION.md`.
+**The measuring is done and the text is not written yet.** The figures are in
+`results.json`. The method, and what would count as an answer, were written down before
+in `QUESTION.md`.
