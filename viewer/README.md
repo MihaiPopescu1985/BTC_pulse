@@ -127,6 +127,7 @@ The features live in `features/`:
 | Module | What it works out |
 |---|---|
 | `series.js` | the rolling primitives: windowed mean, population spread, slope, extremes, exponential mean |
+| `past.js` | a day against the year before it: on what share of those days the value was lower |
 | `price.js` | 56 descriptive features from the daily OHLCV |
 | `swings.js` | swings, by a ZigZag whose reversal threshold moves with volatility |
 | `onchain.js` | concentration and z-score measures from the two on-chain datasets |

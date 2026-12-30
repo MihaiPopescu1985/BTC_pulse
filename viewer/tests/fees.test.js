@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { YEAR, compareWithYear, describeFees, rateText } from "../fees.js";
+import { describeFees, newestAgainstYear, rateText } from "../fees.js";
+import { YEAR } from "../features/past.js";
 
 const rows = (...rates) => rates.map((medianRate, index) => ({
   date: new Date(Date.UTC(2024, 0, 1 + index)).toISOString().slice(0, 10), medianRate,
@@ -9,14 +10,14 @@ const rows = (...rates) => rates.map((medianRate, index) => ({
 const asIs = (day) => day;
 
 test("a day is compared with the year before it and with nothing older", () => {
-  const seen = compareWithYear(rows(...Array(10).fill(9), ...Array(YEAR).fill(1), 5));
+  const seen = newestAgainstYear(rows(...Array(10).fill(9), ...Array(YEAR).fill(1), 5));
   assert.equal(seen.days, YEAR);
   assert.equal(seen.lower, YEAR);
   assert.equal(seen.higher, 0, "the ten dear days are more than a year back");
 });
 
 test("days that could pay no fee are neither cheap nor dear", () => {
-  const seen = compareWithYear(rows(null, 2, null, 1, null));
+  const seen = newestAgainstYear(rows(null, 2, null, 1, null));
   assert.deepEqual([seen.rate, seen.days, seen.higher], [1, 1, 1]);
 });
 
