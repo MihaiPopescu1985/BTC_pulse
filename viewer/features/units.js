@@ -99,7 +99,10 @@ export const UNITS = {
     short: "/day",
     phrase: "daily volatility of moves in one direction only",
   },
-  share: { short: "", phrase: "a share from 0 to 1" },
+  share: { short: "", phrase: "a share from 0 to 1", ends: [0, 1] },
+  // A share too, and one that stays so close to nought that an axis up to 1
+  // would draw it as a flat line. So it has no ends and an axis of its own.
+  small_share: { short: "", phrase: "a share of all transactions" },
   signed_share: { short: "", phrase: "a share from \u22121 to 1" },
   ratio: { short: "", phrase: "a multiple, 1 being the average" },
   fraction_of_price: { short: "", phrase: "a fraction of the price" },

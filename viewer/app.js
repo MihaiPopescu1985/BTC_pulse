@@ -283,7 +283,10 @@ function scaleSays(names, table) {
   const side = (axis) => (axis.scale === "log" ? "log scale" : "linear scale");
   const because = (axis) => {
     if (axis.gaps.length > 0) return `, with a gap on days at zero for ${andList(axis.gaps)}`;
-    return axis.blocked.length === 0 ? "" : `, ${andList(axis.blocked)} reaching zero or below`;
+    if (axis.blocked.length > 0) return `, ${andList(axis.blocked)} reaching zero or below`;
+    // The log button is on and nothing in the numbers stopped it.
+    return state.scale === "log" && !state.past && axis.scale === "linear"
+      ? ", as shares always are" : "";
   };
   if (axes.right) {
     return `${side(axes.left)} on the left and ${side(axes.right)} on the right`

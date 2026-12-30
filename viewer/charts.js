@@ -117,6 +117,13 @@ export function unitsFor(payload) {
     : { ...units, [CANDLESTICK_LABEL]: units.close };
 }
 
+/** The ends these series are drawn between, if they all have the same ones. */
+function endsOf(payload, names) {
+  const units = unitsFor(payload);
+  const ends = names.map((name) => unitOf(name, units)?.ends);
+  return ends.length > 0 && ends.every((one) => one && one === ends[0]) ? ends[0] : null;
+}
+
 /**
  * Which scale these series can actually be drawn on, and what stopped them.
  *
@@ -131,8 +138,8 @@ export function unitsFor(payload) {
  * sentence under the chart: days dropped in silence look like data that does
  * not exist.
  *
- * A unit with ends of its own is always linear: the ends are what it is read
- * against, and nought is one of them.
+ * An axis whose series all have ends of their own is always linear: the ends
+ * are what they are read against, and nought is one of them.
  *
  * So "log" is a preference and this is what becomes of it. The series are read
  * whole rather than over the window on screen: an axis that changed kind
@@ -140,8 +147,7 @@ export function unitsFor(payload) {
  */
 export function scaleFor(payload, names, want = "log") {
   const units = unitsFor(payload);
-  const ended = names.some((name) => unitOf(name, units)?.ends);
-  if (want !== "log" || ended) return { scale: "linear", blocked: [], gaps: [] };
+  if (want !== "log" || endsOf(payload, names)) return { scale: "linear", blocked: [], gaps: [] };
   const blocked = [];
   const gaps = [];
   for (const name of expand(names)) {
@@ -586,7 +592,8 @@ export function axesFor(selected, payload, want = "log") {
 }
 
 /**
- * Both ends of the axis given the data on screen and six per cent.
+ * Both ends of the axis: the ones the unit has, whatever is on screen, or the
+ * data on screen and six per cent.
  *
  * A log axis left to itself rounds out to whole powers of ten. The dashboard
  * fits only its candles, on the grounds that a line is a shape either way --
@@ -599,17 +606,11 @@ export function axesFor(selected, payload, want = "log") {
  * On a linear axis it is what `scale: true` already does, with the room
  * written down rather than left to echarts.
  */
-function fitFor(axes, payload) {
-  const ends = axes.left.names.map((name) => unitOf(name, unitsFor(payload))?.ends);
-  // A unit with ends of its own is drawn between them, whatever is on screen.
-  if (ends.length > 0 && ends.every((one) => one && one === ends[0])) {
-    const [min, max] = ends[0];
-    return { min, max };
-  }
-  return fitted(axes.left.scale);
+function fitFor(axis, payload) {
+  const ends = endsOf(payload, axis.names);
+  return ends ? { min: ends[0], max: ends[1] } : fitted(axis.scale);
 }
 
-/** Everything the user picked, on one chart. */
 /** Everything the user picked, on one chart. */
 export function overlayOption(selected, payload,
   { swings = null, showPivots = false, window, scale = "linear", narrow = false } = {}) {
@@ -617,14 +618,18 @@ export function overlayOption(selected, payload,
   const option = optionBase(payload, {
     window: window ?? extentOf(payload, selected), scale: axes.left.scale, narrow,
   });
-  Object.assign(option.yAxis, fitFor(axes, payload));
+  Object.assign(option.yAxis, fitFor(axes.left, payload));
   const withCandles = axes.candles;
   const lineNames = selected.filter((name) => name !== CANDLESTICK_LABEL);
 
   option.series = [];
   if (withCandles) option.series.push(candlestickSeries(payload));
 
-  if (axes.right) option.yAxis = [option.yAxis, rightAxis(axes.right.scale)];
+  if (axes.right) {
+    const right = rightAxis(axes.right.scale);
+    if (endsOf(payload, axes.right.names)) Object.assign(right, fitFor(axes.right, payload));
+    option.yAxis = [option.yAxis, right];
+  }
 
   const colours = lineColours(lineNames.length);
   option.series.push(...markZero(lineNames.map((name, index) => {
@@ -646,7 +651,7 @@ export function singleSeriesOption(name, payload,
   const option = optionBase(payload, {
     window: window ?? extentOf(payload, [name]), scale: axes.left.scale, narrow,
   });
-  Object.assign(option.yAxis, fitFor(axes, payload));
+  Object.assign(option.yAxis, fitFor(axes.left, payload));
   option.legend = { show: false };
   const isCandles = axes.candles;
   option.series = isCandles

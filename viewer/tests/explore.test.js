@@ -580,3 +580,31 @@ test("the candles are left out of the comparison, and the page says so", async (
   assert.equal(alone.drawn().length, 0);
   assert.equal(alone.elements.panels.children.length, 1);
 });
+
+test("a share is drawn from 0 to 1, on whichever side it is", async () => {
+  const ends = (axis) => [axis.type, axis.min, axis.max];
+  const alone = await mountExplorer({ search: "?series=falls_share_21,ER_21", data: sampleThatTurns() });
+  assert.deepEqual(ends(alone.drawn()[0].option.yAxis), ["value", 0, 1]);
+  assert.match(alone.panels()[0].sub, /a share from 0 to 1, linear scale, as shares always are\./);
+
+  const stacked = await mountExplorer({ search: "?series=ER_21&layout=stacked", data: sampleThatTurns() });
+  assert.deepEqual(ends(stacked.drawn()[0].option.yAxis), ["value", 0, 1]);
+
+  // The price keeps the log scale the reader asked for.
+  const beside = await mountExplorer({ search: "?series=close,falls_share_21", data: sampleThatTurns() });
+  const [left, right] = beside.drawn()[0].option.yAxis;
+  assert.equal(left.type, "log");
+  assert.deepEqual(ends(right), ["value", 0, 1]);
+});
+
+test("three units on one axis are not held between the ends of one of them", async () => {
+  const page = await mountExplorer({ search: "?series=close,volume,switch_rate_49", data: sampleThatTurns() });
+  assert.notEqual(page.drawn()[0].option.yAxis.max, 1);
+});
+
+test("the share of very large transactions keeps an axis fitted to it", async () => {
+  const page = await mountExplorer({ search: "?series=ONCHAIN_WHALE_SHARE,ER_21" });
+  const [left, right] = page.drawn()[0].option.yAxis;
+  const own = [left, right].filter((axis) => axis.max !== 1);
+  assert.equal(own.length, 1, "one of the two is from 0 to 1");
+});

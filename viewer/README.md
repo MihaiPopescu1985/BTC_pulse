@@ -107,8 +107,8 @@ has no zero and most of this table reaches one -- a z-score is signed by
 construction, a return is negative half the time -- so each chart does what it
 can with it and its subtitle names what it did and which series stopped it. A
 count or an amount does not stop it: zero there means there was none, and the
-day is a gap. Where a line goes
-either side of zero, zero is drawn.
+day is a gap. A share is always drawn from 0 to 1, because where it sits between
+the two is what it says. Where a line goes either side of zero, zero is drawn.
 
 "Against the past year" draws every picked series as the percent of the 365
 days before it on which the value was lower. They all have one unit then, so

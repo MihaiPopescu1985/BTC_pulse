@@ -45,7 +45,7 @@ export const UNITS = {
   ONCHAIN_TX_SMALL: "transactions",
   // Large over all of them, so a share; large and medium over small, which is
   // not bounded and keeps climbing as small transactions thin out.
-  ONCHAIN_WHALE_SHARE: "share",
+  ONCHAIN_WHALE_SHARE: "small_share",
   ONCHAIN_DOMINANCE: "ratio",
   ONCHAIN_VOL_Z: "sd",
   ONCHAIN_DOM_Z: "sd",
