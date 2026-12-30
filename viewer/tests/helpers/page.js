@@ -41,7 +41,8 @@ export function sampleData({ first = "2024-01-01", days = 400 } = {}) {
   const forecast = price.slice(-10).map(({ timestamp }, index, all) => ({
     date: timestamp, chance: 0.75, further: index === all.length - 1 ? null : index % 2 === 0,
   }));
-  return { price, amounts, txSize, fees, coins, addresses, forecast, first, last: day(days - 1) };
+  const forecast2 = forecast.map((row) => ({ ...row, chance: 0.6249 }));
+  return { price, amounts, txSize, fees, coins, addresses, forecast, forecast2, first, last: day(days - 1) };
 }
 
 /**
@@ -230,6 +231,7 @@ export async function mount({
     ...(data.addresses ? { "daily_addresses.json": data.addresses } : {}),
     ...(data.fees ? { "daily_fees.json": data.fees } : {}),
     ...(data.forecast ? { "daily_range_forecast.json": data.forecast } : {}),
+    ...(data.forecast2 ? { "daily_range_forecast_2.json": data.forecast2 } : {}),
   };
   // The catalogue, which is where the page learns when the datasets were
   // written. `generated: null` is a host that serves one without the field,

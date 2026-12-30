@@ -9,7 +9,7 @@ import { bucketCounts, bucketEnds, pickDetail, pointsFor } from "./buckets.js";
 import { changeText, describeCoins } from "./coins.js";
 import { loadPublished, timeSince, timeSinceBrief } from "./data.js";
 import { describeFees, rateText } from "./fees.js";
-import { DECIDED_AFTER, describeForecast, describeScore, scoreOf } from "./forecast.js";
+import { DECIDED_AFTER, describeForecast, describeScore, describeSecond, scoreOf } from "./forecast.js";
 import { DEFAULT_PERIOD, PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
 import { at, bandsChart, candleChart, changeChart, compact, grouped, lineChart, token } from "./plots.js";
 import { installCopyLink, showPinned } from "./pin.js";
@@ -43,7 +43,9 @@ if (asked.issues.length > 0) {
 
 // The datasets that came after the first links to this page were copied.
 const LATER = ["addresses", "fees", "coins"];
-const published = await loadPublished({ commit: asked.state.data, describing: true, also: [...LATER, "forecast"] });
+const published = await loadPublished({
+  commit: asked.state.data, describing: true, also: [...LATER, "forecast", "forecast2"],
+});
 const { coverage } = published;
 
 // A commit from before one of those was published does not have it, and its
@@ -610,13 +612,18 @@ function numberCell(text, label) {
 // data is not there.
 document.getElementById("panel-forecast").hidden = published.forecast === null;
 if (published.forecast !== null) {
-  const score = scoreOf(published.forecast);
-  say("forecast-chance", describeForecast(published.forecast, running.forecast, longDay));
+  const score = scoreOf(published.forecast, published.forecast2);
+  // Empty where a pinned commit has the first rule and not the second.
+  const second = [...(published.forecast2 ?? []), ...(running.forecast2 ? [running.forecast2] : [])];
+  say("forecast-chance", [
+    describeForecast(published.forecast, running.forecast, longDay),
+    describeSecond(published.forecast, running.forecast, second),
+  ].filter(Boolean).join(" "));
   say("forecast-score", describeScore(score, longDay));
   say("forecast-decided",
-    `Only two days decide whether it works: ${longDay(DECIDED_AFTER.constant)}, when it is compared `
-    + `with the same chance every day, and ${longDay(DECIDED_AFTER.calendar)}, when it is compared `
-    + "with the calendar. Until then the score is only to look at.");
+    `Only two days decide. After ${longDay(DECIDED_AFTER.constant)} the first rule is compared with `
+    + `the same chance every day. After ${longDay(DECIDED_AFTER.calendar)} it is compared with the `
+    + "calendar, and the second rule with the first. Until then the score is only to look at.");
   document.getElementById("forecast-table").hidden = score.days === 0;
   document.getElementById("forecast-list").replaceChildren(...score.rules.map((rule) => {
     const row = document.createElement("tr");

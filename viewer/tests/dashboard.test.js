@@ -677,7 +677,7 @@ test("the fees tooltip gives the rate and its unit, and nothing for a gap", asyn
 });
 
 // Every link copied before the fees existed names a commit without them.
-const BEFORE_FEES = { ...DATA, fees: undefined, coins: undefined, addresses: undefined, forecast: undefined };
+const BEFORE_FEES = { ...DATA, fees: undefined, coins: undefined, addresses: undefined, forecast: undefined, forecast2: undefined };
 const PIN = "a".repeat(40);
 
 test("a link pinned to data older than the fees opens on the other charts", async () => {
@@ -811,8 +811,8 @@ test("the forecast panel gives today's chance and says when it is decided", asyn
   const page = await mount({ data: sampleDataToToday() });
   assert.equal(page.elements["panel-forecast"].hidden, false);
   assert.match(page.text("forecast-chance"),
-    /^Today, .*, has a 75% chance of travelling further than usual, up or down\./);
-  assert.match(page.text("forecast-decided"), /2 January 2028.*30 December 2029/);
+    /^Today, .*, has a 75% chance of travelling further than usual, up or down\. .* The second rule gives it 62%\.$/);
+  assert.match(page.text("forecast-decided"), /2 January 2028.*30 December 2029.*the second rule with the first/);
 });
 
 test("the score is a table once there are days to score, and no table before", async () => {
@@ -830,11 +830,13 @@ test("the score is a table once there are days to score, and no table before", a
       { date: "2027-01-04", chance: 0.75, further: true },
       { date: "2027-01-05", chance: 0.75, further: false },
     ];
-    const page = await mount({ data: { ...DATA, forecast } });
+    const forecast2 = forecast.map((row, index) => ({ ...row, chance: [0.8, 0.4][index] }));
+    const page = await mount({ data: { ...DATA, forecast, forecast2 } });
     assert.equal(page.elements["forecast-table"].hidden, false);
     assert.match(page.text("forecast-score"), /^2 days are scored, from 4 January 2027 to 5 January 2027\./);
     assert.deepEqual(page.elements["forecast-list"].children.map((row) => row.children.map((cell) => cell.textContent)), [
-      ["The rule", "0.313", "50%"],
+      ["The first rule", "0.313", "50%"],
+      ["The second rule", "0.100", "100%"],
       ["The calendar alone", "0.254", "50%"],
       ["The same chance every day", "0.250", "50%"],
     ]);
@@ -846,13 +848,21 @@ test("the score is a table once there are days to score, and no table before", a
 test("the charts are not cut short by the forecasts starting late", async () => {
   // Their only day is today, so none of their days is over.
   const live = sampleDataToToday();
-  const page = await mount({ data: { ...live, forecast: live.forecast.slice(-1) } });
+  const page = await mount({ data: { ...live, forecast: live.forecast.slice(-1), forecast2: live.forecast2.slice(-1) } });
   assert.equal(page.elements.problem.hidden, true);
   assert.equal(page.text("through"), live.price.at(-2).timestamp);
 });
 
 test("a link pinned to data older than the forecasts has no such panel", async () => {
-  const page = await mount({ search: `?data=${PIN}`, data: { ...DATA, forecast: undefined } });
+  const page = await mount({ search: `?data=${PIN}`, data: { ...DATA, forecast: undefined, forecast2: undefined } });
   assert.equal(page.elements["panel-forecast"].hidden, true);
   assert.equal(page.elements.problem.hidden, true);
+});
+
+test("a link pinned to data with the first rule only shows that rule", async () => {
+  const page = await mount({ search: `?data=${PIN}`, data: { ...DATA, forecast2: undefined } });
+  assert.equal(page.elements["panel-forecast"].hidden, false);
+  assert.equal(page.elements.problem.hidden, true);
+  assert.match(page.text("forecast-chance"), /75% chance/);
+  assert.doesNotMatch(page.text("forecast-chance"), /second rule/);
 });

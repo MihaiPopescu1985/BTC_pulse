@@ -736,7 +736,7 @@ known on the day; and "no" is published like "yes".
 | 14.4 | Article: does the chain add anything to a prediction made from the price alone? | DONE 2026-12-30 | `does-the-chain-add-anything-to-the-price`. **Measured 2026-12-30: no, for how far and for which way.** With the chain the error was 0.1% and 0.5% larger, and the ranges end at 0.7% and 0.6%, below the 1% that would matter. How much was traded on the market, which is not on the chain, made it 1.5% smaller for how far; that was not judged. All seven measures of 14.3 are used together, because the days are nearly the same as there and picking the best would be choosing after looking. After 14.3. Compared with the price-only prediction, not with nothing |
 | 14.5 | Article: can the size of a move be predicted, if not its direction? | DONE 2026-12-30 | `can-the-size-of-a-move-be-predicted`. A little: a rule that looks at the last 14 days was right on 56.8% of 3,057 days, and saying "large" on weekdays and "small" on weekends on 57.4%. The rule was ahead in the first half of the days and the calendar in the second. Each seems to know something the other does not, so a rule that uses both is a candidate for 14.6 |
 | 14.6 | A rule that is fixed, published, and scored every day after | WIP | Follows 14.5. The strongest test, since nobody can adjust it afterwards. The rule is below, accepted by the maintainer on 2026-12-30. The dataset is written: `daily_range_forecast.json`. It is on `main` since 2026-12-30, before the first scored day, Monday 2027-01-04. The dashboard shows the chance of the day and the score beside its two rivals. Left: the two decisions, after 2028-01-02 and after 2029-12-30, each with the test written below |
-| 14.7 | A second fixed rule, scored beside the first | TODO | **Proposed 2026-12-30, not accepted yet.** It began as a rule that uses how much was traded, after the hint in 14.4. On past days the trade did not help, so what is proposed uses the price alone. The proposal is below |
+| 14.7 | A second fixed rule, scored beside the first | WIP | Proposed and accepted by the maintainer on 2026-12-30. It began as a rule that uses how much was traded, after the hint in 14.4. On past days the trade did not help, so the rule uses the price alone. It is below. The dataset is written: `daily_range_forecast_2.json`. It is on `main` since 2026-12-30, before the first scored day, Monday 2027-01-04. The dashboard shows its chance and its score beside the first rule. Left: the decision after 2029-12-30, with the test written below |
 
 ### The fixed rule of 14.6
 
@@ -801,9 +801,9 @@ not CC0.
 
 **What it is not.** It does not say up or down, and it is not a way to earn money.
 
-### The proposed second rule, 14.7
+### The second fixed rule, 14.7
 
-**Not accepted yet.** Everything here was tried on past days, up to 2026-12-29. That is
+**Accepted by the maintainer on 2026-12-30.** Everything here was tried on past days, up to 2026-12-29. That is
 allowed, as for 14.6, because none of them is scored.
 
 **Trading was the idea, and it did not hold.** 14.4 saw that yesterday's trade made the
