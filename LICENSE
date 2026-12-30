@@ -33,6 +33,7 @@ beside the file it belongs to.
 
 It does not cover the datasets, the article text or the articles' results,
 which are dedicated to the public domain under CC0 1.0, in LICENSE-DATA --
-except datasets/daily_price.json. Source: Binance (BTCUSDT, public API). Not
+except datasets/daily_price.json, and datasets/daily_range_forecast.json, which
+is worked out from it. Source: Binance (BTCUSDT, public API). Not
 covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is
 subject to Binance's terms.

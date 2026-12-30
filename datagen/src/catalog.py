@@ -36,6 +36,7 @@ from datagen import (
     daily_coins,
     daily_fees,
     daily_price,
+    daily_range_forecast,
     daily_tx_size,
 )
 from datagen.coins_database import DayCoins
@@ -114,6 +115,10 @@ PRICE_KEYWORDS = (
     "bitcoin", "price", "BTCUSDT", "OHLC candles", "daily candles",
     "Binance", "UTC days", "time series",
 )
+RANGE_FORECAST_KEYWORDS = (
+    "bitcoin", "forecast", "probability", "volatility", "daily range",
+    "BTCUSDT", "Binance", "UTC days", "time series",
+)
 
 #: The one wording for the price series, which is not ours to license. It is
 #: repeated verbatim in LICENSE, LICENSE-DATA, README.md, CITATION.cff and the
@@ -124,13 +129,20 @@ PRICE_TERMS = (
     "terms."
 )
 
+#: The same for what is worked out from it, where the work is ours and the prices
+#: under it are not.
+FROM_PRICE_TERMS = f"Worked out by BTC_pulse from daily_price.json. {PRICE_TERMS}"
+
 ABOUT = (
     "Bitcoin's daily history, parsed from a full node's own block files. These "
     "files hold raw daily values and nothing derived: no moving average, no "
     "volatility, no z-score. A derived series is defined where it is computed "
     "-- in the viewer for what the charts draw, and in an article's analysis.py "
     "for what that article claims -- because the window and the convention are "
-    "part of the figure and travel with it."
+    "part of the figure and travel with it. "
+    "daily_range_forecast.json is the one exception: it holds what a fixed rule "
+    "said about each day, written down when it said it, and a forecast that is "
+    "worked out afterwards proves nothing."
 )
 
 #: The days the block subsidy halved, by the block that did it. They are here
@@ -159,7 +171,8 @@ HOW_CHOSEN = (
     "only days whose trailing median is at least the dataset's own all-time "
     "median -- which leaves out the years when the chain was small enough that "
     "any day could double it. The final day is never considered, because it "
-    "may still be in progress. No cause is attributed to any day: the notes "
+    "may still be in progress. The forecasts have none, because a chance of one "
+    "of four sizes has no usual level. No cause is attributed to any day: the notes "
     "say what the data shows and stop there."
 )
 
@@ -682,11 +695,80 @@ def _price_entry(records: list[dict[str, Any]]) -> dict[str, Any]:
             "volume.",
             "The history starts where Binance's BTCUSDT market does, in August "
             "2017, so it is far shorter than the on-chain files beside it.",
-            "This is the one file in this repository that BTC_pulse does not "
-            "license.",
+            "BTC_pulse does not license this file, nor the forecasts worked out "
+            "from it in daily_range_forecast.json.",
             "The last day may still be in progress.",
         ],
         "notable_days": _notable(days, closes, "USDT per BTC"),
+    }
+
+
+def _range_forecast_entry(
+    forecasts: dict[str, daily_range_forecast.Forecast],
+) -> dict[str, Any]:
+    usual, recent = daily_range_forecast.USUAL_DAYS, daily_range_forecast.RECENT_DAYS
+    chances = ", ".join(
+        f"{chance:.2f} for a {'weekend day' if kind.weekend else 'weekday'} after "
+        f"{'wild' if kind.after_wild_weeks else 'calm'} weeks"
+        for kind, chance in daily_range_forecast.CHANCES.items()
+    )
+    return {
+        "file": daily_range_forecast.DAILY_RANGE_FORECAST_JSON.name,
+        "title": "Chance of a wide day",
+        "meaning": (
+            "The chance a fixed rule gives each UTC day of travelling further "
+            "than usual, and whether the day then did. How far a day travels is "
+            "ln(high / low) of its candle in daily_price.json, and usual is the "
+            f"median of the {usual} days before it."
+        ),
+        "shape": "A JSON array of objects, one per day, in day order.",
+        "keywords": list(RANGE_FORECAST_KEYWORDS),
+        "fields": [
+            {"name": "date", "unit": "date", "what": "the UTC day, YYYY-MM-DD"},
+            {
+                "name": "chance",
+                "unit": "probability, 0 to 1",
+                "what": "the chance that the day travels further than usual",
+            },
+            {
+                "name": "further",
+                "unit": "true or false",
+                "what": "whether it did; null while the day is still in progress",
+            },
+        ],
+        "timezone": "UTC",
+        "day_boundary": "Binance's own 1d kline boundary, which is midnight UTC.",
+        "coverage": _coverage(sorted(forecasts)),
+        "produced_by": "datagen/src/daily_range_forecast.py",
+        "source": (
+            "The candles in daily_price.json, which are Binance's, and the "
+            "calendar."
+        ),
+        "verification": {
+            "tool": None,
+            "compares": (
+                "A test works out every chance and every result again from the "
+                "published prices and compares them with the file."
+            ),
+        },
+        "license": NOT_OURS,
+        "license_note": FROM_PRICE_TERMS,
+        "urls": _urls(daily_range_forecast.DAILY_RANGE_FORECAST_JSON.name),
+        "surprises": [
+            "It says nothing about up or down: a day that travels far can be a "
+            "fall or a rise.",
+            f"The rule never changes: {chances}. The weeks are wild when the "
+            f"median of the last {recent} days is above the usual distance, and "
+            "calm otherwise.",
+            f"It is scored from {daily_range_forecast.SCORED_FROM}. The days "
+            "before that are published and not scored. Whether it works is "
+            "decided on two dates only, after 364 and after 1,092 scored days.",
+            "The chance for a day uses only the days before it, and is written "
+            "in the first hours of that day, or later if the hourly run was "
+            "down. A chance that is written is never changed, so the history of "
+            "the file shows when it was made.",
+        ],
+        "notable_days": [],
     }
 
 
@@ -722,6 +804,7 @@ def build(
     coins: dict[str, DayCoins] | None = None,
     addresses: dict[str, daily_addresses.DayAddresses] | None = None,
     records: list[dict[str, Any]] | None = None,
+    forecasts: dict[str, daily_range_forecast.Forecast] | None = None,
     written: datetime,
 ) -> dict[str, Any]:
     """The catalogue, computed from the published datasets.
@@ -743,6 +826,7 @@ def build(
     coins = daily_coins.load_coins() if coins is None else coins
     addresses = daily_addresses.load_addresses() if addresses is None else addresses
     records = daily_price.load_records() if records is None else records
+    forecasts = daily_range_forecast.load_forecasts() if forecasts is None else forecasts
     counts = {day: sum(row) for day, row in buckets.items()}
 
     datasets = [
@@ -752,6 +836,7 @@ def build(
         _coins_entry(coins),
         _addresses_entry(addresses),
         _price_entry(records),
+        _range_forecast_entry(forecasts),
     ]
     # Filled from each entry's own licence rather than written beside it, so
     # that a dataset cannot come to claim a copy elsewhere while saying this
@@ -865,6 +950,22 @@ def _schema_for(entry: dict[str, Any]) -> dict[str, Any]:
                     "date": {"type": "string", "pattern": day},
                     "created": {"type": "integer", "minimum": 0},
                     "spent": {"type": "integer", "minimum": 0},
+                },
+            },
+        }
+    if entry["file"] == "daily_range_forecast.json":
+        return {
+            **base,
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": [field["name"] for field in entry["fields"]],
+                "additionalProperties": False,
+                "properties": {
+                    "date": {"type": "string", "pattern": day},
+                    "chance": {"enum": sorted(daily_range_forecast.CHANCES.values())},
+                    "further": {"type": ["boolean", "null"]},
                 },
             },
         }

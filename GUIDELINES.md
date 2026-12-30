@@ -63,6 +63,13 @@ read a committed copy, and the copy was refreshed by hand.
 So: published raw data, or nothing -- with the exceptions below, which are
 about documents rather than about data.
 
+**A forecast is published, though it is derived.** What the prices were can be
+worked out again on any day, and what a rule said about a day before it happened
+cannot: a forecast computed afterwards looks the same and proves nothing. So
+`datagen` writes `daily_range_forecast.json`, never writes a chance in it twice,
+and the rule behind it does not change while it is scored. It cannot go stale,
+because it is written on the run that writes the prices.
+
 **An article's results are committed with the article.** An article asks one
 question and answers it in Python, with numpy, scipy and statsmodels, in a
 standalone `analysis.py` beside its text; the `results.json` it writes is

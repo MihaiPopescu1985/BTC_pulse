@@ -716,9 +716,9 @@ known on the day; and "no" is published like "yes".
 | 14.3 | Article: does the price move first, or the chain? | TODO | After 13.4. They can be related only because the chain follows the price |
 | 14.4 | Article: does the chain add anything to a prediction made from the price alone? | TODO | After 14.3. Compared with the price-only prediction, not with nothing |
 | 14.5 | Article: can the size of a move be predicted, if not its direction? | DONE 2026-12-30 | `can-the-size-of-a-move-be-predicted`. A little: a rule that looks at the last 14 days was right on 56.8% of 3,057 days, and saying "large" on weekdays and "small" on weekends on 57.4%. The rule was ahead in the first half of the days and the calendar in the second. Each seems to know something the other does not, so a rule that uses both is a candidate for 14.6 |
-| 14.6 | A rule that is fixed, published, and scored every day after | WIP | Follows 14.5. The strongest test, since nobody can adjust it afterwards. The proposal is below; no code before the maintainer accepts it |
+| 14.6 | A rule that is fixed, published, and scored every day after | WIP | Follows 14.5. The strongest test, since nobody can adjust it afterwards. The rule is below, accepted by the maintainer on 2026-12-30. The dataset is written: `daily_range_forecast.json`. **It has to be on `main` before Monday 2027-01-04**, the first scored day; if it is late, that date moves to the next Monday before anything is published. Left: a page that shows the chance of the day and the score so far |
 
-### The fixed rule of 14.6, proposed
+### The fixed rule of 14.6
 
 **The question:** will the price travel further than usual today?
 
@@ -750,7 +750,7 @@ comes true costs less than one of 55%. The share of days on the right side of
 50% is shown beside it, because it is easier to read, and decides nothing.
 
 **When it is judged.** On days that had not begun when the rule went live, from
-the first Monday after. The days are cut into periods of 28, and the average gain
+the first Monday after, 2027-01-04. The days are cut into periods of 28, and the average gain
 over the rival in each period is tested with `scipy.stats.ttest_1samp`, one-sided
 at 5%:
 

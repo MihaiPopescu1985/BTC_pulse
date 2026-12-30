@@ -24,7 +24,7 @@
     </header>
 
     <h1>The data</h1>
-    <p class="lede">Bitcoin's daily history, parsed from a full node's own block files. These files hold raw daily values and nothing derived: no moving average, no volatility, no z-score. A derived series is defined where it is computed -- in the viewer for what the charts draw, and in an article's analysis.py for what that article claims -- because the window and the convention are part of the figure and travel with it.</p>
+    <p class="lede">Bitcoin's daily history, parsed from a full node's own block files. These files hold raw daily values and nothing derived: no moving average, no volatility, no z-score. A derived series is defined where it is computed -- in the viewer for what the charts draw, and in an article's analysis.py for what that article claims -- because the window and the convention are part of the figure and travel with it. daily_range_forecast.json is the one exception: it holds what a fixed rule said about each day, written down when it said it, and a forecast that is worked out afterwards proves nothing.</p>
     <p class="note">Everything below is written from <a href="../datasets/catalog.json"><code>datasets/catalog.json</code></a>, which <code>datagen</code> writes beside the data each time it publishes, and this page with it.</p>
 
     <div class="panel dataset" id="daily_amounts">
@@ -775,7 +775,7 @@
           <li>The quote currency is USDT, not US dollars. The two are close and are not the same thing.</li>
           <li>Volume counts bitcoin, not money: it is the kline's base-asset volume.</li>
           <li>The history starts where Binance's BTCUSDT market does, in August 2017, so it is far shorter than the on-chain files beside it.</li>
-          <li>This is the one file in this repository that BTC_pulse does not license.</li>
+          <li>BTC_pulse does not license this file, nor the forecasts worked out from it in daily_range_forecast.json.</li>
           <li>The last day may still be in progress.</li>
         </ul>
       </div>
@@ -869,8 +869,107 @@
       </script>
     </div>
 
+    <div class="panel dataset" id="daily_range_forecast">
+      <h2>Chance of a wide day</h2>
+      <p class="cover">1 days, 2026-12-30 to 2026-12-30</p>
+      <p>The chance a fixed rule gives each UTC day of travelling further than usual, and whether the day then did. How far a day travels is ln(high / low) of its candle in daily_price.json, and usual is the median of the 364 days before it.</p>
+      <p class="note">A JSON array of objects, one per day, in day order.</p>
+      <p class="address"><span class="what">Live</span><a href="https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_range_forecast.json"><code>https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_range_forecast.json</code></a></p>
+      <p class="address"><span class="what">Pinned to a commit</span><code>https://cdn.jsdelivr.net/gh/MihaiPopescu1985/BTC_pulse@{commit}/datasets/daily_range_forecast.json</code></p>
+      <div class="entry">
+        <h3>Columns</h3>
+        <ul>
+          <li><code>date</code><span class="unit">date</span> the UTC day, YYYY-MM-DD</li>
+          <li><code>chance</code><span class="unit">probability, 0 to 1</span> the chance that the day travels further than usual</li>
+          <li><code>further</code><span class="unit">true or false</span> whether it did; null while the day is still in progress</li>
+        </ul>
+      </div>
+      <div class="entry">
+        <h3>Days and times</h3>
+        <p>UTC. Binance's own 1d kline boundary, which is midnight UTC.</p>
+      </div>
+      <div class="entry">
+        <h3>Where it comes from</h3>
+        <p>The candles in daily_price.json, which are Binance's, and the calendar.</p>
+      </div>
+      <div class="entry">
+        <h3>How it is checked</h3>
+        <p>A test works out every chance and every result again from the published prices and compares them with the file.</p>
+      </div>
+      <div class="entry">
+        <h3>Worth knowing</h3>
+        <ul>
+          <li>It says nothing about up or down: a day that travels far can be a fall or a rise.</li>
+          <li>The rule never changes: 0.75 for a weekday after wild weeks, 0.41 for a weekday after calm weeks, 0.45 for a weekend day after wild weeks, 0.14 for a weekend day after calm weeks. The weeks are wild when the median of the last 14 days is above the usual distance, and calm otherwise.</li>
+          <li>It is scored from 2027-01-04. The days before that are published and not scored. Whether it works is decided on two dates only, after 364 and after 1,092 scored days.</li>
+          <li>The chance for a day uses only the days before it, and is written in the first hours of that day, or later if the hourly run was down. A chance that is written is never changed, so the history of the file shows when it was made.</li>
+        </ul>
+      </div>
+      <p class="terms">NOASSERTION. Worked out by BTC_pulse from daily_price.json. Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to Binance's terms.</p>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "@id": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html#daily_range_forecast",
+        "name": "BTC_pulse: Chance of a wide day",
+        "description": "The chance a fixed rule gives each UTC day of travelling further than usual, and whether the day then did. How far a day travels is ln(high / low) of its candle in daily_price.json, and usual is the median of the 364 days before it. A JSON array of objects, one per day, in day order. Binance's own 1d kline boundary, which is midnight UTC. Worked out by BTC_pulse from daily_price.json. Source: Binance (BTCUSDT, public API). Not covered by BTC_pulse's licenses; no rights are granted by BTC_pulse; use is subject to Binance's terms.",
+        "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+        "keywords": [
+          "bitcoin",
+          "forecast",
+          "probability",
+          "volatility",
+          "daily range",
+          "BTCUSDT",
+          "Binance",
+          "UTC days",
+          "time series"
+        ],
+        "creator": {
+          "@type": "Person",
+          "name": "Mihai Popescu"
+        },
+        "isAccessibleForFree": true,
+        "variableMeasured": [
+          {
+            "@type": "PropertyValue",
+            "name": "date",
+            "unitText": "date",
+            "description": "the UTC day, YYYY-MM-DD"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "chance",
+            "unitText": "probability, 0 to 1",
+            "description": "the chance that the day travels further than usual"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "further",
+            "unitText": "true or false",
+            "description": "whether it did; null while the day is still in progress"
+          }
+        ],
+        "distribution": [
+          {
+            "@type": "DataDownload",
+            "contentUrl": "https://mihaipopescu1985.github.io/BTC_pulse/datasets/daily_range_forecast.json",
+            "encodingFormat": "application/json"
+          }
+        ],
+        "includedInDataCatalog": {
+          "@type": "DataCatalog",
+          "name": "BTC_pulse",
+          "url": "https://mihaipopescu1985.github.io/BTC_pulse/viewer/catalog.html",
+          "identifier": "https://doi.org/10.5281/zenodo.25541212"
+        },
+        "temporalCoverage": "2026-12-30/2026-12-30"
+      }
+      </script>
+    </div>
+
     <h2>How the odd days were chosen</h2>
-    <p class="note">Two rules, both reproducible, applied to each dataset and then merged in date order. First, every day on which the block subsidy halved that falls inside the dataset's coverage: a reader who knows the date goes looking for it. Second, the 3 days whose value sits furthest from the median of the 28 days before it, measured as the size of the log ratio, counting only days whose trailing median is at least the dataset's own all-time median -- which leaves out the years when the chain was small enough that any day could double it. The final day is never considered, because it may still be in progress. No cause is attributed to any day: the notes say what the data shows and stop there.</p>
+    <p class="note">Two rules, both reproducible, applied to each dataset and then merged in date order. First, every day on which the block subsidy halved that falls inside the dataset's coverage: a reader who knows the date goes looking for it. Second, the 3 days whose value sits furthest from the median of the 28 days before it, measured as the size of the log ratio, counting only days whose trailing median is at least the dataset's own all-time median -- which leaves out the years when the chain was small enough that any day could double it. The final day is never considered, because it may still be in progress. The forecasts have none, because a chance of one of four sizes has no usual level. No cause is attributed to any day: the notes say what the data shows and stop there.</p>
 
     <h2>Citing a day rather than a file</h2>
     <p class="note">Every release of this project is archived with a DOI: a dated snapshot of the whole repository, which does not change again and is held somewhere that outlives it. Cite the DOI when you are citing the work, and a commit when you are citing a number -- the DOI names a day, a commit names the bytes. The link below always resolves to the most recent release.</p>
