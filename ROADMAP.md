@@ -588,9 +588,9 @@ available to draw, and are not judged by these four rules.
 **Compared with its own past.** Every indicator has a value each day, and a
 value says little alone. The second step is the same for all of them: on what
 share of the 365 days before it was the value lower. A series that scores
-itself against its past is this step and not another indicator. Weekends are
-regularly quieter on the chain, so the amounts and counts there need the same
-weekday or a week's total; 13.1 decides which.
+itself against its past is this step and not another indicator. Weekends
+differ from weekdays on the chain, so the amounts and counts there are a week's
+total.
 
 **What removes one is its meaning or its repetition, never its use for
 predicting the price.** Finding out whether it predicts means comparing it with
@@ -639,7 +639,7 @@ past days say best how wild the next 28 will be?
   price, so measuring the best length would be predicting the price.
 - **No length:** the others.
 
-**Looked at again once a year**, on a fixed day, because the best length may
+**Looked at again once a year**, in January and first in 2028, because the best length may
 change. It is replaced only when another one is better by more than luck. The
 whole series is then computed again with the new length and the change is dated,
 so no line on a chart has two lengths in it.
@@ -672,7 +672,7 @@ does it properly.
 |---|---|---|---|
 | 13.1 | Agree on the questions and the marks | DONE 2026-12-30 | The 20 questions are accepted, 2026-12-30. On the chain a week's total is used, agreed the same day, because weekends there differ from weekdays, and for the transactions the difference itself changed over the years: 13.1a |
 | 13.1a | Article: are weekends quieter than the rest of the week? | DONE 2026-12-30 | `are-weekends-quieter`. Partly. On a weekend day 33% less bitcoin moves than on a weekday, the price travels 34% less and the fee rate is 26% lower. The number of transactions was lower at weekends until 2022, not after. So a week's total is the right choice for the chain: it holds both kinds of days, however they differ |
-| 13.1b | Measure the lengths | TODO | As in "How a length is chosen". What counts as better is written down before measuring. Before 13.4, which needs the lengths |
+| 13.1b | Article: how many days back should an indicator look? | WIP | `how-many-days-back-should-an-indicator-look`. As in "How a length is chosen". The rules are written down; the analysis is next. Whatever it finds, 20 becomes 21 and 50 becomes 49, so that each length holds whole weeks. Before 13.4, which needs the lengths |
 | 13.2 | Fees, coins and addresses join the explorer's table | DONE 2026-12-29 | 20 series, all raw data: the median fee rate and the fees, coins created and spent, and for each of the eight bands how many addresses are in it and what they hold. The table has 98 series now, and the marks above are about the 78 before. **Found:** one empty day in 2009 puts the value bands, the addresses and the fees on a linear axis for ever, because the scale is decided on a series' whole history. Fixed the same day: for a count or an amount, a day at zero is a gap on a log axis |
 | 13.3 | Article: are any of these the same story? | TODO | Was 9.6. The series correlated pairwise and grouped, offline, by pinned libraries. Before 13.5, because the article describes the series as they are; it says nothing about the price that follows |
 | 13.4 | The new indicators, and the comparison with the past | TODO | One function for the comparison, used by all. Each indicator carries its question, which the explorer shows |
