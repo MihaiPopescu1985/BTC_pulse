@@ -1,0 +1,510 @@
+{
+  "charts": {},
+  "meta": {
+    "dataset_commit": "66458b7803e237c222672766af34e73a374e19ba",
+    "first_day": "2017-08-17",
+    "last_day": "2026-12-29",
+    "libraries": {
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "statsmodels": "0.15.0"
+    },
+    "license": "Analysis CC0; contains values derived from Binance price data, which BTC_pulse does not license.",
+    "n": 3422,
+    "python": "3.11.13"
+  },
+  "numbers": {
+    "ahead": 28,
+    "changed": 0,
+    "gain": 0.05,
+    "judged": {
+      "blocks": 31,
+      "days": 2846,
+      "first": "2019-02-16",
+      "last": "2026-12-01",
+      "second_half_from": "2023-01-09"
+    },
+    "properties": {
+      "falls": {
+        "also_ahead": {
+          "days_14": {
+            "days_14": 0.1253646088454451,
+            "days_182": -0.03587465772501667,
+            "days_21": 0.1324091116747772,
+            "days_28": 0.12325321587559593,
+            "days_49": -0.0012718876747297848,
+            "days_7": 0.08921669908220291,
+            "days_91": 0.00203477329033445
+          },
+          "days_56": {
+            "days_14": 0.08510477179769961,
+            "days_182": -0.01181343960191989,
+            "days_21": 0.07633841129671377,
+            "days_28": 0.06766119141349747,
+            "days_49": 0.02907957028937962,
+            "days_7": 0.07993204072602106,
+            "days_91": -0.06725522263887057
+          }
+        },
+        "best": {
+          "agreement": 14,
+          "first_half": 14,
+          "second_half": 14
+        },
+        "lengths": {
+          "days_14": {
+            "above_zero": true,
+            "agreement": 0.14980877114224392,
+            "differs": false,
+            "first_half": 0.09432722325610157,
+            "p_above_zero": 0.020864025094809845,
+            "p_differs": 0.9222385101082508,
+            "second_half": 0.20247805466560712
+          },
+          "days_182": {
+            "above_zero": false,
+            "agreement": -0.04060947705338185,
+            "differs": false,
+            "first_half": 0.027100092274258827,
+            "p_above_zero": 1.0,
+            "p_differs": 0.41041216997099306,
+            "second_half": -0.10748081632683695
+          },
+          "days_21": {
+            "above_zero": false,
+            "agreement": 0.1303906219249748,
+            "first_half": 0.05502552168390509,
+            "p_above_zero": 0.19227166218833863,
+            "second_half": 0.2020188016289068
+          },
+          "days_28": {
+            "above_zero": false,
+            "agreement": 0.09945366258111328,
+            "differs": false,
+            "first_half": 0.0325133163535393,
+            "p_above_zero": 0.48536548710380434,
+            "p_differs": 0.41041216997099306,
+            "second_half": 0.16285235345246354
+          },
+          "days_49": {
+            "above_zero": false,
+            "agreement": 0.004527478872786217,
+            "differs": false,
+            "first_half": -0.04691131106385484,
+            "p_above_zero": 1.0,
+            "p_differs": 0.15617574007540796,
+            "second_half": 0.052337817590073187
+          },
+          "days_7": {
+            "above_zero": true,
+            "agreement": 0.11381534957454523,
+            "differs": false,
+            "first_half": 0.09215176594261724,
+            "p_above_zero": 0.00601159054712344,
+            "p_differs": 0.9222385101082508,
+            "second_half": 0.13355042823357097
+          },
+          "days_91": {
+            "above_zero": false,
+            "agreement": -0.019596263840121836,
+            "differs": false,
+            "first_half": 0.04374950674537532,
+            "p_above_zero": 1.0,
+            "p_differs": 0.34376586420415917,
+            "second_half": -0.07929094193200398
+          }
+        },
+        "present": 21,
+        "result": {
+          "days": 21,
+          "line": 3,
+          "name": "keep"
+        }
+      },
+      "straightness": {
+        "also_ahead": {
+          "days_14": {
+            "days_14": -0.025832789642383037,
+            "days_182": -0.07632342305979219,
+            "days_21": -0.09754365716253902,
+            "days_28": -0.1304020871622044,
+            "days_49": -0.136448344350761,
+            "days_7": 0.05977603658431301,
+            "days_91": -0.029936844139012993
+          },
+          "days_56": {
+            "days_14": -0.02022254893986039,
+            "days_182": -0.0152900838779884,
+            "days_21": -0.060995451862375344,
+            "days_28": -0.05498698122994352,
+            "days_49": -0.007166477270271279,
+            "days_7": 0.002131239183346402,
+            "days_91": -0.03326054601236604
+          }
+        },
+        "best": {
+          "agreement": 7,
+          "first_half": 182,
+          "second_half": 7
+        },
+        "lengths": {
+          "days_14": {
+            "above_zero": false,
+            "agreement": -0.07432103956899416,
+            "differs": false,
+            "first_half": -0.13961390502171145,
+            "p_above_zero": 1.0,
+            "p_differs": 1.0,
+            "second_half": -0.011730112369776512
+          },
+          "days_182": {
+            "above_zero": false,
+            "agreement": -0.08116720849243117,
+            "differs": false,
+            "first_half": 0.03855379225401707,
+            "p_above_zero": 1.0,
+            "p_differs": 1.0,
+            "second_half": -0.21605035614433454
+          },
+          "days_21": {
+            "above_zero": false,
+            "agreement": -0.11110738244597307,
+            "first_half": -0.12958544969848537,
+            "p_above_zero": 1.0,
+            "second_half": -0.09455188696336375
+          },
+          "days_28": {
+            "above_zero": false,
+            "agreement": -0.14639662119379304,
+            "differs": false,
+            "first_half": -0.13534510218755824,
+            "p_above_zero": 1.0,
+            "p_differs": 1.0,
+            "second_half": -0.15826101181145383
+          },
+          "days_49": {
+            "above_zero": false,
+            "agreement": -0.1679504016041829,
+            "differs": false,
+            "first_half": -0.05826981142694278,
+            "p_above_zero": 1.0,
+            "p_differs": 1.0,
+            "second_half": -0.27052769820607636
+          },
+          "days_7": {
+            "above_zero": false,
+            "agreement": -0.010674556671633296,
+            "differs": false,
+            "first_half": -0.08902652543319245,
+            "p_above_zero": 1.0,
+            "p_differs": 0.3337666964168371,
+            "second_half": 0.06455529337585057
+          },
+          "days_91": {
+            "above_zero": false,
+            "agreement": -0.04816654094485144,
+            "differs": false,
+            "first_half": -0.013631228457956156,
+            "p_above_zero": 1.0,
+            "p_differs": 1.0,
+            "second_half": -0.08597483983167224
+          }
+        },
+        "present": 21,
+        "result": {
+          "days": 21,
+          "line": 1,
+          "name": "cannot be measured"
+        }
+      },
+      "trading": {
+        "also_ahead": {
+          "days_14": {
+            "days_14": 0.6914224614308315,
+            "days_182": 0.4822370422295452,
+            "days_21": 0.6782615743682416,
+            "days_28": 0.6789400290520525,
+            "days_49": 0.6438270213248174,
+            "days_7": 0.7078295908801717,
+            "days_91": 0.5619818509893498
+          },
+          "days_56": {
+            "days_14": 0.621722839515247,
+            "days_182": 0.4889471352571097,
+            "days_21": 0.6187443841540694,
+            "days_28": 0.6213637783963334,
+            "days_49": 0.6074910478523112,
+            "days_7": 0.6234854491065528,
+            "days_91": 0.568258105973631
+          }
+        },
+        "best": {
+          "agreement": 14,
+          "first_half": 21,
+          "second_half": 7
+        },
+        "lengths": {
+          "days_14": {
+            "above_zero": true,
+            "agreement": 0.6746360366128937,
+            "differs": false,
+            "first_half": 0.7091346608279336,
+            "p_above_zero": 3.0821865270795363e-12,
+            "p_differs": 1.0,
+            "second_half": 0.5136391357076865
+          },
+          "days_182": {
+            "above_zero": true,
+            "agreement": 0.4815068263057348,
+            "differs": true,
+            "first_half": 0.46416532085352513,
+            "p_above_zero": 1.642237446574774e-06,
+            "p_differs": 0.011586942499724563,
+            "second_half": 0.1747028817266663
+          },
+          "days_21": {
+            "above_zero": true,
+            "agreement": 0.6698938543274052,
+            "first_half": 0.7115873072805184,
+            "p_above_zero": 1.0351733533330979e-11,
+            "second_half": 0.4890198567644699
+          },
+          "days_28": {
+            "above_zero": true,
+            "agreement": 0.6650296040402885,
+            "differs": false,
+            "first_half": 0.7109428338166701,
+            "p_above_zero": 4.033853490040184e-11,
+            "p_differs": 1.0,
+            "second_half": 0.46744414089708614
+          },
+          "days_49": {
+            "above_zero": true,
+            "agreement": 0.617005022032055,
+            "differs": false,
+            "first_half": 0.6760701049192983,
+            "p_above_zero": 8.166622680387442e-09,
+            "p_differs": 0.23082786952427378,
+            "second_half": 0.36413425407367367
+          },
+          "days_7": {
+            "above_zero": true,
+            "agreement": 0.6718153164675451,
+            "differs": false,
+            "first_half": 0.70345610273931,
+            "p_above_zero": 2.825681191917215e-12,
+            "p_differs": 1.0,
+            "second_half": 0.5230737319127993
+          },
+          "days_91": {
+            "above_zero": true,
+            "agreement": 0.5560640457190016,
+            "differs": false,
+            "first_half": 0.5740948955283446,
+            "p_above_zero": 6.48839714030243e-07,
+            "p_differs": 0.23082786952427378,
+            "second_half": 0.29028011777274854
+          }
+        },
+        "present": 21,
+        "result": {
+          "days": 21,
+          "line": 3,
+          "name": "keep"
+        }
+      },
+      "turning": {
+        "also_ahead": {
+          "days_14": {
+            "days_14": 0.020044855754795192,
+            "days_182": 0.03282351630787302,
+            "days_21": 0.04024148467329056,
+            "days_28": 0.054842336118858366,
+            "days_49": 0.08345366896437718,
+            "days_7": -0.010259036295656844,
+            "days_91": 0.03793960900654397
+          },
+          "days_56": {
+            "days_14": 0.11514222192034243,
+            "days_182": 0.0670794867583685,
+            "days_21": 0.14331955145600933,
+            "days_28": 0.15910827966711716,
+            "days_49": 0.12663467582366972,
+            "days_7": 0.06977411744094748,
+            "days_91": 0.08550377151742874
+          }
+        },
+        "best": {
+          "agreement": 49,
+          "first_half": 28,
+          "second_half": 182
+        },
+        "lengths": {
+          "days_14": {
+            "above_zero": false,
+            "agreement": 0.06698222032717878,
+            "differs": false,
+            "first_half": 0.18829942158474805,
+            "p_above_zero": 0.7125678805159388,
+            "p_differs": 0.7769172808581999,
+            "second_half": -0.06020686599926783
+          },
+          "days_182": {
+            "above_zero": false,
+            "agreement": 0.06317451384923403,
+            "differs": false,
+            "first_half": 0.050227067782159115,
+            "p_above_zero": 0.7787264228363884,
+            "p_differs": 1.0,
+            "second_half": 0.07531556111944523
+          },
+          "days_21": {
+            "above_zero": false,
+            "agreement": 0.10374405917213327,
+            "differs": false,
+            "first_half": 0.2554143764890704,
+            "p_above_zero": 0.6131893873368472,
+            "p_differs": 1.0,
+            "second_half": -0.05458878683139968
+          },
+          "days_28": {
+            "above_zero": false,
+            "agreement": 0.12273835497713038,
+            "differs": false,
+            "first_half": 0.29140041941100936,
+            "p_above_zero": 0.6030199005008599,
+            "p_differs": 1.0,
+            "second_half": -0.05334323436065682
+          },
+          "days_49": {
+            "above_zero": false,
+            "agreement": 0.13710630994991035,
+            "first_half": 0.24145442588185467,
+            "p_above_zero": 0.5233986019854295,
+            "second_half": 0.031173808499913986
+          },
+          "days_7": {
+            "above_zero": false,
+            "agreement": 0.03182052055515046,
+            "differs": false,
+            "first_half": 0.0996626250717594,
+            "p_above_zero": 0.7787264228363884,
+            "p_differs": 0.4498669620248183,
+            "second_half": -0.04060375503324832
+          },
+          "days_91": {
+            "above_zero": false,
+            "agreement": 0.06644115544753568,
+            "differs": false,
+            "first_half": 0.21755603091377673,
+            "p_above_zero": 0.7787264228363884,
+            "p_differs": 1.0,
+            "second_half": -0.08248449069129238
+          }
+        },
+        "present": 49,
+        "result": {
+          "days": 49,
+          "line": 1,
+          "name": "cannot be measured"
+        }
+      },
+      "wildness": {
+        "also_ahead": {
+          "days_14": {
+            "days_14": 0.28335301659181,
+            "days_182": 0.10998078541352946,
+            "days_21": 0.26413089358058417,
+            "days_28": 0.2581024191388995,
+            "days_49": 0.22626333713276092,
+            "days_7": 0.2814043919080045,
+            "days_91": 0.23848752782458604
+          },
+          "days_56": {
+            "days_14": 0.2172142530821658,
+            "days_182": 0.044165004090240115,
+            "days_21": 0.20946507137814946,
+            "days_28": 0.2200374107429519,
+            "days_49": 0.24808200999459923,
+            "days_7": 0.2199418625410731,
+            "days_91": 0.23560033753163803
+          }
+        },
+        "best": {
+          "agreement": 7,
+          "first_half": 7,
+          "second_half": 14
+        },
+        "lengths": {
+          "days_14": {
+            "above_zero": true,
+            "agreement": 0.25071040410587353,
+            "differs": false,
+            "first_half": 0.26520217250756495,
+            "p_above_zero": 0.004471193928946019,
+            "p_differs": 1.0,
+            "second_half": 0.2347945411623959
+          },
+          "days_182": {
+            "above_zero": false,
+            "agreement": 0.07200968669717188,
+            "differs": false,
+            "first_half": -0.04166902080370348,
+            "p_above_zero": 0.2220984220884827,
+            "p_differs": 0.33364367301705383,
+            "second_half": 0.18072884084121868
+          },
+          "days_21": {
+            "above_zero": true,
+            "agreement": 0.23508679732256307,
+            "first_half": 0.24689706489454902,
+            "p_above_zero": 0.022294248187730188,
+            "second_half": 0.22125652624549055
+          },
+          "days_28": {
+            "above_zero": true,
+            "agreement": 0.22313213409936838,
+            "differs": false,
+            "first_half": 0.22412881102400498,
+            "p_above_zero": 0.03935171522982091,
+            "p_differs": 1.0,
+            "second_half": 0.2199431975720178
+          },
+          "days_49": {
+            "above_zero": false,
+            "agreement": 0.18056358065804878,
+            "differs": false,
+            "first_half": 0.16974339328904073,
+            "p_above_zero": 0.08163660650276527,
+            "p_differs": 1.0,
+            "second_half": 0.18950754846347265
+          },
+          "days_7": {
+            "above_zero": true,
+            "agreement": 0.25137552705482097,
+            "differs": false,
+            "first_half": 0.2813155890694097,
+            "p_above_zero": 0.0003135896373439213,
+            "p_differs": 1.0,
+            "second_half": 0.21958569498080496
+          },
+          "days_91": {
+            "above_zero": true,
+            "agreement": 0.21657435841292616,
+            "differs": false,
+            "first_half": 0.21242725444328892,
+            "p_above_zero": 0.03178849936498047,
+            "p_differs": 1.0,
+            "second_half": 0.21920962487632253
+          }
+        },
+        "present": 21,
+        "result": {
+          "days": 21,
+          "line": 3,
+          "name": "keep"
+        }
+      }
+    }
+  }
+}
