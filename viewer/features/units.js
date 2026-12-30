@@ -43,6 +43,8 @@ export const UNITS = {
   fee_rate: { short: "sat/vB", phrase: "satoshi per virtual byte", none: true },
   days: { short: "days", phrase: "days" },
   percent: { short: "%", phrase: "percent" },
+  // A change between two percentages: from 34% to 36% is two points.
+  points: { short: "points", phrase: "percentage points" },
   sd: { short: "\u03c3", phrase: "standard deviations" },
 
   log_return: { short: "", phrase: "log returns" },

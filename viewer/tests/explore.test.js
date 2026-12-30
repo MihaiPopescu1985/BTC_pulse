@@ -457,14 +457,14 @@ test("the picker's summary says how much is drawn, for when the panel is shut", 
   // and what this page has to offer is the charts under them. So the one line
   // that stays visible has to answer what the list would have.
   const page = await mountExplorer();
-  assert.equal(page.text("picked-count"), "5 of 94 picked");
+  assert.equal(page.text("picked-count"), "5 of 100 picked");
 
   // How many are listed is worth saying only while the filter hides some.
   // "sma" catches ONCHAIN_TX_SMALL as well, the match being on the name.
   page.filter("sma");
-  assert.equal(page.text("picked-count"), "5 of 94 picked, 5 of them listed");
+  assert.equal(page.text("picked-count"), "5 of 100 picked, 5 of them listed");
   page.filter("");
-  assert.equal(page.text("picked-count"), "5 of 94 picked");
+  assert.equal(page.text("picked-count"), "5 of 100 picked");
 });
 
 test("the picker folds, and the page opens with it folded", () => {

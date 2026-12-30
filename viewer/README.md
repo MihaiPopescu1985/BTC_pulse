@@ -41,7 +41,7 @@ could not be drawn against each other, which is the one thing the page is for.
 
 So there is one table. `features/table.js` merges every published dataset, and
 everything computed from the price, the amounts and the bands, onto one date
-axis -- 108 series, on the union of the days rather than on the assumption that the
+axis -- 114 series, on the union of the days rather than on the assumption that the
 files agree about which days exist -- and keeps which file each series came out of, because that is the only
 grouping that is true before anybody measures how they relate.
 
@@ -131,6 +131,7 @@ The features live in `features/`:
 | `price.js` | 66 descriptive features from the daily OHLCV |
 | `swings.js` | swings, by a ZigZag whose reversal threshold moves with volatility |
 | `onchain.js` | concentration and z-score measures from the two on-chain datasets |
+| `chain.js` | how the chain is used, by the week: bitcoin moved, transactions, the share of large ones, splitting and merging, and who holds |
 | `table.js` | all of them merged onto one date axis, with the named selections |
 
 They were checked against an independent implementation, day by day and column
@@ -139,7 +140,8 @@ agreed to the last digit the comparison could see. The four moving averages
 came later, when the view that drew them was folded into the features, and
 were not part of that comparison. Nor were the ten after them, from `day_range`
 to `relative_volume_21`; those were compared with numpy, on every day of the
-published prices, and agreed.
+published prices, and agreed. So were the six in `chain.js`, on every day of the
+chain.
 
 ## Articles
 
