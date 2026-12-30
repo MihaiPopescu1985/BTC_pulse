@@ -9,6 +9,7 @@ import { bucketCounts, bucketEnds, pickDetail, pointsFor } from "./buckets.js";
 import { changeText, describeCoins } from "./coins.js";
 import { loadPublished, timeSince, timeSinceBrief } from "./data.js";
 import { describeFees, rateText } from "./fees.js";
+import { DECIDED_AFTER, describeForecast, describeScore, scoreOf } from "./forecast.js";
 import { DEFAULT_PERIOD, PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
 import { at, bandsChart, candleChart, changeChart, compact, grouped, lineChart, token } from "./plots.js";
 import { installCopyLink, showPinned } from "./pin.js";
@@ -42,7 +43,7 @@ if (asked.issues.length > 0) {
 
 // The datasets that came after the first links to this page were copied.
 const LATER = ["addresses", "fees", "coins"];
-const published = await loadPublished({ commit: asked.state.data, describing: true, also: LATER });
+const published = await loadPublished({ commit: asked.state.data, describing: true, also: [...LATER, "forecast"] });
 const { coverage } = published;
 
 // A commit from before one of those was published does not have it, and its
@@ -595,6 +596,38 @@ scaleButton.addEventListener("click", () => {
 reflectScale();
 applyLayout();
 
+// ---- the chance of the day --------------------------------------------------
+
+/** A cell with its column's name, read out once the table collapses into blocks. */
+function numberCell(text, label) {
+  const cell = document.createElement("td");
+  cell.textContent = text;
+  cell.setAttribute("data-label", label);
+  return cell;
+}
+
+// Hidden where a pinned commit is older than the forecasts, like a chart whose
+// data is not there.
+document.getElementById("panel-forecast").hidden = published.forecast === null;
+if (published.forecast !== null) {
+  const score = scoreOf(published.forecast);
+  say("forecast-chance", describeForecast(published.forecast, running.forecast, longDay));
+  say("forecast-score", describeScore(score, longDay));
+  say("forecast-decided",
+    `Only two days decide whether it works: ${longDay(DECIDED_AFTER.constant)}, when it is compared `
+    + `with the same chance every day, and ${longDay(DECIDED_AFTER.calendar)}, when it is compared `
+    + "with the calendar. Until then the score is only to look at.");
+  document.getElementById("forecast-table").hidden = score.days === 0;
+  document.getElementById("forecast-list").replaceChildren(...score.rules.map((rule) => {
+    const row = document.createElement("tr");
+    const name = document.createElement("td");
+    name.textContent = rule.name;
+    row.append(name, numberCell(rule.miss.toFixed(3), "miss"),
+      numberCell(`${Math.round(100 * rule.right)}%`, "right"));
+    return row;
+  }));
+}
+
 // ---- which earlier windows looked like this one ----------------------------
 
 // Ten rather than all of them. The sentence above the table already says how
@@ -645,16 +678,8 @@ function matchRow(match) {
   });
   when.append(link);
 
-  const number = (text, label) => {
-    const cell = document.createElement("td");
-    cell.textContent = text;
-    // Read out beside the figure once the table collapses into blocks, where
-    // the header row is gone and nothing else says which number this is.
-    cell.setAttribute("data-label", label);
-    return cell;
-  };
-  row.append(when, number(match.distance.toFixed(2), "distance"),
-    number(match.similarity.toFixed(3), "similarity"));
+  row.append(when, numberCell(match.distance.toFixed(2), "distance"),
+    numberCell(match.similarity.toFixed(3), "similarity"));
   return row;
 }
 

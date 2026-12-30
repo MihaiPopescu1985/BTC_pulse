@@ -26,9 +26,13 @@
 .card.slab { background: var(--slab); border-color: var(--slab); color: var(--slab-ink); }
 .card.slab .label, .card.slab .under { color: var(--slab-ink); }
 
+/* The chance of the day: a sentence, not a second key figure. */
+.panel .answer { font-size: 18px; margin: 8px 0 4px; }
+
 /* The similarity search ------------------------------------------------- */
 
-/* Its own panel rather than a chart: the charts share one time axis and zoom
+/* Its own panel rather than a chart, and the table the forecast's score uses
+ * as well: the charts share one time axis and zoom
  * together, and a table of earlier windows has no time axis to share. */
 .matches { width: 100%; border-collapse: collapse; font-size: 15px; }
 .matches th, .matches td {

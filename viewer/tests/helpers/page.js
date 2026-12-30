@@ -37,7 +37,11 @@ export function sampleData({ first = "2024-01-01", days = 400 } = {}) {
     addresses.push([date, 9000 + index, 500 + index, 2, 5.5, 2.5, 2000 + index]);
     txSize.push([date, 100 + index, 50 + index, 1 + (index % 7)]);
   }
-  return { price, amounts, txSize, fees, coins, addresses, first, last: day(days - 1) };
+  // Only the last ten days have one: it is the youngest of the datasets.
+  const forecast = price.slice(-10).map(({ timestamp }, index, all) => ({
+    date: timestamp, chance: 0.75, further: index === all.length - 1 ? null : index % 2 === 0,
+  }));
+  return { price, amounts, txSize, fees, coins, addresses, forecast, first, last: day(days - 1) };
 }
 
 /**
@@ -105,6 +109,7 @@ const IDS = [
   "addresses-measure", "addresses-sub", "amounts-sub", "bands-sub", "charts", "copy", "coverage", "fig-amount",
   "fig-amount-under", "fees-sub", "coins-sub",
   "fig-price", "fig-price-under", "fig-transactions", "fig-transactions-under",
+  "forecast-chance", "forecast-decided", "forecast-list", "forecast-score", "forecast-table", "panel-forecast",
   "panel-addresses", "panel-amounts", "panel-bands", "panel-coins", "panel-fees", "panel-price", "panel-similar", "panels",
   "pinned", "plot-addresses", "plot-amounts", "plot-bands", "plot-coins", "plot-fees", "plot-price", "presets", "price-sub",
   "problem", "running", "synced",
@@ -224,6 +229,7 @@ export async function mount({
     ...(data.coins ? { "daily_coins.json": data.coins } : {}),
     ...(data.addresses ? { "daily_addresses.json": data.addresses } : {}),
     ...(data.fees ? { "daily_fees.json": data.fees } : {}),
+    ...(data.forecast ? { "daily_range_forecast.json": data.forecast } : {}),
   };
   // The catalogue, which is where the page learns when the datasets were
   // written. `generated: null` is a host that serves one without the field,

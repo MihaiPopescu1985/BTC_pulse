@@ -19,6 +19,7 @@ export const DATASET_FILES = {
   fees: "daily_fees.json",
   coins: "daily_coins.json",
   addresses: "daily_addresses.json",
+  forecast: "daily_range_forecast.json",
 };
 
 /** Where the published files are, resolved against this module rather than
@@ -267,8 +268,34 @@ export function readAddresses(payload, where = DATASETS.addresses, labels = []) 
   });
 }
 
+/**
+ * daily_range_forecast.json: the chance a fixed rule gave each day, and whether
+ * the day then travelled further than usual, which is null until that is known.
+ */
+export function readForecast(payload, where = DATASETS.forecast) {
+  if (!Array.isArray(payload)) {
+    throw new DataError(`${where} must be an array of daily records.`);
+  }
+  return payload.map((record, index) => {
+    const day = record?.date;
+    if (!DAY.test(day)) throw new DataError(`${where} record ${index}: "${day}" is not a day.`);
+    const { chance, further } = record;
+    if (!Number.isFinite(chance) || chance < 0 || chance > 1) {
+      throw new DataError(`${where} ${day}: chance is not between 0 and 1.`);
+    }
+    if (further !== null && typeof further !== "boolean") {
+      throw new DataError(`${where} ${day}: further is not true, false or null.`);
+    }
+    return { date: day, chance, further };
+  });
+}
+
 /** The datasets a page has to ask for by name, and what reads each. */
-const ALSO = { fees: readFees, coins: readCoins, addresses: readAddresses };
+const ALSO = {
+  fees: readFees, coins: readCoins, addresses: readAddresses, forecast: readForecast,
+};
+/** Those that are not a history, so how far the others reach is not up to them. */
+const NO_HISTORY = ["forecast"];
 
 /**
  * The UTC day a clock is in. Everything here is reckoned in UTC because the
@@ -473,7 +500,8 @@ export async function loadPublished({
   const labels = bands.labels;
 
   const each = Object.fromEntries(
-    Object.entries(rows).map(([key, kept]) => [key, coverage(kept)]),
+    Object.entries(rows).filter(([key]) => !NO_HISTORY.includes(key))
+      .map(([key, kept]) => [key, coverage(kept)]),
   );
   const lasts = Object.values(each).map((one) => one.last);
   const ahead = Object.values(rows).filter((kept) => kept.ahead)

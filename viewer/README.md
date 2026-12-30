@@ -273,6 +273,7 @@ addresses.js      how the bitcoin is spread over addresses, and the two
 coins.js          whether bitcoin was being split into more coins or merged
 fees.js           whether a day's fee rate was high or low, against the year
                   before it
+forecast.js       the chance of the day, and its score beside two simpler rules
 similar.js        earlier windows whose candles resembled a chosen one,
                   and the sentence that says what was ranked against what
 snapshot.js       which commit the live datasets came from
