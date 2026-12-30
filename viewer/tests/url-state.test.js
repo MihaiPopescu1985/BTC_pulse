@@ -361,6 +361,7 @@ test("an explorer state round-trips, series order and all", () => {
     pivots: true,
     data: "a".repeat(7),
     scale: "linear",
+    past: true,
   };
   const search = writeSearch(state, EXPLORED);
   assert.deepEqual(readState(search, EXPLORED).state, state);

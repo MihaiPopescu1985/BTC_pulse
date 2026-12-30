@@ -28,6 +28,8 @@ import { DataError, loadPublished } from "./data.js";
 import { installCopyLink, showPinned } from "./pin.js";
 import { grouped } from "./plots.js";
 import { SELECTIONS, selectionFor, tableFrom } from "./features/table.js";
+import { againstYear } from "./features/past.js";
+import { QUESTIONS, questionOf } from "./features/questions.js";
 import { detectSwings } from "./features/swings.js";
 import { unitsClause } from "./features/units.js";
 import { installTheme } from "./theme.js";
@@ -58,6 +60,7 @@ const state = {
   scale: asked.state.scale,
   swings_on: asked.state.swings,
   pivots: asked.state.pivots,
+  past: asked.state.past,
   charts: [],
   // The period, as days or null for "wherever the picked series are". Null is
   // not written to the link, so a bare link stays bare and keeps meaning "open
@@ -70,7 +73,7 @@ const el = {};
 const IDS = [
   "theme", "problem", "pinned", "selections", "layout", "swings", "pivots",
   "filter", "series", "select-all", "select-visible", "select-none",
-  "picker-sub", "panels", "picked-count", "copy", "scale",
+  "picker-sub", "panels", "picked-count", "copy", "scale", "past",
 ];
 
 function grab() {
@@ -104,6 +107,7 @@ function urlState(commit = asked.state.data) {
     layout: state.layout,
     swings: state.swings_on,
     pivots: state.pivots,
+    past: state.past,
     scale: state.scale,
     data: commit,
   };
@@ -156,7 +160,10 @@ function groupOf(name) {
 
 function listed() {
   const needle = el.filter.value.trim().toLowerCase();
-  return pickable().filter((name) => !needle || name.toLowerCase().includes(needle));
+  // The questions too: a reader who types "fall" knows what they want to ask
+  // and not what the series is called.
+  return pickable().filter((name) => !needle
+    || `${name} ${questionOf(name)}`.toLowerCase().includes(needle));
 }
 
 function syncList() {
@@ -164,7 +171,7 @@ function syncList() {
   el.series.replaceChildren(...names.map((name) => {
     const option = document.createElement("option");
     option.value = name;
-    option.textContent = `${name}  ·  ${groupOf(name)}`;
+    option.textContent = `${name}  ·  ${questionOf(name) || groupOf(name)}`;
     option.selected = state.picked.has(name);
     return option;
   }));
@@ -206,8 +213,11 @@ function clearCharts() {
 /**
  * One chart in a panel of its own, in the vocabulary the dashboard uses: a
  * heading, a sentence saying what is drawn, and the plot under them.
+ *
+ * `asks` are lines between the two, for a chart of several series that each
+ * answer a question: one heading cannot ask them all.
  */
-function panel(heading, about, label) {
+function panel(heading, about, label, asks = []) {
   const section = document.createElement("section");
   section.className = "panel";
   const title = document.createElement("h2");
@@ -219,7 +229,18 @@ function panel(heading, about, label) {
   plot.className = "plot";
   plot.setAttribute("role", "img");
   plot.setAttribute("aria-label", label);
-  section.append(title, sub, plot);
+  section.append(title);
+  if (asks.length > 0) {
+    const list = document.createElement("ul");
+    list.className = "asks";
+    list.append(...asks.map((line) => {
+      const item = document.createElement("li");
+      item.textContent = line;
+      return item;
+    }));
+    section.append(list);
+  }
+  section.append(sub, plot);
   el.panels.appendChild(section);
   return plot;
 }
@@ -257,12 +278,15 @@ const andList = (names) => (names.length <= 3
  * one. Worked out from the same function the chart is built with, or the
  * sentence and the chart could disagree.
  */
-function scaleSays(names) {
-  const axes = axesFor(names, state.table, state.scale);
+function scaleSays(names, table) {
+  const axes = axesFor(names, table, state.scale);
   const side = (axis) => (axis.scale === "log" ? "log scale" : "linear scale");
   const because = (axis) => {
     if (axis.gaps.length > 0) return `, with a gap on days at zero for ${andList(axis.gaps)}`;
-    return axis.blocked.length === 0 ? "" : `, ${andList(axis.blocked)} reaching zero or below`;
+    if (axis.blocked.length > 0) return `, ${andList(axis.blocked)} reaching zero or below`;
+    // The log button is on and nothing in the numbers stopped it.
+    return state.scale === "log" && !state.past && axis.scale === "linear"
+      ? ", as shares always are" : "";
   };
   if (axes.right) {
     return `${side(axes.left)} on the left and ${side(axes.right)} on the right`
@@ -278,8 +302,8 @@ function scaleSays(names) {
  * the unit is a property of the number: a reader wants to know what they are
  * looking at before how it has been stretched.
  */
-function unitsSay(names) {
-  const clause = unitsClause(names, unitsFor(state.table));
+function unitsSay(names, table) {
+  const clause = unitsClause(names, unitsFor(table));
   return clause === "" ? "" : `${clause}, `;
 }
 
@@ -295,27 +319,54 @@ function unitsSay(names) {
  * Overlaid only, which needs no guard here: a stacked chart is one series per
  * panel and builds its sentence without this.
  */
-function crowdingSays(names) {
-  const { units } = axesFor(names, state.table, state.scale);
+function crowdingSays(names, table) {
+  const { units } = axesFor(names, table, state.scale);
   return units > 2
     ? ` These ${units} units share one axis, which cannot hold them apart:`
       + " Stack draws each series on its own."
     : "";
 }
 
+/**
+ * The name of a series whose heading is its question, and how to read it.
+ *
+ * How to read it is about the value itself, so against the past year only the
+ * name is left.
+ */
+function named(name) {
+  if (questionOf(name) === "") return "";
+  return state.past ? `${name}. ` : `${name}. ${QUESTIONS[name].reads} `;
+}
+
+/** A sentence in place of a chart. */
+function note(what) {
+  const line = document.createElement("p");
+  line.className = "note";
+  line.textContent = what;
+  el.panels.appendChild(line);
+}
+
 function render() {
   clearCharts();
   if (state.table === null) return;
 
-  const picked = drawn();
-  el.pivots.disabled = !state.swings_on;
+  // A share of a year has one scale and no candles, so what is about either
+  // has nothing to do while it is on.
+  el.scale.disabled = state.past;
+  el.swings.disabled = state.past;
+  el.pivots.disabled = state.past || !state.swings_on;
+
+  const all = drawn();
+  const picked = state.past ? all.filter((name) => name !== CANDLESTICK_LABEL) : all;
+  if (picked.length < all.length) {
+    note("The candles are four prices a day and cannot be compared with the past year. Pick close to compare the price.");
+    if (picked.length === 0) return;
+  }
   if (picked.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "note";
-    empty.textContent = "Nothing picked yet. Choose a selection above, or pick series by hand.";
-    el.panels.appendChild(empty);
+    note("Nothing picked yet. Choose a selection above, or pick series by hand.");
     return;
   }
+  const table = state.past ? againstYear(state.table, picked) : state.table;
 
   const swings = state.swings_on ? state.swings : null;
   // One window for all of them: stacked charts are zoom-linked, so starting
@@ -330,38 +381,41 @@ function render() {
     // the page being the thing that knows how wide it is. The dashboard's
     // bands chart has asked the same question since it had a legend to wrap.
     narrow: isNarrow(),
-    window: windowFor(state.table, picked, state),
+    window: windowFor(table, picked, state),
   };
   // What the axis covers, which is the whole table, and not what the view
   // opens on, which is a period if a link named one and otherwise only where
   // the picked series have days. Saying the first without the second reads as
   // a mistake when the axis starts in 2018 and this sentence starts in 2009.
-  const dates = state.table.dates;
+  const dates = table.dates;
   const last = dates[dates.length - 1];
   const opens = state.from === null && state.to === null
     ? "the view opens where the data does"
     : `this view is ${state.from ?? dates[0]} to ${state.to ?? last}`;
   const axis = `The axis runs ${dates[0]} to ${last}, ${
-    grouped.format(dates.length)} UTC days; ${opens}.`;
+    grouped.format(dates.length)} UTC days; ${opens}.`
+    + (state.past ? " At 50 a day is in the middle of its year." : "");
 
   if (state.layout === "overlay") {
     draw([{
       element: panel(
         "Overlaid",
-        `${picked.length} series, one value per UTC day, ${unitsSay(picked)}${scaleSays(picked)}`
-        + `${crowdingSays(picked)} ${axis}`,
+        `${picked.length} series, one value per UTC day, ${unitsSay(picked, table)}${scaleSays(picked, table)}`
+        + `${crowdingSays(picked, table)} ${axis}`,
         `${andList(picked)}, drawn together against the date`,
+        picked.filter(questionOf).map((name) => `${name}: ${questionOf(name)}`
+          + (picked.length === 1 && !state.past ? ` ${QUESTIONS[name].reads}` : "")),
       ),
-      option: overlayOption(picked, state.table, options),
+      option: overlayOption(picked, table, options),
     }]);
   } else {
     draw(picked.map((name) => ({
       element: panel(
-        name,
-        `One value per UTC day, ${unitsSay([name])}${scaleSays([name])} ${axis}`,
+        questionOf(name) || name,
+        `${named(name)}One value per UTC day, ${unitsSay([name], table)}${scaleSays([name], table)} ${axis}`,
         `${name} against the date`,
       ),
-      option: singleSeriesOption(name, state.table, options),
+      option: singleSeriesOption(name, table, options),
     })));
   }
 }
@@ -482,6 +536,7 @@ async function load() {
     useTable(table, {
       swings: swingsOf(published.price),
       source: `${Object.keys(table.series).length} series from the published datasets — ${groups}.`
+        + ` Type ? in the filter to list the ${Object.keys(QUESTIONS).length} that answer a question.`
         + " Only days that have finished: every rolling feature here would"
         + " otherwise be worked out from a part of a day.",
     });
@@ -564,6 +619,7 @@ function wire() {
   );
   toggle(el.swings, () => state.swings_on, (on) => { state.swings_on = on; });
   toggle(el.pivots, () => state.pivots, (on) => { state.pivots = on; });
+  toggle(el.past, () => state.past, (on) => { state.past = on; });
 
   let wasNarrow = isNarrow();
   globalThis.addEventListener("resize", () => {

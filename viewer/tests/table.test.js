@@ -49,7 +49,8 @@ const PUBLISHED = {
     date: row.date, addresses: [7000 + day, 60, 4], bitcoin: [1.5, 90, 3000 + day],
   })),
 };
-const GROUPS = ["price", "amounts", "bands", "on-chain", "fees", "coins", "addresses", "bitcoin held"];
+const GROUPS = ["price", "amounts", "bands", "on-chain", "fees", "coins", "addresses", "bitcoin held",
+  "chain indicators"];
 
 // --- the merge ---------------------------------------------------------------
 
@@ -140,8 +141,11 @@ test("fees, coins and addresses are read as their files state them", () => {
 
 test("a file the data does not have leaves its series out", () => {
   const older = tableFrom({ ...PUBLISHED, fees: null, coins: null, addresses: null });
-  assert.deepEqual(older.groups.map((one) => one.name), GROUPS.slice(0, 4));
+  assert.deepEqual(older.groups.map((one) => one.name), [...GROUPS.slice(0, 4), "chain indicators"]);
   assert.ok(!("median_fee_rate" in older.series));
+  // The indicators made from the files that are there stay.
+  assert.ok("amount_7" in older.series);
+  assert.ok(!("splitting_7" in older.series));
 });
 
 // --- the selections ----------------------------------------------------------

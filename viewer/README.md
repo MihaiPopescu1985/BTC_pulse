@@ -41,7 +41,7 @@ could not be drawn against each other, which is the one thing the page is for.
 
 So there is one table. `features/table.js` merges every published dataset, and
 everything computed from the price, the amounts and the bands, onto one date
-axis -- 98 series, on the union of the days rather than on the assumption that the
+axis -- 114 series, on the union of the days rather than on the assumption that the
 files agree about which days exist -- and keeps which file each series came out of, because that is the only
 grouping that is true before anybody measures how they relate.
 
@@ -89,8 +89,8 @@ owns `history.replaceState`.
 A parameter is described once -- how it reads, and whether it is a list -- and
 a page names the parameters it has. The dashboard holds its period, which
 charts in which order, the scale and the window the similarity search asks
-about; the explorer holds its period, its series, the layout and the two
-overlays. Both hold `data`, the commit the datasets are read from. Anything at
+about; the explorer holds its period, its series, the layout, the two
+overlays and whether the series are drawn against the past year. Both hold `data`, the commit the datasets are read from. Anything at
 its default is left out, so a short link means nothing was chosen and a long
 one means something was.
 
@@ -107,8 +107,13 @@ has no zero and most of this table reaches one -- a z-score is signed by
 construction, a return is negative half the time -- so each chart does what it
 can with it and its subtitle names what it did and which series stopped it. A
 count or an amount does not stop it: zero there means there was none, and the
-day is a gap. Where a line goes
-either side of zero, zero is drawn.
+day is a gap. A share is always drawn from 0 to 1, because where it sits between
+the two is what it says. Where a line goes either side of zero, zero is drawn.
+
+"Against the past year" draws every picked series as the percent of the 365
+days before it on which the value was lower. They all have one unit then, so
+they share one axis, always from 0 to 100 and never log. The candles are four
+prices a day and are left out, with a sentence that says so.
 
 `pin.js` is the other half: "Copy link" pins a link to the commit the data came
 from, by asking GitHub for it at the moment of the click and not before, and a
@@ -127,16 +132,22 @@ The features live in `features/`:
 | Module | What it works out |
 |---|---|
 | `series.js` | the rolling primitives: windowed mean, population spread, slope, extremes, exponential mean |
-| `price.js` | 56 descriptive features from the daily OHLCV |
+| `past.js` | a day against the year before it: on what share of those days the value was lower |
+| `questions.js` | the question each of the twenty indicators answers, and how to read it |
+| `price.js` | 66 descriptive features from the daily OHLCV |
 | `swings.js` | swings, by a ZigZag whose reversal threshold moves with volatility |
 | `onchain.js` | concentration and z-score measures from the two on-chain datasets |
+| `chain.js` | how the chain is used, by the week: bitcoin moved, transactions, the share of large ones, splitting and merging, and who holds |
 | `table.js` | all of them merged onto one date axis, with the named selections |
 
 They were checked against an independent implementation, day by day and column
 by column: all 52 price features, all 13 on-chain features, and all 593 swings
 agreed to the last digit the comparison could see. The four moving averages
 came later, when the view that drew them was folded into the features, and
-were not part of that comparison.
+were not part of that comparison. Nor were the ten after them, from `day_range`
+to `relative_volume_21`; those were compared with numpy, on every day of the
+published prices, and agreed. So were the six in `chain.js`, on every day of the
+chain.
 
 ## Articles
 

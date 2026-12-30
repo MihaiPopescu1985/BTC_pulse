@@ -10,6 +10,7 @@
 // returns, so the explorer inherits the host fallback, the pinned commit and
 // the part-day treatment rather than arranging its own.
 
+import { UNITS as CHAIN_UNITS, chainIndicators } from "./chain.js";
 import { computeOnchainFeatures, UNITS as ONCHAIN_UNITS } from "./onchain.js";
 import { computeFeatures, UNITS as PRICE_UNITS } from "./price.js";
 
@@ -131,6 +132,8 @@ export function tablesFrom(published) {
       tableOf("bitcoin held", published.addresses, published.bands.labels.map((label, index) =>
         [`bitcoin in addresses with ${label}`, "btc", (row) => row.bitcoin[index]])),
     ] : []),
+    // From several files, so it is a merged table before it is merged.
+    { ...mergeTables(chainIndicators(published)), name: "chain indicators", units: CHAIN_UNITS },
   ];
 }
 

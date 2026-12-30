@@ -1,3 +1,4 @@
+import { againstYear } from "../features/past.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -18,7 +19,8 @@ const ALL_UNITS = tableFrom({
 
 /* Every key in the table is reachable, or it is a phrase nobody reads. */
 test("every declared unit is used by some series", () => {
-  const used = new Set(Object.values(ALL_UNITS));
+  const table = { dates: ["2024-01-01"], series: { r1: [0] } };
+  const used = new Set([...Object.values(ALL_UNITS), ...Object.values(againstYear(table, ["r1"]).units)]);
   for (const key of Object.keys(UNITS)) {
     assert.ok(used.has(key), `nothing is in ${key}`);
   }

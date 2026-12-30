@@ -685,8 +685,10 @@ export async function mountExplorer({
     /** The panels the page built, as a reader reads them. */
     panels: () => elements.panels.children.map((section) => ({
       heading: section.children[0]?.textContent ?? "",
-      sub: section.children[1]?.textContent ?? "",
-      label: section.children[2]?.attrs["aria-label"] ?? "",
+      asks: section.children.filter((one) => one.className === "asks")
+        .flatMap((list) => list.children.map((item) => item.textContent)),
+      sub: section.children.at(-2)?.textContent ?? "",
+      label: section.children.at(-1)?.attrs["aria-label"] ?? "",
     })),
     /** One of the named selections, pressed. */
     selection: (label) => {

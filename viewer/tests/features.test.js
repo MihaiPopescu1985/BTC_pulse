@@ -253,3 +253,68 @@ test("a change from zero is a gap rather than an infinity", () => {
 });
 
 
+
+/* The indicators that each answer one question, on prices written out here. */
+
+const priced = (closes, extra = {}) => closes.map((close, index) => ({
+  date: new Date(Date.UTC(2020, 0, 1 + index)).toISOString().slice(0, 10),
+  open: close, high: close, low: close, close, volume: 100, ...(extra[index] ?? {}),
+}));
+const near = (got, want) => assert.ok(Math.abs(got - want) < 1e-9, `${got} is not ${want}`);
+
+test("a change is in percent, against the close so many days before", () => {
+  const { series } = computeFeatures(priced([200, ...Array(29).fill(500), 250]));
+  near(series.change_30.at(-1), 25);
+  assert.equal(series.change_30.at(-2), null);
+  assert.equal(series.change_200.at(-1), null);
+});
+
+test("a day's range is its highest price against its lowest", () => {
+  const { series } = computeFeatures(priced([100, 100], { 1: { high: 110, low: 88 } }));
+  near(series.day_range[1], 25);
+  assert.equal(series.day_range[0], 0);
+});
+
+test("the distance from the highest price of the year is never above zero", () => {
+  const closes = [900, ...Array(364).fill(80), 100];
+  const { series } = computeFeatures(priced(closes, { 10: { high: 125 } }));
+  assert.equal(series.from_high_365[363], null);
+  near(series.from_high_365[364], 100 * (80 / 900 - 1));
+  // The first day is more than a year back now, and a high counts, not only a close.
+  near(series.from_high_365[365], -20);
+  near(computeFeatures(priced([...closes, 200])).series.from_high_365[366], 0);
+});
+
+test("the falls' share is a half when both ways are as wild, and has both ends", () => {
+  const back = Array.from({ length: 23 }, (_, day) => (day % 2 ? 110 : 100));
+  // Twenty-one changes: ten one way and eleven the other, all of one size.
+  near(computeFeatures(priced(back)).series.falls_share_21.at(-1), 11 / 21);
+  const up = Array.from({ length: 22 }, (_, day) => 100 + day);
+  assert.equal(computeFeatures(priced(up)).series.falls_share_21.at(-1), 0);
+  assert.equal(computeFeatures(priced(up.reverse())).series.falls_share_21.at(-1), 1);
+  // Nothing moved, so nothing has a share in it.
+  assert.equal(computeFeatures(priced(Array(22).fill(5))).series.falls_share_21.at(-1), null);
+});
+
+test("a run is counted up while rising and below zero while falling", () => {
+  const { series } = computeFeatures(priced([5, 6, 7, 6, 5, 4, 4, 5]));
+  assert.deepEqual(series.run_length, [null, 1, 2, -1, -2, -3, 0, 1]);
+});
+
+test("the share of days that turned waits for days that could have", () => {
+  const saw = Array.from({ length: 52 }, (_, day) => (day % 2 ? 110 : 100));
+  const { series } = computeFeatures(priced(saw));
+  // The first change has no direction before it.
+  assert.equal(series.switch_rate_49[49], null);
+  assert.equal(series.switch_rate_49[50], 1);
+  const flat = [...saw];
+  flat[51] = flat[50];
+  near(computeFeatures(priced(flat)).series.switch_rate_49[51], 48 / 49);
+});
+
+test("the whole-week windows are as long as their names say", () => {
+  for (const [name, first] of [["vol_21", 21], ["ER_21", 21], ["falls_share_21", 21],
+    ["relative_volume_21", 20], ["switch_rate_49", 50], ["change_200", 200], ["from_high_365", 364]]) {
+    assert.equal(COMPUTED.series[name].findIndex((value) => value !== null), first, name);
+  }
+});
