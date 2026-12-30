@@ -613,7 +613,7 @@ whole weeks: 20 became 21 and 50 became 49.
 | 7 | Where has it gone over the longer run? | change over 200 days, percent | `change_200` |
 | 8 | Did it go straight there or back and forth? | distance gained over distance travelled, 21 days | `ER_21` |
 | 9 | How wild are the days lately? | spread of 21 daily changes | `vol_21` |
-| 10 | Are the falls wilder than the rises? | squared falls as a share of all squared changes, 21 days; a half is even | `falls_share_21` |
+| 10 | Are the falls wilder than the rises? | squared changes below the average day as a share of all of them, each counted from that average, 21 days; a half is even | `wild_falls_21` |
 | 11 | How far is it below its highest price of the last year? | percent, zero or below | `from_high_365` |
 | 12 | How many days in a row has it gone the same way? | days, negative when falling | `run_length` |
 | 13 | Does the direction keep changing? | share of the last 49 days that reversed | `switch_rate_49` |
@@ -624,6 +624,23 @@ whole weeks: 20 became 21 and 50 became 49.
 | 18 | Are coins being split or merged? | created less spent, as a share of both, 7 days, percent | `splitting_7` |
 | 19 | Are the largest addresses gaining or losing? | 30-day change in the share of all bitcoin held by addresses with 1000+ BTC, points | `large_held_change_30` |
 | 20 | Are more addresses holding bitcoin? | 30-day change in their number, percent | `addresses_change_30` |
+
+**The measure of question 10 was replaced on 2026-12-30.** `falls_share_21` counted
+the falls from zero, and 13.3 found that it mostly says which way the price went.
+Three others were tried, the plainest first, and the rule was fixed before looking:
+take the first that is below 0.7 alike with the change over the same 21 days, on
+all the days and in both halves, and that repeats none of the other 19. "Alike" is
+the measure of 13.3, on the same 2,693 days.
+
+| Measure over 21 days | Highest of the three | |
+|---|---|---|
+| Falls counted from zero, as it was | 0.93 | |
+| Largest fall against largest rise | 0.79 | Not taken |
+| Average fall against average rise | 0.79 | Not taken |
+| Counted from the average day | 0.62 | **Taken** |
+
+It still goes partly with the direction: one very large day moves both. Its length
+was not measured, because 13.1b measured the old one. That is for January 2028.
 
 ### How a length is chosen
 
@@ -677,7 +694,7 @@ does it properly.
 | 13.2 | Fees, coins and addresses join the explorer's table | DONE 2026-12-29 | 20 series, all raw data: the median fee rate and the fees, coins created and spent, and for each of the eight bands how many addresses are in it and what they hold. The table has 98 series now, and the marks above are about the 78 before. **Found:** one empty day in 2009 puts the value bands, the addresses and the fees on a linear axis for ever, because the scale is decided on a series' whole history. Fixed the same day: for a count or an amount, a day at zero is a gap on a log axis |
 | 13.3 | Article: are any of these the same story? | DONE 2026-12-30 | `do-indicators-repeat-each-other`. **Measured 2026-12-30: no two of the 20 repeat each other, and two pairs are close.** Of the 55 older ones 26 repeat, 17 are close and 12 are something else. The falls' share is mostly the direction of the price: against the change over the same 21 days it is 0.92, so question 10 needs another look in 13.5. Was 9.6. The 20 indicators compared in pairs, and each of the 55 older ones with the 20, offline, by pinned libraries. Before 13.5, because the article describes the series as they are; it says nothing about the price that follows |
 | 13.4 | The new indicators, and the comparison with the past | DONE 2026-12-30 | One function for the comparison, used by all: `viewer/features/past.js`, which the sentence about the fees uses too. A day without a whole year before it has no comparison, and a day with the same value counts half. All 20 indicators are there, beside the old ones, which stay until 13.5 because shared links name them. Each carries its question, in `viewer/features/questions.js`: the explorer shows it above the chart and in the list, and the filter finds it. A button draws any series against its past year, from 0 to 100, and travels in the link |
-| 13.5 | The explorer offers the clean list | TODO | **Open:** a shared link names the series it draws. Whether a removed name goes on being drawn from an old link is decided before anything is removed |
+| 13.5 | The explorer offers the clean list | DONE 2026-12-30 | Question 10 has a new measure, 2026-12-30: see above. **Decided the same day:** a removed name leaves the list, but a shared link that names it still draws it, and the page says which series in the list is the most alike. 56 left: the 55 older ones and `falls_share_21`. The list has 59 names and the candles: the 20 indicators, and the data. The button "On-chain shape" went with them, because all it drew left |
 
 ## Phase 14 — Can the price be predicted?
 

@@ -157,7 +157,6 @@ test("a selection names its series, and a group selection asks the dataset", () 
   // The bands are named by the file, not by this repository, so the selection
   // takes the group and gets whatever the dataset called them.
   assert.deepEqual(selectionFor(byId.get("bands"), TABLE), BANDS.labels);
-  assert.deepEqual(selectionFor(byId.get("onchain"), TABLE), ONCHAIN_FEATURES);
 });
 
 test("a selection naming a series the table lost says less, not nothing", () => {

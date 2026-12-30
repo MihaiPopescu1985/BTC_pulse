@@ -179,12 +179,6 @@ export const SELECTIONS = [
     group: "bands",
   },
   {
-    id: "onchain",
-    label: "On-chain shape",
-    about: "What the published counts say about how a day was distributed.",
-    group: "on-chain",
-  },
-  {
     id: "fees",
     label: "Fees",
     about: "The fee rate half of a day's transactions paid or less.",

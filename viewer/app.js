@@ -1,4 +1,5 @@
-// The explorer: every series the published datasets yield, on one date axis.
+// The explorer: the published data and the indicators made from it, on one
+// date axis.
 //
 // This page exists to put two series next to each other and see whether they
 // move together. It used to hold five views, one per subject, and a view
@@ -30,6 +31,7 @@ import { grouped } from "./plots.js";
 import { SELECTIONS, selectionFor, tableFrom } from "./features/table.js";
 import { againstYear } from "./features/past.js";
 import { QUESTIONS, questionOf } from "./features/questions.js";
+import { isRetired, retiredSays } from "./features/retired.js";
 import { detectSwings } from "./features/swings.js";
 import { unitsClause } from "./features/units.js";
 import { installTheme } from "./theme.js";
@@ -144,10 +146,16 @@ function settle() {
 
 // ------------------------------------------------------------------- picking
 
-/** Every name a reader can pick, the candlestick included where it is real. */
+/**
+ * Every name a reader can pick, the candlestick included where it is real.
+ *
+ * A retired series is here only while it is picked, which a link can do: a
+ * reader has to see it in the list to take it off the chart.
+ */
 function pickable() {
   if (state.table === null) return [];
-  const names = Object.keys(state.table.series);
+  const names = Object.keys(state.table.series)
+    .filter((name) => !isRetired(name) || state.picked.has(name));
   return hasCandlestick(state.table) ? [CANDLESTICK_LABEL, ...names] : names;
 }
 
@@ -338,12 +346,23 @@ function named(name) {
   return state.past ? `${name}. ` : `${name}. ${QUESTIONS[name].reads} `;
 }
 
-/** A sentence in place of a chart. */
+/** A sentence in place of a chart, or over the charts. */
 function note(what) {
   const line = document.createElement("p");
   line.className = "note";
   line.textContent = what;
   el.panels.appendChild(line);
+  return line;
+}
+
+/** What to say about series that have left the list, and where the why is. */
+function noteRetired(names) {
+  const says = retiredSays(names, (name) => name in state.table.series);
+  if (says === "") return;
+  const why = document.createElement("a");
+  why.setAttribute("href", "../articles/do-indicators-repeat-each-other/");
+  why.textContent = "Why they left";
+  note(`${says} `).append(why);
 }
 
 function render() {
@@ -366,6 +385,7 @@ function render() {
     note("Nothing picked yet. Choose a selection above, or pick series by hand.");
     return;
   }
+  noteRetired(picked);
   const table = state.past ? againstYear(state.table, picked) : state.table;
 
   const swings = state.swings_on ? state.swings : null;
@@ -513,7 +533,8 @@ function applyLink() {
     render();
     return;
   }
-  const holds = new Set(pickable());
+  // Everything the table holds, retired or not: a saved link still draws.
+  const holds = new Set([...pickable(), ...Object.keys(state.table.series)]);
   const wanted = asked.state.series.map(fromUrlName);
   const missing = wanted.filter((name) => !holds.has(name));
   state.picked = new Set(wanted.filter((name) => holds.has(name)));
@@ -532,10 +553,14 @@ async function load() {
       commit: asked.state.data, also: ["fees", "coins", "addresses"],
     });
     const table = tableFrom(published);
-    const groups = table.groups.map((group) => `${group.name} ${group.series.length}`).join(", ");
+    const offered = table.groups
+      .map(({ name, series }) => ({ name, count: series.filter((one) => !isRetired(one)).length }))
+      .filter(({ count }) => count > 0);
+    const groups = offered.map(({ name, count }) => `${name} ${count}`).join(", ");
+    const count = offered.reduce((sum, group) => sum + group.count, 0);
     useTable(table, {
       swings: swingsOf(published.price),
-      source: `${Object.keys(table.series).length} series from the published datasets — ${groups}.`
+      source: `${count} series from the published datasets — ${groups}.`
         + ` Type ? in the filter to list the ${Object.keys(QUESTIONS).length} that answer a question.`
         + " Only days that have finished: every rolling feature here would"
         + " otherwise be worked out from a part of a day.",

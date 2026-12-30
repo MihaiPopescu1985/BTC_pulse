@@ -41,9 +41,15 @@ could not be drawn against each other, which is the one thing the page is for.
 
 So there is one table. `features/table.js` merges every published dataset, and
 everything computed from the price, the amounts and the bands, onto one date
-axis -- 114 series, on the union of the days rather than on the assumption that the
+axis -- 115 series, on the union of the days rather than on the assumption that the
 files agree about which days exist -- and keeps which file each series came out of, because that is the only
 grouping that is true before anybody measures how they relate.
+
+The list offers 59 of them: the twenty indicators that answer a question, and the
+data they are made from. The other 56 repeated one of those or answered no
+question, and left the list. They are still computed, because a shared link
+names the series it draws: such a link goes on drawing them, and the page says
+which series in the list is the most alike. `features/retired.js` holds them.
 
 What the views were are named selections over that table:
 
@@ -53,7 +59,6 @@ What the views were are named selections over that table:
 | Candles | open, high, low and close, with the swing overlay on them |
 | Amounts | every output of every transaction, summed per day |
 | Value bands | transactions per day in each of eight value bands |
-| On-chain shape | what the published counts say about how a day was distributed |
 | Fees | the fee rate half of a day's transactions paid or less |
 | Coins | how many coins each day created and how many it spent |
 | Bitcoin held | how much the addresses of each band hold together |
@@ -134,7 +139,8 @@ The features live in `features/`:
 | `series.js` | the rolling primitives: windowed mean, population spread, slope, extremes, exponential mean |
 | `past.js` | a day against the year before it: on what share of those days the value was lower |
 | `questions.js` | the question each of the twenty indicators answers, and how to read it |
-| `price.js` | 66 descriptive features from the daily OHLCV |
+| `retired.js` | the series that left the list and are still drawn from a link, and what is most like each |
+| `price.js` | 67 descriptive features from the daily OHLCV |
 | `swings.js` | swings, by a ZigZag whose reversal threshold moves with volatility |
 | `onchain.js` | concentration and z-score measures from the two on-chain datasets |
 | `chain.js` | how the chain is used, by the week: bitcoin moved, transactions, the share of large ones, splitting and merging, and who holds |
@@ -145,7 +151,7 @@ by column: all 52 price features, all 13 on-chain features, and all 593 swings
 agreed to the last digit the comparison could see. The four moving averages
 came later, when the view that drew them was folded into the features, and
 were not part of that comparison. Nor were the ten after them, from `day_range`
-to `relative_volume_21`; those were compared with numpy, on every day of the
+to `relative_volume_21`; those, and `wild_falls_21`, were compared with numpy, on every day of the
 published prices, and agreed. So were the six in `chain.js`, on every day of the
 chain.
 
