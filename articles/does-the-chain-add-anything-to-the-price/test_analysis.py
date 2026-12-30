@@ -197,3 +197,6 @@ def test_what_the_text_says_in_words_is_in_the_results():
     # Seven days: not clear for how far, and worse for which way.
     assert far["next_seven_days"]["low"] < 0 < held["size"] < far["next_seven_days"]["high"]
     assert way["next_seven_days"]["high"] < 0
+    # Neither half is near 1%, and the chain adds nothing where the trade is known.
+    assert all(one[half] < held["size"] / 2 for one in (far, way)
+               for half in ("first_half", "second_half"))
