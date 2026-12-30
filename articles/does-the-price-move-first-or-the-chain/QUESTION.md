@@ -160,4 +160,11 @@ When the two had nothing to do with each other, "says little" came out in 97 to 
 
 ## Changes to the method after looking
 
-None. Nothing has been measured yet.
+The method is unchanged. The analysis was run on 2026-12-30, as written above.
+
+`python analysis.py tried` repeats the trial on made-up histories with 100 of each
+kind and other random numbers. It gave nearly the same counts as the table above.
+
+The rules left something out. A relation that is surely there and is smaller than 0.1
+has no name of its own: it is "open" unless its whole range is below 0.1. Six of the
+28 came out like that. They stay "open".

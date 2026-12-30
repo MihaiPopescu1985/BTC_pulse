@@ -1,0 +1,378 @@
+{
+  "charts": {},
+  "meta": {
+    "dataset_commit": "6a3ed7e065be6a20989f310e51f31bf4a880fc28",
+    "first_day": "2017-08-17",
+    "last_day": "2026-12-29",
+    "libraries": {
+      "numpy": "2.4.3",
+      "scipy": "1.17.1",
+      "statsmodels": "0.15.0"
+    },
+    "license": "Analysis CC0; contains values derived from Binance price data, which BTC_pulse does not license.",
+    "n": 3422,
+    "python": "3.11.13"
+  },
+  "numbers": {
+    "how_far": {
+      "answer": "open",
+      "each": {
+        "addresses": {
+          "chain_about_price": {
+            "first_half": 0.027336488,
+            "high": 0.062188893,
+            "low": -0.057200664,
+            "next_seven_days": 0.023794975,
+            "r": 0.002494115,
+            "result": "says little",
+            "same_day": 0.014442491,
+            "second_half": -0.034877333
+          },
+          "pair": "neither",
+          "price_about_chain": {
+            "first_half": 0.015384595,
+            "high": 0.068925986,
+            "low": -0.028670411,
+            "next_seven_days": 0.039452317,
+            "r": 0.020127787,
+            "result": "says little",
+            "same_day": 0.019279601,
+            "second_half": 0.036783305
+          }
+        },
+        "bitcoin_moved": {
+          "chain_about_price": {
+            "first_half": 0.079659601,
+            "high": 0.143963648,
+            "low": 0.030864238,
+            "next_seven_days": 0.103459175,
+            "r": 0.087413943,
+            "result": "open",
+            "same_day": 0.239724183,
+            "second_half": 0.105377425
+          },
+          "pair": "open",
+          "price_about_chain": {
+            "first_half": 0.040514221,
+            "high": 0.11611481,
+            "low": -0.002396218,
+            "next_seven_days": 0.004115738,
+            "r": 0.056859296,
+            "result": "open",
+            "same_day": 0.224581031,
+            "second_half": 0.0865718
+          }
+        },
+        "fee_rate": {
+          "chain_about_price": {
+            "first_half": 0.05646492,
+            "high": 0.088504379,
+            "low": -0.017284607,
+            "next_seven_days": 0.039407774,
+            "r": 0.035609886,
+            "result": "says little",
+            "same_day": 0.097756955,
+            "second_half": 0.016334222
+          },
+          "pair": "open",
+          "price_about_chain": {
+            "first_half": 0.10635852,
+            "high": 0.137291893,
+            "low": 0.028472975,
+            "next_seven_days": 0.041744909,
+            "r": 0.082882434,
+            "result": "open",
+            "same_day": 0.125060935,
+            "second_half": 0.067725974
+          }
+        },
+        "largest_holders": {
+          "chain_about_price": {
+            "first_half": 0.038298555,
+            "high": 0.101101722,
+            "low": -0.02820494,
+            "next_seven_days": 0.016766168,
+            "r": 0.036448391,
+            "result": "open",
+            "same_day": -0.006596653,
+            "second_half": 0.030134057
+          },
+          "pair": "open",
+          "price_about_chain": {
+            "first_half": 0.048513233,
+            "high": 0.095943402,
+            "low": -0.01765005,
+            "next_seven_days": 0.052235652,
+            "r": 0.039146676,
+            "result": "says little",
+            "same_day": 0.009509398,
+            "second_half": 0.017093955
+          }
+        },
+        "splitting": {
+          "chain_about_price": {
+            "first_half": 0.051955789,
+            "high": 0.067000648,
+            "low": -0.044157521,
+            "next_seven_days": -0.008465671,
+            "r": 0.011421564,
+            "result": "says little",
+            "same_day": -0.000699076,
+            "second_half": -0.037098848
+          },
+          "pair": "neither",
+          "price_about_chain": {
+            "first_half": 0.035424197,
+            "high": 0.068525506,
+            "low": -0.028402386,
+            "next_seven_days": 0.037546205,
+            "r": 0.02006156,
+            "result": "says little",
+            "same_day": 0.006756054,
+            "second_half": 0.0003784
+          }
+        },
+        "transactions": {
+          "chain_about_price": {
+            "first_half": 0.032355706,
+            "high": 0.048806239,
+            "low": -0.050476738,
+            "next_seven_days": 0.023619857,
+            "r": -0.00083525,
+            "result": "says little",
+            "same_day": -0.013509547,
+            "second_half": -0.031903404
+          },
+          "pair": "neither",
+          "price_about_chain": {
+            "first_half": -0.040253126,
+            "high": 0.025527823,
+            "low": -0.08204399,
+            "next_seven_days": -0.040329998,
+            "r": -0.028258084,
+            "result": "says little",
+            "same_day": -0.03007147,
+            "second_half": -0.022336432
+          }
+        },
+        "very_large": {
+          "chain_about_price": {
+            "first_half": 0.050332111,
+            "high": 0.113618713,
+            "low": 0.010129164,
+            "next_seven_days": 0.060944823,
+            "r": 0.061873938,
+            "result": "open",
+            "same_day": 0.182688993,
+            "second_half": 0.085584104
+          },
+          "pair": "open",
+          "price_about_chain": {
+            "first_half": 0.085916375,
+            "high": 0.14079094,
+            "low": 0.018568907,
+            "next_seven_days": 0.042282168,
+            "r": 0.079679923,
+            "result": "open",
+            "same_day": 0.18874801,
+            "second_half": 0.071125046
+          }
+        }
+      },
+      "pairs": {
+        "both_ways": 0,
+        "chain_first": 0,
+        "neither": 3,
+        "open": 4,
+        "price_first": 0
+      }
+    },
+    "judged": {
+      "days": 3387,
+      "first": "2017-09-21",
+      "last": "2026-12-29",
+      "second_half_from": "2022-05-11"
+    },
+    "level": 0.0017857142857142859,
+    "results": {
+      "open": 8,
+      "says_little": 20,
+      "says_something": 0
+    },
+    "size": 0.1,
+    "tests": 28,
+    "which_way": {
+      "answer": "open",
+      "each": {
+        "addresses": {
+          "chain_about_price": {
+            "first_half": -0.022068165,
+            "high": 0.042332224,
+            "low": -0.071148247,
+            "next_seven_days": -0.018650705,
+            "r": -0.014408012,
+            "result": "says little",
+            "same_day": 0.030730566,
+            "second_half": -0.006293974
+          },
+          "pair": "neither",
+          "price_about_chain": {
+            "first_half": 0.011307429,
+            "high": 0.051085641,
+            "low": -0.058028688,
+            "next_seven_days": 0.043101826,
+            "r": -0.003471524,
+            "result": "says little",
+            "same_day": 0.039520075,
+            "second_half": -0.029123889
+          }
+        },
+        "bitcoin_moved": {
+          "chain_about_price": {
+            "first_half": 0.013395841,
+            "high": 0.061681761,
+            "low": -0.036335672,
+            "next_seven_days": 0.001645022,
+            "r": 0.012673044,
+            "result": "says little",
+            "same_day": -0.010197738,
+            "second_half": 0.011433689
+          },
+          "pair": "neither",
+          "price_about_chain": {
+            "first_half": -0.006160656,
+            "high": 0.065884723,
+            "low": -0.068338394,
+            "next_seven_days": 0.00072144,
+            "r": -0.001226835,
+            "result": "says little",
+            "same_day": -0.021210172,
+            "second_half": 0.005612017
+          }
+        },
+        "fee_rate": {
+          "chain_about_price": {
+            "first_half": -0.013874322,
+            "high": 0.053065829,
+            "low": -0.050738148,
+            "next_seven_days": -0.023846273,
+            "r": 0.001163841,
+            "result": "says little",
+            "same_day": 0.006378207,
+            "second_half": 0.018289245
+          },
+          "pair": "open",
+          "price_about_chain": {
+            "first_half": 0.049616401,
+            "high": 0.110869746,
+            "low": 0.002754227,
+            "next_seven_days": 0.050970059,
+            "r": 0.056811987,
+            "result": "open",
+            "same_day": 0.011258453,
+            "second_half": 0.065636836
+          }
+        },
+        "largest_holders": {
+          "chain_about_price": {
+            "first_half": -0.009187681,
+            "high": 0.05697779,
+            "low": -0.059618899,
+            "next_seven_days": 0.007575326,
+            "r": -0.001320555,
+            "result": "says little",
+            "same_day": -0.003599544,
+            "second_half": 0.012876659
+          },
+          "pair": "neither",
+          "price_about_chain": {
+            "first_half": 0.053812219,
+            "high": 0.096412934,
+            "low": -0.028923705,
+            "next_seven_days": -0.008676749,
+            "r": 0.033744614,
+            "result": "says little",
+            "same_day": -0.004658848,
+            "second_half": 0.007560799
+          }
+        },
+        "splitting": {
+          "chain_about_price": {
+            "first_half": -0.022181432,
+            "high": 0.041393159,
+            "low": -0.06062512,
+            "next_seven_days": -0.027487654,
+            "r": -0.00961598,
+            "result": "says little",
+            "same_day": 0.001083507,
+            "second_half": 0.003711806
+          },
+          "pair": "neither",
+          "price_about_chain": {
+            "first_half": -0.028234976,
+            "high": 0.02393292,
+            "low": -0.086359845,
+            "next_seven_days": -0.001708212,
+            "r": -0.031213462,
+            "result": "says little",
+            "same_day": 0.010537315,
+            "second_half": -0.035275978
+          }
+        },
+        "transactions": {
+          "chain_about_price": {
+            "first_half": 0.027871153,
+            "high": 0.056329442,
+            "low": -0.046001906,
+            "next_seven_days": 0.003348139,
+            "r": 0.005163768,
+            "result": "says little",
+            "same_day": 0.040762865,
+            "second_half": -0.011067136
+          },
+          "pair": "open",
+          "price_about_chain": {
+            "first_half": 0.128355537,
+            "high": 0.113785105,
+            "low": 0.009421743,
+            "next_seven_days": 0.064660459,
+            "r": 0.061603424,
+            "result": "open",
+            "same_day": 0.041779375,
+            "second_half": 0.015240696
+          }
+        },
+        "very_large": {
+          "chain_about_price": {
+            "first_half": -0.033829031,
+            "high": 0.038598238,
+            "low": -0.076696985,
+            "next_seven_days": -0.019490121,
+            "r": -0.019049374,
+            "result": "says little",
+            "same_day": -0.026157619,
+            "second_half": 0.001325063
+          },
+          "pair": "neither",
+          "price_about_chain": {
+            "first_half": -0.045539568,
+            "high": 0.033107101,
+            "low": -0.09695931,
+            "next_seven_days": -0.036499577,
+            "r": -0.031926104,
+            "result": "says little",
+            "same_day": -0.017473721,
+            "second_half": -0.011688042
+          }
+        }
+      },
+      "pairs": {
+        "both_ways": 0,
+        "chain_first": 0,
+        "neither": 5,
+        "open": 2,
+        "price_first": 0
+      }
+    }
+  }
+}
