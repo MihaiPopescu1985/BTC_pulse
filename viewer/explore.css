@@ -48,6 +48,9 @@
 
 #filter { font-weight: 400; }
 
+/* The questions of the series on a chart, one to a line. */
+.asks { margin: 4px 0 8px; padding: 0; list-style: none; }
+
 /* Taller than the dashboard's: this is the page where a reader is comparing
    the shape of one series against another, not reading a figure off it. */
 .plot { height: clamp(260px, 42vw, 420px); }

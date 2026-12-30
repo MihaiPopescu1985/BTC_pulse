@@ -522,3 +522,61 @@ test("a commit older than a dataset opens without it, and its button is off", as
     .map((one) => one.textContent);
   assert.deepEqual(off, ["Fees", "Coins", "Bitcoin held"]);
 });
+
+test("an indicator is shown with its question, and found by it", async () => {
+  const page = await mountExplorer({ search: "?series=close,falls_share_21&layout=stacked" });
+  const [close, falls] = page.panels();
+  assert.equal(close.heading, "close");
+  assert.match(close.sub, /^One value per UTC day/);
+  assert.equal(falls.heading, "Are the falls wilder than the rises?");
+  assert.match(falls.sub, /^falls_share_21\. Above 0\.5 they are.*One value per UTC day/);
+
+  page.filter("wilder");
+  assert.deepEqual(page.elements.series.children.map((one) => one.textContent),
+    ["falls_share_21  ·  Are the falls wilder than the rises?"]);
+  page.filter("?");
+  assert.equal(page.elements.series.children.length, 20);
+});
+
+test("one chart of several series lists the questions they answer", async () => {
+  const page = await mountExplorer({ search: "?series=close,vol_21,r1" });
+  assert.deepEqual(page.panels()[0].asks,
+    ["r1: How much did the price change today?", "vol_21: How wild are the days lately?"]);
+  page.choose("close");
+  assert.deepEqual(page.panels()[0].asks, []);
+  page.choose("vol_21");
+  assert.match(page.panels()[0].asks[0], /lately\? Higher is wilder/);
+});
+
+test("against the past year, every series is on one scale from 0 to 100", async () => {
+  const page = await mountExplorer({ search: "?series=close,volume", data: sampleThatTurns() });
+  assert.equal(page.elements.past.getAttribute("aria-pressed"), "false");
+  page.elements.past.click();
+  assert.equal(page.elements.past.getAttribute("aria-pressed"), "true");
+  assert.equal(page.url(), "?series=close,volume&past=on");
+
+  const { option } = page.drawn().at(-1);
+  assert.ok(!Array.isArray(option.yAxis), "one axis");
+  assert.deepEqual([option.yAxis.type, option.yAxis.min, option.yAxis.max], ["value", 0, 100]);
+  const values = option.series[0].data;
+  assert.ok(values.slice(0, 365).every((value) => value === null));
+  assert.ok(values.slice(365).every((value) => value >= 0 && value <= 100));
+  assert.match(page.panels()[0].sub, /percent of the 365 days before it on which the value was lower, linear scale\./);
+  assert.match(page.panels()[0].sub, /At 50 a day is in the middle of its year\./);
+
+  // What is about a log axis or the candles has nothing to act on.
+  for (const id of ["scale", "swings", "pivots"]) assert.equal(page.elements[id].disabled, true, id);
+  page.elements.past.click();
+  assert.equal(page.elements.scale.disabled, false);
+  assert.equal(page.url(), "?series=close,volume");
+});
+
+test("the candles are left out of the comparison, and the page says so", async () => {
+  const page = await mountExplorer({ search: "?series=candles,close&past=on" });
+  assert.deepEqual(names(page.drawn()[0]), ["close"]);
+  assert.match(page.elements.panels.children[0].textContent, /cannot be compared with the past year/);
+
+  const alone = await mountExplorer({ search: "?series=candles&past=on" });
+  assert.equal(alone.drawn().length, 0);
+  assert.equal(alone.elements.panels.children.length, 1);
+});

@@ -59,3 +59,17 @@ export function shareOfYearBelow(values) {
     return (100 * (lower + (days - lower - higher) / 2)) / days;
   });
 }
+
+/**
+ * A table of the same days with the named series as shares of the year before,
+ * all of them in one unit and so on one scale.
+ *
+ * Only the named ones, because a table holds a hundred and a chart draws a few.
+ */
+export function againstYear(table, names) {
+  return {
+    dates: table.dates,
+    series: Object.fromEntries(names.map((name) => [name, shareOfYearBelow(table.series[name])])),
+    units: Object.fromEntries(names.map((name) => [name, "year_share"])),
+  };
+}

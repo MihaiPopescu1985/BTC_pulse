@@ -27,7 +27,12 @@
  * day out. Everywhere else zero is a measurement -- a run of no days, a candle
  * with no shadow -- and leaving it out would hide what was measured.
  *
- * @typedef {{short: string, phrase: string, axis?: string, none?: boolean}} Unit
+ * `ends` are the lowest and the highest a number in this unit is drawn
+ * between, for one whose place between them is what it says. A chart fitted to
+ * its data would draw a year between 40 and 60 as high as one from 0 to 100.
+ *
+ * @typedef {{short: string, phrase: string, axis?: string, none?: boolean,
+ *            ends?: [number, number]}} Unit
  */
 
 /** @type {Record<string, Unit>} */
@@ -45,6 +50,11 @@ export const UNITS = {
   percent: { short: "%", phrase: "percent" },
   // A change between two percentages: from 34% to 36% is two points.
   points: { short: "points", phrase: "percentage points" },
+  year_share: {
+    short: "%",
+    phrase: "the percent of the 365 days before it on which the value was lower",
+    ends: [0, 100],
+  },
   sd: { short: "\u03c3", phrase: "standard deviations" },
 
   log_return: { short: "", phrase: "log returns" },

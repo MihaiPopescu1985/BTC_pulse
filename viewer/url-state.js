@@ -86,6 +86,9 @@ export const EXPLORER_DEFAULTS = Object.freeze({
   // something the reader was not looking at.
   swings: true,
   pivots: false,
+  // Whether each series is drawn as it is, or as the share of the year before
+  // it that was lower.
+  past: false,
   data: null,
   // Log, as everywhere else on this site, and for the same reason: a price and
   // a daily amount both span orders of magnitude. Unlike everywhere else it is
@@ -108,7 +111,8 @@ export const EXPLORER = Object.freeze({
   // Appended rather than slotted in, the same as the dashboard's search
   // parameters were: a link written before the scale existed still serialises
   // to exactly the string it did then.
-  keys: Object.freeze(["from", "to", "series", "layout", "swings", "pivots", "data", "scale"]),
+  keys: Object.freeze(["from", "to", "series", "layout", "swings", "pivots", "data", "scale",
+    "past"]),
   defaults: EXPLORER_DEFAULTS,
 });
 
@@ -119,7 +123,7 @@ const LISTS = new Set(["charts", "series"]);
 // Written as on or off rather than true or false. Only one of the two ever
 // appears in a link -- a parameter at its default is left out -- so this is
 // the word a reader meets, and "swings=off" says what it does.
-const FLAGS = new Set(["swings", "pivots"]);
+const FLAGS = new Set(["swings", "pivots", "past"]);
 
 function isDay(value) {
   if (!DAY.test(value)) return false;
@@ -231,6 +235,7 @@ const READERS = {
   layout: oneOf(LAYOUTS),
   swings: readFlag,
   pivots: readFlag,
+  past: readFlag,
   scale: oneOf(SCALES),
   data: readCommit,
   qlen: readLength,

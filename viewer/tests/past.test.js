@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { YEAR, comparedWithYear, shareOfYearBelow } from "../features/past.js";
+import { YEAR, againstYear, comparedWithYear, shareOfYearBelow } from "../features/past.js";
 
 const upTo = (length) => Array.from({ length }, (_, index) => index);
 
@@ -50,4 +50,15 @@ test("one day can be compared with less than a year, and says with how much", ()
   assert.deepEqual(comparedWithYear([3, null, 2], 2), { days: 1, lower: 0, higher: 1 });
   assert.deepEqual(comparedWithYear([4], 0), { days: 0, lower: 0, higher: 0 });
   assert.equal(comparedWithYear([3, null], 1), null);
+});
+
+test("a table against the past year keeps its days and holds only what was named", () => {
+  const dates = upTo(YEAR + 1).map(String);
+  const table = { dates, series: { a: upTo(YEAR + 1), b: upTo(YEAR + 1).reverse(), c: dates }, units: { a: "btc" } };
+  const against = againstYear(table, ["b", "a"]);
+  assert.equal(against.dates, dates);
+  assert.deepEqual(Object.keys(against.series), ["b", "a"]);
+  assert.equal(against.series.a.at(-1), 100);
+  assert.equal(against.series.b.at(-1), 0);
+  assert.deepEqual(against.units, { b: "year_share", a: "year_share" });
 });

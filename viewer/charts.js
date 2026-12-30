@@ -131,13 +131,17 @@ export function unitsFor(payload) {
  * sentence under the chart: days dropped in silence look like data that does
  * not exist.
  *
+ * A unit with ends of its own is always linear: the ends are what it is read
+ * against, and nought is one of them.
+ *
  * So "log" is a preference and this is what becomes of it. The series are read
  * whole rather than over the window on screen: an axis that changed kind
  * halfway through a drag would be worse than one that is linear throughout.
  */
 export function scaleFor(payload, names, want = "log") {
-  if (want !== "log") return { scale: "linear", blocked: [], gaps: [] };
   const units = unitsFor(payload);
+  const ended = names.some((name) => unitOf(name, units)?.ends);
+  if (want !== "log" || ended) return { scale: "linear", blocked: [], gaps: [] };
   const blocked = [];
   const gaps = [];
   for (const name of expand(names)) {
@@ -595,7 +599,15 @@ export function axesFor(selected, payload, want = "log") {
  * On a linear axis it is what `scale: true` already does, with the room
  * written down rather than left to echarts.
  */
-const fitFor = (axes) => fitted(axes.left.scale);
+function fitFor(axes, payload) {
+  const ends = axes.left.names.map((name) => unitOf(name, unitsFor(payload))?.ends);
+  // A unit with ends of its own is drawn between them, whatever is on screen.
+  if (ends.length > 0 && ends.every((one) => one && one === ends[0])) {
+    const [min, max] = ends[0];
+    return { min, max };
+  }
+  return fitted(axes.left.scale);
+}
 
 /** Everything the user picked, on one chart. */
 /** Everything the user picked, on one chart. */
@@ -605,7 +617,7 @@ export function overlayOption(selected, payload,
   const option = optionBase(payload, {
     window: window ?? extentOf(payload, selected), scale: axes.left.scale, narrow,
   });
-  Object.assign(option.yAxis, fitFor(axes));
+  Object.assign(option.yAxis, fitFor(axes, payload));
   const withCandles = axes.candles;
   const lineNames = selected.filter((name) => name !== CANDLESTICK_LABEL);
 
@@ -634,7 +646,7 @@ export function singleSeriesOption(name, payload,
   const option = optionBase(payload, {
     window: window ?? extentOf(payload, [name]), scale: axes.left.scale, narrow,
   });
-  Object.assign(option.yAxis, fitFor(axes));
+  Object.assign(option.yAxis, fitFor(axes, payload));
   option.legend = { show: false };
   const isCandles = axes.candles;
   option.series = isCandles
