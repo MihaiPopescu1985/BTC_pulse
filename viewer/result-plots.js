@@ -329,22 +329,58 @@ export const signed = (value) => {
 };
 
 /**
- * The seven days of each measure against their week: four small charts on one
- * scale, two by two, with the weekend in the darker colour.
+ * The seven days of each measure against their week, with the weekend in the
+ * darker colour.
  *
  * @param {Array<[string, number[]]>} groups  the measure, and a percentage above
  *   or below the week's average for each day, Monday first
  */
 export function weekdaysChart({ groups, width = 900 }) {
   const narrow = width < 480;
+  return smallBars({
+    groups, width, step: 20, names: WEEKDAYS.map((day) => (narrow ? day[0] : day)),
+    strong: (_, day) => day >= 5, written: signed,
+  });
+}
+
+/** An agreement as it is read, with a minus as wide as a digit. */
+export const agreed = (value) => value.toFixed(2).replace("-", "\u2212").replace("\u22120.00", "0.00");
+
+/**
+ * How well each length agrees with the days that follow, for each property,
+ * with the length in use in the darker colour.
+ *
+ * @param {number[]} lengths  in days
+ * @param {Array<[string, number[], number]>} groups  the property, the agreement
+ *   of each length, and the length in use
+ */
+export function agreementChart({ lengths, groups, width = 900 }) {
+  const narrow = width < 480;
+  const present = (group, bar) => lengths[bar] === groups[group][2];
+  return smallBars({
+    groups, width, step: 0.2, names: lengths.map(String), strong: present, written: agreed,
+    // Seven figures of four characters do not fit side by side on a phone.
+    figured: (group, bar) => !narrow || present(group, bar),
+  });
+}
+
+/**
+ * A small bar chart for each group, two by two and all on one scale.
+ *
+ * @param {number} step  what the ends of the scale are rounded out to
+ * @param {(group: number, bar: number) => boolean} strong  which bars are darker
+ * @param {(group: number, bar: number) => boolean} figured  which carry their figure
+ */
+function smallBars({ groups, names, step, strong, written, width, figured = () => true }) {
+  const narrow = width < 480;
   const every = groups.flatMap(([, values]) => values);
-  const step = 20;
   const min = Math.floor(Math.min(0, ...every) / step) * step;
   const max = Math.ceil(Math.max(0, ...every) / step) * step;
   const rows = Math.ceil(groups.length / 2);
   const side = (index) => index % 2;
   const down = (index) => Math.floor(index / 2);
-  const ink = { color: token("--muted"), fontSize: narrow ? 11 : 12 };
+  // What a title and the names under the bars need, whatever the rows are.
+  const [above, below] = [18 / rows, 22 / rows];
   return {
     ...frame(),
     tooltip: { show: false },
@@ -354,28 +390,28 @@ export function weekdaysChart({ groups, width = 900 }) {
     })),
     grid: groups.map((_, index) => ({
       left: side(index) ? "52%" : 0, width: "48%",
-      top: `${(100 * down(index)) / rows + 9}%`, height: `${100 / rows - 20}%`,
+      top: `${(100 * down(index)) / rows + above}%`, height: `${100 / rows - above - below}%`,
     })),
     xAxis: groups.map((_, index) => ({
-      type: "category", gridIndex: index, data: WEEKDAYS,
+      type: "category", gridIndex: index, data: names,
       axisTick: { show: false },
-      // The names stand under the chart and the line at the week's average.
+      // The names stand under the chart and the line at zero.
       axisLine: { onZero: true, lineStyle: { color: token("--muted") } },
-      axisLabel: { ...ink, interval: 0, margin: 14, ...(narrow ? { formatter: (day) => day[0] } : {}) },
+      axisLabel: { color: token("--muted"), fontSize: narrow ? 11 : 12, interval: 0, margin: 14 },
     })),
-    // No numbers on the scale: every bar carries its own.
+    // No numbers on the scale: the bars carry their own.
     yAxis: groups.map((_, index) => ({ type: "value", gridIndex: index, min, max, show: false })),
     dataZoom: [],
     series: groups.map(([name, values], index) => ({
       name, type: "bar", xAxisIndex: index, yAxisIndex: index, barWidth: "70%",
-      data: values.map((value, day) => ({
+      data: values.map((value, bar) => ({
         value,
-        itemStyle: { color: token("--accent"), opacity: day < 5 ? 0.35 : 1 },
-        label: { position: value < 0 ? "bottom" : "top" },
+        itemStyle: { color: token("--accent"), opacity: strong(index, bar) ? 1 : 0.35 },
+        label: { show: figured(index, bar), position: value < 0 ? "bottom" : "top" },
       })),
       label: {
         show: true, color: token("--ink"), opacity: 1, fontSize: narrow ? 10 : 13, distance: 3,
-        formatter: ({ value }) => signed(value),
+        formatter: ({ value }) => written(value),
       },
     })),
   };

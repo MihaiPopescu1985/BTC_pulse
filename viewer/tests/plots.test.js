@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   bandsChart, candleChart, compact, echartsReady, fitted, insideZoom, lineChart, precise,
 } from "../plots.js";
-import { callsChart, neededChart, triesChart, weekdaysChart } from "../result-plots.js";
+import { agreementChart, callsChart, neededChart, triesChart, weekdaysChart } from "../result-plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -397,4 +397,16 @@ test("the weekdays of every measure are on one scale, with the weekend apart", (
   assert.notEqual(looks[4], looks[5]);
   // A figure stands at the far end of its bar, whichever way that goes.
   assert.deepEqual(series[0].data.slice(0, 2).map((day) => day.label.position), ["bottom", "top"]);
+});
+
+test("the length in use is the dark bar, and on a phone the only one with a figure", () => {
+  const draw = (width) => withTokens(() => agreementChart({
+    lengths: [7, 21, 49], groups: [["Trading", [0.67, 0.6, 0.5], 21], ["Turning", [0.03, 0.1, -0.1], 49]], width,
+  })).series;
+  const [trading, turning] = draw(900);
+  assert.deepEqual(trading.data.map((bar) => bar.itemStyle.opacity === 1), [false, true, false]);
+  assert.deepEqual(turning.data.map((bar) => bar.itemStyle.opacity === 1), [false, false, true]);
+  assert.ok(trading.data.every((bar) => bar.label.show));
+  assert.deepEqual(draw(360)[0].data.map((bar) => bar.label.show), [false, true, false]);
+  assert.equal(turning.label.formatter({ value: -0.1 }), "\u22120.10");
 });

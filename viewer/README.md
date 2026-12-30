@@ -205,8 +205,9 @@ Three things an article may write that ordinary Markdown does not:
   a bar for each length of history with what luck alone leaves, `needed`,
   how often each kind of predictor has to be right, `tries`, the money of the
   best of so many tries, on a log axis, `calls`, how often a day was large
-  after each call of a rule, and `weekdays`, the seven days against their week,
-  a small chart for each measure. A result chart
+  after each call of a rule, `weekdays`, the seven days against their week,
+  a small chart for each measure, and `agreement`, how well each length says
+  what the next days are like. A result chart
   takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.

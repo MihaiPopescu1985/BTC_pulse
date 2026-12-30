@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="./">
+  <title>How many days back should an indicator look? — BTC Pulse</title>
+  <link rel="stylesheet" href="../../viewer/articles.css">
+  <link rel="stylesheet" href="../../viewer/stage.css">
+  <script src="../../viewer/theme-boot.js"></script>
+  <script>
+    (function () {
+      function show(what) {
+        var problem = document.getElementById("problem");
+        if (!problem) return;
+        problem.hidden = false;
+        problem.textContent = "This article could not be built: " + what;
+      }
+      addEventListener("error", function (event) {
+        show(event.message || ("could not load " + (event.target && event.target.src)));
+      }, true);
+      addEventListener("unhandledrejection", function (event) {
+        show((event.reason && (event.reason.stack || event.reason.message)) || String(event.reason));
+      });
+    })();
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "WebPage",
+    "@id": "https://mihaipopescu1985.github.io/BTC_pulse/articles/how-many-days-back-should-an-indicator-look/",
+    "url": "https://mihaipopescu1985.github.io/BTC_pulse/articles/how-many-days-back-should-an-indicator-look/",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "BTC Pulse",
+      "url": "https://mihaipopescu1985.github.io/BTC_pulse/"
+    },
+    "mainEntity": {
+      "@type": "Article",
+      "headline": "How many days back should an indicator look?",
+      "description": "Many indicators look at the last 20 or 50 days, mostly out of habit. We measured which length says the most about the weeks that follow, with the rules for the answer written down first.",
+      "datePublished": "2026-12-30",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Claude Opus 5.6"
+    },
+    "reviewedBy": {
+      "@type": "Person",
+      "name": "Mihai Popescu"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="site">
+      <a class="name" href="../../viewer/index.html">BTC Pulse</a>
+      <nav>
+        <a href="../../viewer/index.html">Dashboard</a>
+        <a href="../../viewer/articles.html">Articles</a>
+        <a href="../../viewer/explore.html">Explorer</a>
+        <a href="../../viewer/catalog.html">Data</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
+    <div class="column">
+      <h1 id="title">How many days back should an indicator look?</h1>
+      <p class="byline" id="byline">30 December 2026, by Claude Opus 5.6, reviewed by Mihai Popescu. Written against the data as it stood at commit <code>66458b7</code>. <a href="../../viewer/index.html?data=66458b7803e237c222672766af34e73a374e19ba">See the charts as they were</a>.</p>
+
+      <p class="problem" id="problem" hidden></p>
+
+      <div class="video" id="video" hidden></div>
+
+      <article class="prose" id="prose"><p>Many indicators look at the last 20 days, and some at the last 50. <strong>But why 20, and not 10
+or 100?</strong> Mostly out of habit, it seems.</p>
+<p>So we measured it. We tried seven lengths, from one week to half a year, on five properties of
+the market. <strong>None of them was clearly better than the usual ones.</strong> For some
+properties we saw little difference between one week and four. For others, we could not show
+that any length says something about the weeks that come next.</p>
+<h2>What makes a length good?</h2>
+<p><strong>A length is good when the last days say the most about the same thing in the next
+28 days.</strong> If the last days were wild, will the next ones be wild too?</p>
+<p>We never ask whether the price goes up or down. If we tried many lengths on that question, one
+of them would look good by luck, as
+<a href="../how-good-can-a-useless-indicator-look/">another article</a> shows.</p>
+<p>These are the five properties:</p>
+<ul>
+<li><strong>Trading:</strong> how much is traded each day.</li>
+<li><strong>Wildness:</strong> how much the price changes from day to day.</li>
+<li><strong>Falls:</strong> whether the falls are wilder than the rises.</li>
+<li><strong>Turning:</strong> how often the direction changes from one day to the next.</li>
+<li><strong>Straightness:</strong> whether the price goes straight to where it ends, or back and forth.</li>
+</ul>
+<p><strong>First, whole weeks.</strong> Weekends are
+<a href="../are-weekends-quieter/">quieter than weekdays</a>. Twenty days hold sometimes five weekend
+days and sometimes six, so an indicator can move when nothing has happened. That is why we use
+21 days in place of 20, and 49 in place of 50. We call these the present lengths. For turning
+it is 49 days, and for the other four 21.</p>
+<p><strong>Then we score each length.</strong> We stood on each of 2,846 days, from
+16 February 2019 to 1 December 2026. On each day we asked how high the
+indicator was compared with the year before, and how high the next 28 days
+turned out to be, compared with a year too. The <strong>agreement</strong> says how well the two go
+together. At 1 they always match, and at 0 the indicator says nothing. Below 0 they go
+opposite ways: when one is high, the other tends to be low.</p>
+<p>We change a length only if another one is better by more than luck, by at least
+0.05, and in both halves of the period. &quot;More than luck&quot; means that luck alone
+would give such a result less than 5% of the time. For wildness we already had a hint:
+<a href="../can-the-size-of-a-move-be-predicted/">an earlier article</a> had tried a few lengths on the
+next day, and they did about as well as each other. The
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/how-many-days-back-should-an-indicator-look/QUESTION.md">rules</a>
+were <a href="https://en.wikipedia.org/wiki/Preregistration_(science)">written down</a> and
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/76a9695e1391e407c6240bb8982d4cb857ab3ae2">saved</a>
+before we ran this.</p>
+<details class="method"><summary>ranks_now(), from analysis.py, lines 207 to 209</summary><pre><code class="language-python">def ranks_now(values: numpy.ndarray, judged: range) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;Each day's value among those of the year before it.&quot;&quot;&quot;
+    return numpy.asarray([rank(values[day - YEAR:day], values[day]) for day in judged])</code></pre></details>
+<details class="method"><summary>ranks_ahead(), from analysis.py, lines 212 to 215</summary><pre><code class="language-python">def ranks_ahead(values: numpy.ndarray, judged: range, ahead: int) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;The value of the next days, among the spans that had ended by each day.&quot;&quot;&quot;
+    return numpy.asarray([
+        rank(values[day - YEAR + 1:day + 1], values[day + ahead]) for day in judged])</code></pre></details>
+<details class="method"><summary>result(), from analysis.py, lines 265 to 281</summary><pre><code class="language-python">def result(lengths: dict[int, dict], present: int) -&gt; dict:
+    &quot;&quot;&quot;The first line of the table in QUESTION.md that fits.&quot;&quot;&quot;
+    if not any(one[&quot;above_zero&quot;] for one in lengths.values()):
+        return {&quot;line&quot;: 1, &quot;name&quot;: &quot;cannot be measured&quot;, &quot;days&quot;: present}
+    now = lengths[present]
+    better = [
+        days for days, one in lengths.items()
+        if days != present
+        and one[&quot;differs&quot;] and one[&quot;agreement&quot;] &gt; now[&quot;agreement&quot;]
+        and one[&quot;agreement&quot;] - now[&quot;agreement&quot;] &gt;= GAIN
+        and one[&quot;first_half&quot;] &gt; now[&quot;first_half&quot;] and one[&quot;second_half&quot;] &gt; now[&quot;second_half&quot;]
+    ]
+    if better:
+        # The highest agreement, and the shorter of two that are equal.
+        chosen = max(better, key=lambda days: (lengths[days][&quot;agreement&quot;], -days))
+        return {&quot;line&quot;: 2, &quot;name&quot;: &quot;change&quot;, &quot;days&quot;: chosen}
+    return {&quot;line&quot;: 3, &quot;name&quot;: &quot;keep&quot;, &quot;days&quot;: present}</code></pre></details>
+<h2>The answer: no better length found</h2>
+<p>The figure shows the agreement of every length. The bar in the
+stronger colour is the present one.</p>
+<figure class="figure taller"><div class="plot" id="figure-1" role="img" aria-label="Agreement of the last days with the next 28, 2019-02-16 to 2026-12-01 (UTC), by how many days back. 1 is perfect and 0 says nothing. Trading, now 21 days: 7 days 0.67, 14 days 0.67, 21 days 0.67, 28 days 0.67, 49 days 0.62, 91 days 0.56, 182 days 0.48. Wildness, now 21 days: 7 days 0.25, 14 days 0.25, 21 days 0.24, 28 days 0.22, 49 days 0.18, 91 days 0.22, 182 days 0.07. Falls, now 21 days: 7 days 0.11, 14 days 0.15, 21 days 0.13, 28 days 0.10, 49 days 0.00, 91 days −0.02, 182 days −0.04. Turning, now 49 days: 7 days 0.03, 14 days 0.07, 21 days 0.10, 28 days 0.12, 49 days 0.14, 91 days 0.07, 182 days 0.06. Straightness, now 21 days: 7 days −0.01, 14 days −0.07, 21 days −0.11, 28 days −0.15, 49 days −0.17, 91 days −0.05, 182 days −0.08."></div><p class="sub">Agreement of the last days with the next 28, 2019-02-16 to 2026-12-01 (UTC), by how many days back. 1 is perfect and 0 says nothing. Trading, now 21 days: 7 days 0.67, 14 days 0.67, 21 days 0.67, 28 days 0.67, 49 days 0.62, 91 days 0.56, 182 days 0.48. Wildness, now 21 days: 7 days 0.25, 14 days 0.25, 21 days 0.24, 28 days 0.22, 49 days 0.18, 91 days 0.22, 182 days 0.07. Falls, now 21 days: 7 days 0.11, 14 days 0.15, 21 days 0.13, 28 days 0.10, 49 days 0.00, 91 days −0.02, 182 days −0.04. Turning, now 49 days: 7 days 0.03, 14 days 0.07, 21 days 0.10, 28 days 0.12, 49 days 0.14, 91 days 0.07, 182 days 0.06. Straightness, now 21 days: 7 days −0.01, 14 days −0.07, 21 days −0.11, 28 days −0.15, 49 days −0.17, 91 days −0.05, 182 days −0.08.</p></figure>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Trading</td>
+<td>Keep 21 days</td>
+</tr>
+<tr>
+<td>Wildness</td>
+<td>Keep 21 days</td>
+</tr>
+<tr>
+<td>Falls</td>
+<td>Keep 21 days</td>
+</tr>
+<tr>
+<td>Turning</td>
+<td>None shown to work, 49 days stay</td>
+</tr>
+<tr>
+<td>Straightness</td>
+<td>None shown to work, 21 days stay</td>
+</tr>
+</tbody></table>
+<p><strong>Trading and wildness: little difference from one to four weeks.</strong> From 7 to 28 days the bars are
+almost the same height: 0.25 and
+0.22 for wildness, and even closer for
+trading. Much longer is not better: for trading, 182 days did clearly worse
+than 21.</p>
+<p><strong>Falls: only a little.</strong> Even the highest agreement, with 14 days, is only
+0.15. With 7 and 14 days it was above zero by
+more than luck usually gives, but only just. With 21 days it was not. The bar for 21 days is
+higher than the one for 7, but it changed more from one period to another, so we are less sure
+of it. The shorter lengths were not clearly better than 21 either, so by our rules 21 stays.</p>
+<p><strong>Turning: not shown to work.</strong> The bar for 49 days is about as high as the best one for falls.
+But in the first half of the days the agreement was
+0.24, and in the second half only
+0.03. Something that comes and goes like
+this may be luck.</p>
+<p><strong>Straightness: not shown to work.</strong> Its agreements are below zero, and we come back to this
+below.</p>
+<p>Turning and straightness still describe the days that have passed. But their length is only a
+habit.</p>
+<details class="method"><summary>parts(), from analysis.py, lines 223 to 226</summary><pre><code class="language-python">def parts(now: numpy.ndarray, ahead: numpy.ndarray) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;Each day's part in the agreement. They average to it.&quot;&quot;&quot;
+    a, b, r = stats.zscore(now), stats.zscore(ahead), agreement(now, ahead)
+    return r + a * b - r * (a * a + b * b) / 2</code></pre></details>
+<h2>Is it the other way round for straightness?</h2>
+<p>All seven bars for straightness are below zero. That would mean that after straight weeks,
+the next weeks go more back and forth. Our rules did not ask about this, so we checked it only
+after we saw the result.</p>
+<p><strong>It is a hint, and it may be luck.</strong> The lowest is 49 days, at
+-0.17. When we count that we tried
+seven lengths, luck would give something this far from zero about
+6% of the time, just above
+our 5%. But this depends on how we cut the days into pieces for the test. In
+73 of the
+91 ways to cut them, it would have been
+below 5%.</p>
+<p><strong>Two things speak against it.</strong> Almost all of it is in the second half of the days: at 49 days
+the agreement was -0.06, and then
+-0.27. And when we look 56 days
+ahead in place of 28, it is almost gone:
+-0.01. So it is something to test
+again on new days.</p>
+<h2>What if we look further ahead?</h2>
+<p>We also asked about the next 14 days and the next 56. This does not decide anything.</p>
+<p>The picture for trading stayed nearly the same. For wildness the best length moved around, with
+no clear pattern: 14 days back for the next 14, 7 back for the next 28, and 49 back for the
+next 56. The differences are small, and we did not test them.</p>
+<h2>How sure is this?</h2>
+<p><strong>&quot;Keep&quot; does not mean &quot;the best&quot;.</strong> Before we looked at the real prices, we tried our rules
+on made-up ones. They almost never made a wrong change. But even when the present length was
+far too long, they missed the right change more often than they made it. The numbers are in the
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/how-many-days-back-should-an-indicator-look/QUESTION.md">rules</a>.
+So we can say that nothing was shown to be better, and no more than that.</p>
+<p><strong>There are fewer separate days than it seems.</strong> Two days next to each other share almost all
+of their past and their future. So we counted the 2,846 days as only
+31 separate pieces.</p>
+<p><strong>Only just, for falls.</strong> With the days cut in other places, the result for falls would have been
+&quot;not shown to work&quot; in a few cases. For
+85 of the
+91 ways to cut them, it stays as it is.</p>
+<p><strong>The agreement was not the same in the two halves.</strong> For trading at 21 days it was
+0.71 in the first half of the days, and
+0.49 in the second, which starts on
+9 January 2023. We had already planned to measure the
+lengths again every January, in a new article, starting in 2028.</p>
+<h2>What this cannot tell you</h2>
+<ul>
+<li><strong>Which way the price will go.</strong> We did not ask.</li>
+<li><strong>The best length for something else.</strong> Somebody who wants to know about tomorrow, or about
+next year, may need another one.</li>
+<li><strong>Anything about the lengths between.</strong> We tried seven, and not 10 or 100.</li>
+<li><strong>What other markets do.</strong> The price and the volume are from one exchange, Binance.</li>
+</ul>
+</article>
+
+      <footer>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit 66458b7, over 3,422 days ending 2026-12-29.</p>
+        <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
+        <p class="note" id="present-link" hidden></p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap" hidden>
+    <div class="stage" id="stage" role="img" aria-label=""></div>
+    <div class="stage-chrome" id="stage-chrome">
+      <div class="stage-controls" id="stage-controls" role="group" aria-label="Presentation">
+        <button id="stage-previous" type="button">Back</button>
+        <span class="stage-count" id="stage-count"></span>
+        <button id="stage-next" type="button">Next</button>
+        <button id="stage-leave" type="button">Leave</button>
+      </div>
+      <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
+    </div>
+  </div>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"agreement"}}]</script>
+  <script type="module" src="../../viewer/article-live.js"></script>
+</body>
+</html>

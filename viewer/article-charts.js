@@ -31,7 +31,7 @@ import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import {
-  acfChart, callsChart, histogramChart, lengthsChart, neededChart, sharesChart, signed, times,
+  acfChart, agreed, agreementChart, callsChart, histogramChart, lengthsChart, neededChart, sharesChart, signed, times,
   triesChart, WEEKDAYS, weekdaysChart, yearsChart,
 } from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
@@ -43,7 +43,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -69,6 +69,7 @@ const KEYS = {
   tries: ["chart"],
   calls: ["chart"],
   weekdays: ["chart"],
+  agreement: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -178,7 +179,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: "acf", of: spec.of };
   }
-  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays"].includes(spec.chart)) return { chart: spec.chart };
+  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -500,6 +501,27 @@ function resultFigure(spec, results, { width }) {
     };
   }
 
+  if (spec.chart === "agreement") {
+    const { of, lengths, groups } = charts.agreement ?? {};
+    if (!of || !Array.isArray(groups) || groups.length === 0
+      || !groups.every(([, values, present]) =>
+        values.length === lengths?.length && lengths.includes(present))) {
+      return missing("its results hold no agreement for each length.");
+    }
+    const lines = groups.map(([name, values, present]) => `${name}, now ${present} days: `
+      + values.map((value, k) => `${lengths[k]} days ${agreed(value)}`).join(", "));
+    return {
+      get option() {
+        return agreementChart({ lengths, groups, width });
+      },
+      about: `Agreement of ${of}, by how many days back. 1 is perfect and 0 says nothing. `
+        + `${lines.join(". ")}.`,
+      empty: false,
+      // Small charts, two to a row, and every row needs its own height.
+      rows: Math.ceil(groups.length / 2),
+    };
+  }
+
   const rows = charts.volatility_30d;
   if (!Array.isArray(rows) || rows.length === 0) {
     return missing("its results hold no volatility series.");
@@ -581,7 +603,8 @@ export function chartBlocks(html, {
       },
     });
     // A chart with a legend needs the height the legend takes off the plot.
-    const kind = spec.chart === "bands" || built.legend ? "figure tall" : "figure";
+    const kind = built.rows > 2 ? "figure taller"
+      : spec.chart === "bands" || built.legend ? "figure tall" : "figure";
     // A figure measured offline has no window to move and no chart on the
     // dashboard that shows the same thing, so it is not offered one.
     const link = RESULT_CHARTS.includes(spec.chart)

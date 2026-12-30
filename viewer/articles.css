@@ -102,6 +102,8 @@
 /* A legend sits on top of the plot and takes its height off it, so a figure
    that has one is given the height back. */
 .figure.tall .plot { height: clamp(320px, 29vw, 420px); }
+/* Small charts in three rows, each as high as in a figure with two. */
+.figure.taller .plot { height: clamp(480px, 43vw, 630px); }
 .figure .sub { font-size: 16px; color: var(--muted); margin: 12px 0 0; }
 
 /* The video, by the 1.7 decision: a still frame and a button, and nothing is
