@@ -224,8 +224,9 @@ Three things an article may write that ordinary Markdown does not:
   best of so many tries, on a log axis, `calls`, how often a day was large
   after each call of a rule, `weekdays`, the seven days against their week,
   a small chart for each measure, `agreement`, how well each length says
-  what the next days are like, and `pairs`, how many pairs of indicators are
-  how alike. A result chart
+  what the next days are like, `pairs`, how many pairs of indicators are how
+  alike, and `nextday` -- which takes `of`, either `how_far` or `which_way` --
+  what the price and the chain say about each other's next day. A result chart
   takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.

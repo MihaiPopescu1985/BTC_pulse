@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -335,4 +335,16 @@ test("a chart of pairs says every bar, and marks the close ones", () => {
   assert.equal(draw(pairs).about, "How many pairs are how alike: 3 pairs. 0 is nothing in common and "
     + "1 is the same. 0 to 0.5: 2, 0.5 to 0.7: 0, 0.7 to 1: 1.");
   assert.match(draw({ ...pairs, edges: [0, 1] }).why, /no count of pairs/);
+});
+
+test("a chart of the next day says which side of the price, and every figure", () => {
+  assert.deepEqual(readChartSpec('{"chart": "nextday", "of": "how_far"}'), { chart: "nextday", of: "how_far" });
+  assert.throws(() => readChartSpec('{"chart": "nextday"}'), /what about the price, as "of".*how_far, which_way/);
+  assert.throws(() => readChartSpec('{"chart": "nextday", "of": "toString"}'), /what about the price/);
+  const nextday = { of: "9 days", kinds: ["the same day", "after"], size: 0.1, groups: { how_far: [["Fee", [0.23, -0.041]]] } };
+  const draw = (of) => figureFor({ chart: "nextday", of }, { published: null, results: { ...RESULTS, charts: { nextday } } });
+  assert.equal(draw("how_far").about, "The chain and how far the price travels: 9 days. 0 is no relation and "
+    + "1 is a perfect one. The figures are for the same day; after. Fee: 0.23, \u22120.04. "
+    + "The dashed lines, at \u22120.1 and 0.1, are where a relation begins to matter.");
+  assert.match(draw("which_way").why, /no figures for the next day/);
 });
