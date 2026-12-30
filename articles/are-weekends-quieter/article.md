@@ -1,12 +1,13 @@
 ---
 title: Are weekends quieter than the rest of the week?
 date: 2026-12-30
-status: draft
+status: published
 summary: Everybody says that Bitcoin is quieter at the weekend. We measured by how much, and put the seven days in order, with the rules for the answer written down first.
 question: Are Saturdays and Sundays quieter than Monday to Friday, and by how much?
 answer: Partly. At weekends about a third less bitcoin moves, the price travels about a third less, and fees are about a quarter lower. The number of transactions was lower at weekends until 2022, but not after.
 data: 5a5a5e239bd489af5b21e1d6f7f99597a92e7ee1
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 Bitcoin never closes. There is no bell on Friday evening, and a payment on Sunday works

@@ -82,5 +82,16 @@
     "data": "7de86c9f45cab9f3f228eff2127752413365fc8e",
     "results": "articles/can-the-size-of-a-move-be-predicted/results.json",
     "question_note": "articles/can-the-size-of-a-move-be-predicted/QUESTION.md"
+  },
+  {
+    "slug": "are-weekends-quieter",
+    "title": "Are weekends quieter than the rest of the week?",
+    "date": "2026-12-30",
+    "summary": "Everybody says that Bitcoin is quieter at the weekend. We measured by how much, and put the seven days in order, with the rules for the answer written down first.",
+    "question": "Are Saturdays and Sundays quieter than Monday to Friday, and by how much?",
+    "answer": "Partly. At weekends about a third less bitcoin moves, the price travels about a third less, and fees are about a quarter lower. The number of transactions was lower at weekends until 2022, but not after.",
+    "data": "5a5a5e239bd489af5b21e1d6f7f99597a92e7ee1",
+    "results": "articles/are-weekends-quieter/results.json",
+    "question_note": "articles/are-weekends-quieter/QUESTION.md"
   }
 ]
