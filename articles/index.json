@@ -71,5 +71,16 @@
     "data": "e82a2370c4dc6071ec06554425435e76c8d6ae0e",
     "results": "articles/how-good-can-a-useless-indicator-look/results.json",
     "question_note": "articles/how-good-can-a-useless-indicator-look/QUESTION.md"
+  },
+  {
+    "slug": "can-the-size-of-a-move-be-predicted",
+    "title": "Can the size of a move be predicted, if not its direction?",
+    "date": "2026-12-30",
+    "summary": "Wild days tend to come together. We tested how often a simple rule can tell whether the price will move more than usual tomorrow, with the rules for the answer written down first.",
+    "question": "Can a simple rule tell whether the price will move more than usual tomorrow?",
+    "answer": "A little. A rule that looks at the last two weeks was right more often than luck allows, but over all the days, simply saying \"large\" on weekdays and \"small\" on weekends did as well. Neither says whether the price will rise or fall.",
+    "data": "7de86c9f45cab9f3f228eff2127752413365fc8e",
+    "results": "articles/can-the-size-of-a-move-be-predicted/results.json",
+    "question_note": "articles/can-the-size-of-a-move-be-predicted/QUESTION.md"
   }
 ]

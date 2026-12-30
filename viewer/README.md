@@ -203,8 +203,9 @@ Three things an article may write that ordinary Markdown does not:
   `volatility`, `shares`, a bar for each group the analysis counted,
   `years`, a bar for each year with the fitted line over them, `lengths`,
   a bar for each length of history with what luck alone leaves, `needed`,
-  how often each kind of predictor has to be right, and `tries`, the money of the
-  best of so many tries, on a log axis. A result chart
+  how often each kind of predictor has to be right, `tries`, the money of the
+  best of so many tries, on a log axis, and `calls`, how often a day was large
+  after each call of a rule. A result chart
   takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.
