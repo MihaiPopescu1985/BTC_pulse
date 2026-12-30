@@ -199,7 +199,19 @@ def test_what_the_text_says_in_words_is_in_the_results():
     assert sorted(same, key=same.get)[-3:] == ["fee_rate", "very_large", "bitcoin_moved"]
     assert max(abs(one[name]["same_day"]) for one in way["each"].values()
                for name in ("price_about_chain", "chain_about_price")) < 0.05
-    # The average of the next seven days shows nothing larger to speak of.
-    assert max(abs(one[name]["next_seven_days"]) for side in (far, way)
-               for one in side["each"].values()
-               for name in ("price_about_chain", "chain_about_price")) < 0.11
+    assert [sum(one[name]["low"] * one[name]["high"] > 0 for side in (far, way)
+                for one in side["each"].values())
+            for name in ("price_about_chain", "chain_about_price")] == [4, 2]
+    # Which side of each pair is small, for how far.
+    assert {name: (one["price_about_chain"]["result"], one["chain_about_price"]["result"])
+            for name, one in far["each"].items() if one["pair"] == OPEN} == {
+        "bitcoin_moved": (OPEN, OPEN), "very_large": (OPEN, OPEN),
+        "fee_rate": (OPEN, LITTLE), "largest_holders": (LITTLE, OPEN)}
+    # Less than half is left the day after.
+    assert all(far["each"][name][side]["r"] < far["each"][name][side]["same_day"] / 2
+               for name in ("bitcoin_moved", "very_large")
+               for side in ("price_about_chain", "chain_about_price"))
+    # The one link of the next seven days that reaches 0.1.
+    assert [(name, side) for price in (far, way) for name, one in price["each"].items()
+            for side in ("price_about_chain", "chain_about_price")
+            if abs(one[side]["next_seven_days"]) >= 0.1] == [("bitcoin_moved", "chain_about_price")]

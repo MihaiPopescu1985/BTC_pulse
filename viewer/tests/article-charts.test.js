@@ -345,6 +345,6 @@ test("a chart of the next day says which side of the price, and every figure", (
   const draw = (of) => figureFor({ chart: "nextday", of }, { published: null, results: { ...RESULTS, charts: { nextday } } });
   assert.equal(draw("how_far").about, "The chain and how far the price travels: 9 days. 0 is no relation and "
     + "1 is a perfect one. The figures are for the same day; after. Fee: 0.23, \u22120.04. "
-    + "Between the dashed lines, at \u22120.1 and 0.1, it is too small to matter.");
+    + "The dashed lines, at \u22120.1 and 0.1, are where a relation begins to matter.");
   assert.match(draw("which_way").why, /no figures for the next day/);
 });

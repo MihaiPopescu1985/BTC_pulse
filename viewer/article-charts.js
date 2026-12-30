@@ -507,7 +507,7 @@ function resultFigure(spec, results, { width }) {
         return nextDayChart({ groups, kinds, size, width });
       },
       about: `The chain and ${PRICE_SIDES[spec.of]}: ${of}. 0 is no relation and 1 is a perfect one. `
-        + `The figures are for ${kinds.join("; ")}. ${lines.join(". ")}. Between the dashed lines, at \u2212${size} and ${size}, it is too small to matter.`,
+        + `The figures are for ${kinds.join("; ")}. ${lines.join(". ")}. The dashed lines, at \u2212${size} and ${size}, are where a relation begins to matter.`,
       empty: false,
       legend: true,
     };
