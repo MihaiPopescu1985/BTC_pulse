@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   bandsChart, candleChart, compact, echartsReady, fitted, insideZoom, lineChart, precise,
 } from "../plots.js";
-import { agreementChart, callsChart, neededChart, triesChart, weekdaysChart } from "../result-plots.js";
+import { agreementChart, callsChart, gainsChart, neededChart, triesChart, weekdaysChart } from "../result-plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -409,4 +409,17 @@ test("the length in use is the dark bar, and on a phone the only one with a figu
   assert.ok(trading.data.every((bar) => bar.label.show));
   assert.deepEqual(draw(360)[0].data.map((bar) => bar.label.show), [false, true, false]);
   assert.equal(turning.label.formatter({ value: -0.1 }), "\u22120.10");
+});
+
+test("a gain is a mark on its range, with zero and the limit always in sight", () => {
+  const { series, xAxis, legend } = withTokens(() => gainsChart({
+    groups: [["All", [-0.021, -0.004, 0.003]], ["Fee", [-0.002, 0.001, 0.004]]], size: 0.01,
+  }));
+  assert.deepEqual([xAxis.min, xAxis.max], [-0.03, 0.01]);
+  assert.deepEqual(series[0].data.map(({ value }) => value), [[-0.004, "All"], [0.001, "Fee"]]);
+  const ranges = series.filter(({ name }) => name === "range");
+  assert.deepEqual(ranges.map(({ data }) => data),
+    [[[-0.021, "All"], [0.003, "All"]], [[-0.002, "Fee"], [0.004, "Fee"]]]);
+  assert.deepEqual([series[0], ranges[0]].map(({ markLine }) => markLine.data), [[{ xAxis: 0.01 }], [{ xAxis: 0 }]]);
+  assert.deepEqual(legend.data.map(({ name }) => name), ["gain", "range"]);
 });

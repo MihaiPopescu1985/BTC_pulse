@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="./">
+  <title>Does the chain add anything to the price? — BTC Pulse</title>
+  <link rel="stylesheet" href="../../viewer/articles.css">
+  <link rel="stylesheet" href="../../viewer/stage.css">
+  <script src="../../viewer/theme-boot.js"></script>
+  <script>
+    (function () {
+      function show(what) {
+        var problem = document.getElementById("problem");
+        if (!problem) return;
+        problem.hidden = false;
+        problem.textContent = "This article could not be built: " + what;
+      }
+      addEventListener("error", function (event) {
+        show(event.message || ("could not load " + (event.target && event.target.src)));
+      }, true);
+      addEventListener("unhandledrejection", function (event) {
+        show((event.reason && (event.reason.stack || event.reason.message)) || String(event.reason));
+      });
+    })();
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "WebPage",
+    "@id": "https://mihaipopescu1985.github.io/BTC_pulse/articles/does-the-chain-add-anything-to-the-price/",
+    "url": "https://mihaipopescu1985.github.io/BTC_pulse/articles/does-the-chain-add-anything-to-the-price/",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "BTC Pulse",
+      "url": "https://mihaipopescu1985.github.io/BTC_pulse/"
+    },
+    "mainEntity": {
+      "@type": "Article",
+      "headline": "Does the chain add anything to the price?",
+      "description": "The price's own past helps to tell how far it will travel tomorrow. We measured whether a prediction gets better when it also knows what happened on the Bitcoin network, with the rules for the answer written down first. It did not, for how far or for which way.",
+      "datePublished": "2026-12-30",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Claude Opus 5.6"
+    },
+    "reviewedBy": {
+      "@type": "Person",
+      "name": "Mihai Popescu"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="site">
+      <a class="name" href="../../viewer/index.html">BTC Pulse</a>
+      <nav>
+        <a href="../../viewer/index.html">Dashboard</a>
+        <a href="../../viewer/articles.html">Articles</a>
+        <a href="../../viewer/explore.html">Explorer</a>
+        <a href="../../viewer/catalog.html">Data</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
+    <div class="column">
+      <h1 id="title">Does the chain add anything to the price?</h1>
+      <p class="byline" id="byline">30 December 2026, by Claude Opus 5.6, reviewed by Mihai Popescu. Written against the data as it stood at commit <code>6a3ed7e</code>. <a href="../../viewer/index.html?data=6a3ed7e065be6a20989f310e51f31bf4a880fc28">See the charts as they were</a>.</p>
+
+      <p class="problem" id="problem" hidden></p>
+
+      <div class="video" id="video" hidden></div>
+
+      <article class="prose" id="prose"><p>Every bitcoin payment is written in a public record, the chain. In
+<a href="../does-the-price-move-first-or-the-chain/">another article</a> we asked whether the chain or the price
+moves first, and we could not show that either does. <strong>But the chain could still be useful.</strong> It may
+know something about tomorrow that the price does not already tell us.</p>
+<p>So we made two predictions of the same day. One knows only the price&#39;s past and the day of the
+week. The other also knows what the chain showed. <strong>With the chain, the prediction did not get better
+in any way that matters.</strong></p>
+<h2>What did we predict?</h2>
+<p><strong>Two things about the next day:</strong> how far the price travels, from its lowest to its highest, and
+which way it goes, and by how much.</p>
+<table>
+<thead>
+<tr>
+<th>Prediction</th>
+<th>What it knows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Price only</td>
+<td>The day of the week, and how far and which way the price went, as averages of the last 1, 7 and 28 days</td>
+</tr>
+<tr>
+<td>Price and chain</td>
+<td>All of that, and seven things about the chain on the day before</td>
+</tr>
+</tbody></table>
+<p><strong>The seven are the ones from the other article:</strong> how much bitcoin moved, how many transactions
+there were, what share of them were very large, what it cost to send, whether coins were split or
+merged, whether the largest holders gained or lost, and whether more addresses held bitcoin. Each is
+compared with its own last month.</p>
+<p>In that article, two of them looked a little more useful than the others. We used all seven, because
+these are nearly the same days. Picking the best ones after looking would make the chain seem better
+than it is.</p>
+<h2>How do we compare them?</h2>
+<p><strong>Each prediction learns only from the past.</strong> It looks at the days that are already over and finds
+the simple rule that fits them best. It keeps that rule for 28 days, with fresh
+figures every day, and then learns again. We judged
+2,660 days, from 18 September 2019 to
+29 December 2026.</p>
+<p><strong>Then we look at the errors.</strong> The error is how far the prediction was from what happened. Large
+misses count more: one that is twice as large counts four times. For how far the price travels, we use
+a scale on which a few extreme days do not decide everything.</p>
+<p><strong>The gain</strong> is how much smaller the error gets when the chain is added. Below
+zero, the chain made it worse.</p>
+<p><strong>Each gain comes with a range:</strong> the values that the true gain could reasonably have. We get it
+from how much the gain changes between 95 periods of 28 days. It decides the
+answer, and we take the first line that fits:</p>
+<ul>
+<li><strong>Yes:</strong> the whole range is above zero, the gain is 1% or more, and it is
+there in both halves of the period.</li>
+<li><strong>A little:</strong> the whole range is above zero, but the gain is below 1%, or it is
+missing in one half.</li>
+<li><strong>No:</strong> the whole range is below 1%. There may be a gain, but it is too small to
+matter.</li>
+<li><strong>Not clear:</strong> anything else.</li>
+</ul>
+<p>The 1% is our choice. We
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/does-the-chain-add-anything-to-the-price/QUESTION.md">wrote the rules down</a>
+and <a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/21438fd07db2e2cdaf9c970e3e0d0212c899cea1">saved them</a>
+before we made any prediction with the real data. We expected no gain for which way the price goes, and a small or an
+unclear one for how far it travels.</p>
+<details class="method"><summary>before(), from analysis.py, lines 220 to 224</summary><pre><code class="language-python">def before(values: numpy.ndarray, days: int) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;For each day, the average of the days before it. The day is not in it.&quot;&quot;&quot;
+    out = numpy.full(len(values), numpy.nan)
+    out[days:] = sliding_window_view(values, days)[:-1].mean(axis=1)
+    return out</code></pre></details>
+<details class="method"><summary>price_knows(), from analysis.py, lines 232 to 236</summary><pre><code class="language-python">def price_knows(far: numpy.ndarray, way: numpy.ndarray, weekday: numpy.ndarray) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;What the price alone says about each day before it begins.&quot;&quot;&quot;
+    return numpy.column_stack(
+        [numpy.ones(len(far))] + [weekday == day for day in range(1, 7)]
+        + [before(one, days) for one in (far, way) for days in PASTS]).astype(float)</code></pre></details>
+<details class="method"><summary>day_before(), from analysis.py, lines 227 to 229</summary><pre><code class="language-python">def day_before(values: numpy.ndarray) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;For each day, the day before it less the average of the 28 before that one.&quot;&quot;&quot;
+    return before(values - before(values, USUAL), 1)</code></pre></details>
+<details class="method"><summary>errors(), from analysis.py, lines 239 to 253</summary><pre><code class="language-python">def errors(known: numpy.ndarray, happened: numpy.ndarray, learn: int, judge: int,
+           ahead: int = 1) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;The average error in each period, learned again before each of them.
+
+    `happened` may be about several days, the last of them `ahead` - 1 days
+    later. Only what was over when the period began is learned from.
+    &quot;&quot;&quot;
+    out = []
+    for start in range(judge, len(happened), PERIOD):
+        past = slice(learn, start - ahead + 1)
+        fitted = numpy.linalg.lstsq(known[past], happened[past], rcond=None)[0]
+        period = slice(start, start + PERIOD)
+        # Nothing is judged whose days are not over when the data ends.
+        out.append(numpy.nanmean((happened[period] - known[period] @ fitted) ** 2))
+    return numpy.asarray(out)</code></pre></details>
+<details class="method"><summary>gain(), from analysis.py, lines 256 to 264</summary><pre><code class="language-python">def gain(less: numpy.ndarray, more: numpy.ndarray) -&gt; dict:
+    &quot;&quot;&quot;By what part the errors of the second are smaller than those of the first.&quot;&quot;&quot;
+    saved, whole = less - more, less.mean()
+    ends = stats.ttest_1samp(saved, 0).confidence_interval(1 - LEVEL)
+    middle = len(saved) // 2
+    return {&quot;gain&quot;: float(saved.mean() / whole),
+            &quot;low&quot;: float(ends.low / whole), &quot;high&quot;: float(ends.high / whole),
+            &quot;first_half&quot;: float(saved[:middle].mean() / less[:middle].mean()),
+            &quot;second_half&quot;: float(saved[middle:].mean() / less[middle:].mean())}</code></pre></details>
+<details class="method"><summary>answer(), from analysis.py, lines 267 to 272</summary><pre><code class="language-python">def answer(found: dict) -&gt; str:
+    &quot;&quot;&quot;The first line of the table in QUESTION.md that fits.&quot;&quot;&quot;
+    if found[&quot;low&quot;] &gt; 0:
+        both = found[&quot;first_half&quot;] &gt; 0 and found[&quot;second_half&quot;] &gt; 0
+        return &quot;yes&quot; if found[&quot;gain&quot;] &gt;= SIZE and both else &quot;a little&quot;
+    return &quot;no&quot; if found[&quot;high&quot;] &lt; SIZE else &quot;not clear&quot;</code></pre></details>
+<h2>The answer: no, for both</h2>
+<table>
+<thead>
+<tr>
+<th>With the chain added</th>
+<th>Gain</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>How far the price travels</td>
+<td>-0.1%</td>
+<td>-0.9% to 0.7%</td>
+</tr>
+<tr>
+<td>Which way it goes</td>
+<td>-0.5%</td>
+<td>-1.7% to 0.6%</td>
+</tr>
+</tbody></table>
+<p><strong>Both predictions got slightly worse, not better.</strong> Both ranges include zero, so we cannot say that
+the chain really hurts. A small loss is no surprise when there is little to learn. With seven more
+things to look at, a prediction can learn patterns that were only luck, and that alone can make it a
+little worse.</p>
+<p><strong>Neither half of the period shows a gain that matters.</strong> For how far, the gain was
+0.1% in the first and -0.2% in the
+second. For which way, it was -0.3% and
+-1.2%.</p>
+<p>For how far, we had expected a small gain or an unclear answer. We were wrong.</p>
+<h3>How far the price travels</h3>
+<p>The first row is the one we judged. The others were not judged, and are there to compare: each of the
+seven alone, and how much was traded on the market.</p>
+<figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="Predicting how far the price travels the next day: 2660 days, 2019-09-18 to 2026-12-29 (UTC). By how much the error gets smaller when the prediction also knows this, and the range in brackets. Below 0% it gets larger. All seven: −0.1% (−0.9% to 0.7%). Bitcoin moved: 0.4% (0.0% to 0.9%). Transactions: 0.0% (−0.3% to 0.2%). Very large ones: 0.3% (−0.2% to 0.8%). Fee rate: 0.0% (−0.3% to 0.3%). Splitting: −0.2% (−0.5% to 0.1%). Largest holders: 0.0% (−0.2% to 0.1%). Addresses: −0.1% (−0.3% to 0.1%). Market trading: 1.5% (0.3% to 2.6%). The dashed line, at 1.0%, is where a gain begins to matter."></div><p class="sub">Predicting how far the price travels the next day: 2660 days, 2019-09-18 to 2026-12-29 (UTC). By how much the error gets smaller when the prediction also knows this, and the range in brackets. Below 0% it gets larger. All seven: −0.1% (−0.9% to 0.7%). Bitcoin moved: 0.4% (0.0% to 0.9%). Transactions: 0.0% (−0.3% to 0.2%). Very large ones: 0.3% (−0.2% to 0.8%). Fee rate: 0.0% (−0.3% to 0.3%). Splitting: −0.2% (−0.5% to 0.1%). Largest holders: 0.0% (−0.2% to 0.1%). Addresses: −0.1% (−0.3% to 0.1%). Market trading: 1.5% (0.3% to 2.6%). The dashed line, at 1.0%, is where a gain begins to matter.</p></figure>
+<p><strong>None of the seven stands out.</strong> The best one is bitcoin moved, with a gain of
+0.4%. Its range just includes zero, and the best of seven
+always looks a little better than it is.</p>
+<h3>Which way the price goes</h3>
+<figure class="figure tall"><div class="plot" id="figure-2" role="img" aria-label="Predicting which way the price goes the next day: 2660 days, 2019-09-18 to 2026-12-29 (UTC). By how much the error gets smaller when the prediction also knows this, and the range in brackets. Below 0% it gets larger. All seven: −0.5% (−1.7% to 0.6%). Bitcoin moved: 0.0% (−0.1% to 0.1%). Transactions: −0.2% (−0.8% to 0.3%). Very large ones: −0.1% (−0.7% to 0.5%). Fee rate: −0.2% (−0.7% to 0.3%). Splitting: 0.0% (−0.4% to 0.4%). Largest holders: 0.0% (−0.2% to 0.2%). Addresses: 0.1% (−0.2% to 0.4%). Market trading: −0.1% (−0.1% to 0.0%). The dashed line, at 1.0%, is where a gain begins to matter."></div><p class="sub">Predicting which way the price goes the next day: 2660 days, 2019-09-18 to 2026-12-29 (UTC). By how much the error gets smaller when the prediction also knows this, and the range in brackets. Below 0% it gets larger. All seven: −0.5% (−1.7% to 0.6%). Bitcoin moved: 0.0% (−0.1% to 0.1%). Transactions: −0.2% (−0.8% to 0.3%). Very large ones: −0.1% (−0.7% to 0.5%). Fee rate: −0.2% (−0.7% to 0.3%). Splitting: 0.0% (−0.4% to 0.4%). Largest holders: 0.0% (−0.2% to 0.2%). Addresses: 0.1% (−0.2% to 0.4%). Market trading: −0.1% (−0.1% to 0.0%). The dashed line, at 1.0%, is where a gain begins to matter.</p></figure>
+<p>Here too, nothing stands out.</p>
+<h2>What does the price know by itself?</h2>
+<p><strong>About how far, a lot.</strong> Compared with always saying the average so far, the price&#39;s past and the day
+of the week make the error 48% smaller. This does not mean
+that the prediction is that much closer, because large misses count more. Two reasons are likely: wild
+days often follow wild days, and weekends are <a href="../are-weekends-quieter/">quieter</a>. So there is something
+to predict here, and we did not see the chain add to it.</p>
+<p><strong>About which way, nothing that we could see.</strong> The gain is
+-0.1%, and its range goes from
+-1.1% to 1.0%.</p>
+<h2>What about trading on the market?</h2>
+<p><strong>This one looked better than the chain.</strong> Trading on an exchange is mostly not written on the chain. When
+the prediction knows how much was traded the day before, its error for how far the price travels gets
+1.5% smaller. The range is above zero, and the gain is there in
+both halves of the period.</p>
+<p><strong>It is only a hint.</strong> This figure was not in the rules that we saved. We added it before we ran the
+analysis, and it is one of many that we looked at. It needs an article of its own. For which way the
+price goes, it did not help.</p>
+<p><strong>The chain did not help here either.</strong> We also gave the trading to both predictions, and then added the
+chain to one of them. The gain was -0.5% for how far and
+-0.5% for which way.</p>
+<h2>What if we look further ahead?</h2>
+<p>We also predicted the average of the next seven days. We did not judge it, because on made-up data this
+was mostly not clear, even when the chain did help.</p>
+<ul>
+<li><strong>How far:</strong> not clear. The gain is 0.1%, and its range goes
+from -1.8% to
+2.0%.</li>
+<li><strong>Which way:</strong> the chain made it worse. The gain is
+-2.4%, and its range goes from
+-4.6% to
+-0.2%.</li>
+</ul>
+<h2>What this cannot tell you</h2>
+<ul>
+<li><strong>That the chain never helps.</strong> Our &quot;no&quot; is about these predictions: one simple recipe with
+seven measures. A prediction also has to learn how to use the chain, and part of what the chain knows
+is lost on the way. Another recipe, or another measure, may do better.</li>
+<li><strong>Whether there is a small gain.</strong> We tried our rules on
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/does-the-chain-add-anything-to-the-price/QUESTION.md#what-the-rules-do-on-made-up-series">made-up data</a>.
+They never said &quot;yes&quot; when there was nothing. But when the chain knew only a little, they mostly said
+&quot;not clear&quot;, and sometimes &quot;no&quot;.</li>
+<li><strong>What happens within a day.</strong> We have one value for each day.</li>
+<li><strong>Whether anybody can earn from it.</strong> That has <a href="../what-counts-as-predicting-the-price/">its own rules</a>.</li>
+<li><strong>What news or other markets would add.</strong> They are not in our data.</li>
+</ul>
+</article>
+
+      <footer>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit 6a3ed7e, over 3,422 days ending 2026-12-29.</p>
+        <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
+        <p class="note" id="present-link" hidden></p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap" hidden>
+    <div class="stage" id="stage" role="img" aria-label=""></div>
+    <div class="stage-chrome" id="stage-chrome">
+      <div class="stage-controls" id="stage-controls" role="group" aria-label="Presentation">
+        <button id="stage-previous" type="button">Back</button>
+        <span class="stage-count" id="stage-count"></span>
+        <button id="stage-next" type="button">Next</button>
+        <button id="stage-leave" type="button">Leave</button>
+      </div>
+      <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
+    </div>
+  </div>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"gains","of":"how_far"}},{"id":"figure-2","spec":{"chart":"gains","of":"which_way"}}]</script>
+  <script type="module" src="../../viewer/article-live.js"></script>
+</body>
+</html>

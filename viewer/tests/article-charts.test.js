@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday, gains/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -347,4 +347,16 @@ test("a chart of the next day says which side of the price, and every figure", (
     + "1 is a perfect one. The figures are for the same day; after. Fee: 0.23, \u22120.04. "
     + "The dashed lines, at \u22120.1 and 0.1, are where a relation begins to matter.");
   assert.match(draw("which_way").why, /no figures for the next day/);
+});
+
+test("a chart of gains gives each with its range, and where one begins to matter", () => {
+  assert.deepEqual(readChartSpec('{"chart": "gains", "of": "which_way"}'), { chart: "gains", of: "which_way" });
+  assert.throws(() => readChartSpec('{"chart": "gains"}'), /a gains block says what about the price/);
+  const gains = { of: "9 days", size: 0.01, groups: { how_far: [["All", [-0.021, -0.0004, 0.007]], ["Fee", [0.002, 0.011, 0.02]]] } };
+  const draw = (of) => figureFor({ chart: "gains", of }, { published: null, results: { ...RESULTS, charts: { gains } } });
+  assert.equal(draw("how_far").about, "Predicting how far the price travels the next day: 9 days. By how much the "
+    + "error gets smaller when the prediction also knows this, and the range in brackets. Below 0% it gets larger. "
+    + "All: 0.0% (\u22122.1% to 0.7%). Fee: 1.1% (0.2% to 2.0%). "
+    + "The dashed line, at 1.0%, is where a gain begins to matter.");
+  assert.match(draw("which_way").why, /hold no gains/);
 });

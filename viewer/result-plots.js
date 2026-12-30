@@ -343,6 +343,53 @@ export function nextDayChart({ groups, kinds, size, width = 900 }) {
   });
 }
 
+/** A gain as it is read: percent with one decimal, and never a minus zero. */
+export function gained(share) {
+  const value = Number((share * 100).toFixed(1));
+  return `${value < 0 ? "\u2212" : ""}${Math.abs(value).toFixed(1)}%`;
+}
+
+/**
+ * How much smaller an error gets, one row for each thing that was added: a mark
+ * for the gain and a line for its range.
+ *
+ * The marks carry no figures, because the line would run through them; the
+ * sentence under the figure has them all.
+ *
+ * @param {Array<[string, [number, number, number]]>} groups  low, gain, high
+ * @param {number} size  from where a gain matters
+ */
+export function gainsChart({ groups, size, width = 900 }) {
+  const ends = groups.flatMap(([, [low, , high]]) => [low, high]);
+  const line = { silent: true, symbol: "none", label: { show: false } };
+  const option = marksByRow({
+    groups: groups.map(([name, [, gain]]) => [name, [gain]]),
+    kinds: ["gain"], width, line: size, written: gained, place: () => ({ show: false }),
+    axis: numberAxis({
+      format: (value) => `${value < 0 ? "\u2212" : ""}${Math.abs(Math.round(value * 100))}%`,
+      min: Math.floor(Math.min(0, ...ends) * 100) / 100,
+      max: Math.ceil(Math.max(size, ...ends) * 100) / 100,
+    }),
+  });
+  option.xAxis.interval = 0.01;
+  // A plain line: the default draws a dot that a range does not have.
+  option.legend.data = [{ name: "gain" }, { name: "range", icon: "path://M0,0h24v3h-24z" }];
+  option.series.push(...groups.map(([name, [low, , high]], index) => ({
+    // One name for them all, so that the legend has one entry.
+    name: "range", type: "line", symbol: "none", silent: true, z: 1,
+    data: [[low, name], [high, name]],
+    itemStyle: { color: token("--accent") },
+    lineStyle: { color: token("--accent"), width: 3 },
+    ...(index === 0 ? {
+      markLine: {
+        ...line, lineStyle: { color: token("--muted"), type: "solid", width: 1.5 },
+        data: [{ xAxis: 0 }],
+      },
+    } : {}),
+  })));
+  return option;
+}
+
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** A difference with its sign, and a minus that is as wide as the plus. */
