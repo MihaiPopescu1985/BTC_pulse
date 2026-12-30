@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   bandsChart, candleChart, compact, echartsReady, fitted, insideZoom, lineChart, precise,
 } from "../plots.js";
-import { neededChart, triesChart } from "../result-plots.js";
+import { callsChart, neededChart, triesChart } from "../result-plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -370,4 +370,18 @@ test("the money by tries is on a log axis around the line where holding is", () 
   // Nothing falls off either end.
   const far = draw([0.02, 30]).xAxis;
   assert.ok(far.min <= 0.02 && far.max >= 30);
+});
+
+test("the shares after each call are marks around a line at half", () => {
+  const draw = (values) => withTokens(() => callsChart({ groups: [["Weekdays", values]], kinds: ["large", "small"] }));
+  const { series, xAxis } = draw([60.4, 48.9]);
+  assert.deepEqual(series[0].markLine.data, [{ xAxis: 50 }]);
+  // A figure near the dashed line keeps to its own side of it.
+  assert.deepEqual(series.map((one) => one.data[0].label),
+    [{ position: "top" }, { position: "top", align: "right" }]);
+  assert.equal(series[0].label.formatter({ value: [60.4] }), "60%");
+  assert.ok(xAxis.min < 48.9 && xAxis.max > 60.4);
+  // Nothing falls off either end, and a share has both ends.
+  const far = draw([99, 1]).xAxis;
+  assert.deepEqual([far.min, far.max], [0, 100]);
 });

@@ -1,5 +1,36 @@
 {
-  "charts": {},
+  "charts": {
+    "calls": {
+      "groups": [
+        [
+          "All days",
+          [
+            56.024096385542165,
+            42.546385156749835
+          ]
+        ],
+        [
+          "Weekdays",
+          [
+            60.48918156161807,
+            48.92857142857142
+          ]
+        ],
+        [
+          "Weekends",
+          [
+            45.011600928074245,
+            26.410835214446955
+          ]
+        ]
+      ],
+      "kinds": [
+        "after “large”",
+        "after “small”"
+      ],
+      "of": "2018-08-17 to 2026-12-29 (UTC)"
+    }
+  },
   "meta": {
     "dataset_commit": "7de86c9f45cab9f3f228eff2127752413365fc8e",
     "first_day": "2017-08-17",
@@ -30,15 +61,23 @@
         "rule_right": 766
       },
       "large": {
+        "every_day": {
+          "after_large": 0.5602409638554217,
+          "after_small": 0.4254638515674984,
+          "days": 3057,
+          "of_all": 0.49133137062479554
+        },
         "weekdays": {
           "after_large": 0.6048918156161807,
           "after_small": 0.48928571428571427,
-          "days": 2183
+          "days": 2183,
+          "of_all": 0.5455794777828676
         },
         "weekends": {
           "after_large": 0.45011600928074247,
           "after_small": 0.26410835214446954,
-          "days": 874
+          "days": 874,
+          "of_all": 0.35583524027459956
         }
       }
     },
@@ -184,6 +223,11 @@
         "days": 363,
         "right": 0.5371900826446281
       }
+    },
+    "years_counted": {
+      "above_bar": 2,
+      "above_commoner": 5,
+      "all": 9
     }
   }
 }

@@ -297,6 +297,30 @@ export function triesChart({ groups, kinds, width = 900 }) {
 }
 
 /**
+ * How often a day was large after each call of a rule: one row for each sort of
+ * day, and a dashed line at half of the days.
+ *
+ * @param {Array<[string, number[]]>} groups  the days, and a percentage for each call
+ * @param {string[]} kinds
+ */
+export function callsChart({ groups, kinds, width = 900 }) {
+  const every = groups.flatMap(([, values]) => values);
+  return marksByRow({
+    groups, kinds, width, line: 50,
+    written: (value) => `${Math.round(value)}%`,
+    // Near the line a figure starts or ends at its mark, and so stays on its own side.
+    place: (value) => ({
+      position: "top", ...(Math.abs(value - 50) < 6 ? { align: value > 50 ? "left" : "right" } : {}),
+    }),
+    axis: numberAxis({
+      format: (value) => `${value}%`,
+      min: Math.max(0, Math.floor(Math.min(40, ...every) / 10) * 10),
+      max: Math.min(100, Math.ceil(Math.max(60, ...every) / 10) * 10 + 10),
+    }),
+  });
+}
+
+/**
  * Rows of marks, one mark for each kind, and a dashed line across them.
  *
  * @param {(value: number, index: number) => object} place  where the figure of a

@@ -31,7 +31,7 @@ import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import {
-  acfChart, histogramChart, lengthsChart, neededChart, sharesChart, times, triesChart,
+  acfChart, callsChart, histogramChart, lengthsChart, neededChart, sharesChart, times, triesChart,
   yearsChart,
 } from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
@@ -43,7 +43,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -67,6 +67,7 @@ const KEYS = {
   lengths: ["chart"],
   needed: ["chart"],
   tries: ["chart"],
+  calls: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -176,7 +177,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: "acf", of: spec.of };
   }
-  if (["shares", "years", "lengths", "needed", "tries"].includes(spec.chart)) return { chart: spec.chart };
+  if (["shares", "years", "lengths", "needed", "tries", "calls"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -454,6 +455,25 @@ function resultFigure(spec, results, { width }) {
       },
       about: `Money at the end for each 1 that holding bitcoin ends with, log scale: ${of}. `
         + `${lines.join(". ")}. ${note}. The dashed line is holding.`,
+      empty: false,
+      legend: true,
+    };
+  }
+
+  if (spec.chart === "calls") {
+    const { of, groups, kinds } = charts.calls ?? {};
+    if (!of || !Array.isArray(groups) || groups.length === 0
+      || !groups.every(([, values]) => values.length === kinds?.length)) {
+      return missing("its results hold no share of large days after each call.");
+    }
+    const lines = groups.map(([name, values]) =>
+      `${name}: ${values.map((value, k) => `${Math.round(value)}% (${kinds[k]})`).join(", ")}`);
+    return {
+      get option() {
+        return callsChart({ groups, kinds, width });
+      },
+      about: `How often a day moved more than usual, after each call of the rule: ${of}. `
+        + `${lines.join(". ")}. The dashed line is half of the days.`,
       empty: false,
       legend: true,
     };

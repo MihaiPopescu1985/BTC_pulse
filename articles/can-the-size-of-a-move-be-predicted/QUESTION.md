@@ -139,6 +139,10 @@ The check was added after seeing that result, and it decides nothing:
   the two was right (`scipy.stats.binomtest`);
 - how often both were right when they said the same.
 
+Counted for the text, from figures that were already there: in how many calendar
+years the rule was above that year's luck bar, and above always naming that year's
+more common answer.
+
 The check on made-up prices is part of `analysis.py`, so that a reader can run it:
 `python analysis.py tried`. It uses other random numbers than the table above, so
 it differs from it by a point or so, and by 3 points for the 60%.

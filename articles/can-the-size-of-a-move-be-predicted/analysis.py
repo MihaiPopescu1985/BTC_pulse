@@ -199,18 +199,19 @@ def beside_the_calendar(said: numpy.ndarray, weekday: numpy.ndarray,
                         large: numpy.ndarray) -> dict:
     """Whether the rule knows something the calendar does not.
 
-    `large` is how often a day was large after each call, apart for weekdays and
-    weekends. `apart` looks at the days on which the two said different things:
+    `large` is how often a day was large, in all and after each call, for every day
+    and apart for weekdays and weekends. `apart` looks at the days on which the two said different things:
     `p` is how often luck alone would split those at least as unevenly.
     """
     differ = said != weekday
     won = int((said == large)[differ].sum())
     return {
         "large": {
-            name: {"days": int(days.sum()),
+            name: {"days": int(days.sum()), "of_all": float(large[days].mean()),
                    "after_large": float(large[days & said].mean()),
                    "after_small": float(large[days & ~said].mean())}
-            for name, days in (("weekdays", weekday), ("weekends", ~weekday))
+            for name, days in (("weekdays", weekday), ("weekends", ~weekday),
+                               ("every_day", numpy.ones_like(weekday)))
         },
         "apart": {"days": int(differ.sum()), "rule_right": won,
                   "p": float(binomtest(won, int(differ.sum())).pvalue)},
@@ -236,6 +237,8 @@ def measure(changes: numpy.ndarray, days: list[str]) -> dict:
     years = numpy.array([day[:4] for day in days])
     weekday = numpy.array([date.fromisoformat(day).weekday() < 5 for day in days])
     main = score(said, large)
+    by_year = {f"year_{year}": score(said[years == year], large[years == year])
+               for year in sorted(set(years.tolist()))}
     return {
         "answer": answer(main["right"], main["bar"]),
         "rule": main,
@@ -253,10 +256,26 @@ def measure(changes: numpy.ndarray, days: list[str]) -> dict:
             "first": {**score(said[:half], large[:half]), "last_day": days[half - 1]},
             "second": {**score(said[half:], large[half:]), "first_day": days[half]},
         },
-        "years": {f"year_{year}": score(said[years == year], large[years == year])
-                  for year in sorted(set(years.tolist()))},
+        "years": by_year,
+        "years_counted": {
+            "all": len(by_year),
+            "above_bar": sum(one["right"] > one["bar"] for one in by_year.values()),
+            "above_commoner": sum(one["right"] > one["commoner"] for one in by_year.values()),
+        },
         "first_day": days[0],
         "rules": {"year": YEAR, "recent": RECENT, "wild": WILD, "enough": ENOUGH},
+    }
+
+
+def drawn(numbers: dict, last: str) -> dict:
+    """How often a day was large after each call, as the figure wants it."""
+    large = numbers["beside_calendar"]["large"]
+    return {
+        "of": f"{numbers['first_day']} to {last} (UTC)",
+        "kinds": ["after \u201clarge\u201d", "after \u201csmall\u201d"],
+        "groups": [[label, [100 * large[name]["after_large"], 100 * large[name]["after_small"]]]
+                   for label, name in (("All days", "every_day"), ("Weekdays", "weekdays"),
+                                       ("Weekends", "weekends"))],
     }
 
 
@@ -352,7 +371,7 @@ def main(out: Path | None = None) -> int:
         out or HERE / "results.json",
         rows=rows,
         numbers=numbers,
-        charts={},
+        charts={"calls": drawn(numbers, rows[-1][DAY_FIELD])},
         libraries={"numpy": numpy.__version__, "scipy": scipy.__version__},
         price_derived=True,
     )

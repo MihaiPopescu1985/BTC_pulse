@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -295,4 +295,16 @@ test("a chart of tries says the money of each, and what the last row is", () => 
   const short = { ...tries, groups: [["1 try", [0.1]]] };
   assert.match(figureFor({ chart: "tries" }, { published: null, results: { ...RESULTS, charts: { tries: short } } }).why,
     /no money by number of tries/);
+});
+
+test("a chart of calls says how often a day was large after each of them", () => {
+  assert.deepEqual(readChartSpec('{"chart": "calls"}'), { chart: "calls" });
+  const calls = { of: "2018 to 2026", kinds: ["after a", "after b"], groups: [["Weekdays", [60.4, 48.9]]] };
+  const figure = figureFor({ chart: "calls" }, { published: null, results: { ...RESULTS, charts: { calls } } });
+  assert.equal(figure.about, "How often a day moved more than usual, after each call of the rule: "
+    + "2018 to 2026. Weekdays: 60% (after a), 49% (after b). The dashed line is half of the days.");
+
+  const short = { ...calls, groups: [["Weekdays", [60]]] };
+  assert.match(figureFor({ chart: "calls" }, { published: null, results: { ...RESULTS, charts: { calls: short } } }).why,
+    /no share of large days/);
 });

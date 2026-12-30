@@ -146,8 +146,12 @@ def test_the_rule_and_the_calendar_are_compared_where_they_differ(analysis):
     weekday = numpy.asarray([True, True, True, False, False, False])
     large = numpy.asarray([True, False, False, False, True, True])
     found = analysis.beside_the_calendar(said, weekday, large)
-    assert found["large"]["weekdays"] == {"days": 3, "after_large": 0.5, "after_small": 0.0}
-    assert found["large"]["weekends"] == {"days": 3, "after_large": 1.0, "after_small": 0.5}
+    assert found["large"]["weekdays"] == {
+        "days": 3, "of_all": 1 / 3, "after_large": 0.5, "after_small": 0.0}
+    assert found["large"]["weekends"] == {
+        "days": 3, "of_all": 2 / 3, "after_large": 1.0, "after_small": 0.5}
+    assert found["large"]["every_day"] == {
+        "days": 6, "of_all": 0.5, "after_large": 2 / 3, "after_small": 1 / 3}
     # They differ on the third and the fifth day, and the rule is right on both.
     assert found["apart"] == {"days": 2, "rule_right": 2, "p": 0.5}
     assert (found["agree"]["days"], found["agree"]["right"]) == (4, 0.5)
@@ -172,3 +176,13 @@ def test_the_days_are_the_ones_the_question_names():
     assert (numbers["first_day"], numbers["rule"]["days"]) == ("2018-08-17", 3057)
     assert sum(half["days"] for half in numbers["halves"].values()) == 3057
     assert sum(year["days"] for year in numbers["years"].values()) == 3057
+
+
+def test_the_figure_draws_the_shares_the_text_cites():
+    results = json.loads(RESULTS.read_text("utf-8"))
+    large = results["numbers"]["beside_calendar"]["large"]
+    assert [label for label, _ in results["charts"]["calls"]["groups"]] == [
+        "All days", "Weekdays", "Weekends"]
+    for (_, values), name in zip(results["charts"]["calls"]["groups"],
+                                 ("every_day", "weekdays", "weekends")):
+        assert values == [100 * large[name]["after_large"], 100 * large[name]["after_small"]]
