@@ -31,8 +31,8 @@ import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import {
-  acfChart, callsChart, histogramChart, lengthsChart, neededChart, sharesChart, times, triesChart,
-  yearsChart,
+  acfChart, callsChart, histogramChart, lengthsChart, neededChart, sharesChart, signed, times,
+  triesChart, WEEKDAYS, weekdaysChart, yearsChart,
 } from "./result-plots.js";
 import { writeSearch } from "./url-state.js";
 
@@ -43,7 +43,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -68,6 +68,7 @@ const KEYS = {
   needed: ["chart"],
   tries: ["chart"],
   calls: ["chart"],
+  weekdays: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -177,7 +178,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: "acf", of: spec.of };
   }
-  if (["shares", "years", "lengths", "needed", "tries", "calls"].includes(spec.chart)) return { chart: spec.chart };
+  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -475,6 +476,26 @@ function resultFigure(spec, results, { width }) {
       about: `How often a day moved more than usual, after each call of the rule: ${of}. `
         + `${lines.join(". ")}. The dashed line is half of the days.`,
       empty: false,
+      legend: true,
+    };
+  }
+
+  if (spec.chart === "weekdays") {
+    const { of, groups } = charts.weekdays ?? {};
+    if (!of || !Array.isArray(groups) || groups.length === 0
+      || !groups.every(([, values]) => values.length === WEEKDAYS.length)) {
+      return missing("its results hold no seven days for each measure.");
+    }
+    const lines = groups.map(([name, values]) =>
+      `${name}: ${values.map((value, k) => `${WEEKDAYS[k]} ${signed(value)}`).join(", ")}`);
+    return {
+      get option() {
+        return weekdaysChart({ groups, width });
+      },
+      about: `Each day against the average of its own week, in percent: ${of}. `
+        + `${lines.join(". ")}.`,
+      empty: false,
+      // No legend, but four small charts need the height of one that has it.
       legend: true,
     };
   }

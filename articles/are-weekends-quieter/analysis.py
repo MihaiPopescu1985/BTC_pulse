@@ -263,7 +263,15 @@ def shuffled(weeks: numpy.ndarray) -> dict:
     return {"times": SHUFFLES, "found": int(found), "share": found / SHUFFLES}
 
 
-def one_measure(weeks: numpy.ndarray) -> dict:
+def by_year(weeks: numpy.ndarray, mondays: list[str]) -> dict:
+    """The ratio of each year, a week belonging to the year of its Monday."""
+    gaps = weekend_against_weekdays(weeks)
+    years = numpy.asarray([monday[:4] for monday in mondays])
+    return {str(year): float(numpy.exp(gaps[years == year].mean()))
+            for year in numpy.unique(years)}
+
+
+def one_measure(weeks: numpy.ndarray, mondays: list[str]) -> dict:
     """Everything said about one measure."""
     whole = ratio(weeks)
     middle = len(weeks) // 2
@@ -271,11 +279,13 @@ def one_measure(weeks: numpy.ndarray) -> dict:
     lower = int((weekend_against_weekdays(weeks) < 0).sum())
     return {
         **whole,
-        "less": 1 - whole["ratio"],
-        "halves": {"first": first["ratio"], "second": second["ratio"]},
+        "less": {"size": 1 - whole["ratio"],
+                 "from": 1 - whole["high"], "to": 1 - whole["low"]},
+        "halves": {"first": first, "second": second},
         "result": result(whole["ratio"], whole["low"], whole["high"],
                          (first["ratio"], second["ratio"])),
         "how_often": {"weeks": lower, "share": lower / len(weeks)},
+        "years": by_year(weeks, mondays),
         "days": days_in_order(weeks),
         "shuffled": shuffled(weeks),
     }
@@ -283,12 +293,28 @@ def one_measure(weeks: numpy.ndarray) -> dict:
 
 def measure(rows: list[dict]) -> dict:
     """Every figure the article may quote."""
-    measures = {name: one_measure(by_week(rows, name)) for name in MEASURES}
+    mondays = [row[DAY_FIELD] for row in rows[::len(DAYS)]]
+    measures = {name: one_measure(by_week(rows, name), mondays) for name in MEASURES}
     return {
-        "weeks": len(rows) // len(DAYS),
+        "weeks": len(mondays),
+        "second_half_from": mondays[len(mondays) // 2],
         "limits": {"less": LESS, "more": MORE},
         "measures": measures,
         "answer": answer([one["result"]["name"] for one in measures.values()]),
+    }
+
+
+def weekdays(numbers: dict, rows: list[dict]) -> dict:
+    """The seven days of each measure, as the article's figure draws them."""
+    names = {"amount": "Bitcoin moved", "fee_rate": "Fee rate",
+             "distance": "Price distance", "transactions": "Transactions"}
+    first, last = rows[0][DAY_FIELD], rows[-1][DAY_FIELD]
+    return {
+        "of": f"{numbers['weeks']} weeks, {first} to {last} (UTC)",
+        "groups": [
+            [name, [100 * (numbers["measures"][key]["days"]["levels"][day] - 1) for day in DAYS]]
+            for key, name in names.items()
+        ],
     }
 
 
@@ -364,7 +390,7 @@ def main(out: Path | None = None) -> int:
         out or HERE / "results.json",
         rows=rows,
         numbers=numbers,
-        charts={},
+        charts={"weekdays": weekdays(numbers, rows)},
         libraries={
             "numpy": numpy.__version__,
             "statsmodels": statsmodels.__version__,

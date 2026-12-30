@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   bandsChart, candleChart, compact, echartsReady, fitted, insideZoom, lineChart, precise,
 } from "../plots.js";
-import { callsChart, neededChart, triesChart } from "../result-plots.js";
+import { callsChart, neededChart, triesChart, weekdaysChart } from "../result-plots.js";
 
 test("an axis label is short enough to be one", () => {
   assert.equal(compact(0.5), "0.5");
@@ -384,4 +384,17 @@ test("the shares after each call are marks around a line at half", () => {
   // Nothing falls off either end, and a share has both ends.
   const far = draw([99, 1]).xAxis;
   assert.deepEqual([far.min, far.max], [0, 100]);
+});
+
+test("the weekdays of every measure are on one scale, with the weekend apart", () => {
+  const { series, yAxis, grid } = withTokens(() => weekdaysChart({
+    groups: [["Fee", [-6, 5, 12, 16, 21, -9, -29]], ["Price", [17, 9, 14, 12, 10, -34, -16]]],
+  }));
+  assert.equal(grid.length, 2);
+  assert.deepEqual(yAxis.map(({ min, max }) => [min, max]), [[-40, 40], [-40, 40]]);
+  const looks = series[0].data.map((day) => day.itemStyle.opacity);
+  assert.equal(new Set(looks.slice(0, 5)).size, 1);
+  assert.notEqual(looks[4], looks[5]);
+  // A figure stands at the far end of its bar, whichever way that goes.
+  assert.deepEqual(series[0].data.slice(0, 2).map((day) => day.label.position), ["bottom", "top"]);
 });

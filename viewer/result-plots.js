@@ -320,6 +320,67 @@ export function callsChart({ groups, kinds, width = 900 }) {
   });
 }
 
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** A difference with its sign, and a minus that is as wide as the plus. */
+export const signed = (value) => {
+  const whole = Math.round(value);
+  return whole === 0 ? "0" : `${whole > 0 ? "+" : "\u2212"}${Math.abs(whole)}`;
+};
+
+/**
+ * The seven days of each measure against their week: four small charts on one
+ * scale, two by two, with the weekend in the darker colour.
+ *
+ * @param {Array<[string, number[]]>} groups  the measure, and a percentage above
+ *   or below the week's average for each day, Monday first
+ */
+export function weekdaysChart({ groups, width = 900 }) {
+  const narrow = width < 480;
+  const every = groups.flatMap(([, values]) => values);
+  const step = 20;
+  const min = Math.floor(Math.min(0, ...every) / step) * step;
+  const max = Math.ceil(Math.max(0, ...every) / step) * step;
+  const rows = Math.ceil(groups.length / 2);
+  const side = (index) => index % 2;
+  const down = (index) => Math.floor(index / 2);
+  const ink = { color: token("--muted"), fontSize: narrow ? 11 : 12 };
+  return {
+    ...frame(),
+    tooltip: { show: false },
+    title: groups.map(([name], index) => ({
+      text: name, left: side(index) ? "52%" : 0, top: `${(100 * down(index)) / rows}%`,
+      padding: 0, textStyle: { color: token("--ink"), fontSize: 14, fontWeight: 600 },
+    })),
+    grid: groups.map((_, index) => ({
+      left: side(index) ? "52%" : 0, width: "48%",
+      top: `${(100 * down(index)) / rows + 9}%`, height: `${100 / rows - 20}%`,
+    })),
+    xAxis: groups.map((_, index) => ({
+      type: "category", gridIndex: index, data: WEEKDAYS,
+      axisTick: { show: false },
+      // The names stand under the chart and the line at the week's average.
+      axisLine: { onZero: true, lineStyle: { color: token("--muted") } },
+      axisLabel: { ...ink, interval: 0, margin: 14, ...(narrow ? { formatter: (day) => day[0] } : {}) },
+    })),
+    // No numbers on the scale: every bar carries its own.
+    yAxis: groups.map((_, index) => ({ type: "value", gridIndex: index, min, max, show: false })),
+    dataZoom: [],
+    series: groups.map(([name, values], index) => ({
+      name, type: "bar", xAxisIndex: index, yAxisIndex: index, barWidth: "70%",
+      data: values.map((value, day) => ({
+        value,
+        itemStyle: { color: token("--accent"), opacity: day < 5 ? 0.35 : 1 },
+        label: { position: value < 0 ? "bottom" : "top" },
+      })),
+      label: {
+        show: true, color: token("--ink"), opacity: 1, fontSize: narrow ? 10 : 13, distance: 3,
+        formatter: ({ value }) => signed(value),
+      },
+    })),
+  };
+}
+
 /**
  * Rows of marks, one mark for each kind, and a dashed line across them.
  *

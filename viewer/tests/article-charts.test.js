@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -307,4 +307,13 @@ test("a chart of calls says how often a day was large after each of them", () =>
   const short = { ...calls, groups: [["Weekdays", [60]]] };
   assert.match(figureFor({ chart: "calls" }, { published: null, results: { ...RESULTS, charts: { calls: short } } }).why,
     /no share of large days/);
+});
+
+test("a chart of weekdays says every day of every measure", () => {
+  assert.deepEqual(readChartSpec('{"chart": "weekdays"}'), { chart: "weekdays" });
+  const weekdays = { of: "9 weeks", groups: [["Fee", [-6, 5, 12, 16, 21.4, -9, -0.2]]] };
+  const draw = (charts) => figureFor({ chart: "weekdays" }, { published: null, results: { ...RESULTS, charts } });
+  assert.equal(draw({ weekdays }).about, "Each day against the average of its own week, in percent: "
+    + "9 weeks. Fee: Mon \u22126, Tue +5, Wed +12, Thu +16, Fri +21, Sat \u22129, Sun 0.");
+  assert.match(draw({ weekdays: { ...weekdays, groups: [["Fee", [1, 2]]] } }).why, /no seven days/);
 });

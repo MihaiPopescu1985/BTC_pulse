@@ -131,3 +131,19 @@ def test_weeks_that_do_not_start_on_monday_are_refused(analysis):
     rows = [{"date": f"2026-12-{day:02d}", "amount": 1.0} for day in range(1, 8)]
     with pytest.raises(analysis.DataProblem):
         analysis.by_week(rows, "amount")
+
+
+def test_a_week_belongs_to_the_year_of_its_monday(analysis):
+    numpy = analysis.numpy
+    weeks = numpy.log([[1.0] * 5 + [0.5] * 2, [1.0] * 5 + [2.0] * 2])
+    years = analysis.by_year(weeks, ["2024-12-30", "2025-01-06"])
+    assert years == {"2024": pytest.approx(0.5), "2025": pytest.approx(2.0)}
+
+
+def test_the_figure_draws_the_days_the_results_hold(analysis):
+    results = json.loads(RESULTS.read_text("utf-8"))
+    groups = dict(results["charts"]["weekdays"]["groups"])
+    levels = results["numbers"]["measures"]["fee_rate"]["days"]["levels"]
+    assert groups["Fee rate"] == [
+        pytest.approx(100 * (levels[day] - 1)) for day in analysis.DAYS]
+    assert len(groups) == 4
