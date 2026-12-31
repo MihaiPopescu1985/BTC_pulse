@@ -325,7 +325,8 @@ export function callsChart({ groups, kinds, width = 900 }) {
  * and beside the same day: one row for each measure of the chain.
  *
  * The marks carry no figures: three of them often stand on each other, and the
- * sentence under the figure has them all.
+ * sentence under the figure has them all. It also draws how strongly each measure
+ * feels a force, which is the same picture: a few marks from -1 to 1 in a row.
  *
  * @param {Array<[string, number[]]>} groups
  * @param {number} size  from where a relation matters, in either direction

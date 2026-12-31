@@ -43,12 +43,15 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
 /** What about the price a `nextday` or a `gains` chart is about. */
 export const PRICE_SIDES = { how_far: "how far the price travels", which_way: "which way the price goes" };
+
+/** Which force a `felt` chart is about, by the name the analysis gave it. */
+export const FORCES = { market: "the market's force", chain: "the network's force" };
 
 const ALL = [...CHART_NAMES, ...RESULT_CHARTS];
 
@@ -76,6 +79,7 @@ const KEYS = {
   pairs: ["chart"],
   nextday: ["chart", "of"],
   gains: ["chart", "of"],
+  felt: ["chart", "of"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -189,6 +193,13 @@ function readResultSpec(spec, where) {
     if (!Object.hasOwn(PRICE_SIDES, spec.of ?? "")) {
       throw new ArticleError(`${where}: a ${spec.chart} block says what about the price, as "of". `
         + `There are ${Object.keys(PRICE_SIDES).join(", ")}.`);
+    }
+    return { chart: spec.chart, of: spec.of };
+  }
+  if (spec.chart === "felt") {
+    if (!Object.hasOwn(FORCES, spec.of ?? "")) {
+      throw new ArticleError(`${where}: a felt block says which force, as "of". `
+        + `There are ${Object.keys(FORCES).join(", ")}.`);
     }
     return { chart: spec.chart, of: spec.of };
   }
@@ -509,6 +520,27 @@ function resultFigure(spec, results, { width }) {
       },
       about: `The chain and ${PRICE_SIDES[spec.of]}: ${of}. 0 is no relation and 1 is a perfect one. `
         + `The figures are for ${kinds.join("; ")}. ${lines.join(". ")}. The dashed lines, at \u2212${size} and ${size}, are where a relation begins to matter.`,
+      empty: false,
+      legend: true,
+    };
+  }
+
+  if (spec.chart === "felt") {
+    const { kinds, size, groups: forces } = charts.felt ?? {};
+    const groups = forces?.[spec.of];
+    if (!size || !Array.isArray(groups) || groups.length === 0
+      || !groups.every(([, values]) => values.length === kinds?.length)) {
+      return missing("its results do not say who feels this force.");
+    }
+    const lines = groups.map(([name, values]) =>
+      `${name}: ${values.map(agreed).join(", ")}`);
+    return {
+      get option() {
+        return nextDayChart({ groups, kinds, size, width });
+      },
+      about: `How strongly each measure feels ${FORCES[spec.of]}. 0 is not at all and 1 is completely; `
+        + `below 0 the measure falls when the force is strong. The figures are for ${kinds.join("; ")}. `
+        + `${lines.join(". ")}. The dashed lines, at \u2212${size} and ${size}, are where we say that a measure feels it.`,
       empty: false,
       legend: true,
     };

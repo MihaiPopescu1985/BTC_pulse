@@ -347,6 +347,21 @@ def measure(values: pandas.DataFrame, direction: numpy.ndarray) -> dict:
     return results
 
 
+NAMES = {"range": "Price distance", "traded": "Traded", "moved": "Bitcoin moved",
+         "transactions": "Transactions", "fee_rate": "Fee rate", "merged": "Merging"}
+
+
+def who_feels(numbers: dict) -> dict:
+    """The two forces of the older days, beside the most alike ones of the closed days."""
+    return {
+        "kinds": ["up to 2022", "from 2023 on"],
+        "size": FEELS,
+        "groups": {
+            side: [[NAMES[name], [force["older"][name], force["closed"][name]]] for name in MEASURES]
+            for side, force in zip(("market", "chain"), numbers["forces"], strict=True)},
+    }
+
+
 # --- the results -------------------------------------------------------------
 
 # --- writer v3 ---------------------------------------------------------------
@@ -416,11 +431,12 @@ def main(out: Path | None = None) -> int:
     """Compute everything the article claims, and write it down."""
     pinned()
     values, direction = measures()
+    numbers = measure(values, direction)
     results = write(
         out or HERE / "results.json",
         rows=[{DAY_FIELD: day} for day in values.index],
-        numbers=measure(values, direction),
-        charts={},
+        numbers=numbers,
+        charts={"felt": who_feels(numbers)},
         libraries={
             "numpy": numpy.__version__,
             "pandas": pandas.__version__,

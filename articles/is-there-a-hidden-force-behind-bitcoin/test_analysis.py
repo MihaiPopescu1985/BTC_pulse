@@ -142,3 +142,37 @@ def test_forces_that_were_put_in_are_found(analysis, monkeypatch, loads, forces,
         analysis.pandas.DataFrame(values, index=days, columns=list(analysis.MEASURES)))
     assert (found["days"]["older"]["n"], found["days"]["closed"]["n"]) == (1872, 1460)
     assert found["confirmed"] == forces and found["answer"]["line"] == line
+
+
+def test_what_the_text_says_in_words_is_in_the_results():
+    """No citation holds these sentences to the figures, so this does."""
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    assert held["answer"]["name"] == "separate forces"
+    assert (held["confirmed"], held["shared"], held["how_many_is_answered"]) == (1, 0, False)
+    market, chain = held["forces"]
+    assert market["confirmed"] and not chain["confirmed"]
+    assert market["felt_by"] == ["range", "traded"]
+    network = ("moved", "transactions", "fee_rate", "merged")
+    limit = held["limits"]["feels"]
+    # Weakly, and most in another place each time. Later alone, it would be shared.
+    assert max(network, key=lambda name: abs(market["older"][name])) == "fee_rate"
+    assert max(network, key=lambda name: abs(market["closed"][name])) == "moved"
+    assert all(abs(market["older"][name]) < limit for name in network)
+    assert market["closed"]["moved"] >= limit
+    assert min(market[part]["moved"] for part in ("older", "closed")) >= 0.2
+
+    assert max(network, key=lambda name: abs(chain["older"][name])) == "transactions"
+    assert max(network, key=lambda name: abs(chain["closed"][name])) == "merged"
+    assert chain["closed"]["merged"] < 0 < chain["closed"]["transactions"]
+    before, after = (held["correlations"][part]["transactions"] for part in ("older", "closed"))
+    assert before["moved"] > 0.2 and before["fee_rate"] > 0.2
+    assert after["moved"] < 0 and after["merged"] < -0.5
+
+    for part in ("older", "closed"):
+        told = market["described"][part]
+        assert told["memory"]["1"] > 0.5 and abs(told["memory"]["30"]) < 0.2
+        assert abs(told["direction"]) < 0.01
+    for other in held["other_weeks"].values():
+        assert other["answer"] == held["answer"] and other["confirmed"] == 1
+        assert other["forces"][0]["confirmed"]
+        assert other["forces"][0]["felt_by"] == ["range", "traded"]
