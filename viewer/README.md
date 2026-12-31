@@ -92,12 +92,16 @@ lives, and it is pure: the round trip is tested without a browser, and the page
 owns `history.replaceState`.
 
 A parameter is described once -- how it reads, and whether it is a list -- and
-a page names the parameters it has. The dashboard holds its period, which
-charts in which order, the scale and the window the similarity search asks
-about; the explorer holds its period, its series, the layout, the two
+a page names the parameters it has. The dashboard holds its period, the
+scale and the window the similarity search asks about; the explorer holds its period, its series, the layout, the two
 overlays and whether the series are drawn against the past year. Both hold `data`, the commit the datasets are read from. Anything at
 its default is left out, so a short link means nothing was chosen and a long
 one means something was.
+
+The dashboard once drew six charts, and articles and copied links still name
+them. It draws the price. `moved.js` turns a link to another one into the
+explorer's link to the same series, with its period, scale and commit, and the
+page sends the reader there.
 
 The explorer's series are the awkward ones: they are worked out in the browser
 from files `url-state.js` never reads, and the table that could check them does
@@ -106,8 +110,8 @@ which ones it could not find. `candles` is the candlestick, which is not a
 series in the table at all but four of them drawn as one.
 
 The scale is in that link too, and means something slightly different here
-than on the dashboard: there it is an instruction, because its charts of
-prices, counts and fee rates can all take a log axis. Here it is a preference. A log axis
+than on the dashboard: there it is an instruction, because a price can always
+take a log axis. Here it is a preference. A log axis
 has no zero and most of this table reaches one -- a z-score is signed by
 construction, a return is negative half the time -- so each chart does what it
 can with it and its subtitle names what it did and which series stopped it. A
@@ -226,17 +230,20 @@ Three things an article may write that ordinary Markdown does not:
   a small chart for each measure, `agreement`, how well each length says
   what the next days are like, `pairs`, how many pairs of indicators are how
   alike, `nextday`, what the price and the chain say about each other's next
-  day, and `gains`, how much smaller an error gets with something more known,
-  with its range -- these two take `of`, either `how_far` or `which_way`. A result chart
+  day, `gains`, how much smaller an error gets with something more known,
+  with its range -- these two take `of`, either `how_far` or `which_way` -- and
+  `felt`, how strongly each measure feels a hidden force, `of` the `market` or
+  the `chain`. A result chart
   takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.
 
   No chart in an article zooms: the period is the author's, and it is part of
   the sentence around it. One drawn from the datasets carries a link to the
-  same window on the dashboard, where it can be moved. One drawn from the
-  results does not: there is nothing to move, and no chart on the dashboard
-  that shows the same thing.
+  same window, where it can be moved: the price on the dashboard, and the other
+  charts in the explorer, which the dashboard passes them on to. One drawn from the
+  results does not: there is nothing to move, and no other chart that shows the
+  same thing.
 
 - **A ```method block**, replaced by the function it names, folded away:
 
@@ -278,7 +285,7 @@ catalog.html      what each dataset holds. Not written here and not edited
 base.css          what every page is made of: the frame, the type, the header,
                   controls, panels; imports tokens.css
 tokens.css        the only place a colour is written
-dashboard.css     key figures, controls, chart panels, the search's table
+dashboard.css     key figures, the forecast's sentence, the search's table
 articles.css      the full-width column, the list, a figure, the video facade
 catalog.css       one panel per dataset, and the long addresses in them
 explore.css       the explorer's own sizes: the picker, the filter, the plot;
@@ -287,14 +294,10 @@ explore.css       the explorer's own sizes: the picker, the filter, the plot;
 data.js           fetching, parsing and validating the datasets
 url-state.js      the URL, which is the whole view state, for both of the
                   pages that have one
+moved.js          where a link to a chart the dashboard no longer draws goes
 periods.js        the period presets and their arithmetic
 buckets.js        grouping days into weeks and months for the charts of bands
 bands.js          the stacked chart's points, and the tooltip that reads them
-addresses.js      how the bitcoin is spread over addresses, and the two
-                  measures its chart can draw
-coins.js          whether bitcoin was being split into more coins or merged
-fees.js           whether a day's fee rate was high or low, against the year
-                  before it
 forecast.js       the chance of the day, and its score beside two simpler rules
 similar.js        earlier windows whose candles resembled a chosen one,
                   and the sentence that says what was ranked against what

@@ -880,6 +880,16 @@ moves with it.
 
 **What it is not.** It does not say up or down, and it is not a way to earn money.
 
+## Phase 15 — The hidden force
+
+Chosen by the maintainer on 2026-12-31 from the ideas in "Where to go next", where
+the thinking behind it is. The other ideas there follow one by one.
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 15.1 | Article: is there a hidden force behind Bitcoin's price and chain, and how many are there? | DONE 2026-12-31 | `is-there-a-hidden-force-behind-bitcoin`. The rules were accepted by the maintainer on 2026-12-31. **Measured 2026-12-31: separate forces, and at least one.** The one confirmed is felt by how far the price travels and how much is traded, and by nothing on the chain in both parts of the days. The chain has one of its own in each part, but not the same one. The text was reviewed cold on 2026-12-31 and corrected, and accepted by the maintainer. The reviewer's main point: the rules can miss a weak force that both share, and this was close |
+| 15.2 | Article: what is it like? How long it lasts, how it starts and how it fades | TODO | Only if 15.1 finds one |
+
 ## Bugs
 
 Found on the live site, not yet fixed. A row leaves here when the fix and a
@@ -919,6 +929,138 @@ below.
 | Mini-charts of the matched windows in the similarity table | IDEA 2026-12-23 | The strongest of the 2026-12-23 review's suggestions, and the one it thought would bring people back: ten rows of dates and two decimals, where the thing being matched is a shape nobody is shown. Each row already links to its window on the dashboard, so the shape exists; what is missing is seeing the ten together |
 | A report on one finished day: what was special about it, and what was ordinary | PARKED 2026-12-27 | Waits for two things: the article in the row below, and datasets made from the spent coins, because price, transaction count and amounts alone would make the reports repeat themselves. Where it would live is open: a page of the viewer, a separate app, or videos. Learned from a trial that was not kept: only a finished day can be compared, so it is about yesterday at the latest; amounts must be compared with the same weekday, because weekends are regularly quieter; it must be able to say "an ordinary day"; and the data says what happened, never why |
 | Article: what makes a day special, and why most days are not | IDEA 2026-12-27 | Comes before the report above, which needs its definition. The trap is counting: with a dozen measures, most days are extreme in at least one of them by chance, so "special" has to be defined before looking and its base rate stated |
+
+### Where to go next: open ideas, 2026-12-30
+
+A brainstorm, written down so that it is not lost. **The hidden force
+was chosen on 2026-12-31 and is Phase 15; nothing else here is planned yet.** An idea that is chosen becomes a phase, with its rules written
+before its days are looked at.
+
+The aim they share: the data is public, and so is what was tried with it. Nobody,
+person or AI agent, should have to compute the datasets again or walk a road
+that is already known to be closed.
+
+| Idea | In one line | Needs |
+|---|---|---|
+| The hidden force | Describe what pushes the price and the chain from its effects, without naming it | The datasets we have |
+| Outside influence | If something outside the chain moves the price, what traces would it leave? | A list of dates first; hourly and other markets' prices later |
+| Conjectures | Exact statements that seem true and are not proven, with a public score | The datasets we have |
+| The map of paths | One short list of everything tried, including what failed | Nothing new |
+| A local assistant | A program people and AI agents run themselves, which answers questions from the data | A first version without AI |
+
+They could join: the forces suggest conjectures, new days judge them, and the
+map remembers which ones broke.
+
+#### The hidden force
+
+Objects fall and nothing is seen to pull them, so there is a force, and it can be
+described before it is understood. The first question is how the price would move
+if nothing pulled it. The usual answer is random steps; what does not fit that is
+the trace of the force.
+
+What our articles suggest so far, to be tested and not assumed: no sign of
+tomorrow's direction, a strength with memory (wild days follow wild days), weaker
+at weekends, and felt by the price and the chain on the same day.
+
+Whether it is one force or several is to be measured:
+
+1. Take away what is known: the slow growth and the weekly rhythm.
+2. Count the hidden causes behind how the daily measures move together, with
+   factor analysis from a pinned library, and count them on shuffled days too.
+3. See which measures feel each one.
+4. Describe each one: when it was strong, how long it lasts, how it fades.
+5. Look for the same ones in years kept closed until then.
+
+- **Trap: arithmetic.** Some measures are tied by how they are made, as more
+  transactions usually mean more coins created. That would look like a force.
+- **Trap: a force can always be invented that fits the past.** It means something
+  only if it tells us something we have not looked at yet.
+- Finding no more than shuffled days give is an answer too.
+
+Possible first article: "Is there a hidden force behind Bitcoin's price and
+chain, and how many are there?"
+
+#### Outside influence
+
+Our articles did not show that the price is detached from the chain. They showed
+that, day by day and with the measures we have, the chain says little about the
+next day. An outside influence is plausible and not demonstrated. "Outside" can
+also mean two places: the wider economy, or the crypto market itself (futures,
+forced sales).
+
+| Trace | What we think of it |
+|---|---|
+| Trading volume knows something about tomorrow | Weak. The hint in 14.4 did not hold for the question of 14.7, and volume is the market itself |
+| The price moves with stocks, the dollar or gold | Needs new data, and licences checked first. Shows a link, not who moves whom |
+| The clock: large moves gather at certain hours | The strongest. Needs hourly prices |
+| The chain reacts and does not lead | Fits what we saw, but would look the same if the cause were inside the crypto market |
+| Quieter weekends | Already measured, and does not separate them: both the price and the chain are quieter |
+
+- **A small first step:** does the price travel further on days when the US
+  central bank announces its interest rate? The dates are public and set in
+  advance, so nobody can pick them afterwards. There are about eight a year,
+  around 75 since 2017: enough to see a large effect and not a small one.
+- **Explore on the older years only**, and keep the recent ones closed until the
+  rules are written. Otherwise the test confirms what was already seen.
+- **Causes are collected apart from the description.** A diary of events is
+  written without looking at the price, and compared with the force only once
+  the force is described.
+
+#### Conjectures
+
+A conjecture is worth keeping only if it can still lose. Each one says exactly
+what happens and when, how it was found and how many others were tried with it,
+and what would break it. Only days after it was written count.
+
+| Kind | Example | Judged |
+|---|---|---|
+| Calendar | On the third Sunday of September the price falls | Once a year |
+| When this, then that | After three very calm weeks, a wild day comes within ten days | Many times a year |
+| Always true | The price never travels less than a certain distance in a whole month | One day can break it |
+
+The last two are preferred: they are judged sooner, and they say something about
+how bitcoin behaves rather than about the calendar. The examples are only
+examples.
+
+**Finding patterns is easy; telling one from luck is not.** A quick count on
+2026-12-30, not an article: 336 rules of the form "the Nth weekday of a month",
+each with 9 or 10 days between August 2017 and 2026-12-29. In two of them the
+price went the same way every year: the third Sunday of September, down 10 times
+of 10, and the third Sunday of January, down 9 of 9. In neither did the number of
+transactions always go one way too. On shuffled days there was about one such
+rule on average, and two or more in 30% of 2,000 shuffles. So two is what luck
+gives.
+
+There is no first conjecture yet.
+
+#### The map of paths
+
+One short public list, where each entry says what was tried, on which days, what
+came out and what is still open. An agent can already find our data, questions
+and answers; what was tried and dropped is only deep in this file. It also keeps
+us honest: the more ideas are tried on the same days, the more likely one looks
+good by luck, and the map keeps the count.
+
+#### A local assistant
+
+Added 2026-12-31. A program that anyone can run on their own computer, and that
+answers questions from the published data: "how many bitcoin moved last Sunday,
+and is that a lot?"
+
+- **The program calculates and the language model only talks.** A small model
+  invents figures easily. So the figures come from ordinary, tested functions
+  that read the datasets, and every answer names the file, the days and the
+  version it came from.
+- **It has two parts.** The functions are useful to an AI agent by themselves,
+  because the agent already has a model. People need a model on top.
+- **It must be able to say "the data cannot answer this"**, above all to
+  questions about tomorrow's price, and to say what was already tried.
+- **The first step has no AI:** collect about twenty real questions, and see
+  which of them a handful of functions can answer.
+
+It is the same thought as the parked "MCP server or an API" above. That one waits
+for agents to arrive; whether this should wait for the same reason is open. The
+code would live in a repository of its own.
 
 ## Decisions
 
@@ -978,3 +1120,4 @@ Record decisions here with the date, so the reasoning is not lost.
 | 2026-12-29 | "Can the price be predicted?" is a series of articles, and its first one says what would count. A share of right answers cannot: 70% loses money when the wrong 30% are the large moves, and 54% can be enough. The question is also narrowed to the price's own past and the chain, because that is all the data there is here. |
 | 2026-12-29 | A trend indicator offered as a finished package was not taken: `trend_rate_21` and `trend_rate_50`, the daily change of a moving average, drawn half a window back in time. **It showed the future.** The value drawn on a day used the 10 or 24 days after it, so the 21-day line agreed with the direction of the next ten days 76% of the time, and 53% when dated on the day it was known. It is also only the change over 21 days divided by 21. Its line at zero was worth having and is in the explorer. |
 | 2026-12-30 | The length behind an indicator is measured and not guessed, by how well the last days tell the same property of the days after. **Never by the price that follows**, which would pick the winners before the test. It is looked at again once a year, because the best length may change. |
+| 2026-12-30 | The dashboard is about today, and the price is its only chart. The amounts, the bands, the addresses, the fees and the coins left it: two were hidden, the addresses were flat lines, and the explorer draws all of their series. What stays is the three figures, the price, the chance of a wide day and the earlier weeks like this one. A link to a chart that left is passed on to the explorer with its period, scale and commit, because published articles hold such links and are frozen. **A chart comes back when it answers a question worth asking every day.** |

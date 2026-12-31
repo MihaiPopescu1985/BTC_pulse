@@ -20,10 +20,11 @@ leads.
   computed from the data (for example "higher than 81% of the last 365 days").
 - A control row: period presets, then the snapshot field and the Copy button.
   It stays in one row on desktop and wraps on phones.
-- Chart panels are stacked full width, in a fixed order from the URL
-  (`charts=`): price, on-chain amount, value bands, addresses, fees, coins. The
-  last two are not shown until a reader or a link asks for them.
-- New charts follow `charts.md` and join the shared zoom group.
+- It is about today: the price is its one chart, and under it are the chance of
+  a wide day and the earlier weeks that looked like this one. Every other
+  series is in the explorer.
+- A chart is added here only when it answers a question worth asking every day.
+  It then follows `charts.md` and zooms together with the price.
 
 ## Analysis page (one question, several charts)
 
@@ -57,7 +58,7 @@ Same building blocks as the dashboard, with a narrower purpose:
 - A figure is written as a fenced `chart` block naming one of the dashboard's
   charts and a window; it is built by `plots.js`, like every other chart here.
   Under it, one `.sub` line gives the units and the period and links to the
-  same window on the dashboard.
+  same window, on the dashboard for the price and in the explorer for the rest.
 - The video embed (privacy-enhanced YouTube, 16:9, lazy) goes after the lede.
 - Every number in the text that comes from data links to a snapshot that shows it.
   A `node --test` test checks the number (roadmap 1.6).

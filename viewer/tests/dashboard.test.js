@@ -8,79 +8,30 @@ import { rangeFor } from "../periods.js";
 const DATA = sampleData({ first: "2024-01-01", days: 400 });
 const LAST = DATA.last;
 
-// Two charts are not shown until they are asked for, so a test about all of
-// them opens a link that asks.
-const ALL = ["price", "amounts", "bands", "addresses", "fees", "coins"];
-const EVERY = `charts=${ALL.join(",")}`;
-
 test("the stub holds every element the page has, so a missing one is a failure here", () => {
   assert.deepEqual([...IDS].sort(), idsInPage());
 });
 
-test("the page draws its four charts and says what it is showing through", async () => {
+test("the page draws the price and says what it is showing through", async () => {
   const page = await mount({ data: DATA });
-  assert.deepEqual(Object.keys(page.charts).sort(), ["addresses", "amounts", "bands", "price"]);
+  assert.deepEqual(Object.keys(page.charts).sort(), ["price"]);
   assert.equal(page.text("through"), LAST);
   assert.equal(page.elements.problem.hidden, true);
-});
-
-test("a link's period reaches every chart, not only the first", async () => {
-  const page = await mount({ search: `?from=2024-06-01&to=2024-07-01&${EVERY}`, data: DATA });
-  for (const id of ALL) {
-    assert.deepEqual(page.window(id), { from: "2024-06-01", to: "2024-07-01" }, id);
-  }
 });
 
 // The reported bug: with a period selected, changing the scale put the price
 // and amounts charts back to all of history and dropped the period from the
 // URL, because the rebuilt charts were read for a window they no longer had.
-test("changing the scale keeps the period, on every chart and in the URL", async () => {
-  const page = await mount({ search: `?from=2024-06-01&to=2024-07-01&${EVERY}`, data: DATA });
+test("changing the scale keeps the period, on the chart and in the URL", async () => {
+  const page = await mount({ search: `?from=2024-06-01&to=2024-07-01`, data: DATA });
   page.elements.scale.click();
   await page.settled();
 
   assert.equal(page.text("scale"), "Linear scale");
-  for (const id of ALL) {
-    assert.deepEqual(page.window(id), { from: "2024-06-01", to: "2024-07-01" }, id);
-  }
+  assert.deepEqual(page.window("price"), { from: "2024-06-01", to: "2024-07-01" });
   assert.match(page.url(), /from=2024-06-01/);
   assert.match(page.url(), /to=2024-07-01/);
   assert.match(page.url(), /scale=linear/);
-});
-
-// The bands were shares of a whole on a fixed 0-100% axis, where a band worth
-// a hundredth of a percent of a month sat on the baseline and could not be
-// read at all. They are counts now, and counts over this range need the log
-// axis the other two charts already had.
-test("the bands are counts on the scale the reader picked", async () => {
-  const page = await mount({ data: DATA });
-  const bands = page.charts.bands;
-  assert.equal(bands.option.yAxis.type, "log");
-  assert.equal(bands.option.yAxis.max, undefined, "a count has no ceiling to pin");
-  page.elements.scale.click();
-  await page.settled();
-  assert.equal(page.charts.bands.option.yAxis.type, "value");
-});
-
-// Stacking answers what share each band is of the whole. That is not the
-// question: for the same volume there is not enough bitcoin for the 1000+ band
-// to ever rival the smallest one, and stacking renders a small band as a
-// thickness, which is invisible however the axis is scaled.
-test("the bands are not stacked, so each one is read on its own", async () => {
-  const page = await mount({ data: DATA });
-  for (const series of page.charts.bands.option.series) {
-    assert.equal(series.stack, undefined, `${series.name} is stacked`);
-    assert.equal(series.areaStyle, undefined, `${series.name} is filled`);
-  }
-});
-
-test("the bands say which period a count is of, and which scale", async () => {
-  const page = await mount({ data: DATA });
-  assert.match(page.text("bands-sub"), /Main-chain transactions per UTC \w+, in eight bands/);
-  assert.match(page.text("bands-sub"), /log scale/);
-  page.elements.scale.click();
-  await page.settled();
-  assert.match(page.text("bands-sub"), /linear scale/);
 });
 
 test("changing the scale twice is where it started", async () => {
@@ -96,26 +47,13 @@ test("changing the scale twice is where it started", async () => {
 });
 
 test("changing the theme keeps the period", async () => {
-  const page = await mount({ search: `?from=2024-06-01&to=2024-07-01&${EVERY}`, data: DATA });
+  const page = await mount({ search: `?from=2024-06-01&to=2024-07-01`, data: DATA });
   page.elements.theme.click();
   await page.settled();
-  for (const id of ALL) {
-    assert.deepEqual(page.window(id), { from: "2024-06-01", to: "2024-07-01" }, id);
-  }
-});
-
-test("a chart switched off and on again comes back on the period, not on all of history", async () => {
-  const page = await mount({ search: "?from=2024-06-01&to=2024-07-01", data: DATA });
-  page.chartButton("Price").click();
-  await page.settled();
-  page.chartButton("Price").click();
-  await page.settled();
-
   assert.deepEqual(page.window("price"), { from: "2024-06-01", to: "2024-07-01" });
-  assert.equal(page.elements["panel-price"].hidden, false);
 });
 
-test("a preset moves every chart and writes itself down", async () => {
+test("a preset moves the chart and writes itself down", async () => {
   const page = await mount({ data: DATA });
   page.preset("1M").click();
   await page.settled();
@@ -123,7 +61,6 @@ test("a preset moves every chart and writes itself down", async () => {
   const month = page.window("price");
   assert.equal(month.to, LAST);
   assert.equal(month.from, "2025-01-04");
-  assert.deepEqual(page.window("bands"), month);
   assert.equal(page.preset("1M").getAttribute("aria-pressed"), "true");
   assert.match(page.url(), /from=2025-01-04/);
 });
@@ -156,9 +93,6 @@ test("a link that names no period shows the last thirty days", async () => {
   const page = await mount({ data: DATA });
   assert.deepEqual(page.window("price"), rangeFor("1M", { first: DATA.first, last: LAST }));
   assert.equal(page.preset("1M").getAttribute("aria-pressed"), "true");
-  for (const id of ["amounts", "bands"]) {
-    assert.deepEqual(page.window(id), page.window("price"), id);
-  }
 });
 
 // Written back, it would be pinned to the day it was opened, and a bookmark
@@ -183,19 +117,11 @@ test("a zoom the reader does is written down once it settles", async () => {
   assert.match(page.url(), /from=2024-03-01&to=2024-04-01/);
 });
 
-test("the bands are bucketed to the window, and say so", async () => {
-  const wide = await mount({ search: "?from=2024-01-01&to=2024-02-01", data: DATA });
-  assert.match(wide.text("bands-sub"), /per UTC day/);
-  // The window and a margin either side, times the three bands of the sample.
-  const points = Number(wide.text("bands-sub").match(/([\d,]+) points/)[1].replace(/,/g, ""));
-  assert.ok(points < DATA.price.length * 3, `${points} points is the whole history again`);
-});
-
 test("a link that cannot be read is reported and the page still draws", async () => {
   const page = await mount({ search: "?from=yesterday", data: DATA });
   assert.equal(page.elements.problem.hidden, false);
   assert.match(page.text("problem"), /not fully understood/);
-  assert.deepEqual(Object.keys(page.charts).sort(), ["addresses", "amounts", "bands", "price"]);
+  assert.deepEqual(Object.keys(page.charts).sort(), ["price"]);
 });
 
 test("opening a link does not rewrite it", async () => {
@@ -322,32 +248,12 @@ test("the panel showing data this project does not license says whose it is", as
     "naming the source without saying whose terms apply is the half that matters");
 });
 
-// A chart read off a log axis and the same chart read off a linear one are
-// not the same picture, and by the time a reader is at the third panel the
-// button that decided it is well up the page.
-test("every chart's subtitle says which scale it is on, and follows the button", async () => {
-  const page = await mount({ data: DATA });
-  const subs = ["price-sub", "amounts-sub", "bands-sub", "addresses-sub", "fees-sub"];
-  for (const id of subs) assert.match(page.text(id), /log scale/, id);
-
-  page.elements.scale.click();
-  await page.settled();
-  for (const id of subs) {
-    assert.match(page.text(id), /linear scale/, id);
-    assert.doesNotMatch(page.text(id), /log scale/, id);
-  }
-});
-
-// What a label may not say is checked for every page at once, in site.test.js.
-// What is the dashboard's own is that every chart has one, and that each
-// names the thing it draws rather than the chart it is.
-test("every plot on the dashboard says what it plots", () => {
+test("the plot says what it plots", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const labels = [...html.matchAll(/id="plot-([a-z]+)"[^>]*aria-label="([^"]+)"/g)]
     .map(([, id, label]) => [id, label]);
-  assert.deepEqual(labels.map(([id]) => id), ALL);
-  assert.ok(labels.every(([, label]) => label.length > 20), labels.join(" / "));
-  assert.match(new Map(labels).get("bands"), /eight value bands/);
+  assert.deepEqual(labels.map(([id]) => id), ["price"]);
+  assert.match(labels[0][1], /open, high, low and close in USDT/);
 });
 
 // --- the day that has not finished ------------------------------------------
@@ -362,47 +268,32 @@ test("every plot on the dashboard says what it plots", () => {
 const LIVE = sampleDataToToday({ days: 400 });
 const dayAt = (date) => Date.parse(`${date}T00:00:00Z`);
 
-test("every chart draws the day in progress", async () => {
-  const page = await mount({ search: `?${EVERY}`, data: LIVE });
-  const price = page.charts.price.option.series[0].data.at(-1);
-  assert.equal((price.value ?? price)[0], dayAt(LIVE.today), "the candle is today's");
-  assert.equal(page.charts.amounts.option.series[0].data.at(-1)[0], dayAt(LIVE.today));
-  const bands = page.charts.bands.option.series[0].data.at(-1);
-  assert.equal(bands[0], dayAt(LIVE.today), "and the bands reach it too");
+test("the chart draws the day in progress", async () => {
+  const page = await mount({ data: LIVE });
+  const { series, xAxis } = page.charts.price.option;
+  assert.equal(series[0].data.at(-1).value[0], dayAt(LIVE.today), "the candle is today's");
   // The window has to reach it as well, or the point that says the page is
   // alive is drawn a day beyond the right-hand edge.
-  for (const id of ALL) {
-    assert.ok(page.charts[id].option.xAxis.max >= dayAt(LIVE.today),
-      `${id} stops short of the day it is drawing`);
-  }
+  assert.ok(xAxis.max >= dayAt(LIVE.today), "it stops short of the day it is drawing");
 });
 
 test("the day in progress is shaded, and the candle for it is an outline", async () => {
-  const page = await mount({ search: `?${EVERY}`, data: LIVE });
-  for (const id of ALL) {
-    const [[from, to]] = page.charts[id].option.series[0].markArea.data;
-    const half = 12 * 60 * 60 * 1000;
-    assert.equal(from.xAxis, dayAt(LIVE.today) - half,
-      `${id} shades the column today's point sits in, not the span after it`);
-    assert.equal(to.xAxis - from.xAxis, 24 * 60 * 60 * 1000, `${id} shades one day`);
-    // A band that begins where the axis ends is a band nobody sees.
-    assert.ok(page.charts[id].option.xAxis.max >= to.xAxis,
-      `${id} shades past its own right-hand edge`);
-  }
+  const page = await mount({ data: LIVE });
+  const [[from, to]] = page.charts.price.option.series[0].markArea.data;
+  const half = 12 * 60 * 60 * 1000;
+  assert.equal(from.xAxis, dayAt(LIVE.today) - half,
+    "it shades the column today's point sits in, not the span after it");
+  assert.equal(to.xAxis - from.xAxis, 24 * 60 * 60 * 1000, "it shades one day");
+  // A band that begins where the axis ends is a band nobody sees.
+  assert.ok(page.charts.price.option.xAxis.max >= to.xAxis, "it shades past its own right-hand edge");
   // The axis reaching far enough is half of it. What a reader looks through is
   // the zoom, and a window asked to end at the running day's midnight ends
   // where that day's column begins -- so the band, and the mark inside it,
   // sit off the right-hand edge. Nothing in the option says so: it took
   // opening the page to see that the shading was not there.
-  for (const id of ALL) {
-    const last = page.charts[id].dispatched.filter((one) => one.type === "dataZoom").at(-1);
-    assert.ok(last.endValue > dayAt(LIVE.today),
-      `${id} is zoomed to the midnight that opens the running day, not past it`);
-  }
-
-  // Eight bands sharing one shaded day, not eight bands shading it each.
-  const marked = page.charts.bands.option.series.filter((one) => one.markArea);
-  assert.equal(marked.length, 1);
+  const last = page.charts.price.dispatched.filter((one) => one.type === "dataZoom").at(-1);
+  assert.ok(last.endValue > dayAt(LIVE.today),
+    "it is zoomed to the midnight that opens the running day, not past it");
 
   const candle = page.charts.price.option.series[0].data.at(-1);
   assert.equal(candle.itemStyle.borderType, "dashed", "today's candle is not a finished one");
@@ -410,11 +301,9 @@ test("the day in progress is shaded, and the candle for it is an outline", async
   assert.equal(before.itemStyle, undefined, "and a finished day is left alone");
 });
 
-test("each chart says the shaded day is still running", async () => {
+test("the chart says the shaded day is still running", async () => {
   const page = await mount({ data: LIVE });
-  for (const id of ["price-sub", "amounts-sub", "bands-sub", "addresses-sub", "fees-sub", "coins-sub"]) {
-    assert.match(page.text(id), /The shaded day is still running\./, id);
-  }
+  assert.match(page.text("price-sub"), /The shaded day is still running\./);
   assert.match(page.text("running"), new RegExp(`${LIVE.today} is under way`));
   assert.match(page.text("through"), /\d{4}-\d{2}-\d{2}/, "through is still a finished day");
   assert.notEqual(page.text("through"), LIVE.today);
@@ -503,16 +392,12 @@ test("each card says how long ago the data was written, and when exactly", async
 // Pinned data stopped being written long before the clock the page is reading,
 // so there is no day in progress in it and nothing to set apart.
 test("data that holds no part-day is drawn without any of this", async () => {
-  const page = await mount({ search: `?${EVERY}`, data: DATA });
-  for (const id of ALL) {
-    assert.equal(page.charts[id].option.series[0].markArea, undefined, id);
-  }
+  const page = await mount({ search: ``, data: DATA });
+  assert.equal(page.charts.price.option.series[0].markArea, undefined);
   const candle = page.charts.price.option.series[0].data.at(-1);
   assert.ok(Array.isArray(candle), "every candle is a finished one");
   assert.equal(page.text("running"), "");
-  for (const id of ["price-sub", "amounts-sub", "bands-sub", "addresses-sub", "fees-sub", "coins-sub"]) {
-    assert.doesNotMatch(page.text(id), /still running/, id);
-  }
+  assert.doesNotMatch(page.text("price-sub"), /still running/);
   // Pinned data: the catalogue pinned beside it says when that snapshot was
   // written, which is the honest answer and is a long time ago.
   assert.equal(page.text("fig-price-under"), "");
@@ -541,7 +426,7 @@ test("every window the panel lists had already finished", async () => {
 });
 
 test("a match links to itself with a month either side, and following it stays put", async () => {
-  const page = await mount({ search: `?${EVERY}`, data: DATA });
+  const page = await mount({ search: ``, data: DATA });
   const [match] = page.matches();
   const [from, to] = match.window.split(" to ");
 
@@ -550,9 +435,7 @@ test("a match links to itself with a month either side, and following it stays p
   assert.ok(link.get("to") > to, "and a month after, so it is not alone on the chart");
 
   assert.equal(match.show(), true, "the click is caught rather than reloading the page");
-  for (const id of ALL) {
-    assert.deepEqual(page.window(id), { from: link.get("from"), to: link.get("to") }, id);
-  }
+  assert.deepEqual(page.window("price"), { from: link.get("from"), to: link.get("to") });
 });
 
 test("a chosen day is the window's last, and travels in the link", async () => {
@@ -581,14 +464,10 @@ test("Latest goes back to the most recent window and leaves no trace", async () 
 // The query window is not the period, so nothing the period does may disturb
 // it -- and every link the page writes has to carry it, not just the one
 // written when it changed.
-test("the query window survives a change of scale and a change of charts", async () => {
+test("the query window survives a change of scale", async () => {
   const page = await mount({ search: "?q=2024-12-01&qlen=10", data: DATA });
   page.elements.scale.click();
   await page.settled();
-  assert.match(page.url(), /q=2024-12-01/);
-  assert.match(page.url(), /qlen=10/);
-
-  page.chartButton("Bands").click();
   assert.match(page.url(), /q=2024-12-01/);
   assert.match(page.url(), /qlen=10/);
   assert.match(page.text("similar-sub"), /10-day windows/, "and the panel is undisturbed");
@@ -634,176 +513,11 @@ test("the price is quoted in the token the dataset's pair quotes", async () => {
   assert.doesNotMatch(tooltip, /\$/);
 });
 
-// ---- the fees --------------------------------------------------------------
-
-test("the fees panel answers its question before it describes its chart", async () => {
-  const page = await mount({ search: `?${EVERY}`, data: DATA });
-  // The sample's rate rises every day, so the last day is above all of them.
-  assert.match(page.text("fees-sub"),
-    /^On 3 February 2025, half of the transactions paid 4\.99 sat\/vB or less\. That is higher than on all of the 365 days before it\./);
-  assert.match(page.text("fees-sub"), /satoshi per virtual byte \(sat\/vB\), log scale/);
-});
-
-test("the fees sentence is about a day that finished", async () => {
-  const page = await mount({ data: LIVE });
-  const today = new Date(dayAt(LIVE.today)).toLocaleDateString("en-GB",
-    { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  assert.doesNotMatch(page.text("fees-sub"), new RegExp(`On ${today}`));
-});
-
-test("a median of zero is a gap on a log scale and a zero on a linear one", async () => {
-  const fees = DATA.fees.map((row, index) => (index === 5 ? { ...row, median_rate: 0 } : row));
-  const page = await mount({ search: `?${EVERY}&from=${DATA.first}&to=${LAST}`, data: { ...DATA, fees } });
-  const drawn = () => page.charts.fees.option.series[0].data[5][1];
-  assert.equal(drawn(), null);
-  assert.match(page.text("fees-sub"), /median of zero/, "and the page says what is missing");
-
-  page.preset("1M").click();
-  await page.settled();
-  assert.doesNotMatch(page.text("fees-sub"), /median of zero/, "a month without one says nothing");
-
-  page.preset("All").click();
-  page.elements.scale.click();
-  await page.settled();
-  assert.equal(drawn(), 0);
-  assert.doesNotMatch(page.text("fees-sub"), /median of zero/);
-});
-
-test("the fees tooltip gives the rate and its unit, and nothing for a gap", async () => {
-  const page = await mount({ search: `?${EVERY}`, data: DATA });
-  const { valueFormatter } = page.charts.fees.option.tooltip;
-  assert.equal(valueFormatter(0.176), "0.176 sat/vB");
-  assert.equal(valueFormatter(null), "\u2013");
-});
-
-// Every link copied before the fees existed names a commit without them.
-const BEFORE_FEES = { ...DATA, fees: undefined, coins: undefined, addresses: undefined, forecast: undefined, forecast2: undefined };
 const PIN = "a".repeat(40);
-
-test("a link pinned to data older than the fees opens on the other charts", async () => {
-  const page = await mount({ search: `?data=${PIN}`, data: BEFORE_FEES });
-  assert.deepEqual(Object.keys(page.charts).sort(), ["amounts", "bands", "price"]);
-  assert.equal(page.elements["panel-fees"].hidden, true);
-  assert.equal(page.elements.problem.hidden, true, "nothing the reader asked for is missing");
-  assert.throws(() => page.chartButton("Fees"), /no "Fees"/);
-
-  page.preset("1Y").click();
-  await page.settled();
-  assert.doesNotMatch(page.url(), /charts=/, "every chart there is, is the default");
-});
-
-test("a link to the fees in data that has none says so and shows the rest", async () => {
-  const page = await mount({ search: `?charts=fees&data=${PIN}`, data: BEFORE_FEES });
-  assert.match(page.text("problem"), /older than the chart it asks for/);
-  assert.equal(page.elements["panel-price"].hidden, false);
-});
-
-test("data that has the fees and not yet the coins loses only the coins", async () => {
-  const page = await mount({ search: `?${EVERY}&data=${PIN}`, data: { ...DATA, coins: undefined } });
-  assert.deepEqual(Object.keys(page.charts).sort(), ["addresses", "amounts", "bands", "fees", "price"]);
-  assert.equal(page.elements["panel-coins"].hidden, true);
-  assert.equal(page.elements["panel-fees"].hidden, false);
-});
 
 // ---- the coins -------------------------------------------------------------
 
-test("the coins panel answers its question over a month of finished days", async () => {
-  const page = await mount({ search: `?${EVERY}`, data: DATA });
-  // The last thirty days created 1370 to 1399 and spent 1200 each.
-  assert.match(page.text("coins-sub"),
-    /^In the 30 days to 3 February 2025, 5\.5k more coins were created than spent: more splitting/);
-});
-
-test("the coins stay on a linear axis with a line at zero, whatever the button says", async () => {
-  const page = await mount({ search: `?${EVERY}`, data: DATA });
-  const check = () => {
-    const { yAxis, xAxis, series } = page.charts.coins.option;
-    assert.equal(yAxis.type, "value");
-    assert.equal(xAxis.axisLine.onZero, false, "the days stay under the plot");
-    assert.deepEqual(series[0].markLine.data, [{ yAxis: 0 }]);
-    assert.equal(series[0].data[0][1], -200, "a day that merged is below it");
-    assert.match(page.text("coins-sub"), /Always on a linear scale/);
-  };
-  check();
-  page.elements.scale.click();
-  await page.settled();
-  check();
-});
-
 // ---- the addresses ----------------------------------------------------------
-
-test("the fees and the coins wait to be asked for, under the addresses", async () => {
-  const page = await mount({ data: DATA });
-  const names = page.elements.charts.children.map((button) => button.textContent);
-  assert.deepEqual(names, ["Price", "Amounts", "Bands", "Addresses", "Fees", "Coins"]);
-  for (const id of ["fees", "coins"]) assert.equal(page.elements[`panel-${id}`].hidden, true, id);
-
-  page.preset("1Y").click();
-  page.chartButton("Fees").click();
-  await page.settled();
-  assert.equal(page.elements["panel-fees"].hidden, false);
-  assert.deepEqual(page.window("fees"), page.window("price"), "it opens on the period of the others");
-  assert.match(page.url(), /charts=price,amounts,bands,addresses,fees/);
-
-  page.chartButton("Fees").click();
-  await page.settled();
-  assert.doesNotMatch(page.url(), /charts=/, "and the default says nothing again");
-});
-
-test("the panels that wait are hidden before the page has run", () => {
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const hidden = [...html.matchAll(/id="panel-([a-z]+)" hidden/g)].map(([, id]) => id);
-  assert.deepEqual(hidden, ["fees", "coins", "forecast"]);
-});
-
-test("a chart that waited follows a zoom made on it", async () => {
-  const page = await mount({ data: DATA });
-  page.chartButton("Coins").click();
-  await page.settled();
-  page.chartButton("Price").click();
-  page.charts.coins.zoomTo("2024-03-01", "2024-04-01");
-  await page.settled();
-  assert.match(page.url(), /charts=amounts,bands,addresses,coins/);
-});
-
-test("the addresses panel answers its question and says what an address is not", async () => {
-  const page = await mount({ data: DATA });
-  assert.match(page.text("addresses-sub"),
-    /^At the end of 3 February 2025, 2 addresses with 1000\+ BTC held 100% of all bitcoin\. An address is not a person/);
-  assert.match(page.text("addresses-sub"), /how many addresses hold bitcoin at the end of each UTC day/);
-});
-
-test("a reader picks the addresses or their bitcoin, and the link carries it", async () => {
-  const page = await mount({ search: "?from=2024-06-01&to=2024-07-01", data: DATA });
-  const last = () => page.charts.addresses.option.series.map((one) => one.data.at(-1)[1]);
-  const tooltip = () => page.charts.addresses.option.tooltip.formatter([
-    { seriesName: "1000+ BTC", value: [dayAt("2024-06-01"), 2152.5, 1] }]);
-  assert.equal(last()[2], 2);
-  assert.doesNotMatch(tooltip(), /BTC<\/strong>/);
-
-  page.measureButton("Bitcoin they hold").click();
-  await page.settled();
-  assert.ok(last()[2] > 2000);
-  assert.match(tooltip(), /2,153 BTC/);
-  assert.match(page.text("addresses-sub"), /how much bitcoin .* in BTC, at the end/);
-  assert.equal(page.measureButton("Bitcoin they hold").getAttribute("aria-pressed"), "true");
-  assert.equal(page.measureButton("Number of addresses").getAttribute("aria-pressed"), "false");
-  assert.deepEqual(page.window("addresses"), { from: "2024-06-01", to: "2024-07-01" });
-  assert.match(page.url(), /addresses=bitcoin/);
-
-  const again = await mount({ search: "?addresses=bitcoin", data: DATA });
-  assert.ok(again.charts.addresses.option.series[2].data.at(-1)[1] > 2000);
-});
-
-test("a balance is that of the last day of a week or a month, and is not added up", async () => {
-  const long = sampleData({ first: "2015-01-01", days: 3600 });
-  const page = await mount({ search: `?from=${long.first}&to=${long.last}`, data: long });
-  await page.settled();
-  const points = page.charts.addresses.option.series[0].data;
-  assert.deepEqual(points[0].slice(0, 2), [dayAt("2015-01-31"), 9030]);
-  assert.deepEqual(points.at(-1).slice(0, 2), [dayAt(long.last), 9000 + 3599]);
-  assert.match(page.text("addresses-sub"), /at the end of each month/);
-});
 
 // ---- the chance of the day --------------------------------------------------
 
@@ -845,7 +559,7 @@ test("the score is a table once there are days to score, and no table before", a
   }
 });
 
-test("the charts are not cut short by the forecasts starting late", async () => {
+test("the chart is not cut short by the forecasts starting late", async () => {
   // Their only day is today, so none of their days is over.
   const live = sampleDataToToday();
   const page = await mount({ data: { ...live, forecast: live.forecast.slice(-1), forecast2: live.forecast2.slice(-1) } });
@@ -865,4 +579,55 @@ test("a link pinned to data with the first rule only shows that rule", async () 
   assert.equal(page.elements.problem.hidden, true);
   assert.match(page.text("forecast-chance"), /75% chance/);
   assert.doesNotMatch(page.text("forecast-chance"), /second rule/);
+});
+
+// ---- links to the charts that left -----------------------------------------
+
+test("a link to a chart that is in the explorer leads there, and draws nothing here", async () => {
+  const page = await mount({
+    search: `?charts=fees%2Ccoins&from=2024-06-01&to=2024-07-01&data=${PIN}`, data: DATA });
+  assert.equal(page.sentTo, "explore.html?from=2024-06-01&to=2024-07-01"
+    + `&series=median_fee_rate,coins_created,coins_spent&data=${PIN}`);
+  assert.deepEqual(page.asked(), [], "nothing is downloaded on the way");
+  assert.deepEqual(page.charts, {});
+});
+
+test("a link to the price stays, and so does one that names no chart", async () => {
+  for (const search of ["?charts=price&from=2024-06-01&to=2024-07-01", "?from=2024-06-01&to=2024-07-01"]) {
+    const page = await mount({ search, data: DATA });
+    assert.equal(page.sentTo, null);
+    assert.equal(page.elements.problem.hidden, true);
+    assert.deepEqual(page.window("price"), { from: "2024-06-01", to: "2024-07-01" });
+  }
+});
+
+test("a link that asks about a week stays, and says where its charts are", async () => {
+  const page = await mount({ search: "?charts=price,bands&q=2024-12-01", data: DATA });
+  assert.equal(page.sentTo, null);
+  assert.match(page.text("problem"), /charts that are in the explorer now/);
+  assert.equal(page.elements["similar-day"].value, "2024-12-01");
+});
+
+test("a period from before the price is cut at its first day, or replaced", async () => {
+  const wide = await mount({ search: "?from=2009-01-03&to=2024-07-01", data: DATA });
+  assert.deepEqual(wide.window("price"), { from: DATA.first, to: "2024-07-01" });
+  assert.equal(wide.elements.problem.hidden, true);
+
+  const before = await mount({ search: "?from=2010-01-01&to=2011-01-01", data: DATA });
+  assert.match(before.text("problem"), /The price starts on 1 January 2024\. The explorer has the days before it\./);
+  assert.deepEqual(before.window("price"), rangeFor("1M", { first: DATA.first, last: LAST }));
+});
+
+test("only the files the page uses are downloaded", async () => {
+  const page = await mount({ data: DATA });
+  assert.deepEqual(page.asked().map((url) => url.split("/").pop()).sort(), [
+    "catalog.json", "daily_amounts.json", "daily_price.json", "daily_range_forecast.json",
+    "daily_range_forecast_2.json", "daily_tx_size.json"]);
+});
+
+test("the explorer opens on the commit the page is pinned to", async () => {
+  const pinned = await mount({ search: `?data=${PIN}`, data: DATA });
+  assert.equal(pinned.elements.explorer.href, `explore.html?data=${PIN}`);
+  const live = await mount({ data: DATA });
+  assert.equal(live.elements.explorer.href, "explore.html");
 });

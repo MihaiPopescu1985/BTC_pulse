@@ -1,26 +1,23 @@
-// The dashboard: up to six charts on one time axis, drawn from the published
-// datasets every time the page is opened.
+// The dashboard: where the price stands today, how far it may travel, and which
+// earlier weeks looked like this one.
 //
-// Nothing here is stored or precomputed. The page fetches the files,
-// drops the day still being filled, and draws what is left.
+// Nothing here is stored or precomputed. The page fetches the files, sets the
+// day still being filled apart, and draws what is left. Every other series is
+// in the explorer.
 
-import { MEASURES, describeAddresses } from "./addresses.js";
-import { bucketCounts, bucketEnds, pickDetail, pointsFor } from "./buckets.js";
-import { changeText, describeCoins } from "./coins.js";
 import { loadPublished, timeSince, timeSinceBrief } from "./data.js";
-import { describeFees, rateText } from "./fees.js";
 import { DECIDED_AFTER, describeForecast, describeScore, describeSecond, scoreOf } from "./forecast.js";
+import { explorerLink, movedCharts } from "./moved.js";
 import { DEFAULT_PERIOD, PRESET_NAMES, presetFor, rangeFor } from "./periods.js";
-import { at, bandsChart, candleChart, changeChart, compact, grouped, lineChart, token } from "./plots.js";
+import { at, candleChart, compact, grouped } from "./plots.js";
 import { installCopyLink, showPinned } from "./pin.js";
 import { describeSearch, mostSimilar, queryWindow } from "./similar.js";
 import { installTheme } from "./theme.js";
 import {
-  ADDRESS_MEASURES, CHARTS, DEFAULT_CHARTS, QUERY_LENGTHS, readState, writeSearch,
+  CHARTS, DEFAULT_CHARTS, EXPLORER, EXPLORER_DEFAULTS, QUERY_LENGTHS, readState, writeSearch,
 } from "./url-state.js";
 
 const MS_PER_DAY = 86400000;
-const GROUP = "btc";
 
 // The pair the price dataset is built from is BTCUSDT, so the quote is the
 // token. It sits after the figure rather than before it, the way the amount
@@ -33,47 +30,56 @@ const say = (id, text) => { document.getElementById(id).textContent = text; };
 
 // ---- the page --------------------------------------------------------------
 
-// Read before loading: the link decides which copy of the datasets is read.
-const asked = readState(location.search, { known: CHARTS });
-if (asked.issues.length > 0) {
+// Several things may need saying about one link, and none may hide another.
+const problems = [];
+function report(what) {
+  problems.push(what);
   const note = document.getElementById("problem");
   note.hidden = false;
-  note.textContent = `This link was not fully understood: ${asked.issues.join("; ")}.`;
+  note.textContent = problems.join(" ");
 }
 
-// The datasets that came after the first links to this page were copied.
-const LATER = ["addresses", "fees", "coins"];
+// Read before loading: the link decides which copy of the datasets is read,
+// and whether this is the page that draws what it asks for.
+const asked = readState(location.search, { known: CHARTS });
+const elsewhere = explorerLink(asked.state);
+if (elsewhere !== null) {
+  // Replaced, so the back button leads to where the reader came from.
+  location.replace(elsewhere);
+  // The page is on its way out. Nothing under this line has to run.
+  await new Promise(() => {});
+}
+if (asked.issues.length > 0) {
+  report(`This link was not fully understood: ${asked.issues.join("; ")}.`);
+}
+if (movedCharts(asked.state).length > 0) {
+  report("This link also asks for charts that are in the explorer now.");
+}
+
 const published = await loadPublished({
-  commit: asked.state.data, describing: true, also: [...LATER, "forecast", "forecast2"],
+  commit: asked.state.data, describing: true, also: ["forecast", "forecast2"],
 });
 const { coverage } = published;
 
-// A commit from before one of those was published does not have it, and its
-// links still open: the page then has no such chart and no button for one.
-const available = CHARTS.filter((id) => !LATER.includes(id) || published[id] !== null);
-const byDefault = DEFAULT_CHARTS.filter((id) => available.includes(id));
-
-// The day in progress, where there is one. Drawn on every chart and counted on
-// none: `published.price` and the rest hold only days that are over, so the
+// The day in progress, where there is one. Drawn on the chart and counted
+// nowhere: `published.price` and the rest hold only days that are over, so the
 // similarity search still compares five finished days with five finished days.
 const { running } = published;
 const runningDay = Object.values(running).some(Boolean)
   ? coverage.today
   : null;
-// The charts reach to the day being drawn, not to the last one that finished,
+// The chart reaches to the day being drawn, not to the last one that finished,
 // or the point that says the page is alive would be outside the window.
 const lastDrawn = runningDay ?? coverage.through;
 
 const view = {
-  from: at(published.bands.rows[0].date),
+  from: at(published.price[0].date),
   // Half a day past the last midnight when that day is still running: a daily
   // point is drawn centred on its midnight, so the column the running day
   // occupies reaches half a day beyond it, and an axis that stops at the
   // midnight stops halfway through the thing the page is there to show.
   to: at(lastDrawn) + (runningDay ? MS_PER_DAY / 2 : 0),
-  width: innerWidth,
 };
-const spanDays = (view.to - view.from) / MS_PER_DAY;
 
 // The newest there is, which is the day in progress when the page is live and
 // the last finished day when it is pinned. A figure that is still moving says
@@ -126,246 +132,62 @@ say("synced", synced === null ? "" : `Datasets last written at ${exact}.`);
 say("coverage",
   `price ${grouped.format(coverage.price.days)} days from ${coverage.price.first}; ` +
   `on-chain ${grouped.format(coverage.bands.days)} days from ${coverage.bands.first}`);
-if (coverage.issues.length > 0) {
-  const problem = document.getElementById("problem");
-  problem.hidden = false;
-  problem.textContent = coverage.issues.join(" ");
-}
+if (coverage.issues.length > 0) report(coverage.issues.join(" "));
 
-const bounds = { first: published.bands.rows[0].date, last: lastDrawn };
+const bounds = { first: published.price[0].date, last: lastDrawn };
 
 showPinned(document.getElementById("pinned"), published.source, coverage.through);
 
-let detail = pickDetail(spanDays);
 let scale = asked.state.scale;
-// Which of its two measures the addresses chart draws.
-let measure = asked.state.addresses;
 // The window the page is showing. Everything that draws reads it, so it is
 // declared before anything that draws.
 let current = { from: asked.state.from, to: asked.state.to };
-// Declared here rather than beside settle(): applyLayout() runs before that
-// point and would reach it in its temporal dead zone.
 let pending = 0;
 
-// One entry per chart the URL can name. The id is the id in the link, so the
-// two cannot drift apart.
-/** The rows a chart draws: the finished days, and the one still running. */
-const withRunning = (rows, row) => (row ? [...rows, row] : rows);
+/** The finished days, and the one still running. */
+const drawnDays = running.price ? [...published.price, running.price] : published.price;
 
-/** Which midnight a chart shades, or null when it is drawing finished days. */
-const shaded = (row) => (row ? at(row.date) : null);
+// Candles rather than a line of closes: what the day did, not only where it
+// ended. ECharts reads a candle as [open, close, low, high], in that order.
+const build = () => candleChart({
+  data: drawnDays.map((row) => [at(row.date), row.open, row.close, row.low, row.high]),
+  unit: (value) => `${compact(value)} USDT`,
+  view, scale, running: running.price ? at(running.price.date) : null,
+});
 
-const BUILDERS = {
-  // Candles rather than a line of closes: what the day did, not only where it
-  // ended. ECharts reads a candle as [open, close, low, high], in that order.
-  price: () => candleChart({
-    data: withRunning(published.price, running.price)
-      .map((row) => [at(row.date), row.open, row.close, row.low, row.high]),
-    unit: (value) => `${compact(value)} USDT`,
-    view, scale, running: shaded(running.price),
-  }),
-  amounts: () => lineChart({
-    // A log axis has no room for a zero, so a day with no outputs is dropped
-    // rather than drawn at minus infinity. On a linear axis it belongs.
-    data: withRunning(published.amounts, running.amounts)
-      .filter((row) => scale === "linear" || row.amount > 0)
-      .map((row) => [at(row.date), row.amount]),
-    colour: token("--ink"),
-    format: compact,
-    unit: (value) => `${compact(value)} BTC`,
-    view, scale, running: shaded(running.amounts),
-  }),
-  bands: () => bandsChart({
-    labels: published.bands.labels,
-    buckets: windowBuckets(),
-    view, scale,
-    // Only while the buckets are days. A week or a month holding the running
-    // day is a bucket that is short for the same reason, and the shading would
-    // name one day of the several it stands for.
-    running: detail === "day" ? shaded(running.bands) : null,
-  }),
-  addresses: () => bandsChart({
-    labels: published.bands.labels,
-    buckets: windowEnds(),
-    view, scale, text: MEASURES[measure].text,
-    // At any detail: a point here is the last day of its period, so the newest
-    // one is the running day itself.
-    running: shaded(running.addresses),
-  }),
-  fees: () => lineChart({
-    // Blank rather than dropped where there is nothing to draw: the median was
-    // zero on many days until 2012, and a line drawn across them would show a
-    // rate that no typical transaction paid.
-    data: withRunning(published.fees, running.fees)
-      .map((row) => [at(row.date), scale === "log" && row.medianRate === 0 ? null : row.medianRate]),
-    colour: token("--ink"),
-    format: compact,
-    unit: rateText,
-    view, scale, running: shaded(running.fees),
-  }),
-  coins: () => changeChart({
-    data: withRunning(published.coins, running.coins)
-      .map((row) => [at(row.date), row.created - row.spent]),
-    colour: token("--ink"),
-    format: compact,
-    unit: changeText,
-    view, running: shaded(running.coins),
-  }),
-};
-
-// The stack holds the window, not the history. Bucketing alone is not enough:
-// at day detail every one of the 6,548 days would be in the series again, and
-// spike 1.3 measured that at 193 ms a zoom step. filterMode is 'none' on a
-// stack, so the slicing has to happen here.
-function inWindow(rows) {
-  const from = current.from ? at(current.from) : view.from;
-  const to = current.to ? at(current.to) : view.to;
-  // A margin either side, so the areas reach the edges instead of stopping
-  // short of them.
-  const margin = 35 * MS_PER_DAY;
-  return rows.filter((row) => {
-    const when = at(row.date);
-    return when >= from - margin && when <= to + margin;
-  });
-}
-
-const windowBuckets = () => bucketCounts(
-  inWindow(withRunning(published.bands.rows, running.bands)), detail,
-);
-
-const windowEnds = () => bucketEnds(
-  inWindow(withRunning(published.addresses, running.addresses))
-    .map((row) => ({ date: row.date, counts: MEASURES[measure].counts(row) })),
-  detail,
-);
-
-// The charts that have been on screen. One is made the first time it is shown:
-// a panel that is hidden has no size to make a chart in.
-const charts = [];
-const panels = new Map();
-function entryOf(id) {
-  if (!panels.has(id)) {
-    const panel = document.getElementById(`panel-${id}`);
-    panel.hidden = false;
-    const chart = echarts.init(document.getElementById(`plot-${id}`));
-    const entry = { id, chart, build: BUILDERS[id], panel };
-    chart.setOption(entry.build());
-    // Wrapped, not passed: ECharts hands the handler an event, and settle()
-    // reads its first argument as "the page did this".
-    chart.on("dataZoom", () => { if (!echoing) settle(); });
-    charts.push(entry);
-    panels.set(id, entry);
-  }
-  return panels.get(id);
-}
-
-function describeBands() {
-  const buckets = windowBuckets();
-  const per = { day: "day", week: "week", month: "month" }[detail];
-  say("bands-sub",
-    `Main-chain transactions per UTC ${per}, in eight bands from ` +
-    `${published.bands.labels[0]} to ${published.bands.labels.at(-1)}, ` +
-    `${scale} scale. ` +
-    `${grouped.format(pointsFor(buckets, published.bands.labels.length))} points.` +
-    stillRunning());
-}
-describeBands();
-
-function describeHoldings() {
-  if (!available.includes("addresses")) return;
-  const end = { day: "each UTC day", week: "each week", month: "each month" }[detail];
-  const { labels } = published.bands;
-  say("addresses-sub",
-    `${describeAddresses(published.addresses, labels, longDay)} An address is not a person: `
-    + "one person can have many, and one address of an exchange can hold the bitcoin of many people. "
-    + `The lines are ${MEASURES[measure].lines} at the end of ${end}, in eight bands by how much `
-    + `an address holds, from ${labels[0]} to ${labels.at(-1)}, ${scale} scale.`
-    + stillRunning());
-}
-describeHoldings();
-
-// The scale is in the subtitle because a price read off a log axis and one
-// read off a linear axis are not the same picture to anybody skimming, and by
-// then the button that changed it is three panels up the page.
-/** What every chart drawing the day in progress has to add to what it says. */
-function stillRunning() {
-  return runningDay === null ? "" : " The shaded day is still running.";
-}
+const chart = echarts.init(document.getElementById("plot-price"));
+chart.setOption(build());
+// Wrapped, not passed: ECharts hands the handler an event, and settle() reads
+// its first argument as "the page did this".
+chart.on("dataZoom", () => { if (!echoing) settle(); });
 
 // Where the price comes from belongs on the panel showing it, not only in the
-// catalogue. Every other series here is parsed from the chain this project
-// reads itself; this one is republished as somebody else served it, and the
-// terms are theirs. The catalogue carries the full sentence and the Data link
-// in the header reaches it; what the dashboard owes a reader is that there is
-// a sentence to go and read, met where the number is met.
+// catalogue. It is republished as somebody else served it, and the terms are
+// theirs. The catalogue carries the full sentence and the Data link in the
+// header reaches it; what the dashboard owes a reader is that there is a
+// sentence to go and read, met where the number is met.
+//
+// The scale is here because a price read off a log axis and one read off a
+// linear axis are not the same picture to anybody skimming.
 function describePrice() {
   say("price-sub",
     `Daily open, high, low and close in USDT, UTC days, ${scale} scale. `
     + "From Binance (BTCUSDT), not this project's node, and on Binance's terms "
     + "rather than this project's. "
     + "A hollow candle is a day that closed above its open."
-    + stillRunning());
+    + (running.price ? " The shaded day is still running." : ""));
 }
 describePrice();
-
-function describeAmounts() {
-  say("amounts-sub",
-    `Total bitcoin in transaction outputs per UTC day, ${scale} scale.`
-    + stillRunning());
-}
-describeAmounts();
-
-function describeFeeRate() {
-  if (!available.includes("fees")) return;
-  // Said only over a period that has such days, which the recent ones do not.
-  const blank = scale === "log" && published.fees.some((row) => row.medianRate === 0
-    && row.date >= (current.from ?? bounds.first) && row.date <= (current.to ?? bounds.last));
-  say("fees-sub",
-    `${describeFees(published.fees, longDay)} The line is that median rate for every UTC day, `
-    + `in satoshi per virtual byte (sat/vB), ${scale} scale.`
-    + (blank ? " Days with a median of zero cannot be drawn on it, and are left blank." : "")
-    + stillRunning());
-}
-describeFeeRate();
-
-// Said once: neither the period nor the scale button changes any of it, a log
-// scale having nothing below zero.
-if (available.includes("coins")) {
-  say("coins-sub",
-    `${describeCoins(published.coins, longDay)} The line is the coins created less the coins spent, `
-    + "per UTC day: above zero is splitting, below is merging. A coin is one output that can be "
-    + "spent, whatever it is worth. Always on a linear scale."
-    + stillRunning());
-}
-
-// The two charts of bands are rebuilt for the window the reader is looking at: a
-// new level of detail when the span crosses a threshold, and new data whenever
-// the window moves, because what they hold is what they cost.
-function rebuildBands() {
-  detail = pickDetail((at(current.to ?? bounds.last) - at(current.from ?? bounds.first)) / MS_PER_DAY);
-  for (const id of ["bands", "addresses"]) {
-    panels.get(id)?.chart.setOption({ series: BUILDERS[id]().series });
-  }
-  describeBands();
-  describeHoldings();
-}
 
 // ---- the period, which lives in the URL ------------------------------------
 
 const asDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-// The axis is pinned to the whole range on every chart, so the window is read
-// back as a fraction of it. Percentages are always present; startValue and
-// endValue are not set by every kind of zoom, and reading them would leave the
-// bands at the wrong level of detail after a drag.
-function shownEntries() {
-  return shown.map(entryOf);
-}
-
+// The axis is pinned to the whole range, so the window is read back as a
+// fraction of it. Percentages are always present; startValue and endValue are
+// not set by every kind of zoom.
 function windowMs() {
-  // Read from a chart that is actually on screen: a hidden one is not
-  // necessarily in step, and after this change it is deliberately not.
-  const [zoom] = shownEntries()[0].chart.getOption().dataZoom;
+  const [zoom] = chart.getOption().dataZoom;
   const whole = view.to - view.from;
   return {
     from: view.from + (whole * (zoom.start ?? 0)) / 100,
@@ -395,39 +217,35 @@ let programmatic = false;
 // into a canonical form the reader did not ask for.
 let echoing = false;
 
-// Dispatched to each visible chart rather than left to echarts.connect. A
-// chart whose panel is hidden has no size, and propagation through the group
-// stopped there: with price switched off, a link's period reached the bands
-// and never reached the amounts.
 /** How far right a window ending on `day` reaches: its midnight, or the far
  * side of its column when the day is still being written. */
 const edgeOf = (day) => at(day) + (day === runningDay ? MS_PER_DAY / 2 : 0);
 
 function applyRange(range) {
   programmatic = true;
-  current = { from: range.from ?? null, to: range.to ?? null };
+  // The chain is eight years older than the price, and links to its days are
+  // still opened: they show the price from its first one.
+  const from = range.from && range.from < bounds.first ? bounds.first : range.from;
+  current = { from: from ?? null, to: range.to ?? null };
   echoing = true;
-  for (const entry of shownEntries()) {
-    entry.chart.dispatchAction({
-      type: "dataZoom",
-      startValue: range.from ? at(range.from) : view.from,
-      // The axis reaching past the running day does not help on its own: the
-      // zoom is what the reader is looking through, and a zoom asked to end at
-      // that day's midnight ends where its column begins.
-      endValue: range.to ? edgeOf(range.to) : view.to,
-    });
-  }
+  chart.dispatchAction({
+    type: "dataZoom",
+    startValue: from ? at(from) : view.from,
+    // The axis reaching past the running day does not help on its own: the
+    // zoom is what the reader is looking through, and a zoom asked to end at
+    // that day's midnight ends where its column begins.
+    endValue: range.to ? edgeOf(range.to) : view.to,
+  });
   echoing = false;
   reflect(current);
   settle(true);
 }
 
 // Replacing an option leaves the chart with no zoom on it: it is a new chart
-// that happens to sit in the same box, and it shows all of history. Every path
-// that rebuilds an option goes through here, so the window is given back in
-// the same breath and a redrawn chart is never the odd one out.
-function redraw(entries) {
-  for (const entry of entries) entry.chart.setOption(entry.build(), true);
+// that happens to sit in the same box, and it shows all of history. So the
+// window is given back in the same breath.
+function redraw() {
+  chart.setOption(build(), true);
   applyRange(current);
 }
 
@@ -454,15 +272,6 @@ for (const name of PRESET_NAMES) {
   presetButtons.set(name, button);
 }
 
-let shown = asked.state.charts.filter((id) => available.includes(id));
-if (shown.length === 0) {
-  // The link asked only for charts of data that its commit does not have.
-  shown = [...byDefault];
-  const note = document.getElementById("problem");
-  note.hidden = false;
-  note.textContent = "The data this link is pinned to is older than the chart it asks for, so it shows the others.";
-}
-
 // Declared up here rather than beside the panel below, so that writeUrl can
 // name it: the query window travels in every link the page writes, including
 // the ones written before a reader has touched the search.
@@ -474,10 +283,7 @@ const query = { day: asked.state.q, length: asked.state.qlen };
 function urlState(range = current) {
   return {
     from: range.from, to: range.to, scale, data: asked.state.data,
-    // What the default comes to in this data reads as the default, also where
-    // one of its charts is missing.
-    charts: shown.join() === byDefault.join() ? DEFAULT_CHARTS : shown,
-    q: query.day, qlen: query.length, addresses: measure,
+    charts: DEFAULT_CHARTS, q: query.day, qlen: query.length,
   };
 }
 
@@ -490,85 +296,6 @@ function writeUrl(range = currentRange()) {
   history.replaceState(null, "", search === "" ? location.pathname : search);
 }
 
-// ---- which charts, in which order ------------------------------------------
-
-const stack = document.getElementById("panels");
-
-function applyLayout() {
-  for (const id of shown) {
-    const entry = entryOf(id);
-    entry.panel.hidden = false;
-    // Appending an element that is already in the parent moves it, so putting
-    // them back in order is the whole reordering.
-    stack.append(entry.panel);
-    entry.chart.group = GROUP;
-    entry.chart.resize();
-  }
-  for (const id of CHARTS) {
-    if (shown.includes(id)) continue;
-    document.getElementById(`panel-${id}`).hidden = true;
-    // Out of the group while hidden, so a zero-sized chart is never in the way
-    // of an action meant for the others.
-    if (panels.has(id)) panels.get(id).chart.group = "";
-  }
-  echarts.connect(GROUP);
-  // A chart that has just reappeared was not following along while it was
-  // hidden, so it is told the period rather than left showing all of history
-  // beside charts showing a month.
-  applyRange(current);
-  for (const [id, button] of chartButtons) {
-    button.setAttribute("aria-pressed", String(shown.includes(id)));
-    // The last one standing cannot be turned off: an empty dashboard is not a
-    // view anybody asked for, and the URL has no way to say it.
-    button.disabled = shown.length === 1 && shown.includes(id);
-  }
-}
-
-const LABELS = { price: "Price", amounts: "Amounts", bands: "Bands", addresses: "Addresses", fees: "Fees", coins: "Coins" };
-const chartButtons = new Map();
-const chartControls = document.getElementById("charts");
-for (const id of available) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = LABELS[id];
-  button.addEventListener("click", () => {
-    shown = shown.includes(id)
-      ? shown.filter((name) => name !== id)
-      // Put it back where it belongs rather than at the end, so toggling a
-      // chart off and on again does not quietly reorder the page.
-      : available.filter((name) => shown.includes(name) || name === id);
-    applyLayout();
-    writeUrl();
-  });
-  chartControls.append(button);
-  chartButtons.set(id, button);
-}
-
-// Which of the two the addresses chart draws. A second axis would put both on
-// one picture and let them cross where nothing happened.
-const measureControls = document.getElementById("addresses-measure");
-const measureButtons = new Map();
-const reflectMeasure = () => {
-  for (const [name, button] of measureButtons) {
-    button.setAttribute("aria-pressed", String(name === measure));
-  }
-};
-for (const name of ADDRESS_MEASURES) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = { number: "Number of addresses", bitcoin: "Bitcoin they hold" }[name];
-  button.addEventListener("click", () => {
-    measure = name;
-    reflectMeasure();
-    redraw([panels.get("addresses")]);
-    describeHoldings();
-    writeUrl(current);
-  });
-  measureControls.append(button);
-  measureButtons.set(name, button);
-}
-reflectMeasure();
-
 const scaleButton = document.getElementById("scale");
 function reflectScale() {
   scaleButton.textContent = scale === "log" ? "Log scale" : "Linear scale";
@@ -577,26 +304,18 @@ function reflectScale() {
 scaleButton.addEventListener("click", () => {
   scale = scale === "log" ? "linear" : "log";
   reflectScale();
-  redraw(charts);
-  // All that follow the button say which scale they are on. A count of transactions, a price
-  // and an amount of bitcoin are none of them the same number read off a log
-  // axis as off a linear one, and by here the button is panels away.
-  //
-  // Only the subtitles. The labels on the plots themselves say what is
-  // plotted and not how, because a reader hears the subtitle beside them and
-  // two descriptions of one chart are two things that can come to disagree.
-  describeBands();
-  describeHoldings();
+  redraw();
   describePrice();
-  describeAmounts();
-  describeFeeRate();
-  // The period is written from what it is, not read back off charts that have
-  // just been replaced: reading them gave the whole range and the link lost
+  // The period is written from what it is, not read back off a chart that has
+  // just been replaced: reading it gave the whole range and the link lost
   // its period on every change of scale.
   writeUrl(current);
 });
 reflectScale();
-applyLayout();
+
+// The explorer opens on the same data, so a pinned page does not lead out of it.
+document.getElementById("explorer").href = `explore.html${writeSearch(
+  { ...EXPLORER_DEFAULTS, data: asked.state.data }, { shape: EXPLORER })}`;
 
 // ---- the chance of the day --------------------------------------------------
 
@@ -649,7 +368,7 @@ const lengthSelect = document.getElementById("similar-length");
 const matchList = document.getElementById("similar-list");
 
 dayInput.min = bounds.first;
-// The charts reach the day in progress; this does not. A window is made of
+// The chart reaches the day in progress; this does not. A window is made of
 // days that are over, so the newest one a reader may ask for is the newest one
 // there is a whole day of.
 dayInput.max = coverage.through;
@@ -728,8 +447,8 @@ document.getElementById("similar-latest").addEventListener("click", () => {
 });
 runSearch();
 
-// A drag fires continuously. The stack is rebuilt and the address bar written
-// for the range it lands on; doing either on every frame is work nobody sees.
+// A drag fires continuously. The address bar is written for the range it lands
+// on; doing it on every frame is work nobody sees.
 //
 // `ours` says who moved the window. A period the page set itself is already in
 // the address bar and must not be written again, but a reader who takes hold
@@ -742,8 +461,6 @@ function settle(ours = false) {
   pending = setTimeout(() => {
     current = currentRange();
     reflect(current);
-    rebuildBands();
-    describeFeeRate();
     if (!programmatic) writeUrl(current);
     programmatic = false;
   }, 150);
@@ -753,7 +470,11 @@ function settle(ours = false) {
 // history. Nothing is written back to the address bar for it: applyRange marks
 // the move as the page's own, so a bare link stays bare and keeps meaning "the
 // last thirty days" however long from now it is opened.
-applyRange(asked.state.from === null && asked.state.to === null
+const beforePrice = asked.state.to !== null && asked.state.to < bounds.first;
+if (beforePrice) {
+  report(`The price starts on ${longDay(bounds.first)}. The explorer has the days before it.`);
+}
+applyRange(beforePrice || (asked.state.from === null && asked.state.to === null)
   ? rangeFor(DEFAULT_PERIOD, bounds)
   : { from: asked.state.from, to: asked.state.to });
 
@@ -769,17 +490,8 @@ installCopyLink(document.getElementById("copy"), {
   search: (commit) => writeSearch({ ...urlState(), data: commit }),
 });
 
-// The tokens changed and ECharts holds resolved colours, so the options are
-// rebuilt rather than the charts merely redrawn.
-installTheme(document.getElementById("theme"), () => redraw(charts));
+// The tokens changed and ECharts holds resolved colours, so the option is
+// rebuilt rather than the chart merely redrawn.
+installTheme(document.getElementById("theme"), redraw);
 
-let wasNarrow = view.width < 640;
-new ResizeObserver(() => {
-  view.width = innerWidth;
-  const narrow = view.width < 640;
-  // Crossing 640px wraps the legend onto several rows, which changes the grid
-  // rather than the canvas: resize() alone would leave it over the plot.
-  if (narrow !== wasNarrow) redraw(charts);
-  for (const entry of charts) entry.chart.resize();
-  wasNarrow = narrow;
-}).observe(document.querySelector(".page"));
+new ResizeObserver(() => chart.resize()).observe(document.querySelector(".page"));

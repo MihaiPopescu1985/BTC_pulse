@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday, gains/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday, gains, felt/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -359,4 +359,16 @@ test("a chart of gains gives each with its range, and where one begins to matter
     + "All: 0.0% (\u22122.1% to 0.7%). Fee: 1.1% (0.2% to 2.0%). "
     + "The dashed line, at 1.0%, is where a gain begins to matter.");
   assert.match(draw("which_way").why, /hold no gains/);
+});
+
+test("a chart of who feels a force gives each measure in both parts of the days", () => {
+  assert.deepEqual(readChartSpec('{"chart": "felt", "of": "market"}'), { chart: "felt", of: "market" });
+  assert.throws(() => readChartSpec('{"chart": "felt"}'), /which force, as "of".*market, chain/);
+  assert.throws(() => readChartSpec('{"chart": "felt", "of": "toString"}'), /which force/);
+  const felt = { kinds: ["before", "after"], size: 0.4, groups: { market: [["Fee", [0.35, -0.131]]] } };
+  const draw = (of) => figureFor({ chart: "felt", of }, { published: null, results: { ...RESULTS, charts: { felt } } });
+  assert.equal(draw("market").about, "How strongly each measure feels the market's force. 0 is not at all and 1 is "
+    + "completely; below 0 the measure falls when the force is strong. The figures are for before; after. "
+    + "Fee: 0.35, \u22120.13. The dashed lines, at \u22120.4 and 0.4, are where we say that a measure feels it.");
+  assert.match(draw("chain").why, /do not say who feels this force/);
 });

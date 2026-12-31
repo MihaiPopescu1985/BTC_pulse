@@ -3,8 +3,8 @@
 // without a browser; the page owns history.replaceState.
 //
 // Two pages hold state, and they hold different things. The dashboard shows
-// some of six named charts over a period, on a scale, with a window the similarity
-// search asks about; the explorer shows any of about a hundred series over a
+// the price over a period, on a scale, with a window the similarity search
+// asks about; the explorer shows any of about a hundred series over a
 // period, overlaid or stacked. So a parameter is described once -- how it
 // reads and whether it is a list -- and a page names the parameters it has,
 // in the order its links spell them. One reader per parameter, shared: a
@@ -13,8 +13,8 @@
 // `from` and `to` are UTC days or null, meaning "the default period" -- which
 // the page resolves, because what it comes to depends on where the data ends.
 // A link to the whole history spells its days out rather than leaving them
-// off. `charts` is an ordered list of chart ids, and the order is the order
-// they are drawn in. `series` is what the explorer is drawing. `layout` is
+// off. `charts` is an ordered list of chart ids. The dashboard draws the
+// price and hands a link that names another to the explorer: see `moved.js`. `series` is what the explorer is drawing. `layout` is
 // whether those share one pair of axes or get one chart each. `scale` is how
 // the value axes are drawn, and applies only to the charts that have one.
 // `data` is a git commit the datasets are read from, or null for whatever is
@@ -30,11 +30,11 @@
 // reader comparing one week against the history is not also forced to look at
 // one week.
 
-/** Every chart there is, in the order the page draws them. */
+/** Every chart a link can name. */
 export const CHARTS = ["price", "amounts", "bands", "addresses", "fees", "coins"];
 
-/** The ones a link that names none shows. The others are a button away. */
-export const DEFAULT_CHARTS = ["price", "amounts", "bands", "addresses"];
+/** What a link that names none shows, which is what the dashboard draws. */
+export const DEFAULT_CHARTS = ["price"];
 
 export const SCALES = ["log", "linear"];
 
