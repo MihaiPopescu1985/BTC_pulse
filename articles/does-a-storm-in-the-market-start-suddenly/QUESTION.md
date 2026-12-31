@@ -130,3 +130,12 @@ of its own, written and accepted before the first of them is counted.
 ## Changes to the method after looking
 
 The method is unchanged. The analysis was run on 2026-12-31, as written above.
+
+**After a review of the article, on the same day,** these figures were added. They
+decide nothing, and the results above stay as they were.
+
+- How strong the day before and the day after the peak are in the middle storm. The
+  average curve looks as if a storm jumps to its peak in one day; in more than half
+  of the storms the day before was already at least halfway.
+- How many peaks are so close that their weeks share days, and the last day that
+  could have been a peak.

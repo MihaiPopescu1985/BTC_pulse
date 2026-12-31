@@ -245,6 +245,21 @@ def lasts(average: list[float]) -> dict:
             "after": unbroken(average[AROUND + 1:])}
 
 
+def after_the_review(strength: pandas.Series, at: list[int], halfway: float) -> dict:
+    """What a reader of the draft asked for. It decides nothing."""
+    days = strength.to_numpy()
+    before, after = (numpy.array([days[one + step] for one in at]) for step in (-1, 1))
+    return {
+        "day_before": {"median": float(numpy.median(before)),
+                       "halfway_or_more": float((before >= halfway).mean())},
+        "day_after": {"median": float(numpy.median(after)),
+                      "halfway_or_more": float((after >= halfway).mean())},
+        # The week after one peak and the week before the next share days.
+        "close_pairs": int((numpy.diff(at) < 2 * WEEK + 1).sum()),
+        "last_possible_peak": strength.index[-1 - APART],
+    }
+
+
 def measure(values: pandas.DataFrame) -> dict:
     """Every figure of the article."""
     strength = strengths(values)
@@ -261,6 +276,7 @@ def measure(values: pandas.DataFrame) -> dict:
                     "week_before": float(numpy.mean(average[AROUND - WEEK:AROUND])),
                     "week_after": float(numpy.mean(average[AROUND + 1:AROUND + 1 + WEEK]))},
         "lasts": lasts(average),
+        "after_the_review": after_the_review(strength, at, lasts(average)["halfway"]),
         "stronger_peaks": {"r": float(bigger.statistic), "p": float(bigger.pvalue)},
         "each": [{"peak": strength.index[one], "strength": float(days[one]), "difference": float(gap)}
                  for one, gap in zip(at, each)],

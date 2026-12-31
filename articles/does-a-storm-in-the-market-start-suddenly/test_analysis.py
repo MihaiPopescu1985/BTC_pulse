@@ -160,7 +160,8 @@ def test_what_the_text_says_in_words_is_in_the_results():
     assert found["after_is_stronger"] == pytest.approx(2 / 3)
 
     peak = (len(average) - 1) // 2
-    assert max(average[peak - 1], average[peak + 1]) < average[peak] - 20
+    before, after = (held["after_the_review"][side] for side in ("day_before", "day_after"))
+    assert 0 < after["median"] - before["median"] < 5 and before["halfway_or_more"] > 0.5
     assert max(average[:peak - 4]) < 52 < min(average[peak - 4:peak])
     # A little higher for six days, and ordinary from the seventh on.
     assert min(average[peak + 1:peak + 7]) > 55 > max(average[peak + 7:])
@@ -169,4 +170,5 @@ def test_what_the_text_says_in_words_is_in_the_results():
     assert {name for name, one in others.items() if one["answer"]["line"] == 1} == {"from_95"}
     assert all(one["median"] > 0 for one in others.values())
     assert all(one["answer"]["line"] == 4 for name, one in others.items() if name != "from_95")
-    assert others["from_95"]["median"] > found["median"]
+    assert {name for name, one in others.items() if one["median"] > found["median"]} == {"from_95"}
+    assert (held["lasts"]["before"], held["lasts"]["after"]) == (0, 1)

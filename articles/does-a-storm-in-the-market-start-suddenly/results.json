@@ -64,6 +64,18 @@
     "python": "3.11.13"
   },
   "numbers": {
+    "after_the_review": {
+      "close_pairs": 11,
+      "day_after": {
+        "halfway_or_more": 0.5698924731182796,
+        "median": 77.88259958071279
+      },
+      "day_before": {
+        "halfway_or_more": 0.5376344086021505,
+        "median": 75.62144354597184
+      },
+      "last_possible_peak": "2026-11-08"
+    },
     "average": {
       "days": [
         47.132777504049564,
