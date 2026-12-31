@@ -138,4 +138,11 @@ the market, and 47% of those half as large.
 
 ## Changes to the method after looking
 
-None yet. Nothing has been measured.
+The method is unchanged. The analysis was run on 2026-12-31, as written above.
+
+Two things were noticed afterwards. They change nothing above, and the article has to say them:
+
+- **A day can be extreme and not be on the list.** On the halving of 2024-04-20 the fees were
+  very high, and the day is only the 154th strangest of the chain. The fees had been jumping for
+  months, so a large jump was less unusual for its time.
+- **Five moments have no ordinary day**, because no day of their year fits the rules.

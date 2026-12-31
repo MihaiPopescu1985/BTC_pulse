@@ -1,0 +1,1156 @@
+{
+  "charts": {},
+  "meta": {
+    "dataset_commit": "711116fafa3245283f158f8d7e9fd956a96042e5",
+    "first_day": "2017-08-17",
+    "last_day": "2026-12-30",
+    "libraries": {
+      "numpy": "2.4.3",
+      "pandas": "3.0.1",
+      "scikit-learn": "1.8.0"
+    },
+    "license": "Analysis CC0; contains values derived from Binance price data, which BTC_pulse does not license.",
+    "n": 3423,
+    "python": "3.11.13"
+  },
+  "numbers": {
+    "days": {
+      "first": "2018-02-15",
+      "last": "2026-12-30",
+      "n": 3241
+    },
+    "found": {
+      "answer": {
+        "line": 1,
+        "name": "apart"
+      },
+      "luck": 1.345291479820628,
+      "luck_most": 5,
+      "matched": 1,
+      "moves": 3122,
+      "of": 25,
+      "p": 0.7646493756003843
+    },
+    "limits": {
+      "apart": 15,
+      "moments": 25,
+      "near": 3,
+      "spread_days": 91,
+      "together": 9,
+      "weeks": 13
+    },
+    "moments": {
+      "chain": [
+        {
+          "day": "2026-03-27",
+          "direction": "less",
+          "furthest": "fee_rate",
+          "matched": false,
+          "measures": {
+            "fee_rate": -12.449407026159818,
+            "merged": -0.29032531264208017,
+            "moved": 0.29155915853954234,
+            "transactions": 4.461113350835253
+          },
+          "strangeness": 10.156911238822182,
+          "usual_sizes": 12.449407026159818
+        },
+        {
+          "day": "2019-11-17",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": 0.15189403947321165,
+            "merged": 13.816669907444348,
+            "moved": -0.24627269495878412,
+            "transactions": -1.7563140360480232
+          },
+          "strangeness": 9.889615939893146,
+          "usual_sizes": 13.816669907444348
+        },
+        {
+          "day": "2023-05-08",
+          "direction": "more",
+          "furthest": "fee_rate",
+          "matched": false,
+          "measures": {
+            "fee_rate": 11.470546909626608,
+            "merged": -4.166578537986429,
+            "moved": -0.6381184573356709,
+            "transactions": 5.509372875892285
+          },
+          "strangeness": 9.30707819429536,
+          "usual_sizes": 11.470546909626608
+        },
+        {
+          "day": "2023-10-15",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": 0.7644226568168516,
+            "merged": 12.529499139309705,
+            "moved": -1.0804280921960412,
+            "transactions": -4.339364520773898
+          },
+          "strangeness": 9.298146566647024,
+          "usual_sizes": 12.529499139309705
+        },
+        {
+          "day": "2020-03-25",
+          "direction": "less",
+          "furthest": "transactions",
+          "matched": false,
+          "measures": {
+            "fee_rate": 3.8463828971228535,
+            "merged": -6.500636223323724,
+            "moved": -0.03957361934263068,
+            "transactions": -7.513095776651732
+          },
+          "strangeness": 8.894994010308354,
+          "usual_sizes": 7.513095776651732
+        },
+        {
+          "day": "2026-04-14",
+          "direction": "less",
+          "furthest": "fee_rate",
+          "matched": false,
+          "measures": {
+            "fee_rate": -10.645496945079856,
+            "merged": 0.3378800446890029,
+            "moved": 2.0095758548348033,
+            "transactions": 3.7753871901412377
+          },
+          "strangeness": 8.84392839208491,
+          "usual_sizes": 10.645496945079856
+        },
+        {
+          "day": "2021-04-17",
+          "direction": "less",
+          "furthest": "transactions",
+          "matched": false,
+          "measures": {
+            "fee_rate": 3.1204102378368423,
+            "merged": -5.072454068811068,
+            "moved": -2.222805779143194,
+            "transactions": -7.360852268899164
+          },
+          "strangeness": 8.17345617392305,
+          "usual_sizes": 7.360852268899164
+        },
+        {
+          "day": "2019-08-21",
+          "direction": "more",
+          "furthest": "moved",
+          "matched": false,
+          "measures": {
+            "fee_rate": -1.1560794890666983,
+            "merged": -3.4835950700840717,
+            "moved": 10.463682963817972,
+            "transactions": -2.3378288464980814
+          },
+          "strangeness": 8.098548910821197,
+          "usual_sizes": 10.463682963817972
+        },
+        {
+          "day": "2026-11-05",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": 3.5430395609546026,
+            "merged": 8.430246780466124,
+            "moved": 0.8848918053035636,
+            "transactions": -5.739165294466373
+          },
+          "strangeness": 7.920203419486846,
+          "usual_sizes": 8.430246780466124
+        },
+        {
+          "day": "2020-05-03",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": 6.058061982382191,
+            "merged": 7.422193818064523,
+            "moved": 1.1521668685115953,
+            "transactions": 1.3025713766837472
+          },
+          "strangeness": 7.718853486925166,
+          "usual_sizes": 7.422193818064523
+        },
+        {
+          "day": "2025-08-30",
+          "direction": "less",
+          "furthest": "fee_rate",
+          "matched": false,
+          "measures": {
+            "fee_rate": -8.991521237454414,
+            "merged": -1.3827169492631175,
+            "moved": 2.318663736436666,
+            "transactions": 3.118708420850794
+          },
+          "strangeness": 7.700924838223005,
+          "usual_sizes": 8.991521237454414
+        },
+        {
+          "day": "2026-10-18",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": -1.344828031714158,
+            "merged": 10.888774410377346,
+            "moved": -0.5536455958130839,
+            "transactions": -2.6928663808425912
+          },
+          "strangeness": 7.681616823200933,
+          "usual_sizes": 10.888774410377346
+        },
+        {
+          "day": "2022-05-15",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": 4.632465385920393,
+            "merged": 7.290726614856321,
+            "moved": -1.1029655557331406,
+            "transactions": 3.401248862023615
+          },
+          "strangeness": 7.6097115660730035,
+          "usual_sizes": 7.290726614856321
+        },
+        {
+          "day": "2022-11-20",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": 2.8004010021224697,
+            "merged": 8.82123808026632,
+            "moved": -0.30690256544448324,
+            "transactions": 2.407574736124884
+          },
+          "strangeness": 7.538402418992994,
+          "usual_sizes": 8.82123808026632
+        },
+        {
+          "day": "2026-12-05",
+          "direction": "more",
+          "furthest": "moved",
+          "matched": true,
+          "measures": {
+            "fee_rate": 2.882476862676334,
+            "merged": 2.1687654833551844,
+            "moved": 8.825606026195258,
+            "transactions": -4.589843121612524
+          },
+          "strangeness": 7.3351264699187935,
+          "usual_sizes": 8.825606026195258
+        },
+        {
+          "day": "2022-06-26",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": 0.15075813455396297,
+            "merged": 9.886102033867104,
+            "moved": -2.0922042842773956,
+            "transactions": -1.2322491461550504
+          },
+          "strangeness": 7.2515097211961805,
+          "usual_sizes": 9.886102033867104
+        },
+        {
+          "day": "2026-07-31",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": 1.7264007548262972,
+            "merged": 9.255828945700745,
+            "moved": 2.5224700132735545,
+            "transactions": -0.4278527107387617
+          },
+          "strangeness": 7.101150574140907,
+          "usual_sizes": 9.255828945700745
+        },
+        {
+          "day": "2026-02-17",
+          "direction": "less",
+          "furthest": "fee_rate",
+          "matched": false,
+          "measures": {
+            "fee_rate": -7.4934354491305815,
+            "merged": -1.4396308568322749,
+            "moved": -0.9162147398404086,
+            "transactions": 4.990022599138649
+          },
+          "strangeness": 7.0101995704034,
+          "usual_sizes": 7.4934354491305815
+        },
+        {
+          "day": "2025-07-26",
+          "direction": "less",
+          "furthest": "fee_rate",
+          "matched": false,
+          "measures": {
+            "fee_rate": -6.052026557691706,
+            "merged": -5.535661635845747,
+            "moved": 1.1321924787469748,
+            "transactions": 3.8606537764546744
+          },
+          "strangeness": 7.0076188985279,
+          "usual_sizes": 6.052026557691706
+        },
+        {
+          "day": "2019-07-18",
+          "direction": "more",
+          "furthest": "moved",
+          "matched": false,
+          "measures": {
+            "fee_rate": -0.6283883709963765,
+            "merged": -4.295173351278958,
+            "moved": 7.577937660486853,
+            "transactions": -2.0831540508063675
+          },
+          "strangeness": 6.57837334994377,
+          "usual_sizes": 7.577937660486853
+        },
+        {
+          "day": "2020-11-02",
+          "direction": "less",
+          "furthest": "transactions",
+          "matched": false,
+          "measures": {
+            "fee_rate": 4.7547674405552,
+            "merged": -1.5875207863503666,
+            "moved": -0.08175813794662848,
+            "transactions": -6.002107181838057
+          },
+          "strangeness": 6.571863586127441,
+          "usual_sizes": 6.002107181838057
+        },
+        {
+          "day": "2020-08-17",
+          "direction": "more",
+          "furthest": "moved",
+          "matched": false,
+          "measures": {
+            "fee_rate": 0.3294908766374513,
+            "merged": -2.6964969876375915,
+            "moved": 9.008393552147313,
+            "transactions": -0.8231226108571444
+          },
+          "strangeness": 6.4961457232624875,
+          "usual_sizes": 9.008393552147313
+        },
+        {
+          "day": "2019-12-25",
+          "direction": "less",
+          "furthest": "transactions",
+          "matched": false,
+          "measures": {
+            "fee_rate": -2.9034439403127723,
+            "merged": -0.9532608388315369,
+            "moved": -3.110201241352155,
+            "transactions": -7.0545991898049465
+          },
+          "strangeness": 6.36040947692344,
+          "usual_sizes": 7.0545991898049465
+        },
+        {
+          "day": "2018-11-20",
+          "direction": "more",
+          "furthest": "fee_rate",
+          "matched": false,
+          "measures": {
+            "fee_rate": 6.543888456245135,
+            "merged": 0.726479295484121,
+            "moved": 6.468668065486943,
+            "transactions": 1.5385918618066512
+          },
+          "strangeness": 6.357850313163,
+          "usual_sizes": 6.543888456245135
+        },
+        {
+          "day": "2020-03-04",
+          "direction": "more",
+          "furthest": "merged",
+          "matched": false,
+          "measures": {
+            "fee_rate": -0.29792813568123844,
+            "merged": 8.095813659702882,
+            "moved": 0.704609505862202,
+            "transactions": 1.9985811103568298
+          },
+          "strangeness": 6.273592395255665,
+          "usual_sizes": 8.095813659702882
+        }
+      ],
+      "market": [
+        {
+          "day": "2020-03-12",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 53.704648908951356,
+            "traded": 6.222523844534053
+          },
+          "strangeness": 56.82535874017797,
+          "usual_sizes": 53.704648908951356
+        },
+        {
+          "day": "2025-10-10",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 27.632709423422277,
+            "traded": 4.393807443309874
+          },
+          "strangeness": 28.510497690562552,
+          "usual_sizes": 27.632709423422277
+        },
+        {
+          "day": "2026-12-04",
+          "direction": "more",
+          "furthest": "range",
+          "matched": true,
+          "measures": {
+            "range": 23.220395255591203,
+            "traded": 9.577430408409548
+          },
+          "strangeness": 20.965372365325614,
+          "usual_sizes": 23.220395255591203
+        },
+        {
+          "day": "2021-12-04",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 19.1374857042902,
+            "traded": 6.307634048720495
+          },
+          "strangeness": 17.976860940017556,
+          "usual_sizes": 19.1374857042902
+        },
+        {
+          "day": "2023-10-23",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 17.34210732342371,
+            "traded": 4.087391108902078
+          },
+          "strangeness": 17.135530548359743,
+          "usual_sizes": 17.34210732342371
+        },
+        {
+          "day": "2021-05-19",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 14.496707184810997,
+            "traded": 6.249686802351985
+          },
+          "strangeness": 13.020087626310346,
+          "usual_sizes": 14.496707184810997
+        },
+        {
+          "day": "2024-12-05",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 13.836125000926247,
+            "traded": 5.480518757904974
+          },
+          "strangeness": 12.616685089498255,
+          "usual_sizes": 13.836125000926247
+        },
+        {
+          "day": "2024-03-05",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 12.573932602331894,
+            "traded": 3.9864501248496604
+          },
+          "strangeness": 11.912921082493384,
+          "usual_sizes": 12.573932602331894
+        },
+        {
+          "day": "2021-01-11",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 11.555138603241424,
+            "traded": 3.1894825593727254
+          },
+          "strangeness": 11.19043443145101,
+          "usual_sizes": 11.555138603241424
+        },
+        {
+          "day": "2019-06-27",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 11.632804573707002,
+            "traded": 4.606896079393196
+          },
+          "strangeness": 10.621494757741813,
+          "usual_sizes": 11.632804573707002
+        },
+        {
+          "day": "2022-11-08",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 10.283945876031158,
+            "traded": 2.1691955103428926
+          },
+          "strangeness": 10.331719252687831,
+          "usual_sizes": 10.283945876031158
+        },
+        {
+          "day": "2018-10-15",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 10.446752827404232,
+            "traded": 3.165978930297307
+          },
+          "strangeness": 9.981423274868565,
+          "usual_sizes": 10.446752827404232
+        },
+        {
+          "day": "2023-08-17",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 10.03053874856624,
+            "traded": 2.297975613131656
+          },
+          "strangeness": 9.975990451450562,
+          "usual_sizes": 10.03053874856624
+        },
+        {
+          "day": "2024-08-05",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 9.972917688605843,
+            "traded": 4.737021356448243
+          },
+          "strangeness": 8.837697812319169,
+          "usual_sizes": 9.972917688605843
+        },
+        {
+          "day": "2026-02-06",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 9.852902509230171,
+            "traded": 4.4622413509100936
+          },
+          "strangeness": 8.803065142466311,
+          "usual_sizes": 9.852902509230171
+        },
+        {
+          "day": "2024-01-03",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 8.873569243640903,
+            "traded": 2.2759279828920573
+          },
+          "strangeness": 8.70093735202397,
+          "usual_sizes": 8.873569243640903
+        },
+        {
+          "day": "2022-02-28",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 8.906099288336408,
+            "traded": 2.4842928042824344
+          },
+          "strangeness": 8.628134532290522,
+          "usual_sizes": 8.906099288336408
+        },
+        {
+          "day": "2022-01-21",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 9.068899679755901,
+            "traded": 3.301598846626063
+          },
+          "strangeness": 8.419617072354432,
+          "usual_sizes": 9.068899679755901
+        },
+        {
+          "day": "2022-06-13",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 9.83018555220197,
+            "traded": 6.131181333914055
+          },
+          "strangeness": 8.389756607345088,
+          "usual_sizes": 9.83018555220197
+        },
+        {
+          "day": "2018-11-24",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 8.733939211021879,
+            "traded": 2.8343044374161104
+          },
+          "strangeness": 8.267250109696175,
+          "usual_sizes": 8.733939211021879
+        },
+        {
+          "day": "2025-02-03",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 7.931233695354307,
+            "traded": 1.297158541002764
+          },
+          "strangeness": 8.20341230308996,
+          "usual_sizes": 7.931233695354307
+        },
+        {
+          "day": "2020-11-26",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 8.944972315750855,
+            "traded": 4.653789642505618
+          },
+          "strangeness": 7.82171218194006,
+          "usual_sizes": 8.944972315750855
+        },
+        {
+          "day": "2019-10-26",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 9.075315762181805,
+            "traded": 6.158253445313823
+          },
+          "strangeness": 7.709181564737636,
+          "usual_sizes": 9.075315762181805
+        },
+        {
+          "day": "2019-09-24",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 7.53999691519211,
+            "traded": 1.7118911191566863
+          },
+          "strangeness": 7.524208610566495,
+          "usual_sizes": 7.53999691519211
+        },
+        {
+          "day": "2019-12-18",
+          "direction": "more",
+          "furthest": "range",
+          "matched": false,
+          "measures": {
+            "range": 8.218548964627466,
+            "traded": 3.742816950009989
+          },
+          "strangeness": 7.351243453877396,
+          "usual_sizes": 8.218548964627466
+        }
+      ]
+    },
+    "ordinary": [
+      {
+        "choices": 20,
+        "day": "2018-06-18",
+        "for": "2018-10-15",
+        "side": "market"
+      },
+      {
+        "choices": 13,
+        "day": "2018-05-15",
+        "for": "2018-11-20",
+        "side": "chain"
+      },
+      {
+        "choices": 13,
+        "day": "2018-09-22",
+        "for": "2018-11-24",
+        "side": "market"
+      },
+      {
+        "choices": 8,
+        "day": "2019-02-28",
+        "for": "2019-06-27",
+        "side": "market"
+      },
+      {
+        "choices": 6,
+        "day": "2019-01-03",
+        "for": "2019-07-18",
+        "side": "chain"
+      },
+      {
+        "choices": 6,
+        "day": "2019-04-17",
+        "for": "2019-08-21",
+        "side": "chain"
+      },
+      {
+        "choices": 5,
+        "day": "2019-01-22",
+        "for": "2019-09-24",
+        "side": "market"
+      },
+      {
+        "choices": 3,
+        "day": "2019-03-16",
+        "for": "2019-10-26",
+        "side": "market"
+      },
+      {
+        "choices": 3,
+        "day": "2019-05-05",
+        "for": "2019-11-17",
+        "side": "chain"
+      },
+      {
+        "choices": 2,
+        "day": "2019-10-09",
+        "for": "2019-12-18",
+        "side": "market"
+      },
+      {
+        "choices": 1,
+        "day": "2019-05-29",
+        "for": "2019-12-25",
+        "side": "chain"
+      },
+      {
+        "choices": 9,
+        "day": "2020-06-10",
+        "for": "2020-03-04",
+        "side": "chain"
+      },
+      {
+        "choices": 4,
+        "day": "2020-07-30",
+        "for": "2020-03-12",
+        "side": "market"
+      },
+      {
+        "choices": 4,
+        "day": "2020-12-23",
+        "for": "2020-03-25",
+        "side": "chain"
+      },
+      {
+        "choices": 4,
+        "day": "2020-06-28",
+        "for": "2020-05-03",
+        "side": "chain"
+      },
+      {
+        "choices": 1,
+        "day": "2020-10-12",
+        "for": "2020-08-17",
+        "side": "chain"
+      },
+      {
+        "choices": 0,
+        "day": null,
+        "for": "2020-11-02",
+        "side": "chain"
+      },
+      {
+        "choices": 1,
+        "day": "2020-04-09",
+        "for": "2020-11-26",
+        "side": "market"
+      },
+      {
+        "choices": 12,
+        "day": "2021-11-15",
+        "for": "2021-01-11",
+        "side": "market"
+      },
+      {
+        "choices": 7,
+        "day": "2021-02-27",
+        "for": "2021-04-17",
+        "side": "chain"
+      },
+      {
+        "choices": 9,
+        "day": "2021-10-13",
+        "for": "2021-05-19",
+        "side": "market"
+      },
+      {
+        "choices": 5,
+        "day": "2021-10-30",
+        "for": "2021-12-04",
+        "side": "market"
+      },
+      {
+        "choices": 4,
+        "day": "2022-03-18",
+        "for": "2022-01-21",
+        "side": "market"
+      },
+      {
+        "choices": 0,
+        "day": null,
+        "for": "2022-02-28",
+        "side": "market"
+      },
+      {
+        "choices": 7,
+        "day": "2022-09-18",
+        "for": "2022-05-15",
+        "side": "chain"
+      },
+      {
+        "choices": 0,
+        "day": null,
+        "for": "2022-06-13",
+        "side": "market"
+      },
+      {
+        "choices": 5,
+        "day": "2022-04-10",
+        "for": "2022-06-26",
+        "side": "chain"
+      },
+      {
+        "choices": 5,
+        "day": "2022-08-09",
+        "for": "2022-11-08",
+        "side": "market"
+      },
+      {
+        "choices": 4,
+        "day": "2022-08-28",
+        "for": "2022-11-20",
+        "side": "chain"
+      },
+      {
+        "choices": 7,
+        "day": "2023-07-03",
+        "for": "2023-05-08",
+        "side": "chain"
+      },
+      {
+        "choices": 8,
+        "day": "2023-07-20",
+        "for": "2023-08-17",
+        "side": "market"
+      },
+      {
+        "choices": 7,
+        "day": "2023-02-12",
+        "for": "2023-10-15",
+        "side": "chain"
+      },
+      {
+        "choices": 3,
+        "day": "2023-02-27",
+        "for": "2023-10-23",
+        "side": "market"
+      },
+      {
+        "choices": 12,
+        "day": "2024-04-03",
+        "for": "2024-01-03",
+        "side": "market"
+      },
+      {
+        "choices": 12,
+        "day": "2024-06-18",
+        "for": "2024-03-05",
+        "side": "market"
+      },
+      {
+        "choices": 8,
+        "day": "2024-09-02",
+        "for": "2024-08-05",
+        "side": "market"
+      },
+      {
+        "choices": 9,
+        "day": "2024-07-11",
+        "for": "2024-12-05",
+        "side": "market"
+      },
+      {
+        "choices": 9,
+        "day": "2025-12-22",
+        "for": "2025-02-03",
+        "side": "market"
+      },
+      {
+        "choices": 12,
+        "day": "2025-05-31",
+        "for": "2025-07-26",
+        "side": "chain"
+      },
+      {
+        "choices": 7,
+        "day": "2025-03-08",
+        "for": "2025-08-30",
+        "side": "chain"
+      },
+      {
+        "choices": 7,
+        "day": "2025-05-16",
+        "for": "2025-10-10",
+        "side": "market"
+      },
+      {
+        "choices": 6,
+        "day": "2026-05-29",
+        "for": "2026-02-06",
+        "side": "market"
+      },
+      {
+        "choices": 7,
+        "day": "2026-03-10",
+        "for": "2026-02-17",
+        "side": "chain"
+      },
+      {
+        "choices": 2,
+        "day": "2026-07-10",
+        "for": "2026-03-27",
+        "side": "chain"
+      },
+      {
+        "choices": 5,
+        "day": "2026-01-20",
+        "for": "2026-04-14",
+        "side": "chain"
+      },
+      {
+        "choices": 0,
+        "day": null,
+        "for": "2026-07-31",
+        "side": "chain"
+      },
+      {
+        "choices": 4,
+        "day": "2026-09-27",
+        "for": "2026-10-18",
+        "side": "chain"
+      },
+      {
+        "choices": 1,
+        "day": "2026-06-18",
+        "for": "2026-11-05",
+        "side": "chain"
+      },
+      {
+        "choices": 0,
+        "day": null,
+        "for": "2026-12-04",
+        "side": "market"
+      },
+      {
+        "choices": 2,
+        "day": "2026-08-29",
+        "for": "2026-12-05",
+        "side": "chain"
+      }
+    ],
+    "other_choices": {
+      "moments_15": {
+        "luck": 0.478539397821909,
+        "luck_most": 4,
+        "matched": 1,
+        "moves": 3122,
+        "of": 15,
+        "p": 0.38968940121677875
+      },
+      "moments_40": {
+        "luck": 3.462203715566944,
+        "luck_most": 10,
+        "matched": 3,
+        "moves": 3122,
+        "of": 40,
+        "p": 0.6990073647134166
+      },
+      "within_1": {
+        "luck": 0.5765534913516976,
+        "luck_most": 4,
+        "matched": 1,
+        "moves": 3122,
+        "of": 25,
+        "p": 0.44860710854947167
+      },
+      "within_7": {
+        "luck": 2.88404868673927,
+        "luck_most": 8,
+        "matched": 3,
+        "moves": 3122,
+        "of": 25,
+        "p": 0.5776496958053154
+      }
+    },
+    "search_list": [
+      "2018-05-15",
+      "2018-06-18",
+      "2018-09-22",
+      "2018-10-15",
+      "2018-11-20",
+      "2018-11-24",
+      "2019-01-03",
+      "2019-01-22",
+      "2019-02-28",
+      "2019-03-16",
+      "2019-04-17",
+      "2019-05-05",
+      "2019-05-29",
+      "2019-06-27",
+      "2019-07-18",
+      "2019-08-21",
+      "2019-09-24",
+      "2019-10-09",
+      "2019-10-26",
+      "2019-11-17",
+      "2019-12-18",
+      "2019-12-25",
+      "2020-03-04",
+      "2020-03-12",
+      "2020-03-25",
+      "2020-04-09",
+      "2020-05-03",
+      "2020-06-10",
+      "2020-06-28",
+      "2020-07-30",
+      "2020-08-17",
+      "2020-10-12",
+      "2020-11-02",
+      "2020-11-26",
+      "2020-12-23",
+      "2021-01-11",
+      "2021-02-27",
+      "2021-04-17",
+      "2021-05-19",
+      "2021-10-13",
+      "2021-10-30",
+      "2021-11-15",
+      "2021-12-04",
+      "2022-01-21",
+      "2022-02-28",
+      "2022-03-18",
+      "2022-04-10",
+      "2022-05-15",
+      "2022-06-13",
+      "2022-06-26",
+      "2022-08-09",
+      "2022-08-28",
+      "2022-09-18",
+      "2022-11-08",
+      "2022-11-20",
+      "2023-02-12",
+      "2023-02-27",
+      "2023-05-08",
+      "2023-07-03",
+      "2023-07-20",
+      "2023-08-17",
+      "2023-10-15",
+      "2023-10-23",
+      "2024-01-03",
+      "2024-03-05",
+      "2024-04-03",
+      "2024-06-18",
+      "2024-07-11",
+      "2024-08-05",
+      "2024-09-02",
+      "2024-12-05",
+      "2025-02-03",
+      "2025-03-08",
+      "2025-05-16",
+      "2025-05-31",
+      "2025-07-26",
+      "2025-08-30",
+      "2025-10-10",
+      "2025-12-22",
+      "2026-01-20",
+      "2026-02-06",
+      "2026-02-17",
+      "2026-03-10",
+      "2026-03-27",
+      "2026-04-14",
+      "2026-05-29",
+      "2026-06-18",
+      "2026-07-10",
+      "2026-07-31",
+      "2026-08-29",
+      "2026-09-27",
+      "2026-10-18",
+      "2026-11-05",
+      "2026-12-04",
+      "2026-12-05"
+    ],
+    "years": {
+      "chain": {
+        "2018": 1,
+        "2019": 4,
+        "2020": 5,
+        "2021": 1,
+        "2022": 3,
+        "2023": 2,
+        "2024": 0,
+        "2025": 2,
+        "2026": 7
+      },
+      "market": {
+        "2018": 2,
+        "2019": 4,
+        "2020": 2,
+        "2021": 3,
+        "2022": 4,
+        "2023": 2,
+        "2024": 4,
+        "2025": 2,
+        "2026": 2
+      }
+    }
+  }
+}
