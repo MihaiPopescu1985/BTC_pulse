@@ -233,8 +233,9 @@ Three things an article may write that ordinary Markdown does not:
   day, `gains`, how much smaller an error gets with something more known,
   with its range -- these two take `of`, either `how_far` or `which_way` --
   `felt`, how strongly each measure feels a hidden force, `of` the `market` or
-  the `chain`, and `storm`, the average strength of the days around a storm's
-  peak. A result chart
+  the `chain`, `storm`, the average strength of the days around a storm's
+  peak, and `moments`, two lists of strange days on one line of time. A result
+  chart
   takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.

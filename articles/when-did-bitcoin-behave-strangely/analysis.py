@@ -184,6 +184,7 @@ AT_LEAST = 60           # days the chain's moments are moved by, at the least
 SMALL_P = 0.05
 TOGETHER = 9            # of the 25
 SEED = 20261231
+HALVING = "2024-04-20"  # looked at afterwards, and it decides nothing
 
 
 def unusual(values: pandas.DataFrame) -> pandas.DataFrame:
@@ -269,6 +270,33 @@ def told(day: int, away: pandas.DataFrame, strange: numpy.ndarray, match: bool) 
             "measures": {name: float(value) for name, value in row.items()}}
 
 
+def after_looking(told_moments: dict, chain: numpy.ndarray, days: list[str]) -> dict:
+    """What was noticed once the list was there. It decides nothing."""
+    kinds: dict[str, int] = {}
+    for one in told_moments["chain"]:
+        kind = f"{one['direction']}_{one['furthest']}"
+        kinds[kind] = kinds.get(kind, 0) + 1
+    first, second = (one["strangeness"] for one in told_moments["market"][:2])
+    halving = chain[days.index(HALVING)]
+    return {
+        "chain_kinds": kinds,
+        "merging_on_sundays": sum(
+            one["furthest"] == "merged" and date.fromisoformat(one["day"]).weekday() == 6
+            for one in told_moments["chain"]),
+        "market_first_over_second": first / second,
+        "halving": {"day": HALVING, "rank": int(1 + (chain > halving).sum())},
+    }
+
+
+def timeline(numbers: dict) -> dict:
+    """Both lists on one line of time, and which moments match."""
+    return {
+        "first": numbers["days"]["first"], "last": numbers["days"]["last"], "near": NEAR,
+        "sides": {side: sorted([one["day"], one["matched"]] for one in some)
+                  for side, some in numbers["moments"].items()},
+    }
+
+
 def measure(values: pandas.DataFrame) -> dict:
     """Every figure of the article."""
     away = unusual(values)
@@ -286,17 +314,19 @@ def measure(values: pandas.DataFrame) -> dict:
     for wanted in (15, 40):
         more = {side: moments(one, wanted) for side, one in strange.items()}
         others[f"moments_{wanted}"] = together(more["market"], more["chain"], n)
+    listing = {side: [told(day, away[list(SIDES[side])], strange[side], one)
+                      for day, one in zip(taken[side], match[side], strict=True)] for side in SIDES}
     return {
         "days": {"n": n, "first": days[0], "last": days[-1]},
-        "moments": {
-            side: [told(day, away[list(SIDES[side])], strange[side], one)
-                   for day, one in zip(taken[side], match[side], strict=True)] for side in SIDES},
+        "moments": listing,
+        "after_looking": after_looking(listing, strange["chain"], days),
         "years": {side: {str(year): sum(days[day].startswith(str(year)) for day in taken[side])
                          for year in range(int(days[0][:4]), int(days[-1][:4]) + 1)}
                   for side in SIDES},
         "found": {**found, "answer": answer(found)},
         "other_choices": others,
         "ordinary": calm_days,
+        "ordinary_found": sum(one["day"] is not None for one in calm_days),
         "search_list": sorted(listed),
         "limits": {"weeks": WEEKS, "spread_days": SPREAD_DAYS, "moments": MOMENTS,
                    "apart": APART, "near": NEAR, "together": TOGETHER},
@@ -372,11 +402,12 @@ def main(out: Path | None = None) -> int:
     """Compute everything the article claims, and write it down."""
     pinned()
     values = measures()
+    numbers = measure(values)
     results = write(
         out or HERE / "results.json",
         rows=[{DAY_FIELD: day} for day in values.index],
-        numbers=measure(values),
-        charts={},
+        numbers=numbers,
+        charts={"moments": timeline(numbers)},
         libraries={
             "numpy": numpy.__version__,
             "pandas": pandas.__version__,

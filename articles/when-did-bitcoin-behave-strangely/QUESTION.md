@@ -146,3 +146,7 @@ Two things were noticed afterwards. They change nothing above, and the article h
   very high, and the day is only the 154th strangest of the chain. The fees had been jumping for
   months, so a large jump was less unusual for its time.
 - **Five moments have no ordinary day**, because no day of their year fits the rules.
+
+For the text, on the same day, a few counts were added to the results: what stood out on the chain's
+moments, how many of those with much merging were Sundays, how far the first moment of the market is
+ahead of the second, and the rank of the halving. They describe the list and decide nothing.

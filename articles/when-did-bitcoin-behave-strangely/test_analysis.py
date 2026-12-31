@@ -149,3 +149,24 @@ def test_the_ordinary_days_keep_to_their_rules(analysis):
         far = analysis.pandas.Series(analysis.strangeness(away[list(names)]), index=away.index)
         assert (far[drawn] <= far.median()).all()
     assert held["search_list"] == sorted(set(strange + drawn))
+
+
+def test_what_the_text_says_in_words_is_in_the_results():
+    """No citation holds these sentences to the figures, so this does."""
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    text = (HERE / "article.md").read_text("utf-8")
+    assert held["found"]["answer"]["name"] == "apart"
+    assert held["found"]["matched"] == 1 and 1 < held["found"]["luck"] < 2
+    market, chain = held["moments"]["market"], held["moments"]["chain"]
+    assert [at for at, one in enumerate(market) if one["matched"]] == [2]
+    assert [at for at, one in enumerate(chain) if one["matched"]] == [14]
+    assert market[2]["day"][:7] == chain[14]["day"][:7] == "2026-12"
+    assert {(one["furthest"], one["direction"]) for one in market} == {("range", "more")}
+    words = {("fee_rate", "less"): "low fees", ("fee_rate", "more"): "high fees",
+             ("merged", "more"): "merging", ("transactions", "less"): "few payments",
+             ("moved", "more"): "much moved"}
+    for at, one in enumerate(chain):
+        assert (f"| `#numbers.moments.market.{at}.day date` | "
+                f"`#numbers.moments.chain.{at}.day date` | "
+                f"{words[one['furthest'], one['direction']]} |") in text
+    assert all(one["p"] > 0.3 for one in held["other_choices"].values())
