@@ -880,6 +880,16 @@ moves with it.
 
 **What it is not.** It does not say up or down, and it is not a way to earn money.
 
+## Phase 15 — The hidden force
+
+Chosen by the maintainer on 2026-12-31 from the ideas in "Where to go next", where
+the thinking behind it is. The other ideas there follow one by one.
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 15.1 | Article: is there a hidden force behind Bitcoin's price and chain, and how many are there? | WIP | `is-there-a-hidden-force-behind-bitcoin`. The rules are written and wait for the maintainer to accept them. Nothing is measured yet |
+| 15.2 | Article: what is it like? How long it lasts, how it starts and how it fades | TODO | Only if 15.1 finds one |
+
 ## Bugs
 
 Found on the live site, not yet fixed. A row leaves here when the fix and a
@@ -922,8 +932,8 @@ below.
 
 ### Where to go next: open ideas, 2026-12-30
 
-A brainstorm, written down so that it is not lost. **Nothing here is chosen or
-planned.** An idea that is chosen becomes a phase, with its rules written
+A brainstorm, written down so that it is not lost. **The hidden force
+was chosen on 2026-12-31 and is Phase 15; nothing else here is planned yet.** An idea that is chosen becomes a phase, with its rules written
 before its days are looked at.
 
 The aim they share: the data is public, and so is what was tried with it. Nobody,
@@ -936,6 +946,7 @@ that is already known to be closed.
 | Outside influence | If something outside the chain moves the price, what traces would it leave? | A list of dates first; hourly and other markets' prices later |
 | Conjectures | Exact statements that seem true and are not proven, with a public score | The datasets we have |
 | The map of paths | One short list of everything tried, including what failed | Nothing new |
+| A local assistant | A program people and AI agents run themselves, which answers questions from the data | A first version without AI |
 
 They could join: the forces suggest conjectures, new days judge them, and the
 map remembers which ones broke.
@@ -1029,6 +1040,27 @@ came out and what is still open. An agent can already find our data, questions
 and answers; what was tried and dropped is only deep in this file. It also keeps
 us honest: the more ideas are tried on the same days, the more likely one looks
 good by luck, and the map keeps the count.
+
+#### A local assistant
+
+Added 2026-12-31. A program that anyone can run on their own computer, and that
+answers questions from the published data: "how many bitcoin moved last Sunday,
+and is that a lot?"
+
+- **The program calculates and the language model only talks.** A small model
+  invents figures easily. So the figures come from ordinary, tested functions
+  that read the datasets, and every answer names the file, the days and the
+  version it came from.
+- **It has two parts.** The functions are useful to an AI agent by themselves,
+  because the agent already has a model. People need a model on top.
+- **It must be able to say "the data cannot answer this"**, above all to
+  questions about tomorrow's price, and to say what was already tried.
+- **The first step has no AI:** collect about twenty real questions, and see
+  which of them a handful of functions can answer.
+
+It is the same thought as the parked "MCP server or an API" above. That one waits
+for agents to arrive; whether this should wait for the same reason is open. The
+code would live in a repository of its own.
 
 ## Decisions
 
