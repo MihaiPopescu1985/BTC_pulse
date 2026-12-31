@@ -1,12 +1,13 @@
 ---
 title: Is there a hidden force behind Bitcoin's price and chain?
 date: 2026-12-31
-status: draft
+status: published
 summary: The price and the network change every day. We measured whether something unseen pushes them together, with the rules for the answer written down first.
 question: Do Bitcoin's price and its network move together as if something unseen pushed them, and is it one thing or several?
 answer: We found none that both feel strongly and that stays the same. The market has a force of its own, which comes in storms, and the network feels it only a little. The network had one too, but it was not the same before and after the start of 2023. Our rules can miss a weak force that both share.
 data: 711116fafa3245283f158f8d7e9fd956a96042e5
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 An apple falls, and nothing is seen to pull it. People described that pull long before anybody
