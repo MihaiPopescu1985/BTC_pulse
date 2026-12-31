@@ -889,12 +889,13 @@ the thinking behind it is. The other ideas there follow one by one.
 |---|---|---|---|
 | 15.1 | Article: is there a hidden force behind Bitcoin's price and chain, and how many are there? | DONE 2026-12-31 | `is-there-a-hidden-force-behind-bitcoin`. The rules were accepted by the maintainer on 2026-12-31. **Measured 2026-12-31: separate forces, and at least one.** The one confirmed is felt by how far the price travels and how much is traded, and by nothing on the chain in both parts of the days. The chain has one of its own in each part, but not the same one. The text was reviewed cold on 2026-12-31 and corrected, and accepted by the maintainer. The reviewer's main point: the rules can miss a weak force that both share, and this was close |
 | 15.2 | Article: does a storm in the market start suddenly? How it starts, how it fades and how long it lasts | DONE 2026-12-31 | `does-a-storm-in-the-market-start-suddenly`. Chosen by the maintainer on 2026-12-31. The rules were accepted by the maintainer on 2026-12-31. **Measured 2026-12-31: undecided, and very close.** Over 93 storms the week after the peak was 9.6 points stronger than the week before, and the limit was 10. A difference is there, more than luck gives, but it is not shown to be large enough. The text was reviewed cold on 2026-12-31 and corrected, and accepted by the maintainer. The reviewer's main point: in more than half of the storms the day before the peak is already strong, so "sudden" is not shown |
-| 15.3 | The first conjecture: storms fade more slowly than they grow | WIP | Proposed on 2026-12-31, below. It waits for the maintainer to accept it. Judged only on storms that have not happened yet |
+| 15.3 | The first conjecture: storms fade more slowly than they grow | WIP | Accepted on 2026-12-31, below. Judged once, on the first 40 storms with a peak on 2027-01-14 or later. Counted each January |
 | 15.4 | Article: what changed on the chain around 2023? | IDEA | Opened by 15.1, where the chain's own force was not the same before and after |
 
 ### The first conjecture, 15.3
 
-**Proposed on 2026-12-31. Not accepted yet.**
+**Proposed and accepted by the maintainer on 2026-12-31.** The statement and its rules do not
+change from here on.
 
 > **Storms in the Bitcoin market fade more slowly than they grow:** the week after the
 > strongest day of a storm is usually wilder than the week before it.
@@ -1095,7 +1096,7 @@ transactions always go one way too. On shuffled days there was about one such
 rule on average, and two or more in 30% of 2,000 shuffles. So two is what luck
 gives.
 
-The first one is proposed in Phase 15, step 15.3. It is of the second kind.
+The first one is accepted, in Phase 15, step 15.3. It is of the second kind.
 
 #### The map of paths
 
