@@ -231,9 +231,10 @@ Three things an article may write that ordinary Markdown does not:
   what the next days are like, `pairs`, how many pairs of indicators are how
   alike, `nextday`, what the price and the chain say about each other's next
   day, `gains`, how much smaller an error gets with something more known,
-  with its range -- these two take `of`, either `how_far` or `which_way` -- and
+  with its range -- these two take `of`, either `how_far` or `which_way` --
   `felt`, how strongly each measure feels a hidden force, `of` the `market` or
-  the `chain`. A result chart
+  the `chain`, and `storm`, the average strength of the days around a storm's
+  peak. A result chart
   takes no window, because the window is the one
   the analysis ran over, and defaults to a linear axis, because a density and
   a percentage both sit inside one order of magnitude.

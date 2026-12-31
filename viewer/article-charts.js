@@ -31,7 +31,7 @@ import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import {
-  acfChart, agreed, agreementChart, callsChart, gained, gainsChart, histogramChart, lengthsChart, neededChart, nextDayChart, pairsChart, sharesChart, signed, times,
+  acfChart, agreed, agreementChart, callsChart, gained, gainsChart, histogramChart, lengthsChart, neededChart, nextDayChart, pairsChart, sharesChart, signed, stormChart, times,
   triesChart, WEEKDAYS, weekdaysChart, yearsChart,
 } from "./result-plots.js";
 import { DEFAULTS, writeSearch } from "./url-state.js";
@@ -43,7 +43,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -80,6 +80,7 @@ const KEYS = {
   nextday: ["chart", "of"],
   gains: ["chart", "of"],
   felt: ["chart", "of"],
+  storm: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -203,7 +204,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: spec.chart, of: spec.of };
   }
-  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs"].includes(spec.chart)) return { chart: spec.chart };
+  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "storm"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -543,6 +544,25 @@ function resultFigure(spec, results, { width }) {
         + `${lines.join(". ")}. The dashed lines, at \u2212${size} and ${size}, are where we say that a measure feels it.`,
       empty: false,
       legend: true,
+    };
+  }
+
+  if (spec.chart === "storm") {
+    const { storms, values, ordinary } = charts.storm ?? {};
+    if (!storms || !ordinary || !Array.isArray(values) || values.length < 15 || values.length % 2 === 0) {
+      return missing("its results hold no average storm.");
+    }
+    const peak = (values.length - 1) / 2;
+    const week = (from) => values.slice(from, from + 7).map(Math.round).join(", ");
+    return {
+      get option() {
+        return stormChart({ values, ordinary, width });
+      },
+      about: `The average strength of the days around the peak of ${storms} storms, from ${peak} days before to `
+        + `${peak} days after. 100 is the strongest. The seven days before the peak: ${week(peak - 7)}. The peak: `
+        + `${Math.round(values[peak])}. The seven days after: ${week(peak + 1)}. The dashed line, at ${ordinary}, is an ordinary day.`,
+      empty: false,
+      legend: false,
     };
   }
 

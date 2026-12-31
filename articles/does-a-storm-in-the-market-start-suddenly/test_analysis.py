@@ -147,3 +147,26 @@ def test_a_direction_that_was_put_in_is_found(analysis, backwards, line):
     strength = analysis.strengths(analysis.pandas.DataFrame(values, index=days))
     assert (len(strength), strength.index[0], strength.index[-1]) == (3339, "2017-09-28", "2026-11-18")
     assert analysis.judged(strength)["answer"]["line"] == line
+
+
+def test_what_the_text_says_in_words_is_in_the_results():
+    """No citation holds these sentences to the figures, so this does."""
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    found, average = held["found"], held["average"]["days"]
+    assert found["answer"]["name"] == "undecided"
+    # The only condition that is not met is the size.
+    assert 0 < found["low"] and found["median"] < held["limits"]["matters"] < found["high"]
+    assert min(found["earlier"]["median"], found["later"]["median"]) > 0 and found["p"] < 0.05
+    assert found["after_is_stronger"] == pytest.approx(2 / 3)
+
+    peak = (len(average) - 1) // 2
+    assert max(average[peak - 1], average[peak + 1]) < average[peak] - 20
+    assert max(average[:peak - 4]) < 52 < min(average[peak - 4:peak])
+    # A little higher for six days, and ordinary from the seventh on.
+    assert min(average[peak + 1:peak + 7]) > 55 > max(average[peak + 7:])
+
+    others = held["other_choices"]
+    assert {name for name, one in others.items() if one["answer"]["line"] == 1} == {"from_95"}
+    assert all(one["median"] > 0 for one in others.values())
+    assert all(one["answer"]["line"] == 4 for name, one in others.items() if name != "from_95")
+    assert others["from_95"]["median"] > found["median"]

@@ -344,11 +344,13 @@ def main(out: Path | None = None) -> int:
     """Compute everything the article claims, and write it down."""
     pinned()
     values = measures()
+    numbers = measure(values)
     results = write(
         out or HERE / "results.json",
         rows=[{DAY_FIELD: day} for day in values.index],
-        numbers=measure(values),
-        charts={},
+        numbers=numbers,
+        charts={"storm": {"storms": numbers["found"]["storms"], "ordinary": ORDINARY,
+                          "values": numbers["average"]["days"]}},
         libraries={
             "numpy": numpy.__version__,
             "pandas": pandas.__version__,

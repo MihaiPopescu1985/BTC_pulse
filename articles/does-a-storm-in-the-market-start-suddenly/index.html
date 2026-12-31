@@ -41,7 +41,7 @@
 
     <div class="column">
       <h1 id="title">Does a storm in the market start suddenly?</h1>
-      <p class="byline" id="byline"><strong>Draft.</strong> 31 December 2026, by Claude Opus 5.6. Pinned to no dataset commit: nothing here has been computed from data this article named.</p>
+      <p class="byline" id="byline"><strong>Draft.</strong> 31 December 2026, by Claude Opus 5.6. Written against the data as it stood at commit <code>711116f</code>. <a href="../../viewer/index.html?data=711116fafa3245283f158f8d7e9fd956a96042e5">See the charts as they were</a>.</p>
 
       <p class="problem" id="problem" hidden></p>
 
@@ -49,19 +49,172 @@
 
       <article class="prose" id="prose"><p>Real storms are not all alike. Some arrive in minutes, and the wind takes days to calm down. Others
 grow for a long time, and then stop. <strong>What about the storms in the Bitcoin market?</strong></p>
-<p>In <a href="../is-there-a-hidden-force-behind-bitcoin/">another article</a> we saw that the price travels far
-and a lot is traded on the same days, and that such days come together. We called these times
-storms. But we did not look at how they begin and how they end.</p>
-<p>This article will. We find the strongest day of each storm, and compare the week before it with the
-week after it. If the week after is clearly stronger, storms start suddenly and fade slowly. If the
-week before is stronger, they build up and end quickly.</p>
-<p>It will not say when the next storm comes, or whether the price will rise or fall.</p>
-<p><strong>Nothing has been measured yet.</strong> The method, and what would count as an answer,
-are written down in <code>QUESTION.md</code>.</p>
+<p>We looked at 93 storms in about nine years. <strong>Usually the week after the
+strongest day is wilder than the week before it.</strong> That fits a sudden start and a slower end. But the
+difference was just below the limit we had set before looking. So by our rules the answer is
+<strong>undecided</strong>.</p>
+<h2>What is a storm?</h2>
+<p>In <a href="../is-there-a-hidden-force-behind-bitcoin/">another article</a> we saw that the price travels far and
+a lot is traded on the same days, and that such days come together. We called these times storms.</p>
+<p><strong>We give every day a strength from 0 to 100.</strong> It is the average of two things: how far the price
+travelled that day, and how much bitcoin was traded on the Binance exchange. Each is compared with the
+same weekday in the six weeks before and the six weeks after, because
+<a href="../are-weekends-quieter/">weekends are quieter</a> and the market changes over the years. An ordinary day
+is near 50.</p>
+<details class="method"><summary>strengths(), from analysis.py, lines 159 to 167</summary><pre><code class="language-python">def strengths(values: pandas.DataFrame, past_only: bool = False) -&gt; pandas.Series:
+    &quot;&quot;&quot;Each day from 0 to 100, against the same weekday in the weeks around it.&quot;&quot;&quot;
+    parts = []
+    for weekday in range(7):
+        same = values.iloc[weekday::7]
+        parts.append(same.shift(1).rolling(WEEKS).median() if past_only
+                     else same.rolling(WEEKS, center=True).median())
+    unusual = (values - pandas.concat(parts).sort_index()).dropna()
+    return unusual.rank(pct=True).mean(axis=1) * 100</code></pre></details>
+<p><strong>The peak of a storm</strong> is a day with a strength of 90 or more that is also
+the strongest of the 10 days before it and the
+10 days after it.</p>
+<details class="method"><summary>peaks(), from analysis.py, lines 170 to 181</summary><pre><code class="language-python">def peaks(strength: pandas.Series, at_least: float = FROM) -&gt; list[int]:
+    &quot;&quot;&quot;The strongest day of each storm, by its place in the days.&quot;&quot;&quot;
+    days = strength.to_numpy()
+    found: list[int] = []
+    for at in range(APART, len(days) - APART):
+        if days[at] &lt; at_least or days[at] &lt; days[at - APART:at + APART + 1].max():
+            continue
+        # Exactly equal and close together: the first is kept.
+        if found and at - found[-1] &lt;= APART:
+            continue
+        found.append(at)
+    return found</code></pre></details>
+<p>A storm here can be a rise or a fall of the price. We do not look at which.</p>
+<h2>How do we compare the two sides?</h2>
+<p>For each storm we take the average strength of the seven days after the peak, and subtract the average
+of the seven days before it. Above zero, the week after was the stronger one. Then we take the middle
+one of all these differences: half of the storms are above it, and half below.</p>
+<details class="method"><summary>differences(), from analysis.py, lines 184 to 188</summary><pre><code class="language-python">def differences(strength: pandas.Series, at: list[int]) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;For each storm, the week after its peak less the week before it.&quot;&quot;&quot;
+    days = strength.to_numpy()
+    return numpy.array([days[one + 1:one + 1 + WEEK].mean() - days[one - WEEK:one].mean()
+                        for one in at])</code></pre></details>
+<p>To say that storms <strong>start suddenly and fade slowly</strong>, we asked for three things:</p>
+<ul>
+<li>the difference is 10 points or more;</li>
+<li>it points the same way up to 2022 and from 2023 on;</li>
+<li>luck would hardly give it.</li>
+</ul>
+<p>If the week before were stronger by as much, storms would build up and end quickly. We
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/does-a-storm-in-the-market-start-suddenly/QUESTION.md">wrote the rules down</a>
+and <a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/1084862601449754612eba0530a5186fe0d56bc6">saved them</a>
+before we measured anything. We expected a sudden start, because that is what is usually said of other
+markets.</p>
+<h2>The answer: undecided, but close</h2>
+<p>&quot;Points&quot; are the week after the peak, less the week before it:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Storms</th>
+<th>Points</th>
+<th>Week after stronger</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>All</td>
+<td>93</td>
+<td>9.6</td>
+<td>67%</td>
+</tr>
+<tr>
+<td>Up to 2022</td>
+<td>58</td>
+<td>9.0</td>
+<td>67%</td>
+</tr>
+<tr>
+<td>From 2023 on</td>
+<td>35</td>
+<td>12.0</td>
+<td>66%</td>
+</tr>
+</tbody></table>
+<p><strong>We asked for 10 points and found 9.6.</strong> The other
+two conditions are met. Both periods point the same way, and if the two sides were really alike, luck
+would give a difference this clear only 0.02% of the time.</p>
+<p>So there is very probably a difference. <strong>What we do not know is whether it is as large as we asked.</strong>
+With these storms, the true value could reasonably be anywhere from 5.0 to
+14.0 points.</p>
+<p>We could have moved the limit a little and written &quot;yes&quot;. But a limit that moves after we see the result
+is not a limit.</p>
+<h2>What does an average storm look like?</h2>
+<p>In an average storm, the strength jumps to its peak in one day and then falls back in steps. Here are
+all of them together, with the peak in the middle:</p>
+<figure class="figure"><div class="plot" id="figure-1" role="img" aria-label="The average strength of the days around the peak of 93 storms, from 21 days before to 21 days after. 100 is the strongest. The seven days before the peak: 47, 47, 48, 55, 53, 54, 66. The peak: 96. The seven days after: 74, 66, 58, 63, 59, 56, 51. The dashed line, at 50, is an ordinary day."></div><p class="sub">The average strength of the days around the peak of 93 storms, from 21 days before to 21 days after. 100 is the strongest. The seven days before the peak: 47, 47, 48, 55, 53, 54, 66. The peak: 96. The seven days after: 74, 66, 58, 63, 59, 56, 51. The dashed line, at 50, is an ordinary day.</p></figure>
+<p><strong>The peak stands almost alone.</strong> The day before it and the day after it are already much weaker. Part
+of that comes from how we choose it: the strongest day of three weeks is always higher than the days
+beside it.</p>
+<p><strong>The days before it look ordinary</strong>, until about four days before the peak. <strong>The week after stays a
+little higher</strong>: 61 on average, against 53
+in the week before. After about a week the market is back to ordinary.</p>
+<p>This is an average, and no storm has to look like it. In one storm out of three, the week before was the
+stronger one.</p>
+<p><strong>Stronger peaks tend to have stronger weeks after them.</strong> The link is 0.4,
+where 0 is no link and 1 is a perfect one. This did not count for the answer.</p>
+<h2>Would other choices change the answer?</h2>
+<p>We also tried five other choices. They do not count, because the answer belongs to the rules we wrote
+first. &quot;Past weeks only&quot; compares a day with the 13 weeks before it, and not with the weeks after:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Storms</th>
+<th>Points</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Price distance only</td>
+<td>110</td>
+<td>7.3</td>
+</tr>
+<tr>
+<td>Traded only</td>
+<td>98</td>
+<td>6.1</td>
+</tr>
+<tr>
+<td>Peaks from 85</td>
+<td>117</td>
+<td>8.3</td>
+</tr>
+<tr>
+<td>Peaks from 95</td>
+<td>62</td>
+<td>13.8</td>
+</tr>
+<tr>
+<td>Past weeks only</td>
+<td>74</td>
+<td>6.7</td>
+</tr>
+</tbody></table>
+<p>In all five, the week after is the stronger one. In four of them the answer would still be undecided.
+Among only the strongest storms, with peaks from 95, the difference is larger, and there the answer would
+have been &quot;yes&quot;.</p>
+<h2>What this cannot tell you</h2>
+<ul>
+<li><strong>When the next storm comes.</strong> We find every storm by looking back.</li>
+<li><strong>Whether the price will rise or fall.</strong></li>
+<li><strong>Why a storm starts.</strong> News would start one at once, but so could a crowd of people.</li>
+<li><strong>What happens within a day.</strong> A storm that grows for a few hours starts suddenly here.</li>
+<li><strong>Long storms.</strong> What lasts for months counts as ordinary here, because we compare each day with the
+weeks around it.</li>
+<li><strong>Anything about the last six weeks.</strong> A day can be compared only when the six weeks after it are
+over. So the days after 18 November 2026 are not here.</li>
+<li><strong>What new storms will do.</strong> We had used these days before, for other questions. Only storms that have
+not happened yet can really test this.</li>
+</ul>
 </article>
 
       <footer>
-        <p class="note" id="footnote"></p>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit 711116f, over 3,423 days ending 2026-12-30.</p>
         <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
         <p class="note" id="present-link" hidden></p>
       </footer>
@@ -80,7 +233,7 @@ are written down in <code>QUESTION.md</code>.</p>
       <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
     </div>
   </div>
-  <script type="application/json" id="figures">[]</script>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"storm"}}]</script>
   <script type="module" src="../../viewer/article-live.js"></script>
 </body>
 </html>

@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday, gains, felt/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday, gains, felt, storm/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -371,4 +371,16 @@ test("a chart of who feels a force gives each measure in both parts of the days"
     + "completely; below 0 the measure falls when the force is strong. The figures are for before; after. "
     + "Fee: 0.35, \u22120.13. The dashed lines, at \u22120.4 and 0.4, are where we say that a measure feels it.");
   assert.match(draw("chain").why, /do not say who feels this force/);
+});
+
+test("a chart of the average storm gives the week on each side of the peak", () => {
+  assert.deepEqual(readChartSpec('{"chart": "storm"}'), { chart: "storm" });
+  assert.throws(() => readChartSpec('{"chart": "storm", "of": "price"}'), /"of" is not something/);
+  const values = [40, 1, 2, 3, 4, 5, 6, 7.4, 96, 11, 12, 13, 14, 15, 16, 17, 41];
+  const draw = (storm) => figureFor({ chart: "storm" }, { published: null, results: { ...RESULTS, charts: { storm } } });
+  assert.equal(draw({ storms: 9, ordinary: 50, values }).about, "The average strength of the days around the peak of "
+    + "9 storms, from 8 days before to 8 days after. 100 is the strongest. The seven days before the peak: "
+    + "1, 2, 3, 4, 5, 6, 7. The peak: 96. The seven days after: 11, 12, 13, 14, 15, 16, 17. "
+    + "The dashed line, at 50, is an ordinary day.");
+  assert.match(draw({ storms: 9, ordinary: 50, values: values.slice(1) }).why, /no average storm/);
 });
