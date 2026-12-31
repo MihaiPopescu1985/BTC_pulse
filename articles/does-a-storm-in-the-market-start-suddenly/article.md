@@ -1,12 +1,13 @@
 ---
 title: Does a storm in the market start suddenly?
 date: 2026-12-31
-status: draft
+status: published
 summary: In some weeks the price of Bitcoin travels far and a lot is traded, and then it calms down. We measured whether such storms come at once or build up, with the rules for the answer written down first.
 question: Do wild times in the Bitcoin market start suddenly and fade slowly, or do they build up first?
 answer: Undecided. The week after the strongest day is usually wilder than the week before it, and that is very unlikely to be luck. But the difference was just below the limit we had set, and in many storms the day before the peak was already wild.
 data: 711116fafa3245283f158f8d7e9fd956a96042e5
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 Real storms are not all alike. Some arrive in minutes, and the wind takes days to calm down. Others
