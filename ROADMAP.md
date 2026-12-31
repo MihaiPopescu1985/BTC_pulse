@@ -889,8 +889,70 @@ the thinking behind it is. The other ideas there follow one by one.
 |---|---|---|---|
 | 15.1 | Article: is there a hidden force behind Bitcoin's price and chain, and how many are there? | DONE 2026-12-31 | `is-there-a-hidden-force-behind-bitcoin`. The rules were accepted by the maintainer on 2026-12-31. **Measured 2026-12-31: separate forces, and at least one.** The one confirmed is felt by how far the price travels and how much is traded, and by nothing on the chain in both parts of the days. The chain has one of its own in each part, but not the same one. The text was reviewed cold on 2026-12-31 and corrected, and accepted by the maintainer. The reviewer's main point: the rules can miss a weak force that both share, and this was close |
 | 15.2 | Article: does a storm in the market start suddenly? How it starts, how it fades and how long it lasts | DONE 2026-12-31 | `does-a-storm-in-the-market-start-suddenly`. Chosen by the maintainer on 2026-12-31. The rules were accepted by the maintainer on 2026-12-31. **Measured 2026-12-31: undecided, and very close.** Over 93 storms the week after the peak was 9.6 points stronger than the week before, and the limit was 10. A difference is there, more than luck gives, but it is not shown to be large enough. The text was reviewed cold on 2026-12-31 and corrected, and accepted by the maintainer. The reviewer's main point: in more than half of the storms the day before the peak is already strong, so "sudden" is not shown |
-| 15.3 | The first conjecture: a statement about storms that have not happened yet | TODO | 15.2 did not reach the limit that would have made one by itself, so whether to write one is the maintainer's decision. With rules of its own, accepted before the first new storm is counted |
+| 15.3 | The first conjecture: storms fade more slowly than they grow | WIP | Proposed on 2026-12-31, below. It waits for the maintainer to accept it. Judged only on storms that have not happened yet |
 | 15.4 | Article: what changed on the chain around 2023? | IDEA | Opened by 15.1, where the chain's own force was not the same before and after |
+
+### The first conjecture, 15.3
+
+**Proposed on 2026-12-31. Not accepted yet.**
+
+> **Storms in the Bitcoin market fade more slowly than they grow:** the week after the
+> strongest day of a storm is usually wilder than the week before it.
+
+**Where it comes from.** `does-a-storm-in-the-market-start-suddenly` found it on 93 storms,
+from 2017-09-28 to 2026-11-18. The week after was the stronger one in 67% of them, and by
+9.6 points in the middle storm. The article had asked for 10 points, so its answer is
+"undecided". This statement is weaker on purpose: it says that there is a difference, and
+not how large it is.
+
+**What was tried on the way.** One question with one set of rules, and five other choices
+beside it. All five pointed the same way. It was not picked out of many patterns.
+
+**What counts as a storm** is what the article says, with its own numbers: the measures, the
+13 weeks around each day, a peak of 90 or more that is the strongest of 21 days, and the
+seven days on each side. One thing is made fixed. The article ranked each day among all its
+days. A new day is ranked among **the same 3,339 days of the article**, and not among the new
+ones (`scipy.stats.percentileofscore`, `kind="mean"`, against the values at commit
+`711116fafa3245283f158f8d7e9fd956a96042e5`). So the scale never moves.
+
+**Which storms count.** Those with a peak on 2027-01-14 or later. The ten days before such a
+peak begin on 2027-01-04, and the article did not see any of them. Each storm is known only
+six weeks after its peak.
+
+**When it is judged.** Once, on the first 40 storms. There were 11 a year up to 2022 and 9 a
+year since, so that is in four or five years. For each storm the figure is the average
+strength of the week after, less that of the week before:
+
+| Read from the top | The conjecture |
+|---|---|
+| The median is above zero, and `scipy.stats.wilcoxon`, one-sided, gives less than 0.05 | **Held.** It is still not proven for all time |
+| The median is zero or less | **Broken** |
+| Anything else | **Not shown** |
+
+**Why 40.** Storms were drawn at random from the 93, 4,000 times for each number:
+
+| New storms | Held, if they are like the old ones | Held, if the difference is half as large | Held, if there is none |
+|---|---|---|---|
+| 20 | 53% | 18% | 5% |
+| 30 | 70% | 25% | 5% |
+| 40 | 82% | 30% | 5% |
+| 60 | 93% | 40% | 5% |
+
+If there is no difference, it is broken about half of the time, and "not shown" in most of
+the rest. So a weak difference will probably end as "not shown", and that has to be said when
+it happens. Sixty storms would be surer, and would take about two years more.
+
+**What is built now: nothing.** The chance of a day has to be written down before the day, and
+that is why the two fixed rules need datasets. This statement is the same for every storm, and
+the price is published anyway. The date of the commit that accepts it is the proof that it came
+first. Once a year, in January, the storms so far are counted and noted here. That count
+decides nothing. The judging is an article.
+
+**What would stop it.** If the price data ends or changes its source before the 40th storm, it is
+"not shown".
+
+**What it is not.** It does not say when a storm comes, whether the price will rise or fall, or
+that storms start suddenly.
 
 ## Bugs
 
@@ -1033,7 +1095,7 @@ transactions always go one way too. On shuffled days there was about one such
 rule on average, and two or more in 30% of 2,000 shuffles. So two is what luck
 gives.
 
-There is no first conjecture yet.
+The first one is proposed in Phase 15, step 15.3. It is of the second kind.
 
 #### The map of paths
 
