@@ -149,4 +149,4 @@ growth and its own weekly rhythm.
 
 ## Changes to the method after looking
 
-None yet: nothing has been measured.
+The method is unchanged. The analysis was run on 2026-12-31, as written above.

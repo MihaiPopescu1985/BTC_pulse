@@ -887,7 +887,7 @@ the thinking behind it is. The other ideas there follow one by one.
 
 | # | Step | Status | Notes |
 |---|---|---|---|
-| 15.1 | Article: is there a hidden force behind Bitcoin's price and chain, and how many are there? | WIP | `is-there-a-hidden-force-behind-bitcoin`. The rules are written and wait for the maintainer to accept them. Nothing is measured yet |
+| 15.1 | Article: is there a hidden force behind Bitcoin's price and chain, and how many are there? | WIP | `is-there-a-hidden-force-behind-bitcoin`. The rules were accepted by the maintainer on 2026-12-31. **Measured 2026-12-31: separate forces, and at least one.** The one confirmed is felt by how far the price travels and how much is traded, and by nothing on the chain in both parts of the days. The chain has one of its own in each part, but not the same one. The text is next |
 | 15.2 | Article: what is it like? How long it lasts, how it starts and how it fades | TODO | Only if 15.1 finds one |
 
 ## Bugs
