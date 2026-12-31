@@ -920,6 +920,116 @@ below.
 | A report on one finished day: what was special about it, and what was ordinary | PARKED 2026-12-27 | Waits for two things: the article in the row below, and datasets made from the spent coins, because price, transaction count and amounts alone would make the reports repeat themselves. Where it would live is open: a page of the viewer, a separate app, or videos. Learned from a trial that was not kept: only a finished day can be compared, so it is about yesterday at the latest; amounts must be compared with the same weekday, because weekends are regularly quieter; it must be able to say "an ordinary day"; and the data says what happened, never why |
 | Article: what makes a day special, and why most days are not | IDEA 2026-12-27 | Comes before the report above, which needs its definition. The trap is counting: with a dozen measures, most days are extreme in at least one of them by chance, so "special" has to be defined before looking and its base rate stated |
 
+### Where to go next: open ideas, 2026-12-30
+
+A brainstorm, written down so that it is not lost. **Nothing here is chosen or
+planned.** An idea that is chosen becomes a phase, with its rules written
+before its days are looked at.
+
+The aim they share: the data is public, and so is what was tried with it. Nobody,
+person or AI agent, should have to compute the datasets again or walk a road
+that is already known to be closed.
+
+| Idea | In one line | Needs |
+|---|---|---|
+| The hidden force | Describe what pushes the price and the chain from its effects, without naming it | The datasets we have |
+| Outside influence | If something outside the chain moves the price, what traces would it leave? | A list of dates first; hourly and other markets' prices later |
+| Conjectures | Exact statements that seem true and are not proven, with a public score | The datasets we have |
+| The map of paths | One short list of everything tried, including what failed | Nothing new |
+
+They could join: the forces suggest conjectures, new days judge them, and the
+map remembers which ones broke.
+
+#### The hidden force
+
+Objects fall and nothing is seen to pull them, so there is a force, and it can be
+described before it is understood. The first question is how the price would move
+if nothing pulled it. The usual answer is random steps; what does not fit that is
+the trace of the force.
+
+What our articles suggest so far, to be tested and not assumed: no sign of
+tomorrow's direction, a strength with memory (wild days follow wild days), weaker
+at weekends, and felt by the price and the chain on the same day.
+
+Whether it is one force or several is to be measured:
+
+1. Take away what is known: the slow growth and the weekly rhythm.
+2. Count the hidden causes behind how the daily measures move together, with
+   factor analysis from a pinned library, and count them on shuffled days too.
+3. See which measures feel each one.
+4. Describe each one: when it was strong, how long it lasts, how it fades.
+5. Look for the same ones in years kept closed until then.
+
+- **Trap: arithmetic.** Some measures are tied by how they are made, as more
+  transactions usually mean more coins created. That would look like a force.
+- **Trap: a force can always be invented that fits the past.** It means something
+  only if it tells us something we have not looked at yet.
+- Finding no more than shuffled days give is an answer too.
+
+Possible first article: "Is there a hidden force behind Bitcoin's price and
+chain, and how many are there?"
+
+#### Outside influence
+
+Our articles did not show that the price is detached from the chain. They showed
+that, day by day and with the measures we have, the chain says little about the
+next day. An outside influence is plausible and not demonstrated. "Outside" can
+also mean two places: the wider economy, or the crypto market itself (futures,
+forced sales).
+
+| Trace | What we think of it |
+|---|---|
+| Trading volume knows something about tomorrow | Weak. The hint in 14.4 did not hold for the question of 14.7, and volume is the market itself |
+| The price moves with stocks, the dollar or gold | Needs new data, and licences checked first. Shows a link, not who moves whom |
+| The clock: large moves gather at certain hours | The strongest. Needs hourly prices |
+| The chain reacts and does not lead | Fits what we saw, but would look the same if the cause were inside the crypto market |
+| Quieter weekends | Already measured, and does not separate them: both the price and the chain are quieter |
+
+- **A small first step:** does the price travel further on days when the US
+  central bank announces its interest rate? The dates are public and set in
+  advance, so nobody can pick them afterwards. There are about eight a year,
+  around 75 since 2017: enough to see a large effect and not a small one.
+- **Explore on the older years only**, and keep the recent ones closed until the
+  rules are written. Otherwise the test confirms what was already seen.
+- **Causes are collected apart from the description.** A diary of events is
+  written without looking at the price, and compared with the force only once
+  the force is described.
+
+#### Conjectures
+
+A conjecture is worth keeping only if it can still lose. Each one says exactly
+what happens and when, how it was found and how many others were tried with it,
+and what would break it. Only days after it was written count.
+
+| Kind | Example | Judged |
+|---|---|---|
+| Calendar | On the third Sunday of September the price falls | Once a year |
+| When this, then that | After three very calm weeks, a wild day comes within ten days | Many times a year |
+| Always true | The price never travels less than a certain distance in a whole month | One day can break it |
+
+The last two are preferred: they are judged sooner, and they say something about
+how bitcoin behaves rather than about the calendar. The examples are only
+examples.
+
+**Finding patterns is easy; telling one from luck is not.** A quick count on
+2026-12-30, not an article: 336 rules of the form "the Nth weekday of a month",
+each with 9 or 10 days between August 2017 and 2026-12-29. In two of them the
+price went the same way every year: the third Sunday of September, down 10 times
+of 10, and the third Sunday of January, down 9 of 9. In neither did the number of
+transactions always go one way too. On shuffled days there was about one such
+rule on average, and two or more in 30% of 2,000 shuffles. So two is what luck
+gives.
+
+There is no first conjecture yet.
+
+#### The map of paths
+
+One short public list, where each entry says what was tried, on which days, what
+came out and what is still open. An agent can already find our data, questions
+and answers; what was tried and dropped is only deep in this file. It also keeps
+us honest: the more ideas are tried on the same days, the more likely one looks
+good by luck, and the map keeps the count.
+
 ## Decisions
 
 Record decisions here with the date, so the reasoning is not lost.
