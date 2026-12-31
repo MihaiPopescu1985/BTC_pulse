@@ -150,3 +150,12 @@ growth and its own weekly rhythm.
 ## Changes to the method after looking
 
 The method is unchanged. The analysis was run on 2026-12-31, as written above.
+
+**After a review of the article, on the same day,** two figures were added. They
+decide nothing, and the results above stay as they were.
+
+- How long the network's force lasts, although it is not confirmed. The rules said
+  that a force felt by the chain alone, and gone the next day, may be only the luck
+  of the blocks. It is not gone the next day.
+- How alike the market's force is in the two parts on the four measures of the
+  chain alone. It is less alike there than on all six.

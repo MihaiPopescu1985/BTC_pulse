@@ -331,6 +331,21 @@ def described(force: dict, number: int, worked: dict, direction: pandas.Series) 
     return told
 
 
+def after_the_review(results: dict, worked: dict, direction: pandas.Series) -> dict:
+    """What a reader of the draft asked for. It decides nothing."""
+    market, network = results["forces"]
+
+    def on_the_chain(force: dict) -> float:
+        one, other = ([[force[part][name] for name in CHAIN]] for part in ("older", "closed"))
+        return float(abs(cosine_similarity(one, other)[0, 0]))
+
+    told = described(network, 1, worked, direction)
+    return {
+        "network_force_memory": {part: told[part]["memory"] for part in told},
+        "market_force_alike_on_the_chain": on_the_chain(market),
+    }
+
+
 def measure(values: pandas.DataFrame, direction: numpy.ndarray) -> dict:
     """Every figure of the article."""
     results, worked = judged(values)
@@ -338,6 +353,7 @@ def measure(values: pandas.DataFrame, direction: numpy.ndarray) -> dict:
     for number, force in enumerate(results["forces"]):
         if force["confirmed"]:
             force["described"] = described(force, number, worked, direction)
+    results["after_the_review"] = after_the_review(results, worked, direction)
     results["correlations"] = {
         name: {one: dict(zip(MEASURES, row)) for one, row in
                zip(MEASURES, numpy.corrcoef(scores.T).tolist())}

@@ -54,8 +54,9 @@ On some days several of these are unusual at once. Maybe something we cannot see
 <p>We looked for it in 1,872 days, up to 31 December 2022. Then
 we checked 1,460 later days, up to 30 December 2026, to see
 whether it was still there.</p>
-<p><strong>We did not find one force that pushes both the price and the network and stays the same.</strong> We found
-one that belongs to the market. The network had one of its own, but it changed.</p>
+<p><strong>We found no force that both the market and the network feel strongly, before and after.</strong> One
+belongs to the market, and the network feels it only a little. The network had one of its own, but it
+changed. A weak force that both share is still possible, because our rules can miss one.</p>
 <h2>What do we mean by a force?</h2>
 <p>Imagine boats on a lake. You cannot see the wind, but if the boats rock at the same moments,
 something moves them all. If some rock while others stay calm, there may be two winds.</p>
@@ -72,7 +73,7 @@ something moves them all. If some rock while others stay calm, there may be two 
 <li><strong>Merging:</strong> whether people merged many coins into fewer, or split them into more.</li>
 </ul>
 <p>So &quot;force&quot; is a picture. What we measure is whether several of these are unusual on the same days.
-<strong>It is about how strongly they move, and not about whether the price rises or falls.</strong></p>
+<strong>It is not about whether the price rises or falls.</strong></p>
 <h2>How do you count what you cannot see?</h2>
 <p><strong>First we take away what we know.</strong> Bitcoin grows over the years, and
 <a href="../are-weekends-quieter/">weekends are quieter</a>. So we compare each day with the same weekday in
@@ -86,8 +87,8 @@ its time.</p>
     return (values - usual).iloc[weeks * 7:]</code></pre></details>
 <p><strong>Then we count.</strong> A standard method, factor analysis, looks at how the six move together and finds
 the few hidden causes that would explain it.</p>
-<p><strong>Luck invents forces too.</strong> To see how many, we slide the six measures apart in time, so that a
-Monday of one meets some other day of the next. Any real link is broken. We did this
+<p><strong>Luck invents forces too.</strong> To see how many, we pair the days of one measure with days of another
+measure from a different time. That breaks almost any real link. We did this
 2,000 times, and count a force only when it is stronger than what luck gave
 in 95 of 100 tries.</p>
 <details class="method"><summary>count(), from analysis.py, lines 220 to 227</summary><pre><code class="language-python">def count(scores: numpy.ndarray, random: numpy.random.Generator) -&gt; dict:
@@ -99,10 +100,10 @@ in 95 of 100 tries.</p>
     forces = above.index(False) if False in above else len(above)
     return {&quot;forces&quot;: min(forces, MOST), &quot;eigenvalues&quot;: found.tolist(), &quot;luck&quot;: luck.tolist()}</code></pre></details>
 <p><strong>Then we ask who feels it.</strong> Each measure gets a number for each force. At 0 it does not feel it at
-all, and at 1 the force explains it completely. We say that a measure feels a force from
-0.4.</p>
-<p><strong>At last, we open the later days.</strong> A force counts as confirmed only if nearly the same one appears
-there too, found from nothing. And it is shared only if at least one measure of the market and one
+all, and at 1 the force explains it completely. A minus means that it goes the other way, and the size
+counts the same. We say that a measure feels a force from 0.4.</p>
+<p><strong>At last, we look at the later days.</strong> A force counts as confirmed only if nearly the same one is found
+again, using only those days. And it is shared only if at least one measure of the market and one
 of the network feel it, in both periods.</p>
 <details class="method"><summary>compared(), from analysis.py, lines 243 to 267</summary><pre><code class="language-python">def compared(older: numpy.ndarray, closed: numpy.ndarray) -&gt; list[dict]:
     &quot;&quot;&quot;Each force of the older days, beside the most alike one of the closed days.&quot;&quot;&quot;
@@ -131,7 +132,9 @@ of the network feel it, in both periods.</p>
     return forces</code></pre></details>
 <p>We <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/is-there-a-hidden-force-behind-bitcoin/QUESTION.md">wrote the rules down</a>
 and <a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/17a19e438a622e5c8a7c59fef95dd90c8ae177ff">saved them</a>
-before we measured anything.</p>
+before we counted any forces. The later days were not completely new to us:
+<a href="../does-the-price-move-first-or-the-chain/">an earlier article</a> had used them to compare the price with
+the network. So we already expected some link on the same day.</p>
 <h2>The answer: separate forces</h2>
 <p>We found 2 forces in the earlier days and
 2 in the later ones. Only 1 of them is
@@ -158,23 +161,37 @@ the same in both.</p>
 <td><strong>No</strong></td>
 </tr>
 </tbody></table>
-<p>So by our rules the answer is separate forces. We cannot say exactly how many: at least
-1.</p>
+<p>The &quot;yes&quot; rests mostly on the two measures of the market. What the network feels of that force changed
+more, as the first figure shows.</p>
+<p>By our rules the answer is separate forces: the market&#39;s force does not count as shared with the
+network. It is also the only one that we could confirm, so we cannot say how many there are.</p>
 <h3>The market&#39;s force</h3>
 <figure class="figure tall"><div class="plot" id="figure-1" role="img" aria-label="How strongly each measure feels the market's force. 0 is not at all and 1 is completely; below 0 the measure falls when the force is strong. The figures are for up to 2022; from 2023 on. Price distance: 0.89, 0.78. Traded: 0.75, 0.93. Bitcoin moved: 0.22, 0.46. Transactions: −0.01, −0.21. Fee rate: 0.35, 0.13. Merging: 0.01, 0.01. The dashed lines, at −0.4 and 0.4, are where we say that a measure feels it."></div><p class="sub">How strongly each measure feels the market's force. 0 is not at all and 1 is completely; below 0 the measure falls when the force is strong. The figures are for up to 2022; from 2023 on. Price distance: 0.89, 0.78. Traded: 0.75, 0.93. Bitcoin moved: 0.22, 0.46. Transactions: −0.01, −0.21. Fee rate: 0.35, 0.13. Merging: 0.01, 0.01. The dashed lines, at −0.4 and 0.4, are where we say that a measure feels it.</p></figure>
 <p>The price distance and the amount traded feel it strongly, in both periods.</p>
-<p><strong>The network feels it only weakly, and not always in the same place.</strong> Up to 2022 it showed most in
+<p><strong>The network feels it too, but less, and not always in the same place.</strong> Up to 2022 it showed most in
 the fee rate, at 0.35. From 2023 on it showed most in how much bitcoin
 moved, at 0.46. That is above our limit, so the later days alone would
 have given us a shared force. But in the earlier days the same measure was only at
 0.22, and we had asked for both.</p>
+<p><strong>So this was close.</strong> On
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/is-there-a-hidden-force-behind-bitcoin/QUESTION.md#what-the-rules-do-on-made-up-days">made-up days</a>,
+our rules hardly ever called a force shared when all six felt it only weakly. Here the market feels
+its force strongly and the network weakly, and our rules say &quot;not shared&quot; to that as well.</p>
 <h3>The network&#39;s force</h3>
 <figure class="figure tall"><div class="plot" id="figure-2" role="img" aria-label="How strongly each measure feels the network's force. 0 is not at all and 1 is completely; below 0 the measure falls when the force is strong. The figures are for up to 2022; from 2023 on. Price distance: 0.09, 0.00. Traded: −0.06, −0.06. Bitcoin moved: 0.40, −0.06. Transactions: 0.70, 0.55. Fee rate: 0.36, 0.24. Merging: −0.25, −0.97. The dashed lines, at −0.4 and 0.4, are where we say that a measure feels it."></div><p class="sub">How strongly each measure feels the network's force. 0 is not at all and 1 is completely; below 0 the measure falls when the force is strong. The figures are for up to 2022; from 2023 on. Price distance: 0.09, 0.00. Traded: −0.06, −0.06. Bitcoin moved: 0.40, −0.06. Transactions: 0.70, 0.55. Fee rate: 0.36, 0.24. Merging: −0.25, −0.97. The dashed lines, at −0.4 and 0.4, are where we say that a measure feels it.</p></figure>
-<p><strong>Up to 2022</strong> it was mostly about how busy the network was. Days with more transactions were often
-days when more bitcoin moved and the fees were higher.</p>
-<p><strong>From 2023 on</strong> it is mostly about merging and splitting. Days with more transactions are now days
-when more coins are split, and more bitcoin does not move on them. The two pictures are too different
-to call them one force.</p>
+<p><strong>Up to 2022</strong> it was mostly about how busy the network was. Days with more transactions were somewhat
+more often days when more bitcoin moved and the fees were higher. Only the transactions pass our
+limit, and bitcoin moved just misses it.</p>
+<p><strong>From 2023 on</strong> it is almost only about merging and splitting. On days with more transactions, people now
+tend to split coins, and more bitcoin does not move. The two pictures are too different to call them
+one force.</p>
+<p><strong>Some of this may be simple arithmetic.</strong> The number of blocks found in a day is partly luck, and more
+blocks hold more transactions and more bitcoin. That luck starts again every day. But this force does
+not: the next day is like the day before at
+0.83 up to 2022, and at
+0.67 after, where 1 is exactly alike. So the luck
+of the blocks cannot be all of it. Merging and transactions are also counted from the same payments,
+and that can tie them together.</p>
 <p>We do not know why it changed. We chose the start of 2023 as the border before looking, so the change
 itself may have come earlier or later.</p>
 <h2>What is the market&#39;s force like?</h2>
@@ -216,38 +233,95 @@ some days later. 1 would be exactly alike, and 0 not at all:</p>
 </tbody></table>
 <p>A strong day is usually followed by another strong one. After a month little is left. Part of that
 comes from our method, which takes away everything that changes slowly.</p>
+<p>These are its ten strongest days in each period:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Up to 2022</th>
+<th>From 2023 on</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>13 March 2020</td>
+<td>5 December 2026</td>
+</tr>
+<tr>
+<td>2</td>
+<td>16 January 2018</td>
+<td>3 December 2026</td>
+</tr>
+<tr>
+<td>3</td>
+<td>22 December 2017</td>
+<td>4 December 2026</td>
+</tr>
+<tr>
+<td>4</td>
+<td>12 March 2020</td>
+<td>5 February 2026</td>
+</tr>
+<tr>
+<td>5</td>
+<td>19 May 2021</td>
+<td>6 February 2026</td>
+</tr>
+<tr>
+<td>6</td>
+<td>29 November 2017</td>
+<td>31 January 2026</td>
+</tr>
+<tr>
+<td>7</td>
+<td>9 December 2017</td>
+<td>21 November 2026</td>
+</tr>
+<tr>
+<td>8</td>
+<td>11 January 2018</td>
+<td>7 February 2026</td>
+</tr>
+<tr>
+<td>9</td>
+<td>10 December 2017</td>
+<td>5 August 2024</td>
+</tr>
+<tr>
+<td>10</td>
+<td>27 June 2019</td>
+<td>6 December 2026</td>
+</tr>
+</tbody></table>
+<p>Nine of the ten later ones are in two short periods of 2026. We did not look for what happened on
+these days. After any storm it is easy to find a story that explains it.</p>
 <p><strong>It does not choose a side.</strong> Its strength has almost nothing to do with whether the price rose or
 fell that day: -0.01 and
 0.01, where 0 is no relation.</p>
-<p><strong>Its strongest day</strong> in the earlier period was
-13 March 2020, and in the later one
-5 December 2026. We did not look for what happened on those
-days. After any storm it is easy to find a story that explains it.</p>
 <h2>Is it really unseen?</h2>
 <p><strong>Maybe not.</strong> The distance of the price and the amount traded are both the market itself. Wild prices
 can make people trade, and heavy trading can move the price. Then one pushes the other, and nothing
 hidden is needed. From days alone we cannot tell the two apart.</p>
-<p>What we can say is narrower. <strong>Whatever makes the market wild does not reach the network with the same
-strength.</strong> The two live partly separate lives. That fits
-<a href="../does-the-chain-add-anything-to-the-price/">an earlier article</a>, where knowing the network did not
-make a prediction of the price better.</p>
+<p>What we can say is narrower. <strong>Whatever makes the market wild shows much less on the network.</strong> The two
+live partly separate lives.</p>
 <h2>Would other choices change the answer?</h2>
 <p>We compared each day with the 13 weeks before it. With 8 or with 26 weeks
 the answer is the same: 1 confirmed force each time, and it is
 the market&#39;s.</p>
 <p>The limit for feeling a force matters more. We chose 0.4 before looking. With
-half of it, which we tried only after we saw the results, the bitcoin moved would have felt the market&#39;s force in both periods, and we would have
+half of it, which we tried only after we saw the results, the bitcoin moved would just have felt the market&#39;s force in both periods, and we would have
 called it shared.</p>
 <h2>What this cannot tell you</h2>
 <ul>
 <li><strong>What the force is.</strong> News, habits, other markets, or many people deciding at once would all look
 the same here.</li>
+<li><strong>A weak force that both share.</strong> Our rules can miss it, as we said above.</li>
+<li><strong>Forces that are related to each other.</strong> The method looks for forces that have nothing to do with
+one another.</li>
 <li><strong>A force that only one of the six feels.</strong> It looks like that measure&#39;s own noise.</li>
 <li><strong>A slow one.</strong> Whatever changes over many months was taken away at the start.</li>
 <li><strong>What happens within a day.</strong> We have one value for each day.</li>
 <li><strong>Anything about tomorrow&#39;s price.</strong> All six are measured on the same day.</li>
-<li><strong>How much of the network&#39;s force is simple arithmetic.</strong> The number of blocks found in a day is
-partly luck, and more blocks hold more transactions and more bitcoin.</li>
 </ul>
 </article>
 

@@ -176,3 +176,19 @@ def test_what_the_text_says_in_words_is_in_the_results():
         assert other["answer"] == held["answer"] and other["confirmed"] == 1
         assert other["forces"][0]["confirmed"]
         assert other["forces"][0]["felt_by"] == ["range", "traded"]
+
+
+def test_what_was_added_after_the_review_is_said_as_it_is():
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    after = held["after_the_review"]
+    assert all(memory["1"] > 0.5 for memory in after["network_force_memory"].values())
+    assert after["market_force_alike_on_the_chain"] < held["limits"]["alike"] <= held["forces"][0]["alike"]
+    network = held["forces"][1]["older"]
+    limit = held["limits"]["feels"]
+    assert [name for name, one in network.items() if abs(one) >= limit] == ["transactions"]
+    assert limit - 0.01 < network["moved"] < limit
+    # Two short periods, by the month.
+    days = held["forces"][0]["described"]["closed"]["strongest_days"]
+    first = [day for day in days if "2026-01-31" <= day <= "2026-02-07"]
+    second = [day for day in days if "2026-11-21" <= day <= "2026-12-06"]
+    assert len(days) == 10 and len(first) + len(second) == 9
