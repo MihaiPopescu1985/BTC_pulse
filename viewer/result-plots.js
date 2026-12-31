@@ -418,6 +418,42 @@ export function weekdaysChart({ groups, width = 900 }) {
 export const agreed = (value) => value.toFixed(2).replace("-", "\u2212").replace("\u22120.00", "0.00");
 
 /**
+ * The average storm: how strong the days are before and after its peak.
+ *
+ * @param {number[]} values  one for each day, the peak in the middle
+ * @param {number} ordinary  the strength of an ordinary day, as a dashed line
+ */
+export function stormChart({ values, ordinary, width = 900 }) {
+  const side = (values.length - 1) / 2;
+  const signedDay = (day) => (day > 0 ? `+${day}` : String(day).replace("-", "\u2212"));
+  return {
+    ...frame(),
+    tooltip: {
+      ...frame().tooltip,
+      formatter: (params) => {
+        const [day, value] = (Array.isArray(params) ? params[0] : params).value;
+        return `day ${signedDay(day)}<br>${Math.round(value)}`;
+      },
+    },
+    grid: { left: width < 480 ? 32 : 48, right: 16, top: 16, bottom: 40 },
+    xAxis: { ...numberAxis({ format: signedDay, min: -side, max: side }), interval: 7 },
+    yAxis: { ...valueAxis({ format: (value) => String(value) }), min: 0, max: 100, axisTick: { show: false } },
+    dataZoom: [],
+    series: [{
+      name: "strength", type: "line", data: values.map((value, k) => [k - side, value]),
+      symbol: "circle", symbolSize: width < 480 ? 4 : 6,
+      lineStyle: { width: 2, color: token("--accent") },
+      itemStyle: { color: token("--accent") },
+      markLine: {
+        silent: true, symbol: "none", label: { show: false },
+        lineStyle: { width: 1, type: "dashed", color: token("--muted") },
+        data: [{ yAxis: ordinary }],
+      },
+    }],
+  };
+}
+
+/**
  * How well each length agrees with the days that follow, for each property,
  * with the length in use in the darker colour.
  *
