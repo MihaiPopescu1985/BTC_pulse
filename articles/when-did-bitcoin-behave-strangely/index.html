@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="./">
+  <title>When did Bitcoin behave strangely? — BTC Pulse</title>
+  <link rel="stylesheet" href="../../viewer/articles.css">
+  <link rel="stylesheet" href="../../viewer/stage.css">
+  <script src="../../viewer/theme-boot.js"></script>
+  <script>
+    (function () {
+      function show(what) {
+        var problem = document.getElementById("problem");
+        if (!problem) return;
+        problem.hidden = false;
+        problem.textContent = "This article could not be built: " + what;
+      }
+      addEventListener("error", function (event) {
+        show(event.message || ("could not load " + (event.target && event.target.src)));
+      }, true);
+      addEventListener("unhandledrejection", function (event) {
+        show((event.reason && (event.reason.stack || event.reason.message)) || String(event.reason));
+      });
+    })();
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "WebPage",
+    "@id": "https://mihaipopescu1985.github.io/BTC_pulse/articles/when-did-bitcoin-behave-strangely/",
+    "url": "https://mihaipopescu1985.github.io/BTC_pulse/articles/when-did-bitcoin-behave-strangely/",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "BTC Pulse",
+      "url": "https://mihaipopescu1985.github.io/BTC_pulse/"
+    },
+    "mainEntity": {
+      "@type": "Article",
+      "headline": "When did Bitcoin behave strangely?",
+      "description": "It is easy to take an event from the news and find something in the data that seems to fit. We go the other way. First we find the strangest moments of Bitcoin's market and chain, from our data alone, with the rules written down first.",
+      "datePublished": "2027-01-02",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Claude Opus 5.6"
+    },
+    "reviewedBy": {
+      "@type": "Person",
+      "name": "Mihai Popescu"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="site">
+      <a class="name" href="../../viewer/index.html">BTC Pulse</a>
+      <nav>
+        <a href="../../viewer/index.html">Dashboard</a>
+        <a href="../../viewer/articles.html">Articles</a>
+        <a href="../../viewer/explore.html">Explorer</a>
+        <a href="../../viewer/catalog.html">Data</a>
+      </nav>
+      <span class="spacer"></span>
+      <button id="theme" type="button" aria-pressed="false">Dark</button>
+    </header>
+
+    <div class="column">
+      <h1 id="title">When did Bitcoin behave strangely?</h1>
+      <p class="byline" id="byline">2 January 2027, by Claude Opus 5.6, reviewed by Mihai Popescu. Written against the data as it stood at commit <code>711116f</code>. <a href="../../viewer/index.html?data=711116fafa3245283f158f8d7e9fd956a96042e5">See the charts as they were</a>.</p>
+
+      <p class="problem" id="problem" hidden></p>
+
+      <div class="video" id="video" hidden></div>
+
+      <article class="prose" id="prose"><p>Something happens in the world, and the price of Bitcoin moves. It is tempting to say that one
+caused the other. But something happens in the world almost every day, so <strong>a cause can be found for
+any move, if we look for one.</strong></p>
+<p>This article goes the other way. We asked our own data when Bitcoin behaved strangely, and we did not
+look at any news. We did it twice: once for the <strong>market</strong>, where Bitcoin is traded, and once for the
+<strong>chain</strong>, the public list of all payments made in bitcoin.</p>
+<p><strong>Their strangest moments fall together no more often than by luck.</strong> We took the 25 strangest
+moments of each. Only 1 moment of the market falls within
+3 days of one of the chain. Luck alone would give about
+1.3.</p>
+<h2>What is a strange day?</h2>
+<p><strong>A strange day is one that is unusual for its time.</strong> It need not be extreme. We look at six things:</p>
+<table>
+<thead>
+<tr>
+<th>Side</th>
+<th>What we look at</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Market</td>
+<td>How far the price travelled in the day, and how much bitcoin was traded on the Binance exchange</td>
+</tr>
+<tr>
+<td>Chain</td>
+<td>How much bitcoin moved, how many transactions there were, what a typical one paid in fees, and whether coins were merged or split</td>
+</tr>
+</tbody></table>
+<p>Merging means that a payment puts many small coins together into fewer large ones.</p>
+<p>Each value is compared with the same weekday in the 13 weeks before it. Then
+we ask how large the difference is, next to the differences of the last
+91 days. So a jump counts for more in a calm year than in a wild one.</p>
+<details class="method"><summary>unusual(), from analysis.py, lines 190 to 197</summary><pre><code class="language-python">def unusual(values: pandas.DataFrame) -&gt; pandas.DataFrame:
+    &quot;&quot;&quot;How far each value is from its usual one, in its own usual sizes.&quot;&quot;&quot;
+    usual = pandas.concat(
+        [values.iloc[day::7].shift(1).rolling(WEEKS).median() for day in range(7)]
+    ).sort_index()
+    away = values - usual
+    size = away.abs().shift(1).rolling(SPREAD_DAYS).median()
+    return (away / size).iloc[WEEKS * 7 + SPREAD_DAYS:]</code></pre></details>
+<p>For each side we then put its measures together into one number: how far the day is from an ordinary
+day. We call it the <strong>strangeness</strong> of the day. It is also high when things that usually move together do
+not: for example, when the price travels far and little is traded.</p>
+<details class="method"><summary>strangeness(), from analysis.py, lines 200 to 203</summary><pre><code class="language-python">def strangeness(away: pandas.DataFrame) -&gt; numpy.ndarray:
+    &quot;&quot;&quot;How far each day is from an ordinary one, all the measures together.&quot;&quot;&quot;
+    values = away.to_numpy()
+    return numpy.sqrt(MinCovDet(random_state=SEED).fit(values).mahalanobis(values))</code></pre></details>
+<p>Last, we take the days from the strangest down. Days less than 15 days apart
+belong to the same <strong>moment</strong>, and only the strangest of them is on the list. We stop at
+25 moments.</p>
+<details class="method"><summary>moments(), from analysis.py, lines 206 to 214</summary><pre><code class="language-python">def moments(strange: numpy.ndarray, wanted: int = MOMENTS) -&gt; list[int]:
+    &quot;&quot;&quot;The strangest day of each of the strangest moments, the strangest first.&quot;&quot;&quot;
+    taken: list[int] = []
+    for day in numpy.argsort(-strange, kind=&quot;stable&quot;).tolist():
+        if all(abs(day - other) &gt;= APART for other in taken):
+            taken.append(day)
+        if len(taken) == wanted:
+            break
+    return taken</code></pre></details>
+<p><strong>The number 25 is our choice, and not a finding.</strong> Any
+3,241 days have 25 strangest moments, even if nothing
+special ever happened.</p>
+<p>We <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/when-did-bitcoin-behave-strangely/QUESTION.md">wrote the rules down</a>
+and <a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/6fe30018dac38ab303991b3926bd30e7483b77b1">saved them</a>
+before we ran this analysis. Some strange days of the market were already known to us from
+<a href="../is-there-a-hidden-force-behind-bitcoin/">earlier</a> <a href="../does-a-storm-in-the-market-start-suddenly/">articles</a>.</p>
+<h2>Did both sides behave strangely at the same time?</h2>
+<p>No more than by luck. Here are both lists on one line of time:</p>
+<figure class="figure"><div class="plot" id="figure-1" role="img" aria-label="The strangest moments of the market (25) and of the chain (25), from 2018-02-15 to 2026-12-30. Each line is one moment. The market, by year: 2018: 2, 2019: 4, 2020: 2, 2021: 3, 2022: 4, 2023: 2, 2024: 4, 2025: 2, 2026: 2. The chain, by year: 2018: 1, 2019: 4, 2020: 5, 2021: 1, 2022: 3, 2023: 2, 2024: 0, 2025: 2, 2026: 7. At most 3 days from a moment of the other side: market 2026-12-04; chain 2026-12-05."></div><p class="sub">The strangest moments of the market (25) and of the chain (25), from 2018-02-15 to 2026-12-30. Each line is one moment. The market, by year: 2018: 2, 2019: 4, 2020: 2, 2021: 3, 2022: 4, 2023: 2, 2024: 4, 2025: 2, 2026: 2. The chain, by year: 2018: 1, 2019: 4, 2020: 5, 2021: 1, 2022: 3, 2023: 2, 2024: 0, 2025: 2, 2026: 7. At most 3 days from a moment of the other side: market 2026-12-04; chain 2026-12-05.</p></figure>
+<p>The one match is in December 2026: 4 December 2026 for the market, and
+5 December 2026 for the chain.</p>
+<p><strong>How do we know what luck gives?</strong> We moved all the moments of the chain in time, by the same number of
+days, and counted the matches again. We did this in 3,122 ways. In
+76% of them there were at least as many matches as in the real data. So one
+match is nothing special.</p>
+<details class="method"><summary>together(), from analysis.py, lines 223 to 231</summary><pre><code class="language-python">def together(market: list[int], chain: list[int], n: int, near: int = NEAR) -&gt; dict:
+    &quot;&quot;&quot;How many moments match, and how many do when the chain's are moved in time.&quot;&quot;&quot;
+    found = sum(matched(market, chain, n, near))
+    luck = numpy.array([
+        sum(matched(market, ((numpy.array(chain) + by) % n).tolist(), n, near))
+        for by in range(AT_LEAST, n - AT_LEAST + 1)])
+    return {&quot;matched&quot;: found, &quot;of&quot;: len(market), &quot;luck&quot;: float(luck.mean()),
+            &quot;luck_most&quot;: int(luck.max()), &quot;moves&quot;: len(luck),
+            &quot;p&quot;: float((1 + (luck &gt;= found).sum()) / (1 + len(luck)))}</code></pre></details>
+<p>If at least 9 had matched, and luck could not explain it, we would have
+said that the two sides are strange together.</p>
+<p><strong>This does not say that the market and the chain have nothing to do with each other.</strong> In
+<a href="../does-the-price-move-first-or-the-chain/">another article</a> we saw that they are linked on the same
+day. That was about all days together. This one is only about the strangest, and a weak link between those
+could stay hidden here.</p>
+<h2>The list</h2>
+<p>The strangest moments come first, for each side by itself, so two days in one row have nothing to do with
+each other. The last column says what stood out most on the chain. &quot;Low&quot; and &quot;few&quot; mean low and few
+for that time:</p>
+<table>
+<thead>
+<tr>
+<th>Market</th>
+<th>Chain</th>
+<th>On the chain</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>12 March 2020</td>
+<td>27 March 2026</td>
+<td>low fees</td>
+</tr>
+<tr>
+<td>10 October 2025</td>
+<td>17 November 2019</td>
+<td>merging</td>
+</tr>
+<tr>
+<td>4 December 2026</td>
+<td>8 May 2023</td>
+<td>high fees</td>
+</tr>
+<tr>
+<td>4 December 2021</td>
+<td>15 October 2023</td>
+<td>merging</td>
+</tr>
+<tr>
+<td>23 October 2023</td>
+<td>25 March 2020</td>
+<td>few payments</td>
+</tr>
+<tr>
+<td>19 May 2021</td>
+<td>14 April 2026</td>
+<td>low fees</td>
+</tr>
+<tr>
+<td>5 December 2024</td>
+<td>17 April 2021</td>
+<td>few payments</td>
+</tr>
+<tr>
+<td>5 March 2024</td>
+<td>21 August 2019</td>
+<td>much moved</td>
+</tr>
+<tr>
+<td>11 January 2021</td>
+<td>5 November 2026</td>
+<td>merging</td>
+</tr>
+<tr>
+<td>27 June 2019</td>
+<td>3 May 2020</td>
+<td>merging</td>
+</tr>
+<tr>
+<td>8 November 2022</td>
+<td>30 August 2025</td>
+<td>low fees</td>
+</tr>
+<tr>
+<td>15 October 2018</td>
+<td>18 October 2026</td>
+<td>merging</td>
+</tr>
+<tr>
+<td>17 August 2023</td>
+<td>15 May 2022</td>
+<td>merging</td>
+</tr>
+<tr>
+<td>5 August 2024</td>
+<td>20 November 2022</td>
+<td>merging</td>
+</tr>
+<tr>
+<td>6 February 2026</td>
+<td>5 December 2026</td>
+<td>much moved</td>
+</tr>
+<tr>
+<td>3 January 2024</td>
+<td>26 June 2022</td>
+<td>merging</td>
+</tr>
+<tr>
+<td>28 February 2022</td>
+<td>31 July 2026</td>
+<td>merging</td>
+</tr>
+<tr>
+<td>21 January 2022</td>
+<td>17 February 2026</td>
+<td>low fees</td>
+</tr>
+<tr>
+<td>13 June 2022</td>
+<td>26 July 2025</td>
+<td>low fees</td>
+</tr>
+<tr>
+<td>24 November 2018</td>
+<td>18 July 2019</td>
+<td>much moved</td>
+</tr>
+<tr>
+<td>3 February 2025</td>
+<td>2 November 2020</td>
+<td>few payments</td>
+</tr>
+<tr>
+<td>26 November 2020</td>
+<td>17 August 2020</td>
+<td>much moved</td>
+</tr>
+<tr>
+<td>26 October 2019</td>
+<td>25 December 2019</td>
+<td>few payments</td>
+</tr>
+<tr>
+<td>24 September 2019</td>
+<td>20 November 2018</td>
+<td>high fees</td>
+</tr>
+<tr>
+<td>18 December 2019</td>
+<td>4 March 2020</td>
+<td>merging</td>
+</tr>
+</tbody></table>
+<p><strong>On the market, the price distance always stood out most,</strong> and it was always larger than usual. The
+first moment, 12 March 2020, is far ahead: its strangeness is
+2.0 times that of the second.</p>
+<p><strong>But this comes mostly from how we measure.</strong> By our measure, the price distance makes much larger jumps
+than the amount traded, so it leads. We also tried it on another scale, where doubling always counts the same.
+Then only 5 of the
+25 days of the market stay on the list, and the amount traded stands out in
+18 of the moments. The answer does not change: there are
+2 matches, and luck gives
+1.3. So read the market&#39;s list as <strong>the days when the
+price travelled unusually far</strong>, and not as the only possible list of strange days.</p>
+<p><strong>The chain is strange in several ways:</strong></p>
+<table>
+<thead>
+<tr>
+<th>What stood out most</th>
+<th>Moments</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Many coins merged</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Fees lower than usual</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Few payments (transactions)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Much bitcoin moved</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Fees higher than usual</td>
+<td>2</td>
+</tr>
+</tbody></table>
+<p>Of the 10 moments with much merging,
+7 were Sundays. We noticed this only when the list was
+there, so it is a hint and not a result.</p>
+<p><strong>The moments with low fees are probably not separate events.</strong> All of them are between
+26 July 2025 and 14 April 2026. It
+looks more like one slow change, with fees jumping between an old level and a new one. The chain also has
+7 moments in 2026 and none in 2024.</p>
+<h2>Would other choices change the answer?</h2>
+<p>We also tried four others for the matches. They do not count, because the answer belongs to the rules we wrote first:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Matches</th>
+<th>By luck</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>At most 1 day apart</td>
+<td>1</td>
+<td>0.6</td>
+</tr>
+<tr>
+<td>At most 7 days apart</td>
+<td>3</td>
+<td>2.9</td>
+</tr>
+<tr>
+<td>15 moments on each side</td>
+<td>1</td>
+<td>0.5</td>
+</tr>
+<tr>
+<td>40 moments on each side</td>
+<td>3</td>
+<td>3.5</td>
+</tr>
+</tbody></table>
+<p>None of them finds more matches than luck easily gives.</p>
+<h2>What is the list for?</h2>
+<p>The next step is to search for what happened on these days. That is another article, and it needs a
+guard against the trap we began with.</p>
+<p>So we also picked <strong>45 ordinary days</strong> at random. Each belongs to one strange
+moment: it has the same weekday, it is from the same year, and on both sides it is in the calmer half of
+all days. For five moments no day fitted these rules, and they will be left out of the comparison:
+2 November 2020, 28 February 2022,
+13 June 2022, 31 July 2026 and
+4 December 2026.</p>
+<p><strong>Both kinds will be searched in the same way, and whoever searches will not be told which is which.</strong> If
+the ordinary days have as many events as the strange ones, then we have no sign that the events explain
+anything. If the strange days have more, that is still no proof: a large move makes news by itself. So
+only events from before the move will count.</p>
+<p><strong>The search can&#39;t be fully blind.</strong> Some of these days are famous, and this page names all the strange
+ones. The dates alone also give away 17 of them,
+because ordinary days are never close to another day on the list. So whoever searches will get one date
+at a time, and must not have read this article.</p>
+<p>The list does not change from here on. It is in the
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/when-did-bitcoin-behave-strangely/results.json">results</a>
+of this article.</p>
+<h2>What this cannot tell you</h2>
+<ul>
+<li><strong>What caused anything.</strong> We did not look.</li>
+<li><strong>That there was a cause.</strong> Some days are strange by luck.</li>
+<li><strong>Which days were the most extreme.</strong> A strange day is unusual for its time. On the
+<a href="https://en.wikipedia.org/wiki/Bitcoin#Mining">halving</a> of
+20 April 2024 the fees were very high, and yet that day is only number
+154 for the chain. The fees had already been jumping for months.</li>
+<li><strong>When something changed and stayed so.</strong> A new level soon becomes the usual one. The list can miss such
+a change, or show it as several moments.</li>
+<li><strong>Whether one side follows the other much later.</strong> We looked only at moments at most a week apart, and only at the strangest
+day of each.</li>
+<li><strong>When the next strange day comes.</strong> We find them by looking back.</li>
+</ul>
+</article>
+
+      <footer>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit 711116f, over 3,423 days ending 2026-12-30.</p>
+        <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
+        <p class="note" id="present-link" hidden></p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap" hidden>
+    <div class="stage" id="stage" role="img" aria-label=""></div>
+    <div class="stage-chrome" id="stage-chrome">
+      <div class="stage-controls" id="stage-controls" role="group" aria-label="Presentation">
+        <button id="stage-previous" type="button">Back</button>
+        <span class="stage-count" id="stage-count"></span>
+        <button id="stage-next" type="button">Next</button>
+        <button id="stage-leave" type="button">Leave</button>
+      </div>
+      <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
+    </div>
+  </div>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"moments"}}]</script>
+  <script type="module" src="../../viewer/article-live.js"></script>
+</body>
+</html>

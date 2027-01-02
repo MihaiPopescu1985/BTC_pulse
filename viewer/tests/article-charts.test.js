@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday, gains, felt, storm/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday, gains, felt, storm, moments/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm", "moments"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -383,4 +383,16 @@ test("a chart of the average storm gives the week on each side of the peak", () 
     + "1, 2, 3, 4, 5, 6, 7. The peak: 96. The seven days after: 11, 12, 13, 14, 15, 16, 17. "
     + "The dashed line, at 50, is an ordinary day.");
   assert.match(draw({ storms: 9, ordinary: 50, values: values.slice(1) }).why, /no average storm/);
+});
+
+test("a chart of strange moments counts them by year and names those that match", () => {
+  assert.deepEqual(readChartSpec('{"chart": "moments"}'), { chart: "moments" });
+  assert.throws(() => readChartSpec('{"chart": "moments", "of": "chain"}'), /"of" is not something/);
+  const sides = { market: [["2020-01-05", false], ["2022-03-01", true]], chain: [["2022-03-03", true]] };
+  const draw = (moments) => figureFor({ chart: "moments" }, { published: null, results: { ...RESULTS, charts: { moments } } });
+  assert.equal(draw({ first: "2020-01-01", last: "2022-12-31", near: 3, sides }).about, "The strangest moments of the "
+    + "market (2) and of the chain (1), from 2020-01-01 to 2022-12-31. Each line is one moment. The market, by year: "
+    + "2020: 1, 2021: 0, 2022: 1. The chain, by year: 2020: 0, 2021: 0, 2022: 1. At most 3 days from a moment of the "
+    + "other side: market 2022-03-01; chain 2022-03-03.");
+  assert.match(draw({ first: "2020-01-01", last: "2022-12-31", near: 3, sides: { ...sides, chain: [] } }).why, /no strange moments/);
 });

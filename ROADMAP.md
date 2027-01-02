@@ -891,6 +891,8 @@ the thinking behind it is. The other ideas there follow one by one.
 | 15.2 | Article: does a storm in the market start suddenly? How it starts, how it fades and how long it lasts | DONE 2026-12-31 | `does-a-storm-in-the-market-start-suddenly`. Chosen by the maintainer on 2026-12-31. The rules were accepted by the maintainer on 2026-12-31. **Measured 2026-12-31: undecided, and very close.** Over 93 storms the week after the peak was 9.6 points stronger than the week before, and the limit was 10. A difference is there, more than luck gives, but it is not shown to be large enough. The text was reviewed cold on 2026-12-31 and corrected, and accepted by the maintainer. The reviewer's main point: in more than half of the storms the day before the peak is already strong, so "sudden" is not shown |
 | 15.3 | The first conjecture: storms fade more slowly than they grow | WIP | Accepted on 2026-12-31, below. Judged once, on the first 40 storms with a peak on 2027-01-14 or later. Counted each January |
 | 15.4 | Article: what changed on the chain around 2023? | IDEA | Opened by 15.1, where the chain's own force was not the same before and after |
+| 15.5 | Article: when did Bitcoin behave strangely? The strange moments of the market and the chain, from our data alone | DONE 2027-01-02 | `when-did-bitcoin-behave-strangely`. The maintainer proposed on 2026-12-31 to find the strange moments first and to look for outside influences only afterwards. The rules were accepted by the maintainer on 2026-12-31. **Measured 2026-12-31: apart.** Of the 25 strangest moments of the market, 1 falls within 3 days of one of the chain, and luck alone gives 1 or 2. The list has 45 ordinary days beside them. The text was reviewed cold on 2026-12-31 and corrected, and accepted by the maintainer. The reviewer's main point: the market's list depends on how the price distance is measured, and only 5 of its 25 days stay on another scale. The answer does not depend on it |
+| 15.6 | Article: what happened on the strange days? The search for outside causes | TODO | Only after 15.5 is published, and on its list. The ordinary days in that list are searched in the same way, one date at a time, by somebody who has not read 15.5. Its `QUESTION.md` has the rules fixed so far |
 
 ### The first conjecture, 15.3
 
@@ -1061,7 +1063,10 @@ forced sales).
 | The chain reacts and does not lead | Fits what we saw, but would look the same if the cause were inside the crypto market |
 | Quieter weekends | Already measured, and does not separate them: both the price and the chain are quieter |
 
-- **A small first step:** does the price travel further on days when the US
+- **The order, decided by the maintainer on 2026-12-31:** first find when our own data
+  behave strangely, then search for causes. It avoids choosing news because it seems
+  to fit. Steps 15.5 and 15.6.
+- **A small step for later:** does the price travel further on days when the US
   central bank announces its interest rate? The dates are public and set in
   advance, so nobody can pick them afterwards. There are about eight a year,
   around 75 since 2017: enough to see a large effect and not a small one.

@@ -454,6 +454,59 @@ export function stormChart({ values, ordinary, width = 900 }) {
 }
 
 /**
+ * Two lists of days on one line of time: a short upright line for each day, in
+ * the row of its side, and a diamond on those that match one of the other side.
+ *
+ * @param {string} first  the first day that could be on a list
+ * @param {string} last   and the last one
+ * @param {number} near   how many days apart two of them still match
+ * @param {{market: Array<[string, boolean]>, chain: Array<[string, boolean]>}} sides
+ */
+export function momentsChart({ first, last, near, sides, width = 900 }) {
+  const narrow = width < 480;
+  const rows = [["Market", sides.market], ["Chain", sides.chain]];
+  const points = (kept) => rows.flatMap(([name, days]) =>
+    days.filter(([, match]) => match || !kept).map(([day]) => [day, name]));
+  const matching = `at most ${near} days from one of the other side`;
+  return {
+    ...frame(),
+    tooltip: { ...frame().tooltip, trigger: "item", formatter: ({ value }) => `${value[1]}<br>${value[0]}` },
+    grid: { left: narrow ? 56 : 72, right: 16, top: narrow ? 56 : 40, bottom: 28 },
+    legend: {
+      top: 0, orient: narrow ? "vertical" : "horizontal", left: narrow ? 0 : "center",
+      data: [{ name: "strange moment", icon: "rect" }, matching], selectedMode: false,
+      textStyle: { color: token("--muted"), fontSize: 12 },
+    },
+    xAxis: {
+      type: "time", min: first, max: last, splitLine: { show: false },
+      axisLine: { lineStyle: { color: token("--line") } },
+      axisLabel: {
+        color: token("--muted"), fontSize: 12, hideOverlap: true,
+        // Nine whole years touch each other on a phone.
+        ...(narrow ? { formatter: "\u2019{yy}" } : {}),
+      },
+    },
+    yAxis: {
+      type: "category", inverse: true, data: rows.map(([name]) => name),
+      axisTick: { show: false }, axisLine: { show: false },
+      splitLine: { show: true, lineStyle: { color: token("--line") } },
+      axisLabel: { color: token("--muted"), fontSize: 12 },
+    },
+    dataZoom: [],
+    series: [
+      {
+        name: "strange moment", type: "scatter", symbol: "rect", symbolSize: [narrow ? 2 : 3, 44],
+        data: points(false), itemStyle: { color: token("--accent") },
+      },
+      {
+        name: matching, type: "scatter", symbol: "diamond", symbolSize: 14,
+        data: points(true), itemStyle: { color: token("--ink") },
+      },
+    ],
+  };
+}
+
+/**
  * How well each length agrees with the days that follow, for each property,
  * with the length in use in the darker colour.
  *

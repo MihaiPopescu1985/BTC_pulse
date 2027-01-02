@@ -31,7 +31,7 @@ import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import {
-  acfChart, agreed, agreementChart, callsChart, gained, gainsChart, histogramChart, lengthsChart, neededChart, nextDayChart, pairsChart, sharesChart, signed, stormChart, times,
+  acfChart, agreed, agreementChart, callsChart, gained, gainsChart, histogramChart, lengthsChart, momentsChart, neededChart, nextDayChart, pairsChart, sharesChart, signed, stormChart, times,
   triesChart, WEEKDAYS, weekdaysChart, yearsChart,
 } from "./result-plots.js";
 import { DEFAULTS, writeSearch } from "./url-state.js";
@@ -43,7 +43,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm", "moments"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -81,6 +81,7 @@ const KEYS = {
   gains: ["chart", "of"],
   felt: ["chart", "of"],
   storm: ["chart"],
+  moments: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -204,7 +205,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: spec.chart, of: spec.of };
   }
-  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "storm"].includes(spec.chart)) return { chart: spec.chart };
+  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "storm", "moments"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -561,6 +562,31 @@ function resultFigure(spec, results, { width }) {
       about: `The average strength of the days around the peak of ${storms} storms, from ${peak} days before to `
         + `${peak} days after. 100 is the strongest. The seven days before the peak: ${week(peak - 7)}. The peak: `
         + `${Math.round(values[peak])}. The seven days after: ${week(peak + 1)}. The dashed line, at ${ordinary}, is an ordinary day.`,
+      empty: false,
+      legend: false,
+    };
+  }
+
+  if (spec.chart === "moments") {
+    const { first, last, near, sides } = charts.moments ?? {};
+    if (!first || !last || !near || !sides?.market?.length || !sides?.chain?.length) {
+      return missing("its results hold no strange moments.");
+    }
+    const byYear = (days) => {
+      const years = new Map();
+      for (let year = Number(first.slice(0, 4)); year <= Number(last.slice(0, 4)); year += 1) years.set(String(year), 0);
+      for (const [day] of days) years.set(day.slice(0, 4), years.get(day.slice(0, 4)) + 1);
+      return [...years].map(([year, count]) => `${year}: ${count}`).join(", ");
+    };
+    const matches = (days) => days.filter(([, match]) => match).map(([day]) => day).join(", ") || "none";
+    return {
+      get option() {
+        return momentsChart({ first, last, near, sides, width });
+      },
+      about: `The strangest moments of the market (${sides.market.length}) and of the chain (${sides.chain.length}), `
+        + `from ${first} to ${last}. Each line is one moment. The market, by year: ${byYear(sides.market)}. The chain, `
+        + `by year: ${byYear(sides.chain)}. At most ${near} days from a moment of the other side: `
+        + `market ${matches(sides.market)}; chain ${matches(sides.chain)}.`,
       empty: false,
       legend: false,
     };
