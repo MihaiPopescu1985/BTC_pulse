@@ -41,7 +41,7 @@
 
     <div class="column">
       <h1 id="title">Did the news come before the strange days?</h1>
-      <p class="byline" id="byline"><strong>Draft.</strong> 2 January 2027, by Claude Opus 5.6. Pinned to no dataset commit: nothing here has been computed from data this article named.</p>
+      <p class="byline" id="byline"><strong>Draft.</strong> 2 January 2027, by Claude Opus 5.6. Written against the data as it stood at commit <code>711116f</code>. <a href="../../viewer/index.html?data=711116fafa3245283f158f8d7e9fd956a96042e5">See the charts as they were</a>.</p>
 
       <p class="problem" id="problem" hidden></p>
 
@@ -50,20 +50,419 @@
       <article class="prose" id="prose"><p>When the price of Bitcoin jumps, somebody soon explains it with the news. But there is news every day. So
 the useful question is not whether something happened before a strange day. It is <strong>whether more happened
 than before an ordinary one.</strong></p>
-<p>In <a href="../when-did-bitcoin-behave-strangely/">another article</a> we made a list of days when Bitcoin behaved
-strangely. We used only our own data, and looked at no news. Beside them we picked ordinary days at
-random.</p>
-<p>Now we look at the news, in the same way for both kinds of days. Wikipedia has a page for every day with
-what happened in the world, sorted by topic. A script counts the economic news on the two days before each
-date. It doesn&#39;t know which days are strange, and it has no memory of famous ones.</p>
-<p>If there was more news before the strange days, that is a sign that something outside plays a part. It would
-not be a proof. If there was not, we have to look elsewhere, or with better tools.</p>
-<p><strong>Nothing has been measured yet.</strong> The method, and what would count as an answer,
-are written down in <code>QUESTION.md</code>.</p>
+<p><strong>We found no sign of that.</strong> In the two days before a strange day there were
+1.8 entries of economic news on average. Before an ordinary day there were
+1.6.</p>
+<h2>Which days, and which news?</h2>
+<p><strong>The days</strong> come from <a href="../when-did-bitcoin-behave-strangely/">another article</a>. There we looked for the
+strangest moments of the market, where Bitcoin is traded, and of the chain, the public list of all
+payments in bitcoin. We used only our own data. For most of the strange days we also picked an ordinary
+day at random, from the same year and on the same weekday. That gives 45 pairs.</p>
+<p><strong>The news</strong> comes from
+<a href="https://en.wikipedia.org/wiki/Portal:Current_events">Wikipedia&#39;s pages of current events</a>. There is one
+for every day, written by volunteers, about the whole world. Each entry is a sentence or two with a link to
+its source, and the entries are sorted by topic.</p>
+<p>A script reads the pages of the two days before each date, and counts:</p>
+<ul>
+<li>the entries under &quot;Business and economy&quot;;</li>
+<li>the entries under other topics that name bitcoin, a cryptocurrency or a blockchain.</li>
+</ul>
+<p>It leaves out entries about the price of bitcoin or of another cryptocurrency, because those would be the
+move itself.</p>
+<details class="method"><summary>counted(), from analysis.py, lines 184 to 198</summary><pre><code class="language-python">def counted(text: str) -&gt; dict:
+    &quot;&quot;&quot;The entries of a page: those that count, and all of them.&quot;&quot;&quot;
+    topic, counts, every = None, 0, 0
+    for line in COMMENT.sub(&quot;&quot;, text).split(&quot;\n&quot;):
+        if line.startswith(&quot;*&quot;):
+            if not SOURCE.search(line):
+                continue        # the name of a longer story, with its entries below it
+            every += 1
+            words = SOURCE.sub(&quot;&quot;, line)
+            named = bool(NAMES.search(words))
+            if (topic == TOPIC or named) and not (named and PRICE.search(words)):
+                counts += 1
+        elif found := HEADING.match(line):
+            topic = found[1].strip().lower()
+    return {&quot;counts&quot;: counts, &quot;every&quot;: every}</code></pre></details>
+<p><strong>Why a script?</strong> Some of the strange days are famous, and a person would search harder there. The script
+treats every page alike.</p>
+<p><strong>Why not the day itself?</strong> A large move makes news. On the same day we can&#39;t tell which came first.</p>
+<p>We <a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/did-the-news-come-before-the-strange-days/QUESTION.md">wrote the rules down</a>
+and <a href="https://github.com/MihaiPopescu1985/BTC_pulse/commit/0859effb8b160bea18aa97e8bc293658a1af2489">saved them</a>
+before we counted anything.</p>
+<h2>Was there more news before the strange days?</h2>
+<p>Hardly. The two kinds of days look much alike:</p>
+<figure class="figure"><div class="plot" id="figure-1" role="img" aria-label="How many of the 45 days of each kind had no news that counts in the 2 days before them, one entry, two, and so on. The figures are for strange days; ordinary days. 0: 14, 12. 1: 11, 13. 2: 8, 9. 3: 3, 4. 4: 3, 6. 5: 5, 1. 6: 0, 0. 7: 1, 0."></div><p class="sub">How many of the 45 days of each kind had no news that counts in the 2 days before them, one entry, two, and so on. The figures are for strange days; ordinary days. 0: 14, 12. 1: 11, 13. 2: 8, 9. 3: 3, 4. 4: 3, 6. 5: 5, 1. 6: 0, 0. 7: 1, 0.</p></figure>
+<p>The difference is 0.2 entries on average. If strange and ordinary days were really
+alike, luck would give a difference this large, or larger, 31% of the time. The real
+difference is probably somewhere between -0.4 and 0.8 entries. Below
+zero means less news before the strange days.</p>
+<details class="method"><summary>compared(), from analysis.py, lines 210 to 223</summary><pre><code class="language-python">def compared(strange: list[int], ordinary: list[int]) -&gt; dict:
+    &quot;&quot;&quot;The average difference between the two days of each pair, and whether it is luck.&quot;&quot;&quot;
+    random = numpy.random.default_rng(SEED)
+    difference = numpy.array(strange, dtype=float) - numpy.array(ordinary, dtype=float)
+    p = stats.permutation_test(
+        (difference,), average, permutation_type=&quot;samples&quot;, alternative=&quot;greater&quot;,
+        n_resamples=TIMES, vectorized=True, rng=random).pvalue
+    between = stats.bootstrap(
+        (difference,), average, n_resamples=TIMES, method=&quot;percentile&quot;, rng=random,
+    ).confidence_interval
+    return {&quot;pairs&quot;: len(difference), &quot;strange&quot;: float(numpy.mean(strange)),
+            &quot;ordinary&quot;: float(numpy.mean(ordinary)), &quot;difference&quot;: float(difference.mean()),
+            &quot;p&quot;: float(p), &quot;low&quot;: float(between.low), &quot;high&quot;: float(between.high),
+            &quot;strange_with_none&quot;: strange.count(0), &quot;ordinary_with_none&quot;: ordinary.count(0)}</code></pre></details>
+<p>By our rules, the answer is <strong>no sign of it</strong>. That is not the same as &quot;no&quot;: a small difference could be
+there and stay hidden.</p>
+<h2>Why it matters to look at ordinary days</h2>
+<p>There was economic news before 31 of the 45 strange
+days. Without the ordinary days, we could have &quot;explained&quot; most of the list.</p>
+<p><strong>But there was also economic news before 33 of the
+45 ordinary days.</strong> So finding some news before a strange day tells us nothing.</p>
+<h2>The market and the chain apart</h2>
+<p>These comparisons do not count for the answer. Each of the first two has only about half of the pairs:</p>
+<table>
+<thead>
+<tr>
+<th>Entries on average</th>
+<th>Strange</th>
+<th>Ordinary</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Market only</td>
+<td>1.8</td>
+<td>1.3</td>
+</tr>
+<tr>
+<td>Chain only</td>
+<td>1.8</td>
+<td>1.9</td>
+</tr>
+<tr>
+<td>The day itself</td>
+<td>0.9</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>All topics</td>
+<td>34.1</td>
+<td>31.1</td>
+</tr>
+</tbody></table>
+<p>Before the market&#39;s strange days there was a little more news. Luck gives that too,
+16% of the time.</p>
+<h2>What counting can&#39;t see</h2>
+<p><strong>Every entry counts as one, whether it matters to Bitcoin or not.</strong> Three strange days of the market show
+it:</p>
+<ul>
+<li><strong>12 March 2020.</strong> The day before,
+<a href="https://en.wikipedia.org/w/index.php?oldid=1344546097">the page</a> says that the American stock market had fallen so far that it
+was called a bear market. It also says that a video game fair was cancelled. Each is one entry.</li>
+<li><strong>28 February 2022.</strong> The day before,
+<a href="https://en.wikipedia.org/w/index.php?oldid=1355485935">the page</a> says that several countries froze the assets of the Russian
+central bank.</li>
+<li><strong>17 August 2023</strong> has the most entries of all,
+7. Among them are a power cut in Brazil and the import
+of buses to Sri Lanka.</li>
+</ul>
+<p>It is easy to believe that the first two had something to do with Bitcoin. Perhaps they did. But we chose these
+examples after we knew the days, and that is exactly how one finds a cause for anything. They prove
+nothing.</p>
+<h2>See for yourself</h2>
+<p>These are all the strange days, with the two pages before each, as they stood at the end of 2026. &quot;First&quot; is
+two days before, and &quot;second&quot; is the day before.</p>
+<p>The market:</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Entries</th>
+<th>Pages before it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>15 October 2018</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1085605924">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1251139225">second</a></td>
+</tr>
+<tr>
+<td>24 November 2018</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1085585822">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1086874870">second</a></td>
+</tr>
+<tr>
+<td>27 June 2019</td>
+<td>4</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1087929511">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1360684532">second</a></td>
+</tr>
+<tr>
+<td>24 September 2019</td>
+<td>3</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1088527508">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1088527638">second</a></td>
+</tr>
+<tr>
+<td>26 October 2019</td>
+<td>2</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1127423817">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1263824809">second</a></td>
+</tr>
+<tr>
+<td>18 December 2019</td>
+<td>2</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1256005150">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=932108934">second</a></td>
+</tr>
+<tr>
+<td>12 March 2020</td>
+<td>5</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1355483387">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1344546097">second</a></td>
+</tr>
+<tr>
+<td>26 November 2020</td>
+<td>2</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1219351189">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1299430014">second</a></td>
+</tr>
+<tr>
+<td>11 January 2021</td>
+<td>2</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1384961690">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1343923221">second</a></td>
+</tr>
+<tr>
+<td>19 May 2021</td>
+<td>2</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1234718047">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1355334130">second</a></td>
+</tr>
+<tr>
+<td>4 December 2021</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1058791194">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1315575225">second</a></td>
+</tr>
+<tr>
+<td>21 January 2022</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1171038788">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1350374669">second</a></td>
+</tr>
+<tr>
+<td>28 February 2022</td>
+<td>6</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1099702567">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1355485935">second</a></td>
+</tr>
+<tr>
+<td>13 June 2022</td>
+<td>2</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1381595760">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1355490542">second</a></td>
+</tr>
+<tr>
+<td>8 November 2022</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1184188773">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1179318274">second</a></td>
+</tr>
+<tr>
+<td>17 August 2023</td>
+<td>7</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1360234123">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1360234097">second</a></td>
+</tr>
+<tr>
+<td>23 October 2023</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1252701876">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1251731032">second</a></td>
+</tr>
+<tr>
+<td>3 January 2024</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1360237101">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1360237445">second</a></td>
+</tr>
+<tr>
+<td>5 March 2024</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1257771322">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1239533058">second</a></td>
+</tr>
+<tr>
+<td>5 August 2024</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1273135302">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1273135262">second</a></td>
+</tr>
+<tr>
+<td>5 December 2024</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1392157021">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1350663100">second</a></td>
+</tr>
+<tr>
+<td>3 February 2025</td>
+<td>5</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1385331124">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1328601602">second</a></td>
+</tr>
+<tr>
+<td>10 October 2025</td>
+<td>2</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1316277384">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1316964459">second</a></td>
+</tr>
+<tr>
+<td>6 February 2026</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1377303733">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1375576902">second</a></td>
+</tr>
+<tr>
+<td>4 December 2026</td>
+<td>3</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1389652807">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1392157369">second</a></td>
+</tr>
+</tbody></table>
+<p>The chain:</p>
+<table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Entries</th>
+<th>Pages before it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>20 November 2018</td>
+<td>3</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1251751471">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1256031734">second</a></td>
+</tr>
+<tr>
+<td>18 July 2019</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1088019755">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1093130617">second</a></td>
+</tr>
+<tr>
+<td>21 August 2019</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1088529508">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1256032013">second</a></td>
+</tr>
+<tr>
+<td>17 November 2019</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1135712639">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1364701239">second</a></td>
+</tr>
+<tr>
+<td>25 December 2019</td>
+<td>4</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1110216917">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1131735515">second</a></td>
+</tr>
+<tr>
+<td>4 March 2020</td>
+<td>5</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1344544359">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1131753064">second</a></td>
+</tr>
+<tr>
+<td>25 March 2020</td>
+<td>3</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1361189823">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1376871233">second</a></td>
+</tr>
+<tr>
+<td>3 May 2020</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1082282531">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1338900856">second</a></td>
+</tr>
+<tr>
+<td>17 August 2020</td>
+<td>2</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1167489256">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1100576318">second</a></td>
+</tr>
+<tr>
+<td>2 November 2020</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1361327850">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1086672248">second</a></td>
+</tr>
+<tr>
+<td>17 April 2021</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1100898720">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1160336251">second</a></td>
+</tr>
+<tr>
+<td>15 May 2022</td>
+<td>5</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1099710414">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1090094699">second</a></td>
+</tr>
+<tr>
+<td>26 June 2022</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1095552176">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1096693663">second</a></td>
+</tr>
+<tr>
+<td>20 November 2022</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1363092512">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1256033219">second</a></td>
+</tr>
+<tr>
+<td>8 May 2023</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1352288263">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1360225140">second</a></td>
+</tr>
+<tr>
+<td>15 October 2023</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1267611604">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1362425001">second</a></td>
+</tr>
+<tr>
+<td>26 July 2025</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1313083191">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1365915310">second</a></td>
+</tr>
+<tr>
+<td>30 August 2025</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1309259654">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1336832691">second</a></td>
+</tr>
+<tr>
+<td>17 February 2026</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1339362338">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1360234940">second</a></td>
+</tr>
+<tr>
+<td>27 March 2026</td>
+<td>5</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1361624568">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1345782742">second</a></td>
+</tr>
+<tr>
+<td>14 April 2026</td>
+<td>4</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1348955987">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1377006072">second</a></td>
+</tr>
+<tr>
+<td>31 July 2026</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1370553105">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1373902215">second</a></td>
+</tr>
+<tr>
+<td>18 October 2026</td>
+<td>0</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1382052379">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1384802629">second</a></td>
+</tr>
+<tr>
+<td>5 November 2026</td>
+<td>2</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1384458916">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1384458512">second</a></td>
+</tr>
+<tr>
+<td>5 December 2026</td>
+<td>1</td>
+<td><a href="https://en.wikipedia.org/w/index.php?oldid=1392157369">first</a>, <a href="https://en.wikipedia.org/w/index.php?oldid=1392579219">second</a></td>
+</tr>
+</tbody></table>
+<p>Five of these days have no ordinary day to compare them with, and were left out of the count above. The
+pairs are in the
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/did-the-news-come-before-the-strange-days/results.json">results</a>
+of this article.</p>
+<h2>What this cannot tell you</h2>
+<ul>
+<li><strong>That nothing outside matters to Bitcoin.</strong> When we tried our rules on made-up lists, they often missed
+small differences. They
+<a href="https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/did-the-news-come-before-the-strange-days/QUESTION.md#what-the-rules-do-on-made-up-days">found a large one</a>
+most of the time.</li>
+<li><strong>Whether one important event was behind one strange day.</strong> We compared averages.</li>
+<li><strong>What fast news does.</strong> If the market moves within hours, the news is on the page of the day itself.</li>
+<li><strong>What happens inside Bitcoin.</strong> A change in its software, or a large exchange that tidies up its coins,
+would hardly be on these pages. That matters most for the chain.</li>
+<li><strong>What Wikipedia&#39;s volunteers left out.</strong> They choose what goes on a page.</li>
+<li><strong>What dates known in advance do,</strong> such as the interest rate decisions of the US central bank. They need
+an article of their own.</li>
+</ul>
 </article>
 
       <footer>
-        <p class="note" id="footnote"></p>
+        <p class="note" id="footnote">The figures this article cites were computed offline from the datasets as they stood at commit 711116f, over 3,241 days ending 2026-12-30.</p>
         <p class="note"><a href="../../viewer/articles.html">All articles</a></p>
         <p class="note" id="present-link" hidden></p>
       </footer>
@@ -82,7 +481,7 @@ are written down in <code>QUESTION.md</code>.</p>
       <p class="stage-readout" id="stage-readout">c clean &#183; v turn</p>
     </div>
   </div>
-  <script type="application/json" id="figures">[]</script>
+  <script type="application/json" id="figures">[{"id":"figure-1","spec":{"chart":"news"}}]</script>
   <script type="module" src="../../viewer/article-live.js"></script>
 </body>
 </html>

@@ -35,7 +35,7 @@ test("the three charts of the dashboard are three an article may ask for", () =>
 
 test("a chart that does not exist is named back, against both families", () => {
   assert.throws(() => readChartSpec('{"chart": "histogram"}'),
-    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday, gains, felt, storm, moments/s);
+    /"histogram" is not a chart.*price, amounts, bands, distribution, acf, volatility, shares, years, lengths, needed, tries, calls, weekdays, agreement, pairs, nextday, gains, felt, storm, moments, news/s);
 });
 
 test("a window is optional, and each end has to be a day", () => {
@@ -65,7 +65,7 @@ test("the keys a block may say are the ones that chart takes", () => {
 });
 
 test("a chart drawn from the results takes no window, and defaults to a linear axis", () => {
-  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm", "moments"]);
+  assert.deepEqual(RESULT_CHARTS, ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm", "moments", "news"]);
   assert.deepEqual(readChartSpec('{"chart": "distribution"}'),
     { chart: "distribution", scale: "linear" });
   assert.deepEqual(readChartSpec('{"chart": "volatility"}'),
@@ -395,4 +395,14 @@ test("a chart of strange moments counts them by year and names those that match"
     + "2020: 1, 2021: 0, 2022: 1. The chain, by year: 2020: 0, 2021: 0, 2022: 1. At most 3 days from a moment of the "
     + "other side: market 2022-03-01; chain 2022-03-03.");
   assert.match(draw({ first: "2020-01-01", last: "2022-12-31", near: 3, sides: { ...sides, chain: [] } }).why, /no strange moments/);
+});
+
+test("a chart of the news gives the days of each kind for every number of entries", () => {
+  assert.deepEqual(readChartSpec('{"chart": "news"}'), { chart: "news" });
+  assert.throws(() => readChartSpec('{"chart": "news", "of": "chain"}'), /"of" is not something/);
+  const held = { kinds: ["odd", "even"], days_before: 2, pairs: 9, groups: [["0", [4, 6]], ["1", [5, 3]]] };
+  const draw = (news) => figureFor({ chart: "news" }, { published: null, results: { ...RESULTS, charts: { news } } });
+  assert.equal(draw(held).about, "How many of the 9 days of each kind had no news that counts in the 2 days before "
+    + "them, one entry, two, and so on. The figures are for odd; even. 0: 4, 6. 1: 5, 3.");
+  assert.match(draw({ ...held, kinds: ["odd"] }).why, /how much news/);
 });

@@ -31,7 +31,7 @@ import { ArticleError, escaped } from "./articles.js";
 import { bucketCounts, pickDetail, pointsFor } from "./buckets.js";
 import { at, bandsChart, compact, grouped, lineChart, token } from "./plots.js";
 import {
-  acfChart, agreed, agreementChart, callsChart, gained, gainsChart, histogramChart, lengthsChart, momentsChart, neededChart, nextDayChart, pairsChart, sharesChart, signed, stormChart, times,
+  acfChart, agreed, agreementChart, callsChart, gained, gainsChart, histogramChart, lengthsChart, momentsChart, neededChart, newsChart, nextDayChart, pairsChart, sharesChart, signed, stormChart, times,
   triesChart, WEEKDAYS, weekdaysChart, yearsChart,
 } from "./result-plots.js";
 import { DEFAULTS, writeSearch } from "./url-state.js";
@@ -43,7 +43,7 @@ const MS_PER_DAY = 86400000;
 /** Drawn from the published datasets, as they stand now. */
 export const CHART_NAMES = ["price", "amounts", "bands"];
 /** Drawn from the article's own results, as they were measured. */
-export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm", "moments"];
+export const RESULT_CHARTS = ["distribution", "acf", "volatility", "shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "nextday", "gains", "felt", "storm", "moments", "news"];
 /** Which series an `acf` block may ask for, by the name the analysis gave it. */
 export const ACF_SERIES = ["returns", "absolute_returns"];
 
@@ -82,6 +82,7 @@ const KEYS = {
   felt: ["chart", "of"],
   storm: ["chart"],
   moments: ["chart"],
+  news: ["chart"],
 };
 
 const FENCE = /```chart\n([\s\S]*?)```/g;
@@ -205,7 +206,7 @@ function readResultSpec(spec, where) {
     }
     return { chart: spec.chart, of: spec.of };
   }
-  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "storm", "moments"].includes(spec.chart)) return { chart: spec.chart };
+  if (["shares", "years", "lengths", "needed", "tries", "calls", "weekdays", "agreement", "pairs", "storm", "moments", "news"].includes(spec.chart)) return { chart: spec.chart };
   if (spec.scale !== undefined && spec.scale !== "log" && spec.scale !== "linear") {
     throw new ArticleError(`${where}: "${spec.scale}" is not a scale. There are log, linear.`);
   }
@@ -587,6 +588,24 @@ function resultFigure(spec, results, { width }) {
         + `from ${first} to ${last}. Each line is one moment. The market, by year: ${byYear(sides.market)}. The chain, `
         + `by year: ${byYear(sides.chain)}. At most ${near} days from a moment of the other side: `
         + `market ${matches(sides.market)}; chain ${matches(sides.chain)}.`,
+      empty: false,
+      legend: false,
+    };
+  }
+
+  if (spec.chart === "news") {
+    const { kinds, days_before: before, pairs, groups } = charts.news ?? {};
+    if (!before || !pairs || !Array.isArray(groups) || groups.length === 0
+      || !groups.every(([, days]) => days.length === kinds?.length)) {
+      return missing("its results do not say how much news there was.");
+    }
+    const lines = groups.map(([many, days]) => `${many}: ${days.join(", ")}`);
+    return {
+      get option() {
+        return newsChart({ groups, kinds, width });
+      },
+      about: `How many of the ${pairs} days of each kind had no news that counts in the ${before} days before them, `
+        + `one entry, two, and so on. The figures are for ${kinds.join("; ")}. ${lines.join(". ")}.`,
       empty: false,
       legend: false,
     };

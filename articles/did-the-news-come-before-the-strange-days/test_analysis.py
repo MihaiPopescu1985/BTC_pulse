@@ -137,3 +137,39 @@ def test_the_days_are_the_published_ones(analysis):
         strange: day for strange, day in listed.items() if day}
     assert {one["day"] for one in held["without_ordinary"]} == {
         strange for strange, day in listed.items() if not day}
+
+
+def test_what_the_text_says_in_words_is_in_the_results(analysis):
+    """No citation holds these sentences to the figures, so this does."""
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    text = (HERE / "article.md").read_text("utf-8")
+    found, beside = held["found"], held["beside"]
+    assert found["answer"]["name"] == "no sign"
+    assert (round(found["strange"], 1), round(found["ordinary"], 1)) == (1.8, 1.6)
+    assert len(held["without_ordinary"]) == 5
+    assert all(one["p"] > 0.05 for one in beside.values())
+    assert {beside["market"]["pairs"], beside["chain"]["pairs"]} == {22, 23}
+    market, chain = held["strange_days"]["market"], held["strange_days"]["chain"]
+    most = max(market + chain, key=lambda one: one["entries"])
+    assert most["day"] == "2023-08-17" and sum(one["entries"] == most["entries"] for one in market + chain) == 1
+
+    # Every link goes to the revision that was counted.
+    revisions = json.loads((HERE / "revisions.json").read_text("utf-8"))
+    for side, some in held["strange_days"].items():
+        for at, one in enumerate(some):
+            first, second = (f"https://en.wikipedia.org/w/index.php?oldid={revisions[analysis.earlier(one['day'], by)]}"
+                             for by in (2, 1))
+            assert (f"| `#numbers.strange_days.{side}.{at}.day date` | "
+                    f"`#numbers.strange_days.{side}.{at}.entries count` | "
+                    f"[first]({first}), [second]({second}) |") in text
+
+
+def test_the_examples_are_on_the_pages(analysis):
+    """What the text tells of three days is on the page it links to."""
+    revisions = json.loads((HERE / "revisions.json").read_text("utf-8"))
+    pages = analysis.kept("pages.json", lambda: analysis.read_pages(revisions))
+    for day, words in {"2020-03-11": ["Dow Jones", "bear market", "E3 2020"],
+                       "2022-02-27": ["freeze all assets of the [[Russian Central Bank"],
+                       "2023-08-15": ["nationwide blackout", "importation of buses"]}.items():
+        for word in words:
+            assert word in pages[day]

@@ -232,6 +232,23 @@ def answer(found: dict) -> dict:
     return {"line": 3, "name": "undecided"}
 
 
+def strange_days(numbers: dict, pages: dict[str, dict], revisions: dict[str, int]) -> dict:
+    """Every strange day, its entries, and the two pages they were counted on."""
+    return {side: [
+        {"day": day, "entries": entries(day, pages, "counts", BEFORE),
+         "revisions": [revisions[earlier(day, by)] for by in BEFORE]}
+        for day in sorted(one["day"] for one in some)]
+        for side, some in numbers["moments"].items()}
+
+
+def by_entries(pairs: list[dict]) -> dict:
+    """How many days of each kind had no entry, one, two, and so on."""
+    both = list(zip(*(one["entries"] for one in pairs), strict=True))
+    return {"kinds": ["strange days", "ordinary days"], "days_before": len(BEFORE), "pairs": len(pairs),
+            "groups": [[str(many), [kind.count(many) for kind in both]]
+                       for many in range(max(map(max, both)) + 1)]}
+
+
 def measure(numbers: dict, texts: dict[str, str]) -> dict:
     """Every figure of the article."""
     pages = {day: counted(text) for day, text in texts.items()}
@@ -242,6 +259,10 @@ def measure(numbers: dict, texts: dict[str, str]) -> dict:
                         [entries(one["day"], pages, which, days) for one in some])
 
     found = compare(pairs)
+    found_pairs = [
+        {"strange": one["for"], "side": one["side"], "ordinary": one["day"],
+         "entries": [entries(day, pages, "counts", BEFORE) for day in (one["for"], one["day"])]}
+        for one in pairs]
     return {
         "found": {**found, "answer": answer(found)},
         "beside": {
@@ -253,10 +274,9 @@ def measure(numbers: dict, texts: dict[str, str]) -> dict:
         "without_ordinary": [
             {"day": one["for"], "side": one["side"], "entries": entries(one["for"], pages, "counts", BEFORE)}
             for one in numbers["ordinary"] if not one["day"]],
-        "pairs": [
-            {"strange": one["for"], "side": one["side"], "ordinary": one["day"],
-             "entries": [entries(day, pages, "counts", BEFORE) for day in (one["for"], one["day"])]}
-            for one in pairs],
+        "pairs": found_pairs,
+        "with_some": {kind: sum(one["entries"][at] > 0 for one in found_pairs)
+                      for at, kind in enumerate(("strange", "ordinary"))},
         "pages": len(pages),
         "limits": {"days_before": len(BEFORE), "one_entry": ONE_ENTRY, "times": TIMES},
     }
@@ -298,6 +318,7 @@ def write(
     charts: dict,
     libraries: dict,
     price_derived: bool,
+    n: int,
 ) -> dict:
     """The results, written where they can be committed, and returned.
 
@@ -313,7 +334,7 @@ def write(
             "first_day": rows[0][DAY_FIELD],
             "last_day": rows[-1][DAY_FIELD],
             "license": PRICE_DERIVED_LICENSE if price_derived else ANALYSIS_LICENSE,
-            "n": len(json.loads(REVISIONS.read_text("utf-8"))),
+            "n": n,
             "python": platform.python_version(),
             "libraries": libraries,
         },
@@ -336,11 +357,15 @@ def main(out: Path | None = None) -> int:
     if sorted(revisions) != needed(numbers):
         raise DataProblem("revisions.json is not about the days that are needed")
     texts = kept("pages.json", lambda: read_pages(revisions))
+    measured = measure(numbers, texts)
+    measured["strange_days"] = strange_days(
+        numbers, {day: counted(text) for day, text in texts.items()}, revisions)
     results = write(
         out or HERE / "results.json",
         rows=[{DAY_FIELD: numbers["days"][end]} for end in ("first", "last")],
-        numbers=measure(numbers, texts),
-        charts={},
+        numbers=measured,
+        charts={"news": by_entries(measured["pairs"])},
+        n=numbers["days"]["n"],
         libraries={"numpy": numpy.__version__, "scipy": scipy.__version__},
         price_derived=True,
     )

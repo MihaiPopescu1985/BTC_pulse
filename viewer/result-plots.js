@@ -454,6 +454,41 @@ export function stormChart({ values, ordinary, width = 900 }) {
 }
 
 /**
+ * How many days had so many entries of news: a bar for each kind of day, side
+ * by side, each with its own figure.
+ *
+ * @param {Array<[string, number[]]>} groups  how many entries, and the days of each kind
+ * @param {string[]} kinds  two of them
+ */
+export function newsChart({ groups, kinds, width = 900 }) {
+  const narrow = width < 480;
+  const name = { nameLocation: "middle", nameTextStyle: { color: token("--muted"), fontSize: 12 } };
+  return {
+    ...frame(),
+    tooltip: { show: false },
+    grid: { left: 48, right: 16, top: 40, bottom: 48 },
+    legend: {
+      top: 0, data: kinds, selectedMode: false, textStyle: { color: token("--muted"), fontSize: 12 },
+    },
+    xAxis: {
+      type: "category", data: groups.map(([many]) => many),
+      name: "entries of news", nameGap: 28, ...name,
+      axisTick: { show: false }, axisLine: { lineStyle: { color: token("--line") } },
+      axisLabel: { color: token("--muted"), fontSize: 12 },
+    },
+    yAxis: { ...valueAxis({ format: (value) => String(value) }), name: "days", nameGap: 28, ...name, minInterval: 1 },
+    dataZoom: [],
+    series: kinds.map((kind, index) => ({
+      name: kind, type: "bar", barGap: "10%", barCategoryGap: "25%",
+      data: groups.map(([, days]) => days[index]),
+      // Filled and hollow, as the candles are: the two stay apart in any light.
+      itemStyle: { color: token(index === 0 ? "--accent" : "--panel"), borderColor: token("--accent"), borderWidth: 1.5 },
+      label: { show: true, position: "top", color: token("--ink"), fontSize: narrow ? 11 : 13 },
+    })),
+  };
+}
+
+/**
  * Two lists of days on one line of time: a short upright line for each day, in
  * the row of its side, and a diamond on those that match one of the other side.
  *
