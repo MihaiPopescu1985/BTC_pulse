@@ -112,4 +112,7 @@ strange days, the answer will probably be "no sign", and the article has to say 
 
 ## Changes to the method after looking
 
-None yet. Nothing has been measured.
+The method is unchanged. The analysis was run on 2027-01-02, as written above.
+
+One thing was noticed afterwards: one page calls its topic "Business and finance". By the rules it does not
+count. Counting it as well gives the same answer.
