@@ -150,3 +150,20 @@ Two things were noticed afterwards. They change nothing above, and the article h
 For the text, on the same day, a few counts were added to the results: what stood out on the chain's
 moments, how many of those with much merging were Sundays, how far the first moment of the market is
 ahead of the second, and the rank of the halving. They describe the list and decide nothing.
+
+**After a review of the article, on the same day,** the text was corrected and a few more figures
+were added. The rules, the list and the answer stay as they were.
+
+- **The list of the market depends on how the distance of the price is measured.** The amount traded
+  is taken as a logarithm of itself, and the distance is `ln(high / low)`, which is not. So the
+  distance has much larger jumps, and it leads in all 25 moments. With the logarithm of the distance,
+  only 5 of the 25 days are the same. The two sides are still apart.
+- **The dates alone give some of the strange days away.** Ordinary days are at least 15 days from all
+  others, and strange days of the two sides need not be. So 17 of the 50 can be told.
+- **A moment is held by its strangest day alone.** A day that is nearly as strange, some days before
+  it, is not on the list.
+
+For the search this adds three rules to the three above: whoever searches gets one date at a time, in
+random order, and never the whole list; an event has to be from before the move, and news about the
+price itself does not count; and the five moments without an ordinary day are searched, and left out
+of the comparison.

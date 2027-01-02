@@ -241,6 +241,30 @@
       "market_first_over_second": 1.993138083976279,
       "merging_on_sundays": 7
     },
+    "after_the_review": {
+      "low_fees": {
+        "first": "2025-07-26",
+        "last": "2026-04-14"
+      },
+      "range_as_a_ratio": {
+        "luck": 1.3308776425368354,
+        "luck_most": 5,
+        "matched": 2,
+        "moves": 3122,
+        "of": 25,
+        "p": 0.3980147294268332,
+        "same_days": 5,
+        "traded_stands_out": 18
+      },
+      "told_by_dates_alone": 17,
+      "without_ordinary": [
+        "2020-11-02",
+        "2022-02-28",
+        "2022-06-13",
+        "2026-07-31",
+        "2026-12-04"
+      ]
+    },
     "days": {
       "first": "2018-02-15",
       "last": "2026-12-30",

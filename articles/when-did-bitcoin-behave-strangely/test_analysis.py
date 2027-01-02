@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -170,3 +171,18 @@ def test_what_the_text_says_in_words_is_in_the_results():
                 f"`#numbers.moments.chain.{at}.day date` | "
                 f"{words[one['furthest'], one['direction']]} |") in text
     assert all(one["p"] > 0.3 for one in held["other_choices"].values())
+
+    reviewed = held["after_the_review"]
+    assert reviewed["range_as_a_ratio"]["p"] > 0.3
+    assert len(reviewed["without_ordinary"]) == 5 and held["ordinary_found"] == 45
+    assert held["years"]["chain"]["2024"] == 0
+    low = [one["day"] for one in chain if (one["furthest"], one["direction"]) == ("fee_rate", "less")]
+    assert min(low) == reviewed["low_fees"]["first"] and len(low) == 5
+
+
+def test_the_dates_that_are_given_away_are_all_strange():
+    held = json.loads(RESULTS.read_text("utf-8"))["numbers"]
+    ordinary = {one["day"] for one in held["ordinary"]}
+    days = [date.fromisoformat(one) for one in held["search_list"]]
+    close = {str(one) for one in days for two in days if 0 < abs((one - two).days) < 15}
+    assert len(close) == held["after_the_review"]["told_by_dates_alone"] and not close & ordinary

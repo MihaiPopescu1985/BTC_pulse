@@ -288,6 +288,32 @@ def after_looking(told_moments: dict, chain: numpy.ndarray, days: list[str]) -> 
     }
 
 
+def after_the_review(values: pandas.DataFrame, numbers: dict) -> dict:
+    """What a reader of the draft asked for. It decides nothing, and the list stays."""
+    other = values.assign(range=numpy.log(values["range"]))
+    away = unusual(other)[list(MARKET)]
+    strange = strangeness(away)
+    market = moments(strange)
+    chain = [away.index.get_loc(one["day"]) for one in numbers["moments"]["chain"]]
+    listing = [told(day, away, strange, False) for day in market]
+    before = {one["day"] for one in numbers["moments"]["market"]}
+    dates = [date.fromisoformat(day) for day in numbers["search_list"]]
+    low = sorted(one["day"] for one in numbers["moments"]["chain"]
+                 if (one["furthest"], one["direction"]) == ("fee_rate", "less"))
+    return {
+        "range_as_a_ratio": {
+            **together(market, chain, len(away)),
+            "same_days": sum(one["day"] in before for one in listing),
+            "traded_stands_out": sum(one["furthest"] == "traded" for one in listing),
+        },
+        "low_fees": {"first": low[0], "last": low[-1]},
+        "without_ordinary": [one["for"] for one in numbers["ordinary"] if one["day"] is None],
+        # Ordinary days keep away from all others, so two dates close together are both strange.
+        "told_by_dates_alone": sum(
+            any(0 < abs((one - two).days) < APART for two in dates) for one in dates),
+    }
+
+
 def timeline(numbers: dict) -> dict:
     """Both lists on one line of time, and which moments match."""
     return {
@@ -403,6 +429,7 @@ def main(out: Path | None = None) -> int:
     pinned()
     values = measures()
     numbers = measure(values)
+    numbers["after_the_review"] = after_the_review(values, numbers)
     results = write(
         out or HERE / "results.json",
         rows=[{DAY_FIELD: day} for day in values.index],
