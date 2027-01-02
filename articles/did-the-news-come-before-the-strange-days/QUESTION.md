@@ -116,3 +116,12 @@ The method is unchanged. The analysis was run on 2027-01-02, as written above.
 
 One thing was noticed afterwards: one page calls its topic "Business and finance". By the rules it does not
 count. Counting it as well gives the same answer.
+
+**After a review of the article, on the same day,** the text was corrected and a few figures were added. The
+rules, the count and the answer stay as they were.
+
+- Only 6 of the 152 entries name bitcoin, a cryptocurrency or a blockchain. So this is a count of the world's
+  economic news, and not of news about Bitcoin.
+- The rule about prices left nothing out before the days that were compared.
+- Three of the strange days are in March 2020, and they make up 6 of the 8 entries that the strange days have
+  more than the ordinary ones. They belong to one crisis, so the 45 pairs are not quite independent.

@@ -183,7 +183,7 @@ SEED = 20270102
 
 def counted(text: str) -> dict:
     """The entries of a page: those that count, and all of them."""
-    topic, counts, every = None, 0, 0
+    topic, counts, every, naming, left_out = None, 0, 0, 0, 0
     for line in COMMENT.sub("", text).split("\n"):
         if line.startswith("*"):
             if not SOURCE.search(line):
@@ -191,11 +191,14 @@ def counted(text: str) -> dict:
             every += 1
             words = SOURCE.sub("", line)
             named = bool(NAMES.search(words))
-            if (topic == TOPIC or named) and not (named and PRICE.search(words)):
+            if named and PRICE.search(words):
+                left_out += 1
+            elif topic == TOPIC or named:
                 counts += 1
+                naming += named
         elif found := HEADING.match(line):
             topic = found[1].strip().lower()
-    return {"counts": counts, "every": every}
+    return {"counts": counts, "every": every, "naming": naming, "left_out": left_out}
 
 
 def entries(day: str, pages: dict[str, dict], which: str, days: tuple[int, ...]) -> int:
@@ -230,6 +233,22 @@ def answer(found: dict) -> dict:
     if found["high"] < ONE_ENTRY:
         return {"line": 2, "name": "no sign"}
     return {"line": 3, "name": "undecided"}
+
+
+def after_the_review(pairs: list[dict], pages: dict[str, dict]) -> dict:
+    """What a reader of the draft asked for. It decides nothing."""
+    def total(which: str, kind: str) -> int:
+        return sum(entries(one[kind], pages, which, BEFORE) for one in pairs)
+
+    kinds = ("strange", "ordinary")
+    return {
+        "entries": sum(total("counts", kind) for kind in kinds),
+        "naming_bitcoin": {**{kind: total("naming", kind) for kind in kinds},
+                           "both": sum(total("naming", kind) for kind in kinds)},
+        "left_out_for_the_price": sum(total("left_out", kind) for kind in kinds),
+        "five_or_more": {kind: sum(one["entries"][at] >= 5 for one in pairs)
+                         for at, kind in enumerate(kinds)},
+    }
 
 
 def strange_days(numbers: dict, pages: dict[str, dict], revisions: dict[str, int]) -> dict:
@@ -358,8 +377,9 @@ def main(out: Path | None = None) -> int:
         raise DataProblem("revisions.json is not about the days that are needed")
     texts = kept("pages.json", lambda: read_pages(revisions))
     measured = measure(numbers, texts)
-    measured["strange_days"] = strange_days(
-        numbers, {day: counted(text) for day, text in texts.items()}, revisions)
+    pages = {day: counted(text) for day, text in texts.items()}
+    measured["strange_days"] = strange_days(numbers, pages, revisions)
+    measured["after_the_review"] = after_the_review(measured["pairs"], pages)
     results = write(
         out or HERE / "results.json",
         rows=[{DAY_FIELD: numbers["days"][end]} for end in ("first", "last")],

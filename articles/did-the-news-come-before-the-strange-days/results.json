@@ -82,6 +82,19 @@
     "python": "3.11.13"
   },
   "numbers": {
+    "after_the_review": {
+      "entries": 152,
+      "five_or_more": {
+        "ordinary": 1,
+        "strange": 6
+      },
+      "left_out_for_the_price": 0,
+      "naming_bitcoin": {
+        "both": 6,
+        "ordinary": 3,
+        "strange": 3
+      }
+    },
     "beside": {
       "chain": {
         "difference": -0.08695652173913043,

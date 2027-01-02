@@ -4,7 +4,7 @@ date: 2027-01-02
 status: draft
 summary: We have a list of days when Bitcoin behaved strangely, found without looking at any news. Now we count the economic news before those days, and before ordinary days in the same way, with the rules written down first.
 question: Was there more economic news in the two days before Bitcoin's strange days than before ordinary ones?
-answer: We found no sign of it. Before a strange day there were 1.8 entries of economic news on average, and before an ordinary day 1.6. Luck easily gives that. But we only counted the news, and did not weigh it, so a small difference or a single important event can be missed.
+answer: We found no sign of it. Before a strange day there were 1.8 entries of economic news on average, and before an ordinary day 1.6. Luck easily gives that. But we only counted the news, and did not weigh it, so a single important event, or even half as much news again, can be missed.
 data: 711116fafa3245283f158f8d7e9fd956a96042e5
 written: Claude Opus 5.6
 ---
@@ -15,7 +15,7 @@ than before an ordinary one.**
 
 **We found no sign of that.** In the two days before a strange day there were
 `#numbers.found.strange 1` entries of economic news on average. Before an ordinary day there were
-`#numbers.found.ordinary 1`.
+`#numbers.found.ordinary 1`. But our list is short, so even a fair difference could stay hidden.
 
 ## Which days, and which news?
 
@@ -34,8 +34,13 @@ A script reads the pages of the two days before each date, and counts:
 - the entries under "Business and economy";
 - the entries under other topics that name bitcoin, a cryptocurrency or a blockchain.
 
-It leaves out entries about the price of bitcoin or of another cryptocurrency, because those would be the
-move itself.
+So "economic news" means what Wikipedia's volunteers put under that heading, from a falling stock market
+to a cancelled fair. **Hardly any of it is about Bitcoin.** Of the `#numbers.after_the_review.entries count` entries we
+counted, `#numbers.after_the_review.naming_bitcoin.both count` name bitcoin, a cryptocurrency or a blockchain:
+`#numbers.after_the_review.naming_bitcoin.strange count` before strange days and
+`#numbers.after_the_review.naming_bitcoin.ordinary count` before ordinary ones.
+
+Entries about the price of a cryptocurrency would be left out, but there were none before these days.
 
 ```method
 {"method": "counted"}
@@ -44,31 +49,37 @@ move itself.
 **Why a script?** Some of the strange days are famous, and a person would search harder there. The script
 treats every page alike.
 
-**Why not the day itself?** A large move makes news. On the same day we can't tell which came first.
+**Why not the day itself?** A large move makes news. On the same day we can't tell which came first. Even the
+news of the two days before can be an answer to a move that had already begun.
 
 We [wrote the rules down](https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/did-the-news-come-before-the-strange-days/QUESTION.md)
 and [saved them](https://github.com/MihaiPopescu1985/BTC_pulse/commit/0859effb8b160bea18aa97e8bc293658a1af2489)
-before we counted anything.
+before we opened any page near these days. To try the rules, we had
+used the pages of 200 other days, picked at random.
 
 ## Was there more news before the strange days?
 
-Hardly. The two kinds of days look much alike:
+Hardly. The two kinds of days look much alike in most of the chart:
 
 ```chart
 {"chart": "news"}
 ```
 
+On the right there is one difference: `#numbers.after_the_review.five_or_more.strange count` strange days had
+five entries or more, and only `#numbers.after_the_review.five_or_more.ordinary count` ordinary day did. We
+noticed that only in the chart, and with so few days it can easily be luck.
+
 The difference is `#numbers.found.difference 1` entries on average. If strange and ordinary days were really
 alike, luck would give a difference this large, or larger, `#numbers.found.p percent 0` of the time. The real
-difference is probably somewhere between `#numbers.found.low 1` and `#numbers.found.high 1` entries. Below
-zero means less news before the strange days.
+difference is probably somewhere between `#numbers.found.low 1` and `#numbers.found.high 1` entries. Zero is
+in between, so there may be no difference at all. Below zero would mean less news before the strange days.
 
 ```method
 {"method": "compared"}
 ```
 
-By our rules, the answer is **no sign of it**. That is not the same as "no": a small difference could be
-there and stay hidden.
+By our rules, the answer is **no sign of it**. That is not the same as "no". At the upper end of that
+range, strange days would have almost half as much news again as ordinary ones, and we could not tell.
 
 ## Why it matters to look at ordinary days
 
@@ -76,7 +87,8 @@ There was economic news before `#numbers.with_some.strange count` of the `#numbe
 days. Without the ordinary days, we could have "explained" most of the list.
 
 **But there was also economic news before `#numbers.with_some.ordinary count` of the
-`#numbers.found.pairs count` ordinary days.** So finding some news before a strange day tells us nothing.
+`#numbers.found.pairs count` ordinary days.** So finding some news before a strange day is, by
+itself, no explanation.
 
 ## The market and the chain apart
 
@@ -86,11 +98,12 @@ These comparisons do not count for the answer. Each of the first two has only ab
 |---|---|---|
 | Market only | `#numbers.beside.market.strange 1` | `#numbers.beside.market.ordinary 1` |
 | Chain only | `#numbers.beside.chain.strange 1` | `#numbers.beside.chain.ordinary 1` |
-| The day itself | `#numbers.beside.the_day_itself.strange 1` | `#numbers.beside.the_day_itself.ordinary 1` |
+| The day itself (one page, not two) | `#numbers.beside.the_day_itself.strange 1` | `#numbers.beside.the_day_itself.ordinary 1` |
 | All topics | `#numbers.beside.every_topic.strange 1` | `#numbers.beside.every_topic.ordinary 1` |
 
-Before the market's strange days there was a little more news. Luck gives that too,
-`#numbers.beside.market.p percent 0` of the time.
+Before the market's strange days there was a little more news. Luck gives a difference like that
+`#numbers.beside.market.p percent 0` of the time. For the news of all topics it is
+`#numbers.beside.every_topic.p percent 0`. When we compare four things, one such low number is no surprise.
 
 ## What counting can't see
 
@@ -102,12 +115,12 @@ it:
   was called a bear market. It also says that a video game fair was cancelled. Each is one entry.
 - **`#numbers.strange_days.market.12.day date`.** The day before,
   [the page](https://en.wikipedia.org/w/index.php?oldid=1355485935) says that several countries froze the assets of the Russian
-  central bank.
+  central bank. This day has no ordinary day beside it, so it is not in our averages.
 - **`#numbers.strange_days.market.15.day date`** has the most entries of all,
-  `#numbers.strange_days.market.15.entries count`. Among them are a power cut in Brazil and the import
-  of buses to Sri Lanka.
+  `#numbers.strange_days.market.15.entries count`. [One page](https://en.wikipedia.org/w/index.php?oldid=1360234123) has
+  a rate cut by the Chinese central bank, and also the import of buses to Sri Lanka.
 
-It is easy to believe that the first two had something to do with Bitcoin. Perhaps they did. But we chose these
+It is easy to believe that some of this had to do with Bitcoin. Perhaps it did. But we chose these
 examples after we knew the days, and that is exactly how one finds a cause for anything. They prove
 nothing.
 
@@ -184,13 +197,12 @@ of this article.
 ## What this cannot tell you
 
 - **That nothing outside matters to Bitcoin.** When we tried our rules on made-up lists, they often missed
-  small differences. They
-  [found a large one](https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/did-the-news-come-before-the-strange-days/QUESTION.md#what-the-rules-do-on-made-up-days)
-  most of the time.
+  a difference of one entry. They
+  [mostly found one of two entries](https://github.com/MihaiPopescu1985/BTC_pulse/blob/main/articles/did-the-news-come-before-the-strange-days/QUESTION.md#what-the-rules-do-on-made-up-days).
 - **Whether one important event was behind one strange day.** We compared averages.
 - **What fast news does.** If the market moves within hours, the news is on the page of the day itself.
 - **What happens inside Bitcoin.** A change in its software, or a large exchange that tidies up its coins,
   would hardly be on these pages. That matters most for the chain.
-- **What Wikipedia's volunteers left out.** They choose what goes on a page.
+- **What news about Bitcoin itself does.** These pages have hardly any. Another source would be needed.
 - **What dates known in advance do,** such as the interest rate decisions of the US central bank. They need
   an article of their own.

@@ -105,7 +105,7 @@ PAGE = """{{Current events|year=2020|month=01|day=02|content=
 def test_an_entry_counts_by_its_topic_or_by_its_name(analysis):
     # The town, the bank and the bread. Not the bitcoin price, not a name that is only in an
     # address, not the headings of longer stories, and nothing from a comment.
-    assert analysis.counted(PAGE) == {"counts": 3, "every": 6}
+    assert analysis.counted(PAGE) == {"counts": 3, "every": 6, "naming": 1, "left_out": 1}
 
 
 def test_only_the_two_days_before_count(analysis):
@@ -153,6 +153,11 @@ def test_what_the_text_says_in_words_is_in_the_results(analysis):
     most = max(market + chain, key=lambda one: one["entries"])
     assert most["day"] == "2023-08-17" and sum(one["entries"] == most["entries"] for one in market + chain) == 1
 
+    # A difference of half as much news again is inside the range.
+    assert 0.4 < found["high"] / found["ordinary"] < 0.5 and found["low"] < 0
+    assert held["after_the_review"]["left_out_for_the_price"] == 0
+    assert "2022-02-28" in {one["day"] for one in held["without_ordinary"]}
+
     # Every link goes to the revision that was counted.
     revisions = json.loads((HERE / "revisions.json").read_text("utf-8"))
     for side, some in held["strange_days"].items():
@@ -170,6 +175,7 @@ def test_the_examples_are_on_the_pages(analysis):
     pages = analysis.kept("pages.json", lambda: analysis.read_pages(revisions))
     for day, words in {"2020-03-11": ["Dow Jones", "bear market", "E3 2020"],
                        "2022-02-27": ["freeze all assets of the [[Russian Central Bank"],
-                       "2023-08-15": ["nationwide blackout", "importation of buses"]}.items():
+                       "2023-08-15": ["nationwide blackout", "importation of buses",
+                                      "lowers the medium-term lending facility rate"]}.items():
         for word in words:
             assert word in pages[day]
