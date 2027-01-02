@@ -7,6 +7,16 @@
     {
         "date": "2026-12-31",
         "chance": 0.75,
+        "further": true
+    },
+    {
+        "date": "2027-01-01",
+        "chance": 0.75,
+        "further": true
+    },
+    {
+        "date": "2027-01-02",
+        "chance": 0.45,
         "further": null
     }
 ]
