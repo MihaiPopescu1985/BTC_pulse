@@ -1,12 +1,13 @@
 ---
 title: Did the news come before the strange days?
 date: 2027-01-02
-status: draft
+status: published
 summary: We have a list of days when Bitcoin behaved strangely, found without looking at any news. Now we count the economic news before those days, and before ordinary days in the same way, with the rules written down first.
 question: Was there more economic news in the two days before Bitcoin's strange days than before ordinary ones?
 answer: We found no sign of it. Before a strange day there were 1.8 entries of economic news on average, and before an ordinary day 1.6. Luck easily gives that. But we only counted the news, and did not weigh it, so a single important event, or even half as much news again, can be missed.
 data: 711116fafa3245283f158f8d7e9fd956a96042e5
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 When the price of Bitcoin jumps, somebody soon explains it with the news. But there is news every day. So
