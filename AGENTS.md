@@ -125,7 +125,7 @@ test checks it.
 ```bash
 python -m pytest datagen -q                    # 1060 tests, warnings are errors
 python -m pytest articles -q                   # reruns each analysis; needs the network
-cd viewer && node --test tests/                # 819 tests, no dependencies
+cd viewer && node --test tests/                # 821 tests, no dependencies
 bash testkit/run_all.sh crawler/build/crawl    # offline, synthetic, end to end
 python3 testkit/serve.py                       # then /viewer/, from this directory
 ```

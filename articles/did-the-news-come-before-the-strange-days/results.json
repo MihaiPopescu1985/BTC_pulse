@@ -1,0 +1,1010 @@
+{
+  "charts": {
+    "news": {
+      "days_before": 2,
+      "groups": [
+        [
+          "0",
+          [
+            14,
+            12
+          ]
+        ],
+        [
+          "1",
+          [
+            11,
+            13
+          ]
+        ],
+        [
+          "2",
+          [
+            8,
+            9
+          ]
+        ],
+        [
+          "3",
+          [
+            3,
+            4
+          ]
+        ],
+        [
+          "4",
+          [
+            3,
+            6
+          ]
+        ],
+        [
+          "5",
+          [
+            5,
+            1
+          ]
+        ],
+        [
+          "6",
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          "7",
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "kinds": [
+        "strange days",
+        "ordinary days"
+      ],
+      "pairs": 45
+    }
+  },
+  "meta": {
+    "dataset_commit": "711116fafa3245283f158f8d7e9fd956a96042e5",
+    "first_day": "2018-02-15",
+    "last_day": "2026-12-30",
+    "libraries": {
+      "numpy": "2.4.3",
+      "scipy": "1.17.1"
+    },
+    "license": "Analysis CC0; contains values derived from Binance price data, which BTC_pulse does not license.",
+    "list_commit": "75fdf1bc6d5df11532b57e7b3f0f334f24c115c3",
+    "n": 3241,
+    "news_as_of": "2027-01-01T00:00:00Z",
+    "python": "3.11.13"
+  },
+  "numbers": {
+    "after_the_review": {
+      "entries": 152,
+      "five_or_more": {
+        "ordinary": 1,
+        "strange": 6
+      },
+      "left_out_for_the_price": 0,
+      "naming_bitcoin": {
+        "both": 6,
+        "ordinary": 3,
+        "strange": 3
+      }
+    },
+    "beside": {
+      "chain": {
+        "difference": -0.08695652173913043,
+        "high": 0.7847826086956206,
+        "low": -0.9130434782608695,
+        "ordinary": 1.8695652173913044,
+        "ordinary_with_none": 4,
+        "p": 0.61,
+        "pairs": 23,
+        "strange": 1.7826086956521738,
+        "strange_with_none": 6
+      },
+      "every_topic": {
+        "difference": 2.933333333333333,
+        "high": 7.2444444444444445,
+        "low": -1.1555555555555554,
+        "ordinary": 31.133333333333333,
+        "ordinary_with_none": 0,
+        "p": 0.0935,
+        "pairs": 45,
+        "strange": 34.06666666666667,
+        "strange_with_none": 0
+      },
+      "market": {
+        "difference": 0.45454545454545453,
+        "high": 1.2272727272727273,
+        "low": -0.3181818181818182,
+        "ordinary": 1.3181818181818181,
+        "ordinary_with_none": 8,
+        "p": 0.1596,
+        "pairs": 22,
+        "strange": 1.7727272727272727,
+        "strange_with_none": 8
+      },
+      "the_day_itself": {
+        "difference": 0.1111111111111111,
+        "high": 0.5333333333333333,
+        "low": -0.3111111111111111,
+        "ordinary": 0.8,
+        "ordinary_with_none": 20,
+        "p": 0.3386,
+        "pairs": 45,
+        "strange": 0.9111111111111111,
+        "strange_with_none": 25
+      }
+    },
+    "found": {
+      "answer": {
+        "line": 2,
+        "name": "no sign"
+      },
+      "difference": 0.17777777777777778,
+      "high": 0.7555555555555555,
+      "low": -0.4,
+      "ordinary": 1.6,
+      "ordinary_with_none": 12,
+      "p": 0.3076,
+      "pairs": 45,
+      "strange": 1.7777777777777777,
+      "strange_with_none": 14
+    },
+    "limits": {
+      "days_before": 2,
+      "one_entry": 1.0,
+      "times": 9999
+    },
+    "pages": 283,
+    "pairs": [
+      {
+        "entries": [
+          0,
+          0
+        ],
+        "ordinary": "2018-06-18",
+        "side": "market",
+        "strange": "2018-10-15"
+      },
+      {
+        "entries": [
+          3,
+          2
+        ],
+        "ordinary": "2018-05-15",
+        "side": "chain",
+        "strange": "2018-11-20"
+      },
+      {
+        "entries": [
+          0,
+          0
+        ],
+        "ordinary": "2018-09-22",
+        "side": "market",
+        "strange": "2018-11-24"
+      },
+      {
+        "entries": [
+          4,
+          0
+        ],
+        "ordinary": "2019-02-28",
+        "side": "market",
+        "strange": "2019-06-27"
+      },
+      {
+        "entries": [
+          1,
+          1
+        ],
+        "ordinary": "2019-01-03",
+        "side": "chain",
+        "strange": "2019-07-18"
+      },
+      {
+        "entries": [
+          0,
+          2
+        ],
+        "ordinary": "2019-04-17",
+        "side": "chain",
+        "strange": "2019-08-21"
+      },
+      {
+        "entries": [
+          3,
+          2
+        ],
+        "ordinary": "2019-01-22",
+        "side": "market",
+        "strange": "2019-09-24"
+      },
+      {
+        "entries": [
+          2,
+          0
+        ],
+        "ordinary": "2019-03-16",
+        "side": "market",
+        "strange": "2019-10-26"
+      },
+      {
+        "entries": [
+          1,
+          0
+        ],
+        "ordinary": "2019-05-05",
+        "side": "chain",
+        "strange": "2019-11-17"
+      },
+      {
+        "entries": [
+          2,
+          3
+        ],
+        "ordinary": "2019-10-09",
+        "side": "market",
+        "strange": "2019-12-18"
+      },
+      {
+        "entries": [
+          4,
+          1
+        ],
+        "ordinary": "2019-05-29",
+        "side": "chain",
+        "strange": "2019-12-25"
+      },
+      {
+        "entries": [
+          5,
+          1
+        ],
+        "ordinary": "2020-06-10",
+        "side": "chain",
+        "strange": "2020-03-04"
+      },
+      {
+        "entries": [
+          5,
+          3
+        ],
+        "ordinary": "2020-07-30",
+        "side": "market",
+        "strange": "2020-03-12"
+      },
+      {
+        "entries": [
+          3,
+          3
+        ],
+        "ordinary": "2020-12-23",
+        "side": "chain",
+        "strange": "2020-03-25"
+      },
+      {
+        "entries": [
+          1,
+          2
+        ],
+        "ordinary": "2020-06-28",
+        "side": "chain",
+        "strange": "2020-05-03"
+      },
+      {
+        "entries": [
+          2,
+          0
+        ],
+        "ordinary": "2020-10-12",
+        "side": "chain",
+        "strange": "2020-08-17"
+      },
+      {
+        "entries": [
+          2,
+          1
+        ],
+        "ordinary": "2020-04-09",
+        "side": "market",
+        "strange": "2020-11-26"
+      },
+      {
+        "entries": [
+          2,
+          0
+        ],
+        "ordinary": "2021-11-15",
+        "side": "market",
+        "strange": "2021-01-11"
+      },
+      {
+        "entries": [
+          1,
+          2
+        ],
+        "ordinary": "2021-02-27",
+        "side": "chain",
+        "strange": "2021-04-17"
+      },
+      {
+        "entries": [
+          2,
+          4
+        ],
+        "ordinary": "2021-10-13",
+        "side": "market",
+        "strange": "2021-05-19"
+      },
+      {
+        "entries": [
+          0,
+          2
+        ],
+        "ordinary": "2021-10-30",
+        "side": "market",
+        "strange": "2021-12-04"
+      },
+      {
+        "entries": [
+          1,
+          4
+        ],
+        "ordinary": "2022-03-18",
+        "side": "market",
+        "strange": "2022-01-21"
+      },
+      {
+        "entries": [
+          5,
+          2
+        ],
+        "ordinary": "2022-09-18",
+        "side": "chain",
+        "strange": "2022-05-15"
+      },
+      {
+        "entries": [
+          0,
+          2
+        ],
+        "ordinary": "2022-04-10",
+        "side": "chain",
+        "strange": "2022-06-26"
+      },
+      {
+        "entries": [
+          0,
+          1
+        ],
+        "ordinary": "2022-08-09",
+        "side": "market",
+        "strange": "2022-11-08"
+      },
+      {
+        "entries": [
+          1,
+          1
+        ],
+        "ordinary": "2022-08-28",
+        "side": "chain",
+        "strange": "2022-11-20"
+      },
+      {
+        "entries": [
+          0,
+          0
+        ],
+        "ordinary": "2023-07-03",
+        "side": "chain",
+        "strange": "2023-05-08"
+      },
+      {
+        "entries": [
+          7,
+          4
+        ],
+        "ordinary": "2023-07-20",
+        "side": "market",
+        "strange": "2023-08-17"
+      },
+      {
+        "entries": [
+          1,
+          0
+        ],
+        "ordinary": "2023-02-12",
+        "side": "chain",
+        "strange": "2023-10-15"
+      },
+      {
+        "entries": [
+          0,
+          1
+        ],
+        "ordinary": "2023-02-27",
+        "side": "market",
+        "strange": "2023-10-23"
+      },
+      {
+        "entries": [
+          0,
+          1
+        ],
+        "ordinary": "2024-04-03",
+        "side": "market",
+        "strange": "2024-01-03"
+      },
+      {
+        "entries": [
+          0,
+          0
+        ],
+        "ordinary": "2024-06-18",
+        "side": "market",
+        "strange": "2024-03-05"
+      },
+      {
+        "entries": [
+          1,
+          0
+        ],
+        "ordinary": "2024-09-02",
+        "side": "market",
+        "strange": "2024-08-05"
+      },
+      {
+        "entries": [
+          0,
+          1
+        ],
+        "ordinary": "2024-07-11",
+        "side": "market",
+        "strange": "2024-12-05"
+      },
+      {
+        "entries": [
+          5,
+          1
+        ],
+        "ordinary": "2025-12-22",
+        "side": "market",
+        "strange": "2025-02-03"
+      },
+      {
+        "entries": [
+          0,
+          4
+        ],
+        "ordinary": "2025-05-31",
+        "side": "chain",
+        "strange": "2025-07-26"
+      },
+      {
+        "entries": [
+          0,
+          4
+        ],
+        "ordinary": "2025-03-08",
+        "side": "chain",
+        "strange": "2025-08-30"
+      },
+      {
+        "entries": [
+          2,
+          0
+        ],
+        "ordinary": "2025-05-16",
+        "side": "market",
+        "strange": "2025-10-10"
+      },
+      {
+        "entries": [
+          1,
+          1
+        ],
+        "ordinary": "2026-05-29",
+        "side": "market",
+        "strange": "2026-02-06"
+      },
+      {
+        "entries": [
+          1,
+          4
+        ],
+        "ordinary": "2026-03-10",
+        "side": "chain",
+        "strange": "2026-02-17"
+      },
+      {
+        "entries": [
+          5,
+          5
+        ],
+        "ordinary": "2026-07-10",
+        "side": "chain",
+        "strange": "2026-03-27"
+      },
+      {
+        "entries": [
+          4,
+          1
+        ],
+        "ordinary": "2026-01-20",
+        "side": "chain",
+        "strange": "2026-04-14"
+      },
+      {
+        "entries": [
+          0,
+          1
+        ],
+        "ordinary": "2026-09-27",
+        "side": "chain",
+        "strange": "2026-10-18"
+      },
+      {
+        "entries": [
+          2,
+          3
+        ],
+        "ordinary": "2026-06-18",
+        "side": "chain",
+        "strange": "2026-11-05"
+      },
+      {
+        "entries": [
+          1,
+          2
+        ],
+        "ordinary": "2026-08-29",
+        "side": "chain",
+        "strange": "2026-12-05"
+      }
+    ],
+    "strange_days": {
+      "chain": [
+        {
+          "day": "2018-11-20",
+          "entries": 3,
+          "revisions": [
+            1251751471,
+            1256031734
+          ]
+        },
+        {
+          "day": "2019-07-18",
+          "entries": 1,
+          "revisions": [
+            1088019755,
+            1093130617
+          ]
+        },
+        {
+          "day": "2019-08-21",
+          "entries": 0,
+          "revisions": [
+            1088529508,
+            1256032013
+          ]
+        },
+        {
+          "day": "2019-11-17",
+          "entries": 1,
+          "revisions": [
+            1135712639,
+            1364701239
+          ]
+        },
+        {
+          "day": "2019-12-25",
+          "entries": 4,
+          "revisions": [
+            1110216917,
+            1131735515
+          ]
+        },
+        {
+          "day": "2020-03-04",
+          "entries": 5,
+          "revisions": [
+            1344544359,
+            1131753064
+          ]
+        },
+        {
+          "day": "2020-03-25",
+          "entries": 3,
+          "revisions": [
+            1361189823,
+            1376871233
+          ]
+        },
+        {
+          "day": "2020-05-03",
+          "entries": 1,
+          "revisions": [
+            1082282531,
+            1338900856
+          ]
+        },
+        {
+          "day": "2020-08-17",
+          "entries": 2,
+          "revisions": [
+            1167489256,
+            1100576318
+          ]
+        },
+        {
+          "day": "2020-11-02",
+          "entries": 1,
+          "revisions": [
+            1361327850,
+            1086672248
+          ]
+        },
+        {
+          "day": "2021-04-17",
+          "entries": 1,
+          "revisions": [
+            1100898720,
+            1160336251
+          ]
+        },
+        {
+          "day": "2022-05-15",
+          "entries": 5,
+          "revisions": [
+            1099710414,
+            1090094699
+          ]
+        },
+        {
+          "day": "2022-06-26",
+          "entries": 0,
+          "revisions": [
+            1095552176,
+            1096693663
+          ]
+        },
+        {
+          "day": "2022-11-20",
+          "entries": 1,
+          "revisions": [
+            1363092512,
+            1256033219
+          ]
+        },
+        {
+          "day": "2023-05-08",
+          "entries": 0,
+          "revisions": [
+            1352288263,
+            1360225140
+          ]
+        },
+        {
+          "day": "2023-10-15",
+          "entries": 1,
+          "revisions": [
+            1267611604,
+            1362425001
+          ]
+        },
+        {
+          "day": "2025-07-26",
+          "entries": 0,
+          "revisions": [
+            1313083191,
+            1365915310
+          ]
+        },
+        {
+          "day": "2025-08-30",
+          "entries": 0,
+          "revisions": [
+            1309259654,
+            1336832691
+          ]
+        },
+        {
+          "day": "2026-02-17",
+          "entries": 1,
+          "revisions": [
+            1339362338,
+            1360234940
+          ]
+        },
+        {
+          "day": "2026-03-27",
+          "entries": 5,
+          "revisions": [
+            1361624568,
+            1345782742
+          ]
+        },
+        {
+          "day": "2026-04-14",
+          "entries": 4,
+          "revisions": [
+            1348955987,
+            1377006072
+          ]
+        },
+        {
+          "day": "2026-07-31",
+          "entries": 1,
+          "revisions": [
+            1370553105,
+            1373902215
+          ]
+        },
+        {
+          "day": "2026-10-18",
+          "entries": 0,
+          "revisions": [
+            1382052379,
+            1384802629
+          ]
+        },
+        {
+          "day": "2026-11-05",
+          "entries": 2,
+          "revisions": [
+            1384458916,
+            1384458512
+          ]
+        },
+        {
+          "day": "2026-12-05",
+          "entries": 1,
+          "revisions": [
+            1392157369,
+            1392579219
+          ]
+        }
+      ],
+      "market": [
+        {
+          "day": "2018-10-15",
+          "entries": 0,
+          "revisions": [
+            1085605924,
+            1251139225
+          ]
+        },
+        {
+          "day": "2018-11-24",
+          "entries": 0,
+          "revisions": [
+            1085585822,
+            1086874870
+          ]
+        },
+        {
+          "day": "2019-06-27",
+          "entries": 4,
+          "revisions": [
+            1087929511,
+            1360684532
+          ]
+        },
+        {
+          "day": "2019-09-24",
+          "entries": 3,
+          "revisions": [
+            1088527508,
+            1088527638
+          ]
+        },
+        {
+          "day": "2019-10-26",
+          "entries": 2,
+          "revisions": [
+            1127423817,
+            1263824809
+          ]
+        },
+        {
+          "day": "2019-12-18",
+          "entries": 2,
+          "revisions": [
+            1256005150,
+            932108934
+          ]
+        },
+        {
+          "day": "2020-03-12",
+          "entries": 5,
+          "revisions": [
+            1355483387,
+            1344546097
+          ]
+        },
+        {
+          "day": "2020-11-26",
+          "entries": 2,
+          "revisions": [
+            1219351189,
+            1299430014
+          ]
+        },
+        {
+          "day": "2021-01-11",
+          "entries": 2,
+          "revisions": [
+            1384961690,
+            1343923221
+          ]
+        },
+        {
+          "day": "2021-05-19",
+          "entries": 2,
+          "revisions": [
+            1234718047,
+            1355334130
+          ]
+        },
+        {
+          "day": "2021-12-04",
+          "entries": 0,
+          "revisions": [
+            1058791194,
+            1315575225
+          ]
+        },
+        {
+          "day": "2022-01-21",
+          "entries": 1,
+          "revisions": [
+            1171038788,
+            1350374669
+          ]
+        },
+        {
+          "day": "2022-02-28",
+          "entries": 6,
+          "revisions": [
+            1099702567,
+            1355485935
+          ]
+        },
+        {
+          "day": "2022-06-13",
+          "entries": 2,
+          "revisions": [
+            1381595760,
+            1355490542
+          ]
+        },
+        {
+          "day": "2022-11-08",
+          "entries": 0,
+          "revisions": [
+            1184188773,
+            1179318274
+          ]
+        },
+        {
+          "day": "2023-08-17",
+          "entries": 7,
+          "revisions": [
+            1360234123,
+            1360234097
+          ]
+        },
+        {
+          "day": "2023-10-23",
+          "entries": 0,
+          "revisions": [
+            1252701876,
+            1251731032
+          ]
+        },
+        {
+          "day": "2024-01-03",
+          "entries": 0,
+          "revisions": [
+            1360237101,
+            1360237445
+          ]
+        },
+        {
+          "day": "2024-03-05",
+          "entries": 0,
+          "revisions": [
+            1257771322,
+            1239533058
+          ]
+        },
+        {
+          "day": "2024-08-05",
+          "entries": 1,
+          "revisions": [
+            1273135302,
+            1273135262
+          ]
+        },
+        {
+          "day": "2024-12-05",
+          "entries": 0,
+          "revisions": [
+            1392157021,
+            1350663100
+          ]
+        },
+        {
+          "day": "2025-02-03",
+          "entries": 5,
+          "revisions": [
+            1385331124,
+            1328601602
+          ]
+        },
+        {
+          "day": "2025-10-10",
+          "entries": 2,
+          "revisions": [
+            1316277384,
+            1316964459
+          ]
+        },
+        {
+          "day": "2026-02-06",
+          "entries": 1,
+          "revisions": [
+            1377303733,
+            1375576902
+          ]
+        },
+        {
+          "day": "2026-12-04",
+          "entries": 3,
+          "revisions": [
+            1389652807,
+            1392157369
+          ]
+        }
+      ]
+    },
+    "with_some": {
+      "ordinary": 33,
+      "strange": 31
+    },
+    "without_ordinary": [
+      {
+        "day": "2020-11-02",
+        "entries": 1,
+        "side": "chain"
+      },
+      {
+        "day": "2022-02-28",
+        "entries": 6,
+        "side": "market"
+      },
+      {
+        "day": "2022-06-13",
+        "entries": 2,
+        "side": "market"
+      },
+      {
+        "day": "2026-07-31",
+        "entries": 1,
+        "side": "chain"
+      },
+      {
+        "day": "2026-12-04",
+        "entries": 3,
+        "side": "market"
+      }
+    ]
+  }
+}
