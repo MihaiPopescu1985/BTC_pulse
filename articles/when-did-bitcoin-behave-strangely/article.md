@@ -1,12 +1,13 @@
 ---
 title: When did Bitcoin behave strangely?
-date: 2026-12-31
-status: draft
+date: 2027-01-02
+status: published
 summary: It is easy to take an event from the news and find something in the data that seems to fit. We go the other way. First we find the strangest moments of Bitcoin's market and chain, from our data alone, with the rules written down first.
 question: When did Bitcoin's market and its chain behave most strangely, and did they do it at the same time?
 answer: We found no sign that they did it at the same time. Of the 25 strangest moments of the market, only one falls within three days of one of the chain's 25, and luck alone would give one or two. Which days are on the market's list depends a lot on how we measure.
 data: 711116fafa3245283f158f8d7e9fd956a96042e5
 written: Claude Opus 5.6
+reviewed: Mihai Popescu
 ---
 
 Something happens in the world, and the price of Bitcoin moves. It is tempting to say that one
